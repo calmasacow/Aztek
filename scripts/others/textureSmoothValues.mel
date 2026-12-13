@@ -1,0 +1,19 @@
+// textureSmoothValues: show the Smooth UV tool's pin-border and space settings.
+global proc textureSmoothValues(string $context)
+{
+    if (`exists "toolPropertySetCommon"`)
+        catchQuiet(`toolPropertySetCommon($context, "texSmoothLarge.png", "textureSmoothTool")`);
+    if (`checkBoxGrp -exists texSmoothPinBorderCheck`) {
+        int $pin = 0;
+        catchQuiet($pin = `texSmoothContext -q -pb $context`);
+        checkBoxGrp -e -value1 $pin -cc1 ("texSmoothContext -e -pb #1 " + $context) texSmoothPinBorderCheck;
+    }
+    if (`radioButtonGrp -exists texSmoothSpaceRadio`) {
+        int $space = 1;
+        catchQuiet($space = `texSmoothContext -q -space $context`);
+        radioButtonGrp -e -select ($space + 1)
+            -on1 ("texSmoothContext -e -space 0 " + $context)
+            -on2 ("texSmoothContext -e -space 1 " + $context) texSmoothSpaceRadio;
+    }
+    if (`exists "toolPropertySelect"`) catchQuiet(`toolPropertySelect("textureSmooth")`);
+}

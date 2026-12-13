@@ -1,0 +1,29 @@
+// paintHairTool: make sure the hair paint context exists, point its callbacks at hair painting and select it.
+global string $gPaintHairAttrToolCtx = "";
+
+global proc paintHairTool(int $showToolProperties)
+{
+    global string $gPaintHairAttrToolCtx;
+    if ($gPaintHairAttrToolCtx == "") {
+        if (`exists "artUserPaintCtx"`) {
+            catchQuiet($gPaintHairAttrToolCtx = `artUserPaintCtx -i1 "hairPaint.png" -cf false
+                -whichTool "userPaint" -dl true -fp true hairPaintContext`);
+        }
+        if ($gPaintHairAttrToolCtx == "") $gPaintHairAttrToolCtx = "hairPaintContext";
+        if (`optionVar -exists $gPaintHairAttrToolCtx`) {
+            string $saved = `optionVar -q $gPaintHairAttrToolCtx`;
+            if ($saved != "") catchQuiet(eval($saved));
+        } else {
+            optionVar -sv $gPaintHairAttrToolCtx "";
+        }
+    }
+    if (`exists "artUserPaintCtx"`) {
+        string $cmd = "artUserPaintCtx -e -tsc \"hairCurvePaint\" -tcc \"cleanupHairPaint\""
+            + " -i1 \"hairPaint.png\" -ic \"initHairPaint\" -fc \"finishHairPaint\""
+            + " -svc \"setHairPaintValue\" -gvc \"getHairPaintValue\""
+            + " -gac \"\" -cc \"\" -gsc \"\" " + $gPaintHairAttrToolCtx;
+        catchQuiet(eval($cmd));
+    }
+    catchQuiet(`setToolTo $gPaintHairAttrToolCtx`);
+    if ($showToolProperties && `exists "toolPropertyWindow"`) catchQuiet(`toolPropertyWindow`);
+}

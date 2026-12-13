@@ -1,0 +1,40 @@
+// doFlameFlow: runs the one-click flame flow on the selected geometry.
+
+global string $gFlameSendList[] = {};
+
+global proc clearPreviousFlameSendList()
+{
+	global string $gFlameSendList[];
+	$gFlameSendList = {};
+}
+
+proc deselectHikRigs()
+{
+	string $rigs[] = {};
+	catchQuiet($rigs = `ls -selection -type hikHandle`);
+	for ($rig in $rigs)
+		catchQuiet(`select -deselect $rig`);
+}
+
+global proc int augmentSelectionForOneClickFlame(string $action, int $restrictedUpdate)
+{
+	global string $gFlameSendList[];
+	deselectHikRigs();
+	string $meshes[] = `ls -selection -dag -type mesh`;
+	if (size($meshes) == 0)
+		return 0;
+	for ($mesh in $meshes)
+		if (!`stringArrayContains $mesh $gFlameSendList`)
+			$gFlameSendList[size($gFlameSendList)] = $mesh;
+	return size($gFlameSendList) > 0;
+}
+
+global proc string doFlameFlow(string $args[])
+{
+	global string $gFlameSendList[];
+	if (size($gFlameSendList) == 0 && !augmentSelectionForOneClickFlame("send", 0))
+		return "";
+	if (`exists performDynamicsClipEffects`)
+		catchQuiet(`performDynamicsClipEffects "Flame" 2`);
+	return $gFlameSendList[0];
+}

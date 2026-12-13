@@ -773,9 +773,9 @@ jobs:
             . -> target
             . -> build/cargo
 
+      # A smaller batch than the other jobs: the runner's disk cannot hold many of these test binaries at once.
       - name: Test
-        continue-on-error: true
-        run: PYO3_PYTHON="$(brew --prefix python@3.13)/bin/python3.13" cargo test --workspace --no-fail-fast
+        run: PYO3_PYTHON="$(brew --prefix python@3.13)/bin/python3.13" tools/ci/retry-tests.sh 2 tools/ci/test-workspace.sh 20
 
       # The tests' debug build in target/ and the release build in build/cargo don't both fit on the runner's disk
       # (openusd ran out of space on 28/11/2026): the tests' build goes before the package is built.

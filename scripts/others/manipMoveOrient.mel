@@ -1,6 +1,102 @@
-// manipMoveOrient: sets the Move Tool's axis orientation (its -mode: object, world, component and the rest, by number).
+// manipMoveOrient: the Move Tool's axis orientation. manipMoveOrient sets its -mode directly; the four procedures below
+// align the manipulator with a picked component or object and then put the user's selection, hilite and symmetry back.
 
 global proc manipMoveOrient(int $mode)
 {
     manipMoveContext -edit -mode $mode Move;
+}
+
+// Puts back what the alignment took: symmetry, component mask, hilite and selection, then the Move tool.
+proc manipMoveOrientRestore(string $selection[], string $hilite[], string $mask, int $symmetry)
+{
+    if ($symmetry)
+        catchQuiet(`symmetricModelling -s 1`);
+    if ($mask != "") {
+        string $cmd = "selectType ";
+        if (`selectMode` == "object")
+            $cmd += "-objectComponent ";
+        $cmd += ($mask == "none") ? "-allComponents 0" : ("-" + $mask + " 1");
+        catchQuiet(`eval $cmd`);
+    }
+    if (size($hilite) && $hilite[0] != "")
+        catchQuiet(`hilite $hilite`);
+    if (size($selection) && $selection[0] != "")
+        select -r $selection;
+    setToolTo Move;
+}
+
+global proc manipMovePointHandleTowards(string $point, string $originalSelection[], string $originalHilite[],
+    string $compSelType, int $restoreSymmetry)
+{
+    float $where[];
+    if (catchQuiet($where = `pointPosition $point`) || size($where) < 3)
+        error ("manipMovePointHandleTowards: " + $point + " has no point to aim at.");
+
+    manipMoveOrientRestore($originalSelection, $originalHilite, $compSelType, $restoreSymmetry);
+    manipMoveContext -edit -mode 6 -orientTowards $where[0] $where[1] $where[2] Move;
+    if (`exists manipMoveBakeOrientation`)
+        manipMoveBakeOrientation;
+}
+
+global proc manipMoveAlignHandleWith(string $object, string $originalSelection[], string $originalHilite[],
+    string $compSelType, int $restoreSymmetry)
+{
+    string $faces[] = `filterExpand -expand true -selectionMask 34 $object`;
+    string $edges[] = `filterExpand -expand true -selectionMask 32 $object`;
+    string $vertices[];
+    if (!size($faces) && !size($edges))
+        $vertices = `filterExpand -expand true -selectionMask 31 $object`;
+
+    int $objectMode = size($faces) || size($edges);
+    float $along[];
+    int $useAlong = 0;
+
+    if (!size($faces) && !size($edges)) {
+        if (size($vertices) != 2)
+            error "manipMoveAlignHandleWith: pick a face, an edge or two vertices.";
+        float $a[] = `pointPosition $vertices[0]`;
+        float $b[] = `pointPosition $vertices[1]`;
+        if (size($a) < 3 || size($b) < 3)
+            error "manipMoveAlignHandleWith: the picked vertices have no point.";
+        $along = { $b[0] - $a[0], $b[1] - $a[1], $b[2] - $a[2] };
+        $useAlong = 1;
+    }
+
+    manipMoveOrientRestore($originalSelection, $originalHilite, $compSelType, $restoreSymmetry);
+    if ($objectMode)
+        manipMoveContext -edit -mode 6 -orientObject $object Move;
+    else if ($useAlong)
+        manipMoveContext -edit -mode 6 -alignAlong $along[0] $along[1] $along[2] Move;
+    if (`exists manipMoveBakeOrientation`)
+        manipMoveBakeOrientation;
+}
+
+global proc manipMoveAlignHandleToComponent(string $component, string $originalSelection[], string $originalHilite[],
+    string $compSelType, int $restoreSymmetry)
+{
+    string $faces[] = `filterExpand -expand true -selectionMask 34 $component`;
+    string $edges[] = `filterExpand -expand true -selectionMask 32 $component`;
+    if (size($faces) || size($edges))
+        manipMoveAlignHandleWith($component, $originalSelection, $originalHilite, $compSelType, $restoreSymmetry);
+    else
+        manipMovePointHandleTowards($component, $originalSelection, $originalHilite, $compSelType, $restoreSymmetry);
+}
+
+global proc manipMoveAlignHandleToObject(string $object, string $originalSelection[], string $originalHilite[],
+    string $compSelType, int $restoreSymmetry)
+{
+    string $transform = $object;
+    string $found[] = `ls -transforms $transform`;
+    if (!size($found)) {
+        string $parent[] = `listRelatives -parent $transform`;
+        if (size($parent))
+            $transform = $parent[0];
+    }
+    if ($transform == "" || !`objExists $transform`)
+        error ("manipMoveAlignHandleToObject: " + $object + " is not an object.");
+
+    manipMoveOrientRestore($originalSelection, $originalHilite, $compSelType, $restoreSymmetry);
+    manipMoveContext -edit -mode 6 -orientObject $transform Move;
+    if (`exists manipMoveBakeOrientation`)
+        manipMoveBakeOrientation;
 }

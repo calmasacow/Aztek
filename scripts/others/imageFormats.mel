@@ -1,0 +1,13 @@
+// imageFormats_melToUI: the display form of an image resolution name: the MEL name with its underscores
+// read as spaces.
+
+global float $gDefaultDpi = 72.0;
+global int $gImageFormatDividerPosition = 19;
+
+global proc string imageFormats_melToUI(string $mel)
+{
+	if ($mel == "")
+		return "";
+	string $shown = substituteAllString($mel, "_", " ");
+	return $shown;
+}

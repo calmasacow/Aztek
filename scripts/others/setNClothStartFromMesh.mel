@@ -1,0 +1,52 @@
+// setNClothStartFromMesh: sets an nCloth's start shape from the selected mesh of the same topology.
+
+global proc setNClothStartFromMesh()
+{
+	string $cloths[] = `ls -dag -selection -type nCloth`;
+	string $cloth = "";
+	string $mesh = "";
+	if (size($cloths) > 1) {
+		warning "Select one nCloth and one mesh.";
+		return;
+	}
+	string $meshes[] = `ls -dag -noIntermediate -selection -type mesh`;
+	if (size($cloths) == 1) {
+		if (size($meshes) != 1) {
+			warning "Select one nCloth and one mesh.";
+			return;
+		}
+		$cloth = $cloths[0];
+		$mesh = $meshes[0];
+	} else {
+		if (size($meshes) != 2) {
+			warning "Select one nCloth and one mesh.";
+			return;
+		}
+		if (`exists findTypeInHistory`)
+			catchQuiet($cloth = findTypeInHistory($meshes[0], "nCloth", 1, 1));
+		if ($cloth != "") {
+			$mesh = $meshes[1];
+		} else if (`exists findTypeInHistory`) {
+			catchQuiet($cloth = findTypeInHistory($meshes[1], "nCloth", 1, 1));
+			$mesh = $meshes[0];
+		}
+		if ($cloth == "") {
+			warning "Select one nCloth and one mesh.";
+			return;
+		}
+	}
+	string $inputs[] = {};
+	catchQuiet($inputs = `listConnections -shapes true -type mesh ($cloth + ".inputMesh")`);
+	if (size($inputs) > 0) {
+		int $inputVerts[] = {};
+		int $meshVerts[] = {};
+		catchQuiet($inputVerts = `polyEvaluate -vertex $inputs[0]`);
+		catchQuiet($meshVerts = `polyEvaluate -vertex $mesh`);
+		if (size($inputVerts) == 0 || $inputVerts[0] != $meshVerts[0]) {
+			warning "The mesh topology does not match the nCloth.";
+			return;
+		}
+	}
+	catchQuiet(`getAttr ($cloth + ".forceDynamics")`);
+	catchQuiet(`refresh -force`);
+}

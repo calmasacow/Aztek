@@ -1,0 +1,105 @@
+// dynParticleValues: the particle tool's grid and sketch settings.
+
+global proc dynParticleGridMinCB(string $toolName, string $minControl, string $maxControl,
+        string $minFlag, string $maxFlag)
+{
+    float $min = `floatSliderGrp -query -value $minControl`;
+    float $max = `floatSliderGrp -query -value $maxControl`;
+    if ($min > $max) {
+        floatSliderGrp -edit -value $min $maxControl;
+        $max = $min;
+    }
+    optionVar -floatValue ($toolName + $minFlag) $min;
+    optionVar -floatValue ($toolName + $maxFlag) $max;
+    if (`exists dynFloatMinMax`)
+        catchQuiet(eval("dynFloatMinMax \"" + $toolName + "\" dynParticleCtx " + $minControl + " " + $minFlag + " -100000 100000"));
+}
+
+global proc dynParticleGridMaxCB(string $toolName, string $minControl, string $maxControl,
+        string $minFlag, string $maxFlag)
+{
+    float $min = `floatSliderGrp -query -value $minControl`;
+    float $max = `floatSliderGrp -query -value $maxControl`;
+    if ($min > $max) {
+        floatSliderGrp -edit -value $max $minControl;
+        $min = $max;
+    }
+    optionVar -floatValue ($toolName + $minFlag) $min;
+    optionVar -floatValue ($toolName + $maxFlag) $max;
+    if (`exists dynFloatMinMax`)
+        catchQuiet(eval("dynFloatMinMax \"" + $toolName + "\" dynParticleCtx " + $maxControl + " " + $maxFlag + " -100000 100000"));
+}
+
+global proc dynDimSketch(int $isSketchOn)
+{
+    if (`intSliderGrp -exists sketchInterval`)
+        intSliderGrp -edit -enable $isSketchOn sketchInterval;
+    if (`checkBoxGrp -exists particleGrid`)
+        checkBoxGrp -edit -value1 false particleGrid;
+    if (`checkBoxGrp -exists particleSketch`)
+        checkBoxGrp -edit -value1 $isSketchOn particleSketch;
+}
+
+global proc dynEnableGridPositions(int $enable)
+{
+    string $controls[] = {"pGridLLX", "pGridLLY", "pGridLLZ", "pGridURX", "pGridURY", "pGridURZ"};
+    for ($control in $controls)
+        if (`floatSliderGrp -exists $control`)
+            floatSliderGrp -edit -enable $enable $control;
+}
+
+global proc dynDimGrid(string $toolName, int $isGridOn)
+{
+    dynEnableGridPositions($isGridOn);
+    optionVar -intValue dynParticleGridOn $isGridOn;
+}
+
+global proc dynSketchCB(string $toolName, int $isSketchOn)
+{
+    optionVar -intValue dynParticleSketchOn $isSketchOn;
+    dynDimSketch($isSketchOn);
+    if (`exists dynParticleCtx`)
+        catchQuiet(eval("dynParticleCtx -edit -sk " + $isSketchOn + " " + $toolName));
+}
+
+global proc dynGridCB(string $toolName, int $isGridOn)
+{
+    optionVar -intValue dynParticleGridOn $isGridOn;
+    dynDimGrid($toolName, $isGridOn);
+    if (`exists dynParticleCtx`)
+        catchQuiet(eval("dynParticleCtx -edit -gr " + $isGridOn + " " + $toolName));
+}
+
+global proc dynParticleValues(string $toolName)
+{
+    string $parent = "";
+    if (`exists toolPropertyWindow`)
+        catchQuiet($parent = `toolPropertyWindow -query -location`);
+    if ($parent != "")
+        setParent $parent;
+    if (!`intSliderGrp -exists pNumJitters`) {
+        columnLayout -adjustableColumn true dynParticle;
+        textFieldGrp -label "Particle name" particleName;
+        floatSliderGrp -label "Conserve" -field true -min 0 -max 1 particleConserve;
+        intSliderGrp -label "Number of jitters" -field true -min 0 -max 100 pNumJitters;
+        floatSliderGrp -label "Jitter radius" -field true -min 0 -max 100 pJitterRadius;
+        checkBoxGrp -numberOfCheckBoxes 1 -label1 "Sketch" particleSketch;
+        intSliderGrp -label "Sketch interval" -field true -min 1 -max 100 sketchInterval;
+        checkBoxGrp -numberOfCheckBoxes 1 -label1 "Grid" particleGrid;
+        floatSliderGrp -label "Grid lower X" pGridLLX;
+        floatSliderGrp -label "Grid lower Y" pGridLLY;
+        floatSliderGrp -label "Grid lower Z" pGridLLZ;
+        floatSliderGrp -label "Grid upper X" pGridURX;
+        floatSliderGrp -label "Grid upper Y" pGridURY;
+        floatSliderGrp -label "Grid upper Z" pGridURZ;
+        setParent ..;
+    }
+    if (`exists dynParticleCtx`) {
+        string $name = "";
+        catchQuiet($name = `dynParticleCtx -query -pn $toolName`);
+        if ($name != "")
+            textFieldGrp -edit -text $name particleName;
+    }
+    dynDimSketch(`optionVar -exists dynParticleSketchOn` ? `optionVar -query dynParticleSketchOn` : 0);
+    dynEnableGridPositions(`optionVar -exists dynParticleGridOn` ? `optionVar -query dynParticleGridOn` : 0);
+}

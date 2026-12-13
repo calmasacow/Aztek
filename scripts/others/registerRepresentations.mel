@@ -1,0 +1,18 @@
+// registerRepresentations: gives the asset representation kinds their labels and Attribute Editor update
+// procedures.
+
+global proc registerRepresentations()
+{
+	if (!`exists adskRepresentation`)
+		return;
+	for ($pair in { "Cache", "Assembly Definition Cache", "Scene", "Assembly Definition Scene",
+		"Locator", "Assembly Definition Locator" }) {
+		;
+	}
+	catchQuiet(`adskRepresentation -edit -typeLabel "Assembly Definition Cache" Cache`);
+	catchQuiet(`adskRepresentation -edit -updateAERepresentationProc "updateCacheRepresentationAEProc" Cache`);
+	catchQuiet(`adskRepresentation -edit -typeLabel "Assembly Definition Scene" Scene`);
+	catchQuiet(`adskRepresentation -edit -updateAERepresentationProc "updateSceneRepresentationAEProc" Scene`);
+	catchQuiet(`adskRepresentation -edit -typeLabel "Assembly Definition Locator" Locator`);
+	catchQuiet(`adskRepresentation -edit -updateAERepresentationProc "updateLocatorRepresentationAEProc" Locator`);
+}

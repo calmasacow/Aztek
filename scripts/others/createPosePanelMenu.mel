@@ -1,0 +1,29 @@
+// createPosePanelMenu: the pose editor panel menu and the full pose name display toggle.
+
+global proc buildPoseContextHelpItems(string $nameRoot, string $menuParent)
+{
+	if ($menuParent != "")
+		setParent -menu $menuParent;
+	menuItem -label "Pose Editor Help" -command "showHelp -absolute \"PoseEditor\"";
+}
+
+global proc poseEditorToggleShowFullPoseNames()
+{
+	int $show = 0;
+	catchQuiet($show = `optionVar -query poseEditorShowFullPoseNames`);
+	optionVar -intValue poseEditorShowFullPoseNames (!$show);
+}
+
+global proc createPosePanelMenu(string $panel)
+{
+	string $menu = $panel + "Menu";
+	if (`menu -exists $menu` && `menu -query -numberOfItems $menu` != 0)
+		return;
+	if (`menu -exists $menu`) {
+		setParent -menu $menu;
+		menuItem -label "Show Full Pose Names" -checkBox (`optionVar -query poseEditorShowFullPoseNames`)
+			-command "poseEditorToggleShowFullPoseNames" poseFullNamesItem;
+		menuItem -divider true;
+		buildPoseContextHelpItems($panel, $menu);
+	}
+}

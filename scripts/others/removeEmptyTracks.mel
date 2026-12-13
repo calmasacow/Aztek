@@ -1,0 +1,41 @@
+// removeEmptyTracks: closes the empty tracks of the characters and caches shown in a clip editor.
+
+global proc removeEmptyTracks(string $clipEditor)
+{
+	string $connection = "";
+	catchQuiet($connection = `clipEditor -query -highlightConnection $clipEditor`);
+	string $objects[] = {};
+	if ($connection != "")
+		catchQuiet($objects = `selectionConnection -query -object $connection`);
+	if (size($objects) == 0) {
+		catchQuiet($connection = `clipEditor -query -mainListConnection $clipEditor`);
+		catchQuiet($objects = `selectionConnection -query -object $connection`);
+	}
+	if (size($objects) == 0) {
+		warning "There are no characters or caches to tidy.";
+		return;
+	}
+	string $characters[];
+	string $caches[];
+	for ($object in $objects)
+		if (`nodeType $object` == "character")
+			$characters[size($characters)] = $object;
+		else
+			$caches[size($caches)] = $object;
+	int $index = 0;
+	while ($index < size($characters)) {
+		string $members[] = `character -query -nodesOnly $characters[$index]`;
+		for ($member in $members)
+			if (`nodeType $member` == "character")
+				$characters[size($characters)] = $member;
+		$index++;
+	}
+	for ($character in $characters) {
+		string $scheduler = "";
+		catchQuiet($scheduler = `character -query -scheduler $character`);
+		if ($scheduler != "")
+			catchQuiet(`clipSchedule $scheduler -removeEmptyTracks`);
+	}
+	for ($cache in $caches)
+		catchQuiet(`cacheFileTrack $cache -removeEmptyTracks`);
+}

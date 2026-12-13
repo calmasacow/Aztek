@@ -1,0 +1,305 @@
+// performBlend: the Fillet Blend option box. It keeps the blend and tolerance choices and turns them into a
+// doFilletBlendArgList call for the selected curves.
+
+proc performBlend_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Surfaces.Surface Fillet.Fillet Blend Tool"
+        -iv blendCurvesInFirst 1
+        -iv blendAutoDirection 1
+        -iv blendAutoAnchor 1
+        -fv blendLeftAnchor 0.0
+        -fv blendLeftStart 0.0
+        -fv blendLeftEnd 1.0
+        -iv blendLeftReverse 0
+        -fv blendRightAnchor 0.0
+        -fv blendRightStart 0.0
+        -fv blendRightEnd 1.0
+        -iv blendRightReverse 0
+        -iv blendMultiKnots 0
+        -iv blendFlipLeft 0
+        -iv blendFlipRight 0
+        -iv blendUseLocalTol 1
+        -fv blendPositionTol 0.1
+        -fv blendTangentTol 0.1
+        -iv blendOutputPoly 0;
+}
+
+// Shows or hides the direction, inter-section and tolerance controls for the mode chosen.
+global proc blendVisibility(string $parent, int $autoDir, int $useLocal)
+{
+    if ($parent != "")
+        setParent $parent;
+
+    if ($autoDir < 0)
+        $autoDir = `checkBoxGrp -query -value1 blendAutoDirectionWidget`;
+    if ($useLocal < 0)
+        $useLocal = `radioButtonGrp -query -select blendUseLocalTolWidget` - 1;
+
+    if ($autoDir) {
+        checkBoxGrp -edit -enable1 false -enable2 false blendFlipWidget;
+        checkBoxGrp -edit -enable2 true blendAutoDirectionWidget;
+    } else {
+        checkBoxGrp -edit -enable1 true -enable2 true blendFlipWidget;
+        checkBoxGrp -edit -enable2 false blendAutoDirectionWidget;
+    }
+
+    tabLayout -edit -visible $useLocal tolerancesTab;
+}
+
+global proc blendSetup(string $parent, int $forceFactorySettings, string $goToTool)
+{
+    performBlend_options($forceFactorySettings);
+    if ($forceFactorySettings)
+        scriptCtx -edit -exitUponCompletion true $goToTool;
+    if ($parent != "")
+        setParent $parent;
+
+    checkBoxGrp -edit -value1 `scriptCtx -query -exitUponCompletion $goToTool` scriptToolExtraWidget;
+
+    int $multi = `optionVar -query blendMultiKnots`;
+    int $auto = `optionVar -query blendAutoDirection`;
+    int $poly = `optionVar -query blendOutputPoly`;
+    if (!`isTrue "SurfaceUIExists"`)
+        $poly = 1;
+    int $useLocal = `optionVar -query blendUseLocalTol`;
+    float $pos = `optionVar -query blendPositionTol`;
+    float $tan = `optionVar -query blendTangentTol`;
+
+    checkBoxGrp -edit -value1 $auto blendAutoDirectionWidget;
+    checkBoxGrp -edit -value2 $multi blendAutoDirectionWidget;
+    checkBoxGrp -edit -value1 `optionVar -query blendFlipLeft` -value2 `optionVar -query blendFlipRight` blendFlipWidget;
+    radioButtonGrp -edit -select ($useLocal + 1) blendUseLocalTolWidget;
+    floatSliderGrp -edit -value $pos blendPositionTolWidget;
+    floatSliderGrp -edit -value $tan blendTangentTolWidget;
+    if (`isTrue "SurfaceUIExists"`) {
+        if (($poly == 3) && !`isTrue "SubdivUIExists"`)
+            $poly = 2;
+        radioButtonGrp -edit -select ($poly + 1) blendOutputPolyWidget;
+    }
+
+    checkBoxGrp -edit -value1 `optionVar -query blendLeftReverse`
+        -value2 `optionVar -query blendRightReverse` blendReverseWidget;
+    checkBoxGrp -edit -value1 `optionVar -query blendAutoAnchor` blendAnchorWidget;
+
+    blendVisibility($parent, $auto, $useLocal);
+
+    switch ($poly) {
+        case 1: tabLayout -edit -visible true polyOptions; break;
+        default: tabLayout -edit -visible false polyOptions; break;
+    }
+
+    if ($parent != "" && `exists nurbsToPolySetup`)
+        eval("nurbsToPolySetup \"" + $parent + "\" " + $forceFactorySettings);
+    if ($parent != "" && `exists nurbsToSubdivSetup`)
+        eval("nurbsToSubdivSetup \"" + $parent + "\" " + $forceFactorySettings);
+}
+
+global proc blendCallback(string $parent, int $doIt, string $goToTool)
+{
+    if ($parent != "")
+        setParent $parent;
+
+    int $auto = `checkBoxGrp -query -value1 blendAutoDirectionWidget`;
+    int $multi = `checkBoxGrp -query -value2 blendAutoDirectionWidget`;
+    int $flipL = `checkBoxGrp -query -value1 blendFlipWidget`;
+    int $flipR = `checkBoxGrp -query -value2 blendFlipWidget`;
+    int $useLocal = `radioButtonGrp -query -select blendUseLocalTolWidget` - 1;
+    float $pos = `floatSliderGrp -query -value blendPositionTolWidget`;
+    float $tan = `floatSliderGrp -query -value blendTangentTolWidget`;
+
+    optionVar -intValue blendAutoDirection $auto;
+    optionVar -intValue blendMultiKnots $multi;
+    optionVar -intValue blendFlipLeft $flipL;
+    optionVar -intValue blendFlipRight $flipR;
+    optionVar -intValue blendUseLocalTol $useLocal;
+    optionVar -floatValue blendPositionTol $pos;
+    optionVar -floatValue blendTangentTol $tan;
+
+    if (`isTrue "SurfaceUIExists"`) {
+        int $poly = `radioButtonGrp -query -select blendOutputPolyWidget`;
+        if (($poly == 3) && !`isTrue "SubdivUIExists"`)
+            $poly = 4;
+        optionVar -intValue blendOutputPoly ($poly - 1);
+    }
+
+    optionVar -intValue blendLeftReverse `checkBoxGrp -query -value1 blendReverseWidget`;
+    optionVar -intValue blendRightReverse `checkBoxGrp -query -value2 blendReverseWidget`;
+    optionVar -intValue blendAutoAnchor `checkBoxGrp -query -value1 blendAnchorWidget`;
+
+    if ($parent != "" && `exists nurbsToPolyCallback`)
+        eval("nurbsToPolyCallback \"" + $parent + "\" 0");
+    if ($parent != "" && `exists nurbsToSubdivCallback`)
+        eval("nurbsToSubdivCallback \"" + $parent + "\" 0");
+
+    if ($doIt == 1) {
+        performBlend 0 $goToTool;
+        addToRecentCommandQueue ("performBlend( 0, \"" + $goToTool + "\")") "Fillet Blend";
+    } else {
+        setToolTo $goToTool;
+    }
+}
+
+proc string performBlend_command()
+{
+    performBlend_options(0);
+
+    int $history = `constructionHistory -query -tgl`;
+    int $first = `optionVar -query blendCurvesInFirst`;
+    int $multi = `optionVar -query blendMultiKnots`;
+    int $auto = `optionVar -query blendAutoDirection`;
+    int $flipL = `optionVar -query blendFlipLeft`;
+    int $flipR = `optionVar -query blendFlipRight`;
+    int $poly = `optionVar -query blendOutputPoly`;
+    if (!`isTrue "SurfaceUIExists"`)
+        $poly = 1;
+
+    int $useLocal = `optionVar -query blendUseLocalTol`;
+    float $pos = `optionVar -query blendPositionTol`;
+    float $tan = `optionVar -query blendTangentTol`;
+    if (!$useLocal) {
+        $pos = `optionVar -query positionalTolerance`;
+        $tan = `optionVar -query tangentialTolerance`;
+    }
+
+    return "doFilletBlendArgList 2 {"
+        + "\"" + $history + "\", "
+        + "\"" + $first + "\", "
+        + "\"" + $auto + "\", "
+        + "\"" + $flipL + "\", "
+        + "\"" + $flipR + "\", "
+        + "\"" + $multi + "\", "
+        + "\"" + $pos + "\", "
+        + "\"" + $tan + "\", "
+        + "\"" + $poly + "\", "
+        + "\"" + `optionVar -query blendAutoAnchor` + "\", "
+        + "\"" + `optionVar -query blendLeftAnchor` + "\", "
+        + "\"" + `optionVar -query blendLeftStart` + "\", "
+        + "\"" + `optionVar -query blendLeftEnd` + "\", "
+        + "\"" + `optionVar -query blendLeftReverse` + "\", "
+        + "\"" + `optionVar -query blendRightAnchor` + "\", "
+        + "\"" + `optionVar -query blendRightStart` + "\", "
+        + "\"" + `optionVar -query blendRightEnd` + "\", "
+        + "\"" + `optionVar -query blendRightReverse` + "\" }";
+}
+
+proc blendOptions(int $inTheTool, string $goToTool)
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("blend");
+
+    int $template = `uiTemplate -exists DefaultTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate DefaultTemplate;
+    waitCursor -state 1;
+    tabLayout -scrollable 1 -tabsVisible 0;
+
+    string $parent = `columnLayout -adjustableColumn 1`;
+
+    checkBoxGrp -numberOfCheckBoxes 2 -label ""
+        -label1 ("Auto Normal Dir")
+        -label2 ("Multiple Knots")
+        -onCommand1 ("blendVisibility " + $parent + " 1 -1")
+        -offCommand1 ("blendVisibility " + $parent + " 0 -1") blendAutoDirectionWidget;
+
+    string $left = ("Left");
+    string $right = ("Right");
+    checkBoxGrp -numberOfCheckBoxes 2 -label ("Reverse Normal")
+        -label1 $left -label2 $right blendFlipWidget;
+    checkBoxGrp -numberOfCheckBoxes 2 -label ("Reverse Direction")
+        -label1 $left -label2 $right blendReverseWidget;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 ("Auto Closed Rail Anchor")
+        blendAnchorWidget;
+
+    radioButtonGrp -numberOfRadioButtons 2 -label ("Use Tolerance")
+        -label1 ("Global") -label2 ("Local")
+        -changeCommand1 ("blendVisibility " + $parent + " -1 0")
+        -changeCommand2 ("blendVisibility " + $parent + " -1 1") blendUseLocalTolWidget;
+
+    separator;
+
+    tabLayout -tabsVisible false tolerancesTab;
+        columnLayout -adjustableColumn true;
+        floatSliderGrp -label ("Positional Tolerance")
+            -min 0 -max 1 -fieldMinValue 0 -fieldMaxValue 1 blendPositionTolWidget;
+        floatSliderGrp -label ("Tangential Tolerance")
+            -min 0 -max 1 -fieldMinValue 0 -fieldMaxValue 1 blendTangentTolWidget;
+        setParent ..;
+    setParent ..;
+
+    separator;
+
+    if (`isTrue "SubdivUIExists"`) {
+        radioButtonGrp -numberOfRadioButtons 4 -label ("Output Geometry")
+            -label1 ("Nurbs")
+            -label2 ("Polygons")
+            -label3 ("Subdiv")
+            -label4 ("Bezier")
+            -changeCommand2 ("tabLayout -edit -visible true polyOptions") blendOutputPolyWidget;
+    } else if (`isTrue "SurfaceUIExists"`) {
+        radioButtonGrp -numberOfRadioButtons 3 -label ("Output Geometry")
+            -label1 ("Nurbs")
+            -label2 ("Polygons")
+            -label3 ("Bezier")
+            -changeCommand2 ("tabLayout -edit -visible true polyOptions") blendOutputPolyWidget;
+    }
+
+    tabLayout -tabsVisible false polyOptions;
+    string $poly = `columnLayout polyOptionsOK`;
+    if (`exists nurbsToPolyAddOptions`)
+        eval("nurbsToPolyAddOptions \"" + $poly + "\"");
+    setParent ..;
+    setParent ..;
+
+    separator;
+
+    checkBoxGrp -numberOfCheckBoxes 1 -label ("Tool Behavior")
+        -label1 ("Exit") -value1 1
+        -onCommand1 ("scriptCtx -edit -euc true " + $goToTool)
+        -offCommand1 ("scriptCtx -edit -euc false " + $goToTool) scriptToolExtraWidget;
+
+    waitCursor -state 0;
+    if ($template)
+        setUITemplate -popTemplate;
+
+    if ($inTheTool)
+        button -edit -label ("Fillet Blend Tool")
+            -command ("blendCallback " + $parent + " 3 " + $goToTool) (getOptionBoxApplyBtn());
+    else
+        button -edit -label ("Blend")
+            -command ("blendCallback " + $parent + " 1 " + $goToTool) (getOptionBoxApplyBtn());
+
+    button -edit -command ("blendCallback " + $parent + " 0 " + $goToTool + "; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("blendSetup " + $parent + " 1 " + $goToTool) (getOptionBoxResetBtn());
+
+    setOptionBoxTitle("Fillet Blend Options");
+    setOptionBoxHelpTag("FilletBlendTool");
+
+    eval("blendSetup " + $parent + " 0 " + $goToTool);
+    showOptionBox();
+}
+
+// 0 blends, 1 opens the option box, 2 returns the command for dragging, 3 opens the box for the tool.
+global proc string performBlend(int $action, string $goToTool)
+{
+    int $inTheTool = false;
+    if ($action == 3) {
+        $action = 1;
+        $inTheTool = true;
+    }
+
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performBlend_command`;
+            evalEcho($cmd);
+            break;
+        case 1:
+            blendOptions($inTheTool, $goToTool);
+            break;
+        case 2:
+            $cmd = `performBlend_command`;
+            break;
+    }
+    return $cmd;
+}

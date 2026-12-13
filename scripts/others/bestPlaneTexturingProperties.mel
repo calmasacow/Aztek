@@ -1,0 +1,14 @@
+// bestPlaneTexturingProperties: the best-plane texturing tool has no settings, so its property page says so.
+global proc bestPlaneTexturingProperties()
+{
+    string $parent = "";
+    catchQuiet($parent = `toolPropertyWindow -query -location`);
+    catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+    if ($parent != "")
+        setParent $parent;
+    columnLayout -adjustableColumn true bestPlaneTexturing;
+    separator -style "none";
+    text -label "This tool has no settings." -align "left" bestPlaneTexturingText;
+    setParent ..;
+    catchQuiet(`setUITemplate -popTemplate`);
+}

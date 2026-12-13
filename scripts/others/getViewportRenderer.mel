@@ -1,0 +1,13 @@
+// getViewportRenderer: the renderer a model editor draws with.
+
+global string $gViewport2 = "vp2Renderer";
+global string $gLegacyViewport = "base_OpenGL_Renderer";
+global string $gHighQualityViewport = "hwRender_OpenGL_Renderer";
+global string $gStubRenderer = "stub_Renderer";
+
+global proc string getViewportRenderer(string $modelEditor)
+{
+	string $renderer = "";
+	catchQuiet($renderer = `modelEditor -query -rendererName $modelEditor`);
+	return $renderer;
+}

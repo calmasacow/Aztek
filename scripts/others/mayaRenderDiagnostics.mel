@@ -1,0 +1,17 @@
+// mayaRenderDiagnostics: asks the current renderer for its diagnostics procedure and runs it.
+
+global proc mayaRenderDiagnostics()
+{
+	if (!`exists currentRenderer`)
+		catchQuiet(`source "supportRenderers"`);
+	string $renderer = currentRenderer();
+	string $procedure = "";
+	catchQuiet($procedure = `renderer -query -renderDiagnosticsProcedure $renderer`);
+	if ($procedure == "") {
+		warning ("The renderer " + $renderer + " has no diagnostics.");
+		return;
+	}
+	if (`exists ScriptEditor`)
+		catchQuiet(`ScriptEditor`);
+	catchQuiet(`eval($procedure + "()")`);
+}

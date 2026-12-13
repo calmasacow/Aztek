@@ -1,0 +1,101 @@
+// performPoseUpdate: the Update Pose option box. The pose editor's selected interpolator pose is updated, and optionally
+// renamed to the default name for its interpolator.
+
+proc performPoseUpdate_options(int $force)
+{
+    optionVar -init $force -category "Pose Editor.Update Pose" -iv poseUpdateRenameOptVar 1;
+}
+
+global proc poseUpdateSetup(string $parent, int $forceFactorySettings)
+{
+    performPoseUpdate_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    checkBoxGrp -edit -value1 `optionVar -query poseUpdateRenameOptVar` poseUpdateRenameBox;
+}
+
+global proc poseUpdateCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    optionVar -intValue poseUpdateRenameOptVar `checkBoxGrp -query -value1 poseUpdateRenameBox`;
+    if ($doIt)
+        performPoseUpdate 0;
+}
+
+global proc poseUpdateOptions()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true poseUpdateOptions`;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Rename pose to its default name" poseUpdateRenameBox;
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Update" -command ("poseUpdateCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("poseUpdateCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("poseUpdateSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Update Pose Options");
+    setOptionBoxHelpTag("PoseUpdate");
+    eval("poseUpdateSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+global proc string assemblePoseUpdateCmd()
+{
+    performPoseUpdate_options(0);
+    string $pose = "";
+    if (`optionVar -exists poseUpdatePoseName`)
+        $pose = `optionVar -query poseUpdatePoseName`;
+    if ($pose == "" && `exists getPoseEditorTreeviewSelection`) {
+        string $picked[] = `getPoseEditorTreeviewSelection 2`;
+        if (size($picked) > 0)
+            $pose = $picked[0];
+    }
+    if ($pose == "")
+        return "";
+    string $parts[];
+    tokenize $pose "." $parts;
+    string $tpl = $parts[0];
+    string $name = $pose;
+    if (size($parts) > 1) {
+        if (`exists poseInterpolatorPoseNames`) {
+            string $names[] = `poseInterpolatorPoseNames $tpl`;
+            int $index = $parts[1];
+            if ($index >= 0 && $index < size($names))
+                $name = $names[$index];
+        } else {
+            $name = $parts[1];
+        }
+    }
+    string $cmd = "poseInterpolatorUpdatePose " + $tpl + " " + $name;
+    if (`optionVar -query poseUpdateRenameOptVar`) {
+        string $newName = $name;
+        if (`exists poseInterpolatorPoseDefaultName`)
+            $newName = `poseInterpolatorPoseDefaultName $tpl`;
+        $cmd += ";\nposeInterpolatorRenamePose " + $tpl + " " + $name + " " + $newName;
+    }
+    return $cmd;
+}
+
+// 0 updates, 1 opens the option box, 2 only returns the command.
+global proc string performPoseUpdate(int $action)
+{
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `assemblePoseUpdateCmd`;
+            if ($cmd != "")
+                eval($cmd);
+            break;
+        case 1:
+            poseUpdateOptions();
+            break;
+        case 2:
+            $cmd = `assemblePoseUpdateCmd`;
+            break;
+    }
+    return $cmd;
+}

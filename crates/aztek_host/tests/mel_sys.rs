@@ -107,7 +107,7 @@ fn bundled_procedures_are_found() {
     let mut c = Core::new();
     let w = c.mel("whatIs preferencesWnd;");
     let w = w.as_str().unwrap();
-    assert!(w.starts_with("Mel procedure found in: ") && w.replace('\\', "/").ends_with("scripts/startup/preferencesWnd.mel"), "{w}");
+    assert!(w.starts_with("Procedure found in: ") && w.replace('\\', "/").ends_with("scripts/startup/preferencesWnd.mel"), "{w}");
     assert_eq!(c.mel("exists preferencesWnd;"), json!(1));
     assert!(c.mel_checked("preferencesWnd \"general\";").is_ok());
     assert!(c.mel_checked("preferencesWnd(\"general\");").is_ok());

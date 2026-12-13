@@ -1,0 +1,93 @@
+// createPolySoccerBallValues: the soccer ball tool settings, with the radius and edge length linked.
+global float $gSoccerBallRatio = 0.5;
+
+proc int soccerCtx(string $flag, string $tool, int $fallback)
+{
+    int $v = $fallback;
+    catchQuiet($v = `createPolySoccerBallCtx -q $flag $tool`);
+    return $v;
+}
+
+global proc changeSoccerBallRadiusCallBack(string $toolName, float $val)
+{
+    global float $gSoccerBallRatio;
+    float $length = $val * $gSoccerBallRatio;
+    if (`floatSliderGrp -exists createPolySoccerBallSideLengthSlider`)
+        floatSliderGrp -e -value $length createPolySoccerBallSideLengthSlider;
+    catchQuiet(`eval("createPolySoccerBallCtx -e -sideLength " + $length + " " + $toolName)`);
+}
+
+global proc changeSoccerBallEdgeLengthCallBack(string $toolName, float $val)
+{
+    global float $gSoccerBallRatio;
+    float $radius = $val / $gSoccerBallRatio;
+    if (`floatSliderGrp -exists createPolySoccerBallRadiusSlider`)
+        floatSliderGrp -e -value $radius createPolySoccerBallRadiusSlider;
+    catchQuiet(`eval("createPolySoccerBallCtx -e -radius " + $radius + " " + $toolName)`);
+}
+
+global proc changeSoccerBallAxisSetting(string $toolName)
+{
+    int $axis = 0;
+    if (`radioButtonGrp -exists createPolySoccerBallAxisRadioButton`)
+        $axis = `radioButtonGrp -q -sl createPolySoccerBallAxisRadioButton` - 1;
+    if ($axis < 0) $axis = 0;
+    catchQuiet(`eval("createPolySoccerBallCtx -e -axis " + $axis + " " + $toolName)`);
+}
+
+global proc changeSoccerBallUVSettings(string $toolName)
+{
+    int $createUV = 0; int $normalize = 0; int $preserve = 0; int $collective = 0;
+    if (`checkBoxGrp -exists createPolySoccerBallCreateUVCheckBox`)
+        $createUV = `checkBoxGrp -q -v1 createPolySoccerBallCreateUVCheckBox`;
+    if (`checkBoxGrp -exists createPolySoccerBallNormalizeCheckBox`)
+        $normalize = `checkBoxGrp -q -v1 createPolySoccerBallNormalizeCheckBox`;
+    if (`checkBoxGrp -exists createPolySoccerBallPreserveAspectRatioCheckBox`)
+        $preserve = `checkBoxGrp -q -v1 createPolySoccerBallPreserveAspectRatioCheckBox`;
+    if (`radioButtonGrp -exists createPolySoccerBallNormalizeTypeRadioButton`)
+        $collective = (`radioButtonGrp -q -sl createPolySoccerBallNormalizeTypeRadioButton` == 1);
+    if (`checkBoxGrp -exists createPolySoccerBallNormalizeCheckBox`)
+        checkBoxGrp -e -enable $createUV createPolySoccerBallNormalizeCheckBox;
+    if (`radioButtonGrp -exists createPolySoccerBallNormalizeTypeRadioButton`)
+        radioButtonGrp -e -enable ($createUV && $normalize) createPolySoccerBallNormalizeTypeRadioButton;
+    if (`checkBoxGrp -exists createPolySoccerBallPreserveAspectRatioCheckBox`)
+        checkBoxGrp -e -enable ($createUV && $normalize && $collective) createPolySoccerBallPreserveAspectRatioCheckBox;
+    int $value = 0;
+    if ($createUV && $normalize && $collective && $preserve) $value = 4;
+    else if ($createUV && $normalize && $collective) $value = 3;
+    else if ($createUV && $normalize) $value = 2;
+    else if ($createUV) $value = 1;
+    catchQuiet(`eval("createPolySoccerBallCtx -e -createUVs " + $value + " " + $toolName)`);
+}
+
+global proc createPolySoccerBallValues(string $toolName)
+{
+    string $parent = `toolPropertyWindow -q -location`;
+    if ($parent != "") setParent ($parent + "|createPolySoccerBall");
+    float $radius = 1.0; float $side = 0.5;
+    catchQuiet($radius = `createPolySoccerBallCtx -q -radius $toolName`);
+    catchQuiet($side = `createPolySoccerBallCtx -q -sideLength $toolName`);
+    int $uv = soccerCtx("-createUVs", $toolName, 0);
+    int $axis = soccerCtx("-axis", $toolName, 0);
+    string $radiusCmd = "createPolySoccerBallCtx -e -radius #1 " + $toolName
+        + "; changeSoccerBallRadiusCallBack(\"" + $toolName + "\", #1)";
+    string $sideCmd = "createPolySoccerBallCtx -e -sideLength #1 " + $toolName
+        + "; changeSoccerBallEdgeLengthCallBack(\"" + $toolName + "\", #1)";
+    if (`floatSliderGrp -exists createPolySoccerBallRadiusSlider`)
+        floatSliderGrp -e -value $radius -changeCommand $radiusCmd -dragCommand $radiusCmd createPolySoccerBallRadiusSlider;
+    if (`floatSliderGrp -exists createPolySoccerBallSideLengthSlider`)
+        floatSliderGrp -e -value $side -changeCommand $sideCmd -dragCommand $sideCmd createPolySoccerBallSideLengthSlider;
+    if (`radioButtonGrp -exists createPolySoccerBallAxisRadioButton`)
+        radioButtonGrp -e -select ($axis + 1) -changeCommand ("changeSoccerBallAxisSetting(\"" + $toolName + "\")") createPolySoccerBallAxisRadioButton;
+    if (`checkBoxGrp -exists createPolySoccerBallCreateUVCheckBox`)
+        checkBoxGrp -e -value1 ($uv > 0) -cc1 ("changeSoccerBallUVSettings(\"" + $toolName + "\")") createPolySoccerBallCreateUVCheckBox;
+    if (`checkBoxGrp -exists createPolySoccerBallNormalizeCheckBox`)
+        checkBoxGrp -e -value1 ($uv >= 2) -cc1 ("changeSoccerBallUVSettings(\"" + $toolName + "\")") createPolySoccerBallNormalizeCheckBox;
+    if (`radioButtonGrp -exists createPolySoccerBallNormalizeTypeRadioButton`)
+        radioButtonGrp -e -select (($uv == 3 || $uv == 4) ? 1 : 2) -cc ("changeSoccerBallUVSettings(\"" + $toolName + "\")") createPolySoccerBallNormalizeTypeRadioButton;
+    if (`checkBoxGrp -exists createPolySoccerBallPreserveAspectRatioCheckBox`)
+        checkBoxGrp -e -value1 ($uv == 4) -cc1 ("changeSoccerBallUVSettings(\"" + $toolName + "\")") createPolySoccerBallPreserveAspectRatioCheckBox;
+    if (`exists "toolPropertySetCommon"`) catchQuiet(`toolPropertySetCommon($toolName, "polySoccerBall.png", "CreatePolySoccerBallTool")`);
+    if (`exists "toolPropertySelect"`) catchQuiet(`toolPropertySelect("createPolySoccerBall")`);
+    changeSoccerBallUVSettings($toolName);
+}

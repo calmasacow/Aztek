@@ -1,0 +1,258 @@
+// performCreateClip: the Create Clip option box. Its settings name the clip, pick the frames it takes and choose whether
+// the clip is scheduled; the box turns them into a doCreateClipArgList call.
+
+proc performCreateClip_options(int $force)
+{
+    optionVar -init $force -category "Trax Editor.Create Clip"
+        -sv createClipName "clip1"
+        -iv createClipSchedule 1
+        -iv createClipSubChar 1
+        -fv createClipStart 0
+        -fv createClipEnd 10
+        -iv createClipTimeWarp 0
+        -iv createClipRangeMethodWhich 3
+        -iv clipHierarchy 1
+        -iv clipAbsolute 1;
+}
+
+global proc createClipSetup(string $parent, int $forceFactorySettings)
+{
+    performCreateClip_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+
+    textFieldGrp -edit -text `optionVar -query createClipName` clipNameWidget;
+    int $scheduleIt = `optionVar -query createClipSchedule`;
+    checkBoxGrp -edit -value1 `optionVar -query createClipSubChar` useSubCharWidget;
+
+    if ($scheduleIt == 1)
+        radioButtonGrp -edit -select 1 scheduleMethod;
+    else
+        radioButtonGrp -edit -select 1 moveToLibraryMethod;
+
+    if ($scheduleIt == 3) {
+        checkBoxGrp -edit -value1 true leaveKeysWidget;
+        radioButtonGrp -edit -enable false scheduleMethod;
+    } else {
+        radioButtonGrp -edit -enable true scheduleMethod;
+        checkBoxGrp -edit -value1 false leaveKeysWidget;
+    }
+
+    floatFieldGrp -edit -value1 `optionVar -query createClipStart` -enable false frameStartValue;
+    floatFieldGrp -edit -value1 `optionVar -query createClipEnd` -enable false frameEndValue;
+
+    int $which = `optionVar -query createClipRangeMethodWhich`;
+    switch ($which) {
+        case 1:
+            radioButtonGrp -edit -select 1 selectedMethod;
+            break;
+        case 2:
+            radioButtonGrp -edit -select 1 timeSliderMethod;
+            break;
+        case 3:
+            radioButtonGrp -edit -select 1 animCurveMethod;
+            break;
+        case 4:
+        default:
+            radioButtonGrp -edit -select 1 startEndMethod;
+            floatFieldGrp -edit -enable true frameStartValue;
+            floatFieldGrp -edit -enable true frameEndValue;
+            break;
+    }
+
+    checkBoxGrp -edit -value1 `optionVar -query createClipTimeWarp` createTimeWarpGrp;
+    checkBoxGrp -edit -value1 `optionVar -query clipHierarchy` clipHierWidget;
+    radioButtonGrp -edit -select `optionVar -query clipAbsolute` clipAbsGrp;
+}
+
+global proc createClipCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+
+    optionVar -stringValue createClipName `textFieldGrp -query -text clipNameWidget`;
+    int $leaveKeys = `checkBoxGrp -query -value1 leaveKeysWidget`;
+    optionVar -intValue createClipSubChar `checkBoxGrp -query -value1 useSubCharWidget`;
+
+    if ($leaveKeys) {
+        optionVar -intValue createClipSchedule 3;
+        radioButtonGrp -edit -enable false scheduleMethod;
+        radioButtonGrp -edit -select 1 moveToLibraryMethod;
+    } else {
+        radioButtonGrp -edit -enable true scheduleMethod;
+        if (`radioButtonGrp -query -select scheduleMethod` == 1)
+            optionVar -intValue createClipSchedule 1;
+        else if (`radioButtonGrp -query -select moveToLibraryMethod` == 1)
+            optionVar -intValue createClipSchedule 2;
+    }
+
+    if (`radioButtonGrp -query -select selectedMethod` == 1)
+        optionVar -intValue createClipRangeMethodWhich 1;
+    else if (`radioButtonGrp -query -select timeSliderMethod` == 1)
+        optionVar -intValue createClipRangeMethodWhich 2;
+    else if (`radioButtonGrp -query -select animCurveMethod` == 1)
+        optionVar -intValue createClipRangeMethodWhich 3;
+    else
+        optionVar -intValue createClipRangeMethodWhich 4;
+
+    optionVar -floatValue createClipStart `floatFieldGrp -query -value1 frameStartValue`;
+    optionVar -floatValue createClipEnd `floatFieldGrp -query -value1 frameEndValue`;
+    optionVar -intValue createClipTimeWarp `checkBoxGrp -query -value1 createTimeWarpGrp`;
+    optionVar -intValue clipHierarchy `checkBoxGrp -query -value1 clipHierWidget`;
+    optionVar -intValue clipAbsolute `radioButtonGrp -query -select clipAbsGrp`;
+
+    if ($doIt)
+        performCreateClip 0;
+}
+
+proc createClipWidgets(string $parent)
+{
+    if ($parent != "")
+        setParent $parent;
+    string $tabForm = `columnLayout -adjustableColumn true`;
+
+    textFieldGrp -label ("Name") -text "clip1" clipNameWidget;
+
+    radioButtonGrp -numberOfRadioButtons 1 -label ("Time Range")
+        -label1 ("Selected")
+        -annotation ("Selected Annot") selectedMethod;
+    radioButtonGrp -numberOfRadioButtons 1 -label1 (localizedUIComponentLabel("Time Slider"))
+        -annotation ("Time Slider Annot")
+        -shareCollection selectedMethod timeSliderMethod;
+    radioButtonGrp -numberOfRadioButtons 1 -label1 ("Anim Curve")
+        -annotation ("Anim Curve Annot")
+        -shareCollection selectedMethod animCurveMethod;
+    radioButtonGrp -numberOfRadioButtons 1 -label1 ("Start End")
+        -annotation ("Start End Annot") -select 1
+        -shareCollection selectedMethod
+        -onCommand "floatFieldGrp -edit -enable true frameStartValue; floatFieldGrp -edit -enable true frameEndValue;"
+        -offCommand "floatFieldGrp -edit -enable false frameStartValue; floatFieldGrp -edit -enable false frameEndValue;"
+        startEndMethod;
+
+    frameLayout -borderVisible false -labelVisible false -collapsable false startEndFrame;
+        columnLayout -adjustableColumn true;
+        floatFieldGrp -label ("Start Time") -value1 0.0 frameStartValue;
+        floatFieldGrp -label ("End Time") -value1 10.0 frameEndValue;
+        setParent ..;
+        setParent ..;
+    setParent ..;
+
+    radioButtonGrp -numberOfRadioButtons 3 -label ("Offset")
+        -label1 ("Absolute")
+        -label2 ("Relative")
+        -label3 ("Relative Root")
+        -annotation ("Offset Annot") clipAbsGrp;
+
+    checkBoxGrp -label ("Sub Chars")
+        -label1 ("Include Subchars")
+        -annotation ("Include Subchars Annot")
+        -numberOfCheckBoxes 1 useSubCharWidget;
+    checkBoxGrp -label "" -label1 ("Include Hierarchy")
+        -annotation ("Hierarchy Annot")
+        -numberOfCheckBoxes 1 clipHierWidget;
+
+    separator;
+
+    checkBoxGrp -label ("Keys")
+        -label1 ("Leave Keys")
+        -annotation ("Keave Keys Annot")
+        -onCommand "radioButtonGrp -edit -enable false scheduleMethod; radioButtonGrp -edit -select 1 moveToLibraryMethod;"
+        -offCommand "radioButtonGrp -edit -enable true scheduleMethod;"
+        -numberOfCheckBoxes 1 leaveKeysWidget;
+
+    radioButtonGrp -numberOfRadioButtons 1 -label ("Clip")
+        -label1 ("Put Clip in Visor")
+        -annotation ("Put Clip in Visor Annot") moveToLibraryMethod;
+    radioButtonGrp -numberOfRadioButtons 1 -label1 ("Put Clipin Trax and Visor")
+        -annotation ("Put Clip in Trax and Visor Annot")
+        -shareCollection moveToLibraryMethod scheduleMethod;
+
+    checkBoxGrp -label ("Time Warp")
+        -label1 ("Time Warp Curve")
+        -annotation ("Create Time Warp Curve Annot")
+        -numberOfCheckBoxes 1 createTimeWarpGrp;
+
+    return $tabForm;
+}
+
+global proc createClipOptions()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("clip");
+
+    int $template = `uiTemplate -exists DefaultTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate DefaultTemplate;
+    waitCursor -state 1;
+    tabLayout -scrollable true -tabsVisible false;
+
+    string $parent = `columnLayout -adjustableColumn 1`;
+    createClipWidgets($parent);
+
+    waitCursor -state 0;
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label ("Create Clip")
+        -command ("createClipCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("createClipCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("createClipSetup " + $parent + " 1") (getOptionBoxResetBtn());
+
+    setOptionBoxTitle("Create Clip Options");
+    setOptionBoxHelpTag("CreateClip");
+
+    eval("createClipSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+proc string performCreateClip_command()
+{
+    performCreateClip_options(0);
+
+    string $method = "startEndMethod";
+    switch (`optionVar -query createClipRangeMethodWhich`) {
+        case 1: $method = "selectedMethod"; break;
+        case 2: $method = "timeSliderMethod"; break;
+        case 3: $method = "animCurveMethod"; break;
+    }
+    string $warp = (`optionVar -query createClipTimeWarp` > 0) ? "enabledWarp" : "noWarp";
+    string $abs = "allAbsolute";
+    if (`optionVar -query clipAbsolute` == 2)
+        $abs = "allRelative";
+    else if (`optionVar -query clipAbsolute` == 3)
+        $abs = "defaultAbsolute";
+
+    return "doCreateClipArgList 6 { "
+        + "\"" + `optionVar -query createClipName` + "\""
+        + ",\"" + `optionVar -query createClipSchedule` + "\""
+        + ",\"" + $method + "\""
+        + ",\"" + `optionVar -query createClipStart` + "\""
+        + ",\"" + `optionVar -query createClipEnd` + "\""
+        + ",\"" + `optionVar -query createClipSubChar` + "\""
+        + ",\"" + $warp + "\""
+        + ",\"" + `optionVar -query clipHierarchy` + "\""
+        + ",\"animation\""
+        + ",\"" + $abs + "\""
+        + " };";
+}
+
+// 0 creates the clip, 1 opens the option box, 2 only returns the command.
+global proc string performCreateClip(int $action)
+{
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performCreateClip_command`;
+            if ($cmd != "")
+                eval($cmd);
+            break;
+        case 1:
+            createClipOptions();
+            break;
+        case 2:
+            $cmd = `performCreateClip_command`;
+            break;
+    }
+    return $cmd;
+}

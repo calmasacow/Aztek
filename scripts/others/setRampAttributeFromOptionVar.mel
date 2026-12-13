@@ -1,0 +1,22 @@
+// setRampAttributeFromOptionVar: fills a ramp attribute from optionVar entries of value, position and
+// interpolation.
+
+global proc setRampAttributeFromOptionVar(string $node, string $rampAttr, string $optionVar)
+{
+	string $entries[] = {};
+	catchQuiet($entries = `optionVar -query $optionVar`);
+	int $points = size($entries);
+	int $instances = 0;
+	catchQuiet($instances = `getAttr -size ($node + "." + $rampAttr)`);
+	for ($i = $points; $i < $instances; $i++)
+		catchQuiet(`removeMultiInstance ($node + "." + $rampAttr + "[" + $i + "]")`);
+	for ($i = 0; $i < $points; $i++) {
+		string $values[];
+		tokenize $entries[$i] "," $values;
+		if (size($values) < 3)
+			continue;
+		catchQuiet(`setAttr ($node + "." + $rampAttr + "[" + $i + "]." + $rampAttr + "_Position") $values[1]`);
+		catchQuiet(`setAttr ($node + "." + $rampAttr + "[" + $i + "]." + $rampAttr + "_FloatValue") $values[0]`);
+		catchQuiet(`setAttr ($node + "." + $rampAttr + "[" + $i + "]." + $rampAttr + "_Interp") $values[2]`);
+	}
+}

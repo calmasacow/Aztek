@@ -1,0 +1,11 @@
+// setHelpLineVisible: shows or hides the help line.
+
+global proc setHelpLineVisible(int $visible)
+{
+	if (`exists isUIComponentVisible` && `exists toggleUIComponentVisibility`) {
+		int $shown = 1;
+		catchQuiet($shown = isUIComponentVisible("Help Line"));
+		if ($visible != $shown)
+			catchQuiet(`toggleUIComponentVisibility "Help Line"`);
+	}
+}

@@ -1,0 +1,9 @@
+// objectColorPalette: shows the palette that sets the selected objects' wireframe colour.
+
+global proc objectColorPalette()
+{
+	if (`exists objectColorPaletteForObject`)
+		objectColorPaletteForObject("", "", 1, "");
+	else
+		warning "The object colour palette is not in this build.";
+}

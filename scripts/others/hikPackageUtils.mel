@@ -1,0 +1,79 @@
+// hikPackageUtils: package HumanIK characters and retargeters into containers.
+
+global proc string hikMakeContainer(string $name, string $nodes[], string $icon)
+{
+    if (`exists createContainerWithIcon`)
+        return eval("createContainerWithIcon (\"" + $name + "\") {\"" + stringArrayToString($nodes, "\", \"") + "\"} \"" + $icon + "\"");
+    if (!`objExists $name`)
+        catchQuiet(`container -name $name`);
+    if (`objExists $name`) {
+        eval("container -edit -addNode " + stringArrayToString($nodes, " ") + " " + $name);
+        optionVar -stringValue ("hikContainerIcon_" + $name) $icon;
+    }
+    return $name;
+}
+
+global proc string hikRetargeterPackage(string $pRetargeterNode)
+{
+    if (!`objExists $pRetargeterNode`)
+        return "";
+    if (`nodeType $pRetargeterNode` != "HIKRetargeterNode") {
+        warning "Not a HumanIK retargeter: " + $pRetargeterNode;
+        return "";
+    }
+    return hikMakeContainer($pRetargeterNode + "_Retargeter", {$pRetargeterNode}, "HIKretargeter.png");
+}
+
+global proc string hikCharacterPackage(string $pCharacterNode)
+{
+    if (!`objExists $pCharacterNode`)
+        return "";
+    if (`nodeType $pCharacterNode` != "HIKCharacterNode") {
+        warning "Not a HumanIK character: " + $pCharacterNode;
+        return "";
+    }
+    string $members[] = {$pCharacterNode};
+    string $sk[] = `listConnections -type transform -source true -destination false $pCharacterNode`;
+    for ($node in $sk)
+        $members[size($members)] = $node;
+    return hikMakeContainer($pCharacterNode + "_Character", $members, "HIKcharacter.png");
+}
+
+global proc hikCharactersPackageAll()
+{
+    string $characters[] = `ls -type HIKCharacterNode`;
+    for ($character in $characters)
+        hikCharacterPackage($character);
+}
+
+global proc hikRetargetersPackageAll()
+{
+    string $retargeters[] = `ls -type HIKRetargeterNode`;
+    for ($retargeter in $retargeters)
+        hikRetargeterPackage($retargeter);
+}
+
+global proc hikPackageAll()
+{
+    hikCharactersPackageAll();
+    hikRetargetersPackageAll();
+}
+
+global proc hikPackage(string $type)
+{
+    string $lower = `tolower $type`;
+    if ($lower == "current character") {
+        string $character = "";
+        if (`exists hikGetCurrentCharacter`)
+            $character = `hikGetCurrentCharacter`;
+        else
+            $character = `optionVar -query hikCurrentCharacter`;
+        hikCharacterPackage($character);
+    } else if ($lower == "all characters") {
+        hikCharactersPackageAll();
+    } else if ($lower == "all character retargeters" || $lower == "all retargeters") {
+        hikRetargetersPackageAll();
+    } else {
+        hikPackageAll();
+    }
+}

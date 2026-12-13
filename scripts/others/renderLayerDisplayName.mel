@@ -1,0 +1,20 @@
+// renderLayerDisplayName: the name a render layer shows in the interface and in image file names.
+
+global proc string renderLayerDisplayName(string $layerName)
+{
+	if ($layerName == "masterLayer")
+		return $layerName;
+	if (!`objExists $layerName` || `nodeType $layerName` != "renderLayer")
+		return $layerName;
+	int $identification = -1;
+	catchQuiet($identification = `getAttr ($layerName + ".identification")`);
+	if ($identification == 0)
+		return "masterLayer";
+	if (`objExists ($layerName + ".displayName")`) {
+		string $shown = "";
+		catchQuiet($shown = `getAttr ($layerName + ".displayName")`);
+		if ($shown != "")
+			return $shown;
+	}
+	return `basename $layerName`;
+}

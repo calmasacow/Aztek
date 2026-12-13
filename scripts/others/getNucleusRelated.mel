@@ -1,0 +1,50 @@
+// getNucleusRelated: the nodes of the requested types around a nucleus object: its history neighbours and its
+// connections, with the node it was asked about first and the preferred node last.
+
+proc int gNucleusTypeWanted(string $type, string $types[])
+{
+	string $wanted;
+	for ($wanted in $types)
+		if ($wanted == $type)
+			return 1;
+	return 0;
+}
+
+global proc string[] getNucleusRelated(string $nNode, string $types[], string $preferred, int $optional)
+{
+	string $found[];
+	if (!`objExists $nNode`)
+		return $found;
+	$found[size($found)] = $nNode;
+	string $candidates[];
+	catchQuiet($candidates = `listHistory $nNode`);
+	string $connected[];
+	catchQuiet($connected = `listConnections -shapes true $nNode`);
+	string $one;
+	for ($one in $connected)
+		$candidates[size($candidates)] = $one;
+	for ($one in $candidates) {
+		if (!`objExists $one`)
+			continue;
+		string $type = `nodeType $one`;
+		if (!gNucleusTypeWanted($type, $types))
+			continue;
+		int $seen = 0;
+		string $already;
+		for ($already in $found)
+			if ($already == $one)
+				$seen = 1;
+		if (!$seen)
+			$found[size($found)] = $one;
+	}
+	if ($preferred != "") {
+		int $seen = 0;
+		string $already;
+		for ($already in $found)
+			if ($already == $preferred)
+				$seen = 1;
+		if (!$seen)
+			$found[size($found)] = $preferred;
+	}
+	return $found;
+}

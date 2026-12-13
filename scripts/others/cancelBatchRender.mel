@@ -1,0 +1,9 @@
+// Stop the batch render.
+
+global proc cancelBatchRender()
+{
+    if (`exists batchRender`)
+        catch(`batchRender -stop`);
+    if (`exists render`)
+        catch(`render -stop`);
+}

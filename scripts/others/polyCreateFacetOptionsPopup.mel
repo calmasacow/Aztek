@@ -1,0 +1,9 @@
+// polyCreateFacetOptionsPopup: the create facet tool's marking menu.
+global proc polyCreateFacetOptionsPopup()
+{
+    string $tool = `currentCtx`;
+    if (`exists "polyCreateAppendOptionsPopup"`)
+        polyCreateAppendOptionsPopup("polyCreateFacetCtx", $tool);
+    else
+        warning "The create/append tool menu is not available in this build.";
+}

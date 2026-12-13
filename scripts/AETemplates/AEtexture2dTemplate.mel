@@ -1,0 +1,10 @@
+// AEtexture2dTemplate: the 2D texture page.
+
+global proc AEtexture2dTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	if (`exists AEtexture2dCommon`)
+		AEtexture2dCommon($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

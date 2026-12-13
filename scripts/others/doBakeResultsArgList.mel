@@ -1,0 +1,59 @@
+// doBakeResultsArgList: bakes the animation of the selected objects or the graph editor's list over a range of time.
+// Version 1 takes eight settings, version 2 adds the oversampling rate and version 3 the use-selection flag.
+global proc int doBakeResultsArgList(int $version, string $args[])
+{
+    if (size($args) < 9) {
+        error "doBakeResultsArgList has too few settings.";
+        return 0;
+    }
+    int $useSE = $args[0];
+    float $startTime = $args[1];
+    float $endTime = $args[2];
+    float $by = $args[3];
+    int $preserveOutsideKeys = $args[4];
+    string $connection = $args[5];
+    string $options = $args[6];
+    int $sparse = $args[7];
+    int $oversampling = ($version >= 2) ? $args[8] : 1;
+    int $useSelection = ($version >= 3 && size($args) > 9) ? $args[9] : 1;
+    string $cmd = "bakeResults";
+    string $realConnection = $connection;
+    if (`match "bufferCurve" $options` == "bufferCurve") {
+        catchQuiet($realConnection = `editor -query -mainListConnection $connection`);
+        string $shown = "";
+        catchQuiet($shown = `animCurveEditor -query -showBufferCurves $connection`);
+        if ($shown == "on")
+            $cmd = "bufferCurve -animation \"keys\" -overwrite false; " + $cmd;
+    }
+    string $members = "";
+    if (`exists expandSelectionConnection`)
+        catchQuiet($members = expandSelectionConnection($realConnection));
+    if ($useSE == 0) {
+        catchQuiet($startTime = `playbackOptions -query -minTime`);
+        catchQuiet($endTime = `playbackOptions -query -maxTime`);
+    }
+    int $keyCount = 0;
+    if ($useSelection)
+        catchQuiet($keyCount = `keyframe -query -selection -keyCount`);
+    if ($keyCount == 0) {
+        $cmd += " -sampleBy " + $by + " -oversamplingRate " + $oversampling
+            + " -time \"" + $startTime + ":" + $endTime + "\""
+            + " -preserveOutsideKeys " + $preserveOutsideKeys
+            + " -sparseAnimCurveBake " + $sparse;
+        if ($members == "" || $members == "{}") {
+            warning "There are no objects to bake.";
+            return 0;
+        }
+        $cmd += " " + $members;
+    } else {
+        $cmd += " -time \"" + $startTime + ":" + $endTime + "\" -sampleBy " + $by
+            + " -oversamplingRate " + $oversampling + " -preserveOutsideKeys " + $preserveOutsideKeys
+            + " -sparseAnimCurveBake " + $sparse;
+        string $curves[];
+        catchQuiet($curves = `keyframe -query -name $members`);
+        if (size($curves) > 0)
+            $cmd += " " + stringArrayToString($curves, " ");
+    }
+    catchQuiet(`eval $cmd`);
+    return 1;
+}

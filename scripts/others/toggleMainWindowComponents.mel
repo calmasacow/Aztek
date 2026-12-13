@@ -1,0 +1,19 @@
+// toggleMainWindowComponents: enters or leaves the expert interface mode.
+
+global proc toggleMainWindowComponents()
+{
+	int $expert = 0;
+	catchQuiet($expert = `optionVar -query InExpertUIMode`);
+	if ($expert) {
+		if (`exists restoreMainWindowComponents`)
+			catchQuiet(`restoreMainWindowComponents`);
+	} else {
+		if (`exists updateMainWindowComponentState`)
+			catchQuiet(`updateMainWindowComponentState`);
+		if (`exists HideUIElements`)
+			catchQuiet(`HideUIElements`);
+	}
+	optionVar -intValue InExpertUIMode (!$expert);
+	if (!$expert && `exists inViewMessage`)
+		catchQuiet(`inViewMessage -autoModifyGap true -fade -position "topCenter" "Expert mode is on."`);
+}

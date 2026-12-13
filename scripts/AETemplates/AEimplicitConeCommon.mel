@@ -1,0 +1,7 @@
+// AEimplicitConeCommon: the angle and cap rows of an implicit cone.
+
+global proc AEimplicitConeCommon(string $nodeName)
+{
+	editorTemplate -addControl "coneAngle";
+	editorTemplate -addControl "coneCap";
+}

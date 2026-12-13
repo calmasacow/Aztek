@@ -1,0 +1,36 @@
+// updateBlendShapeEditHUD: shows the blend shape edit HUD with the target being sculpted.
+
+global proc updateBlendShapeEditHUD()
+{
+	if (`optionVar -exists blendShapeEditHUD` == 0)
+		optionVar -intValue blendShapeEditHUD 1;
+	int $want = 0;
+	catchQuiet($want = `optionVar -query blendShapeEditHUD`);
+	string $target = "";
+	if ($want != 0) {
+		string $nodes[] = `ls -type "blendShape"`;
+		int $edits = 0;
+		for ($node in $nodes) {
+			string $attribute = $node + ".inputTarget";
+			int $indices[] = {};
+			catchQuiet($indices = `getAttr -multiIndices $attribute`);
+			for ($index in $indices) {
+				int $sculpt = -1;
+				catchQuiet($sculpt = `getAttr ($node + ".inputTarget[" + $index + "].sculptTargetIndex")`);
+				if ($sculpt == -1)
+					continue;
+				if ($edits++ == 0) {
+					string $plug = $node + ".weight[" + $sculpt + "]";
+					catchQuiet($target = `aliasAttr -query $plug`);
+				} else {
+					$target += ", ...";
+					break;
+				}
+			}
+		}
+		if ($edits == 0)
+			$want = 0;
+	}
+	if (`exists setHUDBlendShapeEdit`)
+		catchQuiet(`setHUDBlendShapeEdit($want, $target)`);
+}

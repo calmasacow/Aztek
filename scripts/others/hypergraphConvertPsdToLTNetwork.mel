@@ -1,0 +1,44 @@
+// hypergraphConvertPsdToLTNetwork: turns a PSD texture into a layered texture with one PSD layer per
+// layer set, keeping its colour, transparency and alpha outputs. A node that is not a PSD texture is left
+// alone.
+
+global proc hypergraphConvertPsdToLTNetwork(string $psdTexture)
+{
+	if ($psdTexture == "" || !`objExists $psdTexture` || `nodeType $psdTexture` != "psdFileTex")
+		return;
+	if (!`objExists ($psdTexture + ".fileTextureName")`)
+		return;
+	string $file = `getAttr ($psdTexture + ".fileTextureName")`;
+	if ($file == "")
+		error ("The PSD texture " + $psdTexture + " has no file name.");
+	string $sets[] = {};
+	if (`objExists ($psdTexture + ".layerSets")`)
+		$sets = `getAttr ($psdTexture + ".layerSets")`;
+	if (size($sets) == 0)
+		error ("The PSD texture " + $psdTexture + " has no layer sets.");
+
+	string $colour[];
+	string $transparency[];
+	string $alpha[];
+	catchQuiet($colour = `connectionInfo -destinationFromSource ($psdTexture + ".outColor")`);
+	catchQuiet($transparency = `connectionInfo -destinationFromSource ($psdTexture + ".outTransparency")`);
+	catchQuiet($alpha = `connectionInfo -destinationFromSource ($psdTexture + ".outAlpha")`);
+
+	string $layered = `shadingNode -asTexture layeredTexture`;
+	for ($dest in $colour)
+		if ($dest != "swatchShadingGroup.surfaceShader")
+			connectAttr -force ($layered + ".outColor") $dest;
+	for ($dest in $transparency)
+		connectAttr -force ($layered + ".outTransparency") $dest;
+	for ($dest in $alpha)
+		connectAttr -force ($layered + ".outAlpha") $dest;
+
+	for ($i = 0; $i < size($sets); $i++) {
+		string $layer = `shadingNode -asTexture psdFileTex`;
+		setAttr -type "string" ($layer + ".fileTextureName") $file;
+		setAttr -type "string" ($layer + ".layerSetName") $sets[size($sets) - 1 - $i];
+		connectAttr ($layer + ".outColor") ($layered + ".inputs[" + $i + "].color");
+		if (`objExists ($layer + ".fileHasAlpha")` && `getAttr ($layer + ".fileHasAlpha")`)
+			connectAttr ($layer + ".outAlpha") ($layered + ".inputs[" + $i + "].alpha");
+	}
+}

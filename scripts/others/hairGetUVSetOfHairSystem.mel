@@ -1,0 +1,43 @@
+// hairGetUVSetOfHairSystem: the UV set attribute the follicles on a shape use, or the first set when they
+// name one the shape no longer has.
+
+proc updateFolliclesWithDefaultMap(string $polyObj)
+{
+	string $follicles[] = `listConnections -shapes true -type follicle ($polyObj + ".outMesh")`;
+	for ($follicle in $follicles)
+		if (`objExists ($follicle + ".mapSetName")`)
+			setAttr -type "string" ($follicle + ".mapSetName") "map1";
+}
+
+proc string getUVSetNameFromValue(string $polyObj, string $uvSetName)
+{
+	string $attrs[] = `listAttr -multi $polyObj`;
+	for ($attr in $attrs) {
+		if (!`endsWith $attr "uvSetName"` || !`objExists ($polyObj + "." + $attr)`)
+			continue;
+		if (`getAttr ($polyObj + "." + $attr)` == $uvSetName)
+			return $polyObj + "." + $attr;
+	}
+	return "";
+}
+
+proc int checkExistenceOfUV(string $polyObj, string $folliclesList[])
+{
+	string $wanted = "";
+	if (size($folliclesList) > 0 && `objExists ($folliclesList[0] + ".mapSetName")`)
+		$wanted = `getAttr ($folliclesList[0] + ".mapSetName")`;
+	return getUVSetNameFromValue($polyObj, $wanted) != "" ? 1 : 0;
+}
+
+global proc string hairGetUVSetOfHairSystem(string $hairSys, string $shapeObj)
+{
+	if (!`objExists ($shapeObj + ".outMesh")`)
+		return "";
+	string $follicles[] = `listConnections -shapes true -type follicle ($shapeObj + ".outMesh")`;
+	if (checkExistenceOfUV($shapeObj, $follicles) == 0) {
+		updateFolliclesWithDefaultMap($shapeObj);
+		return $shapeObj + ".uvSet[0].uvSetName";
+	}
+	string $wanted = `getAttr ($follicles[0] + ".mapSetName")`;
+	return getUVSetNameFromValue($shapeObj, $wanted);
+}

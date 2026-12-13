@@ -1,0 +1,52 @@
+// AEHIKSkeletonGeneratorNodeTemplate: the HIK skeleton generator page with its character, spine,
+// roll-bone and finger/toe controls.
+
+global proc HIKSkeletonGeneratorNodeSuppressControl(string $nodeName)
+{
+    for ($suffix in {"", "T", "R", "S"})
+        editorTemplate -suppress ($nodeName + $suffix);
+}
+
+global proc HIKSkeletonGeneratorNodeAddControl(string $attrName)
+{
+    string $label = $attrName;
+    if (`exists isOldRollBone` && isOldRollBone($attrName)) {
+        HIKSkeletonGeneratorNodeSuppressControl($attrName);
+        return;
+    }
+    if (`exists hikNiceLabel`)
+        catchQuiet($label = `hikNiceLabel($attrName)`);
+    editorTemplate -beginLayout $label -collapse 1;
+    if ($label == $attrName)
+        editorTemplate -addControl $attrName;
+    else
+        editorTemplate -label $label -addControl $attrName;
+    editorTemplate -label("Translate") -addControl ($attrName + "T");
+    editorTemplate -label("Rotate") -addControl ($attrName + "R");
+    editorTemplate -label("Scale") -addControl ($attrName + "S");
+    editorTemplate -endLayout;
+}
+
+global proc AEHIKSkeletonGeneratorNodeTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    string $attrs[] = {"CharacterScale", "SpineCount", "NeckCount", "ShoulderCount",
+        "NbUpperArmRollBones", "NbLowerArmRollBones", "NbUpperLegRollBones",
+        "NbLowerLegRollBones", "WantIndexFinger", "WantMiddleFinger", "WantRingFinger",
+        "WantPinkyFinger", "WantThumb", "WantExtraFinger", "FingerJointCount",
+        "WantFingerBase", "WantInHandJoint", "WantIndexToe", "WantMiddleToe", "WantRingToe",
+        "WantPinkyToe", "WantBigToe", "WantFootThumb", "ToeJointCount", "WantToeBase",
+        "WantInFootJoint"};
+    for ($attr in $attrs)
+        editorTemplate -label $attr -addControl $attr;
+    if (`exists genericHIKLayout`)
+        genericHIKLayout("HIKSkeletonGeneratorNodeAddControl");
+    for ($attr in {"CharacterNode", "HipsTranslationT", "HipsTranslationR", "HipsTranslationS",
+            "LeftShoulderExtraT", "LeftShoulderExtraR", "LeftShoulderExtraS",
+            "RightShoulderExtraT", "RightShoulderExtraR", "RightShoulderExtraS"})
+        editorTemplate -suppress $attr;
+    if (`exists AEdependNodeTemplate`)
+        AEdependNodeTemplate($nodeName);
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

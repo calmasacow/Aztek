@@ -1,0 +1,13 @@
+// The insert-joint tool has no settings of its own.
+
+global proc jointInsertProperties()
+{
+    string $parent = `toolPropertyWindow -query -location`;
+    setParent $parent;
+    setUITemplate -pushTemplate OptionsTemplate;
+    columnLayout -adjustableColumn true jointInsert;
+        separator -style "none";
+        text -label "No settings are defined for this tool." -align "left" text1;
+    setParent ..;
+    setUITemplate -popTemplate;
+}

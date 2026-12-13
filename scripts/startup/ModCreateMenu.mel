@@ -1,0 +1,83 @@
+// ModCreateMenu: the Create menu's primitive, light, camera, curve, text and Illustrator entries.
+
+proc modCreateShapeItem(string $label, string $command, string $name)
+{
+	setParent -menu ..;
+	menuItem -label $label -command (azMenuCall($command)) $name;
+}
+
+proc string modCreateShapeMenu(string $parent, string $label, string $name)
+{
+	setParent -menu $parent;
+	menuItem -label $label -subMenu true -tearOff true $name;
+	return $name;
+}
+
+global proc updateModCreateMenu(string $parent)
+{
+	// Nothing in the menu depends on the scene here; the entries stay as built.
+}
+
+global proc ModCreateMenu(string $parent)
+{
+	setParent -menu $parent;
+	if (`menu -q -ni $parent` != 0) {
+		updateModCreateMenu($parent);
+		return;
+	}
+	string $poly = modCreateShapeMenu($parent, "Polygon Primitives", "modCreatePolyMenu");
+	setParent -menu $poly;
+	modCreateShapeItem("Cube", "polyCube", "createPolyCubeItem");
+	modCreateShapeItem("Sphere", "polySphere", "createPolySphereItem");
+	modCreateShapeItem("Cylinder", "polyCylinder", "createPolyCylinderItem");
+	modCreateShapeItem("Cone", "polyCone", "createPolyConeItem");
+	modCreateShapeItem("Plane", "polyPlane", "createPolyPlaneItem");
+	modCreateShapeItem("Torus", "polyTorus", "createPolyTorusItem");
+	modCreateShapeItem("Prism", "polyPrism", "createPolyPrismItem");
+	modCreateShapeItem("Pyramid", "polyPyramid", "createPolyPyramidItem");
+	modCreateShapeItem("Platonic Solid", "polyPlatonic", "createPolyPlatonicItem");
+	modCreateShapeItem("Pipe", "polyPipe", "createPolyPipeItem");
+	modCreateShapeItem("Helix", "polyHelix", "createPolyHelixItem");
+	modCreateShapeItem("Soccer Ball", "polyPrimitiveMisc", "createPolySoccerItem");
+	setParent -menu $parent;
+	string $nurbs = modCreateShapeMenu($parent, "NURBS Primitives", "modCreateNurbsMenu");
+	setParent -menu $nurbs;
+	modCreateShapeItem("Sphere", "sphere", "createNurbsSphereItem");
+	modCreateShapeItem("Cube", "nurbsCube", "createNurbsCubeItem");
+	modCreateShapeItem("Cylinder", "cylinder", "createNurbsCylinderItem");
+	modCreateShapeItem("Cone", "cone", "createNurbsConeItem");
+	modCreateShapeItem("Plane", "nurbsPlane", "createNurbsPlaneItem");
+	modCreateShapeItem("Torus", "torus", "createNurbsTorusItem");
+	modCreateShapeItem("Circle", "circle", "createNurbsCircleItem");
+	modCreateShapeItem("Square", "nurbsSquare", "createNurbsSquareItem");
+	setParent -menu $parent;
+	string $lights = modCreateShapeMenu($parent, "Lights", "modCreateLightsMenu");
+	setParent -menu $lights;
+	modCreateShapeItem("Ambient Light", "ambientLight", "createAmbientItem");
+	modCreateShapeItem("Directional Light", "directionalLight", "createDirectionalItem");
+	modCreateShapeItem("Point Light", "pointLight", "createPointItem");
+	modCreateShapeItem("Spot Light", "spotLight", "createSpotItem");
+	modCreateShapeItem("Area Light", "areaLight", "createAreaItem");
+	modCreateShapeItem("Volume Light", "volumeLight", "createVolumeItem");
+	setParent -menu $parent;
+	string $cameras = modCreateShapeMenu($parent, "Cameras", "modCreateCamerasMenu");
+	setParent -menu $cameras;
+	modCreateShapeItem("Camera", "camera", "createCameraItem");
+	modCreateShapeItem("Camera and Aim", "camera", "createCameraAimItem");
+	modCreateShapeItem("Camera, Aim and Up", "camera", "createCameraAimUpItem");
+	setParent -menu $parent;
+	string $curves = modCreateShapeMenu($parent, "Curve Tools", "modCreateCurvesMenu");
+	setParent -menu $curves;
+	modCreateShapeItem("CV Curve Tool", "curveContextCV", "createCVCurveItem");
+	modCreateShapeItem("EP Curve Tool", "curveContextEP", "createEPCurveItem");
+	modCreateShapeItem("Pencil Curve Tool", "pencilContext", "createPencilCurveItem");
+	modCreateShapeItem("Arc Tools", "threePointArcContext", "createArcItem");
+	setParent -menu $parent;
+	menuItem -divider true;
+	modCreateShapeItem("Locator", "spaceLocator", "createLocatorItem");
+	modCreateShapeItem("Annotation", "annotationShape", "createAnnotationItem");
+	modCreateShapeItem("Text", "textCurves", "createTextItem");
+	modCreateShapeItem("Adobe Illustrator Object", "illustratorCurves", "createIllustratorItem");
+	modCreateShapeItem("Empty Group", "group", "createGroupItem");
+	updateModCreateMenu($parent);
+}

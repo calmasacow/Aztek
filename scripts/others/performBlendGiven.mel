@@ -1,0 +1,7 @@
+// performBlendGiven: keep the chosen left edges as the blend source and run the curve blend.
+global proc string performBlendGiven(string $leftEdge[], string $rightEdge[])
+{
+    optionVar -intValue blendCurvesInFirst (size($leftEdge));
+    if (`exists "performBlend"`) return `performBlend 0 ""`;
+    return "blendCurve";
+}

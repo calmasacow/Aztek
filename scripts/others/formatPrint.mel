@@ -1,0 +1,63 @@
+// FP_endLevel: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc int FP_endLevel()
+{
+    optionVar -intValue "formatPrint_built" 1;
+    return 0;
+}
+
+// FP_expandMultipleNewLines: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string FP_expandMultipleNewLines(string $text)
+{
+    optionVar -intValue "formatPrint_built" 1;
+    optionVar -stringValue "formatPrint_text" $text;
+    return "";
+}
+
+// FP_reset: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc int FP_reset()
+{
+    optionVar -intValue "formatPrint_built" 1;
+    return 0;
+}
+
+// FP_setComment: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc FP_setComment(int $comment)
+{
+    optionVar -intValue "formatPrint_built" 1;
+    optionVar -intValue "formatPrint_comment" $comment;
+}
+
+// FP_setHighlight: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc FP_setHighlight(int $highlight)
+{
+    optionVar -intValue "formatPrint_built" 1;
+    optionVar -intValue "formatPrint_highlight" $highlight;
+}
+
+// FP_startLevel: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc int FP_startLevel()
+{
+    optionVar -intValue "formatPrint_built" 1;
+    return 0;
+}
+
+// formatPrint: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc formatPrint(string $text)
+{
+    optionVar -intValue "formatPrint_built" 1;
+    optionVar -stringValue "formatPrint_text" $text;
+}

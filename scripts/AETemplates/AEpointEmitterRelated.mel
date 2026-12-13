@@ -1,0 +1,34 @@
+// AEpointEmitterRelated: the particle node feeding an emitter and the dynamics globals, with the emitter last.
+
+proc int aepIsThere(string $name, string $list[])
+{
+	string $one;
+	for ($one in $list)
+		if ($one == $name)
+			return 1;
+	return 0;
+}
+
+global proc string[] AEpointEmitterRelated(string $node)
+{
+	string $related[];
+	string $connections[] = `listConnections -type "particle" -plugs true -source false $node`;
+	string $plug;
+	for ($plug in $connections) {
+		if (`match "newParticles" $plug` == "newParticles") {
+			string $parts[];
+			tokenize($plug, ".", $parts);
+			if (!aepIsThere($parts[0], $related))
+				$related[size($related)] = $parts[0];
+		}
+	}
+	string $globals[] = `ls -type dynGlobals`;
+	if (size($globals) > 0) {
+		string $active = `dynGlobals -query -active`;
+		if ($active != "" && !aepIsThere($active, $related))
+			$related[size($related)] = $active;
+	}
+	if (!aepIsThere($node, $related))
+		$related[size($related)] = $node;
+	return $related;
+}

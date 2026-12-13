@@ -1,0 +1,17 @@
+// AEmountainTemplate: the Attribute Editor page of the AEmountainTemplate node, built from the shared page helper.
+global proc AEmountainTemplate(string $nodeName)
+{
+	AEtCall("AEswatchDisplay", $nodeName);
+	AEtBeginPage();
+	AEtPanelOpen("Mountain Attributes", 0);
+	AEtRows({"snowColor", "rockColor", "amplitude"});
+	editorTemplate -addSeparator;
+	AEtRows({"snowRoughness", "rockRoughness", "boundary"});
+	editorTemplate -addSeparator;
+	AEtRows({"snowAltitude", "snowDropoff", "snowSlope"});
+	editorTemplate -addSeparator;
+	AEtRows({"depthMax"});
+	AEtPanelClose();
+	AEtCall("AEtexture2dCommon", $nodeName);
+	AEtEndPage();
+}

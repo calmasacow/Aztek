@@ -1,0 +1,43 @@
+// doCombinationShapeModifyDrivers: adds or removes the selected Shape Editor targets as drivers of the combination shape
+// on the last selected target.
+global proc doCombinationShapeModifyDrivers(int $addDriver)
+{
+    int $driven = -1;
+    if (`exists getLastSelectedTargetIndex`)
+        catchQuiet($driven = `getLastSelectedTargetIndex`);
+    if ($driven < 0)
+        return;
+    string $all[];
+    string $drivenTargets[];
+    if (`exists getShapeEditorTreeviewSelection`) {
+        catchQuiet($all = getShapeEditorTreeviewSelection(20));
+        catchQuiet($drivenTargets = getShapeEditorTreeviewSelection(24));
+    }
+    string $targets[] = stringArrayRemove($drivenTargets, $all);
+    if (size($targets) == 0)
+        return;
+    string $blendShape = "";
+    int $drivers[];
+    for ($target in $targets) {
+        string $parts[];
+        if (`tokenize $target "." $parts` < 2)
+            return;
+        if ($blendShape == "")
+            $blendShape = $parts[0];
+        if ($blendShape != $parts[0])
+            return;
+        intArrayInsertAtIndex(0, $drivers, $parts[1]);
+    }
+    string $cmd = "combinationShape -edit -bs " + $blendShape + " -cti " + $driven + ($addDriver ? " -addDriver" : " -removeDriver");
+    for ($driver in $drivers)
+        $cmd += " -dti " + $driver;
+    catchQuiet(`eval $cmd`);
+    if ($addDriver && `exists blendShapeTargetGetCombinationShape`) {
+        string $shape = "";
+        catchQuiet($shape = blendShapeTargetGetCombinationShape($blendShape, $driven));
+        if ($shape != "" && `exists cycleCheck` && cycleCheck($shape + ".outputGeometry")) {
+            catchQuiet(`undo`);
+            error "The drivers would make a cycle.";
+        }
+    }
+}

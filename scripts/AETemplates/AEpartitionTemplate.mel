@@ -1,0 +1,12 @@
+// AEpartitionTemplate: the Attribute Editor page of the AEpartitionTemplate node, built from the shared page helper.
+global proc AEpartitionTemplate(string $nodeName)
+{
+	string $annotation = "Annotation";
+	AEtBeginPage();
+	AEtPanelOpen("Partition Attributes", 0);
+	editorTemplate -callCustom ("AEinputNew \""+$annotation+"\"") ("AEinputReplace \""+$annotation+"\"") "annotation";
+	AEtPanelClose();
+	AEtHide({"sets"});
+	AEtCall("AEentityTemplate", $nodeName);
+	AEtEndPage();
+}

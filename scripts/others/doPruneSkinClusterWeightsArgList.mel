@@ -4,7 +4,8 @@
 global proc doPruneSkinClusterWeightsArgList(int $version, string $args[])
 {
     float $below = size($args) ? (float)$args[0] : 0.01;
-    string $objects[] = `ls -selection -objectsOnly`;
+    string $objects[] = `ls -selection -objectsOnly -long`;
+    string $items[] = `ls -selection -long`;
     int $done = 0;
     for ($o in $objects) {
         string $skins[] = `ls -type skinCluster (listHistory($o))`;
@@ -13,16 +14,19 @@ global proc doPruneSkinClusterWeightsArgList(int $version, string $args[])
         // Points selected on the object limit the prune to them; otherwise all of it.
         string $targets[];
         clear $targets;
-        string $items[] = `ls -selection`;
         for ($item in $items) {
             if (gmatch($item, "*.*")) {
-                string $owner[] = `ls -objectsOnly $item`;
+                string $node = match("^[^.]*", $item);
+                string $owner[] = `ls -objectsOnly -long $node`;
                 if (size($owner) && $owner[0] == $o)
                     $targets[size($targets)] = $item;
             }
         }
-        if (!size($targets))
+        if (!size($targets)) {
+            if (!stringArrayContains($o, $items))
+                continue;
             $targets = {$o};
+        }
         evalEcho ("skinPercent -pruneWeights " + $below + " " + $skins[0] + " " + stringArrayToString($targets, " "));
         $done++;
     }

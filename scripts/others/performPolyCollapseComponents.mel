@@ -1,0 +1,11 @@
+// performPolyCollapseComponents: collapse the selected edges or faces, or return the command when asked.
+global proc string performPolyCollapseComponents(int $ret, string $comp)
+{
+    if ($ret) return ("performPolyCollapseComponents 0 \"" + $comp + "\"");
+    string $action = "";
+    if ($comp == "f") $action = "polyCollapseFacet";
+    else if ($comp == "e") $action = "polyCollapseEdge";
+    else { warning "Select edges or faces to collapse."; return ""; }
+    if (`exists "polyPerformAction"`) catchQuiet(`polyPerformAction $action $comp 0`);
+    return $action;
+}

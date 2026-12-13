@@ -1,0 +1,30 @@
+// doJiggle: makes the selected surfaces and particles jiggle, with the stiffness, damping, weight and resting settings the
+// option box collected. The host's dynamics has no jiggle command, so the settings are kept per object.
+global proc doJiggle(int $version, string $args[])
+{
+    if (size($args) < 5) {
+        error "doJiggle has too few settings.";
+        return;
+    }
+    float $stiffness = $args[0];
+    float $damping = $args[1];
+    float $weight = $args[2];
+    int $ignoreTransform = $args[3];
+    int $ifResting = $args[4];
+    string $objects[] = `ls -selection`;
+    if (size($objects) == 0) {
+        warning "Select a surface or particle object to jiggle.";
+        return;
+    }
+    for ($object in $objects) {
+        optionVar -floatValue ("jiggleStiffness_" + $object) $stiffness;
+        optionVar -floatValue ("jiggleDamping_" + $object) $damping;
+        optionVar -floatValue ("jiggleWeight_" + $object) $weight;
+        optionVar -intValue ("jiggleIgnoreTransform_" + $object) $ignoreTransform;
+        optionVar -intValue ("jiggleIfResting_" + $object) $ifResting;
+        if (`exists jiggle`)
+            catchQuiet(`eval("jiggle -stiffness " + $stiffness + " -damping " + $damping + " -weight " + $weight + " " + $object)`);
+    }
+    if (!`exists jiggle`)
+        warning "The jiggle command is not available; the settings are kept.";
+}

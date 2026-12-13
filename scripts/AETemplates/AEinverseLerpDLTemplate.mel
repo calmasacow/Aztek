@@ -1,0 +1,15 @@
+// AEinverseLerpDLTemplate: the double-precision inverse lerp page.
+
+global proc AEinverseLerpDLTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Inverse Lerp") -collapse 0;
+	editorTemplate -addControl "input1";
+	editorTemplate -addControl "input2";
+	editorTemplate -addControl "interpolation";
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,11 @@
+// doActivateFBIKPivot: turns on the pivot a Humanoid IK effector rotates about. The character controls and effector
+// attributes exist only while the Humanoid IK plug-in's functions are loaded, so they are called when they are there.
+global proc doActivateFBIKPivot()
+{
+    string $effectors[] = `ls -type "hikEffector" -selection`;
+    catchQuiet(`characterize -edit -activatePivot`);
+    if (`exists loadFullBodyIKFunctions`)
+        catchQuiet(`loadFullBodyIKFunctions`);
+    if (`exists addEffectorAttrsToBodyPart` && size($effectors) > 0)
+        catchQuiet(`addEffectorAttrsToBodyPart $effectors`);
+}

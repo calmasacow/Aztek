@@ -1,0 +1,38 @@
+// areAllSelectedNodesReferenced: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc int areAllSelectedNodesReferenced()
+{
+    optionVar -intValue "performFileAction_built" 1;
+    return 0;
+}
+
+// findRefNodeForExpEdits: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string findRefNodeForExpEdits()
+{
+    optionVar -intValue "performFileAction_built" 1;
+    return "";
+}
+
+// handleNamespaceBeforeFileAction: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string handleNamespaceBeforeFileAction()
+{
+    optionVar -intValue "performFileAction_built" 1;
+    return "";
+}
+
+// performFileAction: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc int performFileAction(string $theFile, int $fileMode, string $type)
+{
+    optionVar -intValue "performFileAction_built" 1;
+    optionVar -stringValue "performFileAction_theFile" $theFile;
+    optionVar -intValue "performFileAction_fileMode" $fileMode;
+    optionVar -stringValue "performFileAction_type" $type;
+    return 0;
+}

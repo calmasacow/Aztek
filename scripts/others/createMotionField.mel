@@ -1,0 +1,58 @@
+// createMotionField: adds a Drag field to each selected object that is not already a fluid, sized to its bounding
+// box, and selects the fields. Fluid and field commands are used when the scene has them.
+
+global proc createMotionField()
+{
+	float $flOverScale = 0.8;
+	float $maxAspect = 0.1;
+	string $fluids[] = `ls -selection -dag -type fluidShape`;
+	string $transforms[] = `ls -selection -type transform`;
+	string $objects[];
+	for ($object in $transforms) {
+		string $objectFluids[] = `ls -dag -type fluidShape $object`;
+		if (size($objectFluids) == 0)
+			$objects[size($objects)] = $object;
+	}
+	if (size($objects) == 0 || size($fluids) == 0) {
+		optionVar -intValue createMotionFieldRequest 1;
+		warning "Select fluid objects and the objects to push.";
+		return;
+	}
+	string $fields[];
+	for ($object in $objects) {
+		select -replace $fluids;
+		if (`exists Drag`)
+			catchQuiet(`Drag`);
+		string $selected[] = `ls -selection`;
+		if (size($selected) == 0)
+			continue;
+		string $field = $selected[0];
+		catchQuiet($field = `rename $field "motionField#"`);
+		$fields[size($fields)] = $field;
+		catchQuiet(`setAttr ($field + ".attenuation") 0`);
+		catchQuiet(`setAttr ($field + ".magnitude") 30.0`);
+		catchQuiet(`setAttr ($field + ".volumeShape") 2`);
+		catchQuiet(`setAttr ($field + ".inheritVelocity") 1`);
+		catchQuiet(`setAttr ($field + ".motionAttenuation") 0.1`);
+		float $box[] = `exactWorldBoundingBox $object`;
+		float $min[3] = { $box[0], $box[1], $box[2] };
+		float $max[3] = { $box[3], $box[4], $box[5] };
+		float $scale[3] = { $flOverScale * ($max[0] - $min[0]), $flOverScale * ($max[1] - $min[1]), $flOverScale * ($max[2] - $min[2]) };
+		float $largest = $scale[0];
+		if ($largest < $scale[1]) $largest = $scale[1];
+		if ($largest < $scale[2]) $largest = $scale[2];
+		$largest *= $maxAspect;
+		int $i;
+		for ($i = 0; $i < 3; $i++)
+			if ($scale[$i] < $largest) $scale[$i] = $largest;
+		catchQuiet(`setAttr ($field + ".tx") ($min[0] + 0.5 * ($max[0] - $min[0]))`);
+		catchQuiet(`setAttr ($field + ".ty") ($min[1] + 0.5 * ($max[1] - $min[1]))`);
+		catchQuiet(`setAttr ($field + ".tz") ($min[2] + 0.5 * ($max[2] - $min[2]))`);
+		catchQuiet(`setAttr ($field + ".sx") $scale[0]`);
+		catchQuiet(`setAttr ($field + ".sy") $scale[1]`);
+		catchQuiet(`setAttr ($field + ".sz") $scale[2]`);
+		catchQuiet(`parent $field $object`);
+	}
+	if (size($fields) > 0)
+		select -replace $fields;
+}

@@ -1,0 +1,38 @@
+// polyUVHardEdgesAutoSeams: selects (or cuts) every hard edge on the meshes under the cursor or selection.
+
+global proc string[] polyUVHardEdgesAutoSeams(int $cut)
+{
+	if (size(`ls -selection`) == 0 && size(`ls -hilite`) == 0)
+		return {};
+	if (`exists changeSelectMode`)
+		catchQuiet(`changeSelectMode -component`);
+	if (`exists setComponentMask`)
+		setComponentMask("edge");
+	select -clear;
+	string $meshes[] = `ls -hilite -dag -shapes -noIntermediate`;
+	string $components = "";
+	for ($mesh in $meshes) {
+		if (`nodeType $mesh` != "mesh")
+			continue;
+		$components += "\"" + $mesh + ".e[*]\" ";
+	}
+	if ($components == "")
+		return {};
+	catchQuiet(`eval("select -replace " + $components)`);
+	int $type[] = `polySelectConstraint -query -type`;
+	int $smooth[] = `polySelectConstraint -query -smoothness`;
+	int $border[] = `polySelectConstraint -query -border`;
+	polySelectConstraint -type 0x8000 -smoothness 1 -border 0 -mode 2;
+	string $result[] = `ls -selection`;
+	polySelectConstraint -smoothness $smooth[0] -border $border[0] -mode 1 -type $type[0];
+	if ($cut) {
+		string $grouped[] = {};
+		if (`exists rearrangeSelection`)
+			$grouped = rearrangeSelection($result);
+		else
+			$grouped = { stringArrayToString($result, " ") };
+		for ($group in $grouped)
+			catchQuiet(`eval("polyMapCut " + $group)`);
+	}
+	return $result;
+}

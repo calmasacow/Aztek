@@ -1,0 +1,52 @@
+// AniPlaybackMenu: the Animation menu set's Playback menu and its loop and speed updates.
+
+global proc updatePlaybackLoopMenu(string $parent)
+{
+	setParent -menu $parent;
+	string $loop = "";
+	catchQuiet($loop = `playbackOptions -query -loop`);
+	if (`menuItem -exists playbackLoopContinuousItem`)
+		catchQuiet(`menuItem -edit -radioButton ($loop == "continuous") playbackLoopContinuousItem`);
+	if (`menuItem -exists playbackLoopOnceItem`)
+		catchQuiet(`menuItem -edit -radioButton ($loop == "once") playbackLoopOnceItem`);
+	if (`menuItem -exists playbackLoopOscillateItem`)
+		catchQuiet(`menuItem -edit -radioButton ($loop == "oscillate") playbackLoopOscillateItem`);
+}
+
+global proc updatePlaybackSpeedMenu(string $parent)
+{
+	setParent -menu $parent;
+	float $speed = 0.0;
+	float $maximum = 0.0;
+	catchQuiet($speed = `playbackOptions -query -playbackSpeed`);
+	catchQuiet($maximum = `playbackOptions -query -maxPlaybackSpeed`);
+	if (`menuItem -exists playbackFreeItem`)
+		catchQuiet(`menuItem -edit -radioButton ($speed == 0 && $maximum == 0) playbackFreeItem`);
+	if (`menuItem -exists playbackPefRealtimeItem`)
+		catchQuiet(`menuItem -edit -radioButton ($speed == 0 && $maximum == 1) playbackPefRealtimeItem`);
+	if (`menuItem -exists playbackRealtimeItem`)
+		catchQuiet(`menuItem -edit -radioButton ($speed == 1 && $maximum == 0) playbackRealtimeItem`);
+}
+
+global proc AniPlaybackMenu(string $parent)
+{
+	setParent -menu $parent;
+	if (`menu -query -numberOfItems $parent` != 0)
+		return;
+	menuItem -divider true -dividerLabel "Playback Controls";
+	for ($command in { "PlaybackForward", "PlaybackBackward", "PlaybackStop", "NextKey", "PreviousKey", "NextFrame", "PreviousFrame", "GoToMinFrame", "GoToMaxFrame" })
+		catchQuiet(`menuItem -runTimeCommand $command`);
+	menuItem -divider true -dividerLabel "Playback Settings";
+	string $speedItem = `menuItem -label "Playback Speed" -subMenu true playbackSpeedItem`;
+		radioMenuItemCollection;
+		catchQuiet(`menuItem -runTimeCommand "PlaybackFree" -radioButton false playbackFreeItem`);
+		catchQuiet(`menuItem -runTimeCommand "PlaybackPefRealtime" -radioButton false playbackPefRealtimeItem`);
+		catchQuiet(`menuItem -runTimeCommand "PlaybackRealtime" -radioButton false playbackRealtimeItem`);
+		setParent -menu ..;
+	string $loopItem = `menuItem -label "Playback Looping" -subMenu true playbackLoopItem`;
+		catchQuiet(`menuItem -runTimeCommand "PlaybackLoopContinuous" -radioButton false playbackLoopContinuousItem`);
+		catchQuiet(`menuItem -runTimeCommand "PlaybackLoopOnce" -radioButton false playbackLoopOnceItem`);
+		catchQuiet(`menuItem -runTimeCommand "PlaybackLoopOscillate" -radioButton false playbackLoopOscillateItem`);
+		setParent -menu ..;
+	catchQuiet(`menuItem -runTimeCommand "PlaybackSteppedPreview" playbackSteppedPreviewItem`);
+}

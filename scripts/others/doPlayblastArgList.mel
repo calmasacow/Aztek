@@ -8,6 +8,7 @@
 
 global proc string doPlayblastArgList(int $version, string $cameraSetups[], string $cameraIds[], string $args[])
 {
+    optionVar -intValue doPlayblastArgList_built 1;
     string $v[] = $args;
     for ($i = size($v); $i < 21; $i++)
         $v[$i] = "";
@@ -55,4 +56,98 @@ global proc string doPlayblastArgList(int $version, string $cameraSetups[], stri
     }
     string $result = `evalEcho $cmd`;
     return $result;
+}
+
+// The view flags the playblast override saves and restores.
+global int $gModEdControllers;
+global int $gModEdNurbsCurves;
+global int $gModEdNurbsSurfaces;
+global int $gModEdPolyMeshes;
+global int $gModEdCameras;
+global int $gModEdLights;
+global int $gModEdJoints;
+global int $gModEdLocators;
+global int $gModEdTextures;
+
+global proc getEditorViewVars()
+{
+	optionVar -intValue doPlayblastArgList_built 1;
+	string $editor = "";
+	if (`exists getModelEditor`)
+		catchQuiet($editor = `getModelEditor`);
+	if ($editor != "")
+		getModelEditorViewVars($editor);
+}
+
+global proc getModelEditorViewVars(string $modelEd)
+{
+	optionVar -intValue doPlayblastArgList_built 1;
+	if ($modelEd == "" || !`modelEditor -exists $modelEd`)
+		return;
+	int $on = 0;
+	if (`optionVar -exists playblastOverrideViewport`)
+		$on = `optionVar -query playblastOverrideViewport`;
+	if (!$on)
+		return;
+	global int $gModEdControllers, $gModEdNurbsCurves, $gModEdNurbsSurfaces, $gModEdPolyMeshes;
+	global int $gModEdCameras, $gModEdLights, $gModEdJoints, $gModEdLocators, $gModEdTextures;
+	catchQuiet($gModEdControllers = `modelEditor -query -controllers $modelEd`);
+	catchQuiet($gModEdNurbsCurves = `modelEditor -query -nurbsCurves $modelEd`);
+	catchQuiet($gModEdNurbsSurfaces = `modelEditor -query -nurbsSurfaces $modelEd`);
+	catchQuiet($gModEdPolyMeshes = `modelEditor -query -polymeshes $modelEd`);
+	catchQuiet($gModEdCameras = `modelEditor -query -cameras $modelEd`);
+	catchQuiet($gModEdLights = `modelEditor -query -lights $modelEd`);
+	catchQuiet($gModEdJoints = `modelEditor -query -joints $modelEd`);
+	catchQuiet($gModEdLocators = `modelEditor -query -locators $modelEd`);
+	catchQuiet($gModEdTextures = `modelEditor -query -textures $modelEd`);
+}
+
+global proc restoreEditorViewVars()
+{
+	optionVar -intValue doPlayblastArgList_built 1;
+	string $editor = "";
+	if (`exists getModelEditor`)
+		catchQuiet($editor = `getModelEditor`);
+	if ($editor == "" || !`modelEditor -exists $editor`)
+		return;
+	global int $gModEdControllers, $gModEdNurbsCurves, $gModEdNurbsSurfaces, $gModEdPolyMeshes;
+	global int $gModEdCameras, $gModEdLights, $gModEdJoints, $gModEdLocators, $gModEdTextures;
+	catchQuiet(eval("modelEditor -edit -controllers " + $gModEdControllers + " " + $editor));
+	catchQuiet(eval("modelEditor -edit -nurbsCurves " + $gModEdNurbsCurves + " " + $editor));
+	catchQuiet(eval("modelEditor -edit -nurbsSurfaces " + $gModEdNurbsSurfaces + " " + $editor));
+	catchQuiet(eval("modelEditor -edit -polymeshes " + $gModEdPolyMeshes + " " + $editor));
+	catchQuiet(eval("modelEditor -edit -cameras " + $gModEdCameras + " " + $editor));
+	catchQuiet(eval("modelEditor -edit -lights " + $gModEdLights + " " + $editor));
+	catchQuiet(eval("modelEditor -edit -joints " + $gModEdJoints + " " + $editor));
+	catchQuiet(eval("modelEditor -edit -locators " + $gModEdLocators + " " + $editor));
+	catchQuiet(eval("modelEditor -edit -textures " + $gModEdTextures + " " + $editor));
+}
+
+global proc setPlayblastViewVars()
+{
+	optionVar -intValue doPlayblastArgList_built 1;
+	string $editor = "";
+	if (`exists getModelEditor`)
+		catchQuiet($editor = `getModelEditor`);
+	if ($editor == "" || !`modelEditor -exists $editor`)
+		return;
+	if (`exists initPlayblastDisplaySettings`)
+		initPlayblastDisplaySettings();
+	string $flags[] = {"controllers", "nurbsCurves", "nurbsSurfaces", "polymeshes", "subdivSurfaces", "planes",
+		"lights", "cameras", "joints", "ikHandles", "deformers", "dynamics", "fluids", "hairSystems", "follicles",
+		"nCloths", "nParticles", "nRigids", "dynamicConstraints", "locators", "dimensions", "pivots", "handles",
+		"textures", "strokes", "motionTrails", "pluginShapes", "manipulators", "clipGhosts", "bluePencil", "cv", "hulls"};
+	string $names[] = {"Controllers", "NURBSCurves", "NURBSSurfaces", "PolyMeshes", "SubdivSurfaces", "Planes",
+		"Lights", "Cameras", "Joints", "IKHandles", "Deformers", "Dynamics", "Fluids", "HairSystems", "Follicles",
+		"NCloths", "NParticles", "NRigids", "DynamicConstraints", "Locators", "Dimensions", "Pivots", "Handles",
+		"Textures", "Strokes", "MotionTrails", "PluginShapes", "Manipulators", "ClipGhosts", "BluePencil", "CVs", "Hulls"};
+	int $at = 0;
+	while ($at < size($flags)) {
+		string $var = "playblastShow" + $names[$at];
+		if (`optionVar -exists $var`) {
+			int $on = `optionVar -query $var`;
+			catchQuiet(eval("modelEditor -edit -" + $flags[$at] + " " + $on + " " + $editor));
+		}
+		$at++;
+	}
 }

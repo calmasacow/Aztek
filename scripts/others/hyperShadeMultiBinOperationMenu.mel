@@ -1,0 +1,71 @@
+// hyperShadeMultiBinOperationMenu: the bin toolbar and its create/select menu.
+global string $gHyperShadeSelectedBinList[];
+
+global proc hyperShadeCreateEmptyNewBin(string $gridLayout)
+{
+    string $name = "";
+    if (`exists "promptForNewBinName"`) catchQuiet($name = `promptForNewBinName`);
+    if ($name != "" && `exists "hyperShadeCreateNewBin"`)
+        catchQuiet(`hyperShadeCreateNewBin($gridLayout, $name)`);
+}
+
+global proc createBinFromSelectedObject(string $gridLayout)
+{
+    string $name = "";
+    if (`exists "promptForNewBinName"`) catchQuiet($name = `promptForNewBinName`);
+    if ($name == "") return;
+    string $bin = "";
+    if (`exists "hyperShadeCreateNewBin"`) catchQuiet($bin = `hyperShadeCreateNewBin($gridLayout, $name)`);
+    if ($bin == "") $bin = $name;
+    string $selected[];
+    if (`exists "hyperShadeGetSelectedNodes"`) catchQuiet(`hyperShadeGetSelectedNodes($selected)`);
+    else $selected = `ls -sl`;
+    for ($node in $selected) {
+        if (`exists "hyperShadeAddNodeAndUpstreamNodesToBin"`)
+            catchQuiet(`hyperShadeAddNodeAndUpstreamNodesToBin($bin, $node)`);
+    }
+    global string $gHyperShadeSelectedBinList[];
+    $gHyperShadeSelectedBinList[size($gHyperShadeSelectedBinList)] = $bin;
+    if (`exists "markOneBinUI"`) catchQuiet(`markOneBinUI($bin, $gridLayout, true)`);
+    if (`exists "refreshHyperShadePaneFrontTab"`) catchQuiet(`refreshHyperShadePaneFrontTab("", true)`);
+}
+
+global proc selectUnassignedNodes(string $gridLayout)
+{
+    string $nodes[];
+    if (`exists "getAllShadingNodes"`) catchQuiet(`getAllShadingNodes($nodes)`);
+    else $nodes = `ls -type "shadingDependNode"`;
+    string $unassigned[];
+    for ($node in $nodes) {
+        if (`nodeType $node` == "shadingEngine") continue;
+        string $bins[];
+        catchQuiet($bins = `binMembership -q -listBins $node`);
+        if (size($bins) == 0) $unassigned[size($unassigned)] = $node;
+    }
+    if (size($unassigned) > 0) catchQuiet(`select -ne $unassigned`);
+}
+
+global proc hyperShadeMultiBinOperationMenu(string $binsToolbarForm, string $gridLayout)
+{
+    string $old = `setParent -q`;
+    if ($binsToolbarForm != "") setParent $binsToolbarForm;
+    iconTextButton -image1 "createBin.png" -width 26 -height 26
+        -annotation "Create an empty bin"
+        -command ("hyperShadeCreateEmptyNewBin " + $gridLayout) createBinBarButton;
+    iconTextButton -image1 "createBinFromSelectedNodes.png" -width 26 -height 26
+        -annotation "Create a bin from the selected nodes"
+        -command ("createBinFromSelectedObject " + $gridLayout) createBinFromSelectedBarButton;
+    iconTextButton -image1 "selectUnsortedNodes.png" -width 26 -height 26
+        -annotation "Select nodes that are in no bin"
+        -command ("selectUnassignedNodes " + $gridLayout) selectUnsortedNodeBarButton;
+    if ($old != "") setParent $old;
+}
+
+global proc hyperShadeMasterBinMultiBinOperationMenu(string $multiBinOperationMenu, string $gridLayout)
+{
+    setParent -menu $multiBinOperationMenu;
+    popupMenu -e -deleteAllItems $multiBinOperationMenu;
+    menuItem -label "Create" -command ("hyperShadeCreateEmptyNewBin " + $gridLayout);
+    menuItem -label "Create from Selected" -command ("createBinFromSelectedObject " + $gridLayout);
+    menuItem -label "Select Unsorted Nodes" -command ("selectUnassignedNodes " + $gridLayout);
+}

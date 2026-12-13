@@ -1,0 +1,16 @@
+// Look-through entries for the stereo camera sets.
+
+global proc stereoCameraSetSwitchToCameraSet(string $cameraSet, string $panel)
+{
+    if (`objExists $cameraSet`)
+        modelPanel -edit -cameraSet $cameraSet $panel;
+}
+
+global proc buildStereoCameraSetLookthruMenu(string $parent, string $panel)
+{
+    setParent -menu $parent;
+    menu -edit -deleteAllItems $parent;
+    string $sets[] = `ls -type stereoCameraSet`;
+    for ($set in $sets)
+        menuItem -label $set -command ("stereoCameraSetSwitchToCameraSet \"" + $set + "\" \"" + $panel + "\"");
+}

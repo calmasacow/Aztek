@@ -1,0 +1,94 @@
+// performGpuCacheImport: import a GPU cache with the fit-range and current-time options kept in optionVars.
+source getOptionBox;
+
+proc gciOptions(int $force)
+{
+    optionVar -init $force -category "Cache.GPU Cache.Import"
+        -iv gpuCache_importFitTimeRange 0
+        -iv gpuCache_importSetCurrentTimeToStartFrame 0;
+}
+
+global proc gpuCache_importSetup(string $parent, int $forceFactorySettings)
+{
+    gciOptions($forceFactorySettings);
+    if ($parent != "") setParent $parent;
+    if (`checkBoxGrp -exists fitTimeRange`)
+        checkBoxGrp -e -value1 `optionVar -q gpuCache_importFitTimeRange` fitTimeRange;
+    if (`checkBoxGrp -exists setCurrentTimeToStartFrame`)
+        checkBoxGrp -e -value1 `optionVar -q gpuCache_importSetCurrentTimeToStartFrame` setCurrentTimeToStartFrame;
+}
+
+global proc gpuCache_importCallback(string $parent, int $doIt)
+{
+    if ($parent != "") setParent $parent;
+    if (`checkBoxGrp -exists fitTimeRange`)
+        optionVar -intValue gpuCache_importFitTimeRange `checkBoxGrp -q -value1 fitTimeRange`;
+    if (`checkBoxGrp -exists setCurrentTimeToStartFrame`)
+        optionVar -intValue gpuCache_importSetCurrentTimeToStartFrame `checkBoxGrp -q -value1 setCurrentTimeToStartFrame`;
+    if ($doIt) performGpuCacheImport 0;
+}
+
+proc string gciUI(string $parent)
+{
+    if ($parent != "") setParent $parent;
+    if (`uiTemplate -exists DefaultTemplate`) if (`uiTemplate -exists DefaultTemplate`) setUITemplate -pushTemplate DefaultTemplate;
+    string $layout = `scrollLayout`;
+        columnLayout -adjustableColumn true;
+            checkBoxGrp -numberOfCheckBoxes 1 -label1 ("Fit Time Range") fitTimeRange;
+            checkBoxGrp -numberOfCheckBoxes 1 -label1 ("Set Current Time To Start Frame") setCurrentTimeToStartFrame;
+        setParent ..;
+    setParent ..;
+    if (`uiTemplate -exists DefaultTemplate`) catchQuiet(`setUITemplate -popTemplate`);
+    return $layout;
+}
+
+global proc gpuCache_importFileOptionsUICreate(string $parent) { gciUI($parent); }
+global proc gpuCache_importFileOptionsUIInit(string $parent, string $filter) { gpuCache_importSetup($parent, 0); }
+global proc gpuCache_importFileOptionsUICommit(string $parent) { gpuCache_importCallback($parent, 0); }
+
+proc gciOptionBox()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("GpuCacheImport");
+    string $parent = gciUI($layout);
+    button -e -label ("Import")
+        -command ("gpuCache_importCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -e -command ("gpuCache_importCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -e -command ("gpuCache_importSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle ("Gpu Cache Import Options");
+    setOptionBoxHelpTag "GpuCacheImport";
+    gpuCache_importSetup($parent, 0);
+    showOptionBox();
+}
+
+global proc string[] captureGpuCacheImportOptionVars(int $version)
+{
+    gciOptions(0);
+    string $args[] = {"" + `optionVar -q gpuCache_importFitTimeRange`,
+        "" + `optionVar -q gpuCache_importSetCurrentTimeToStartFrame`};
+    return $args;
+}
+
+proc string gciCommand()
+{
+    string $args[] = captureGpuCacheImportOptionVars(1);
+    string $cmd = "doGpuCacheImportArgList 1 {";
+    for ($i = 0; $i < size($args); $i++) {
+        if ($i > 0) $cmd += ",";
+        $cmd += ("\"" + $args[$i] + "\"");
+    }
+    return ($cmd + "};");
+}
+
+// $action: 0 imports, 1 opens the option box, 2 returns the command.
+global proc string performGpuCacheImport(int $action)
+{
+    if ($action == 1) { gciOptionBox(); return ""; }
+    string $cmd = gciCommand();
+    if ($action == 0) {
+        if (`exists "doGpuCacheImportArgList"`) catchQuiet(eval($cmd));
+        else warning "GPU cache import is not available in this build.";
+    }
+    return $cmd;
+}

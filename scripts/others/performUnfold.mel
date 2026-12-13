@@ -1,0 +1,153 @@
+// performUnfold: the Unfold option box. It chooses the unfold solver and its iteration, pinning and layout settings.
+
+proc performUnfold_options(int $force)
+{
+    optionVar -init $force -category "UV Editor.Unfold"
+        -iv UnfoldAlgorithm 1 -iv Unfold3DIterations 1 -iv Unfold3DPack 0 -iv Unfold3DLayout 0
+        -iv Unfold3DBorderIntersect 1 -iv Unfold3DTriFlip 1 -iv Unfold3DMapSize 3 -iv Unfold3DRoomSpace 0
+        -iv Unfold3DFixNonManifoldBeforeUnfold 0 -iv Unfold3DAskToFixNonManifoldBeforeUnfold 1
+        -iv unfoldIterations 5000 -fv unfoldStopThreshold 0.001 -iv unfoldRescale 0 -fv unfoldScale 0.02
+        -iv unfoldHistOn 0 -fv unfoldGlobalBlend 0.0 -fv unfoldGlobalMethodBlend 0.5
+        -iv unfoldPinBorder 0 -iv unfoldPinSelected 0 -iv unfoldPinAxis 1 -iv polyUnfoldUVs 1;
+}
+
+global proc unfoldAgorithmChange()
+{
+    int $unfold3d = (`radioButtonGrp -query -select unfoldAlgorithmRadio` == 2);
+    if (`intFieldGrp -exists unfoldIterationsField`)
+        intFieldGrp -edit -enable (!$unfold3d) unfoldIterationsField;
+    if (`intFieldGrp -exists unfold3dIterationsField`)
+        intFieldGrp -edit -enable $unfold3d unfold3dIterationsField;
+}
+
+global proc unfoldSetup(string $parent, int $forceFactorySettings)
+{
+    performUnfold_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    if (`radioButtonGrp -exists unfoldAlgorithmRadio`)
+        radioButtonGrp -edit -select `optionVar -query UnfoldAlgorithm` unfoldAlgorithmRadio;
+    if (`intFieldGrp -exists unfoldIterationsField`)
+        intFieldGrp -edit -value1 `optionVar -query unfoldIterations` unfoldIterationsField;
+    if (`floatFieldGrp -exists unfoldThresholdField`)
+        floatFieldGrp -edit -value1 `optionVar -query unfoldStopThreshold` unfoldThresholdField;
+    if (`checkBoxGrp -exists unfoldPinBorderBox`)
+        checkBoxGrp -edit -value1 `optionVar -query unfoldPinBorder` unfoldPinBorderBox;
+    if (`checkBoxGrp -exists unfoldPinSelectedBox`)
+        checkBoxGrp -edit -value1 `optionVar -query unfoldPinSelected` unfoldPinSelectedBox;
+    unfoldAgorithmChange();
+}
+
+global proc unfoldCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    optionVar -intValue UnfoldAlgorithm `radioButtonGrp -query -select unfoldAlgorithmRadio`;
+    optionVar -intValue unfoldIterations `intFieldGrp -query -value1 unfoldIterationsField`;
+    optionVar -floatValue unfoldStopThreshold `floatFieldGrp -query -value1 unfoldThresholdField`;
+    optionVar -intValue unfoldPinBorder `checkBoxGrp -query -value1 unfoldPinBorderBox`;
+    optionVar -intValue unfoldPinSelected `checkBoxGrp -query -value1 unfoldPinSelectedBox`;
+    if ($doIt)
+        performUnfold 0;
+}
+
+global proc unfoldOverallChg(string $parent)
+{
+    if ($parent != "")
+        setParent $parent;
+    if (`floatSliderGrp -exists unfoldGlobalBlendSlider`)
+        floatSliderGrp -edit -enable true unfoldGlobalBlendSlider;
+}
+
+global proc updateSolverWeightValue(string $from)
+{
+    optionVar -floatValue unfoldGlobalMethodBlend
+        `floatSliderGrp -query -value unfoldGlobalMethodBlendSlider`;
+}
+
+global proc updateUnfoldMethod(string $from)
+{
+    optionVar -intValue UnfoldAlgorithm `radioButtonGrp -query -select unfoldAlgorithmRadio`;
+    unfoldAgorithmChange();
+}
+
+global proc Unfold3DFixNonManifoldBeforeUnfoldDialog()
+{
+    optionVar -intValue Unfold3DFixNonManifoldBeforeUnfold 1;
+    optionVar -intValue Unfold3DAskToFixNonManifoldBeforeUnfold 0;
+}
+
+proc string performUnfold_command()
+{
+    performUnfold_options(0);
+    if (`optionVar -query UnfoldAlgorithm` == 2) {
+        return "u3dUnfold -ite " + `optionVar -query Unfold3DIterations`
+            + " -p " + `optionVar -query Unfold3DPack`
+            + " -bi " + `optionVar -query Unfold3DBorderIntersect`
+            + " -tf " + `optionVar -query Unfold3DTriFlip`
+            + " -ms " + `optionVar -query Unfold3DMapSize`
+            + " -rs " + `optionVar -query Unfold3DRoomSpace`;
+    }
+    string $cmd = (`optionVar -query unfoldHistOn` ? "polyOptUvs" : "unfold");
+    $cmd += " -i " + `optionVar -query unfoldIterations`;
+    $cmd += " -ss " + `optionVar -query unfoldStopThreshold`;
+    $cmd += " -gb " + `optionVar -query unfoldGlobalBlend`;
+    $cmd += " -gmb " + `optionVar -query unfoldGlobalMethodBlend`;
+    $cmd += " -pub " + `optionVar -query unfoldPinBorder`;
+    $cmd += " -ps " + `optionVar -query unfoldPinSelected`;
+    $cmd += " -oa " + (`optionVar -query unfoldPinAxis` - 1);
+    if (`optionVar -query unfoldRescale`)
+        $cmd += " -us on -s " + `optionVar -query unfoldScale`;
+    else
+        $cmd += " -us off";
+    return $cmd;
+}
+
+proc performUnfold_UI()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("unfold");
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true unfoldOptions`;
+    radioButtonGrp -numberOfRadioButtons 2 -label "Solver" -labelArray2 "Unfold" "Unfold3D"
+        -changeCommand "unfoldAgorithmChange" unfoldAlgorithmRadio;
+    intFieldGrp -numberOfFields 1 -label "Iterations" unfoldIterationsField;
+    intFieldGrp -numberOfFields 1 -label "Unfold3D iterations" unfold3dIterationsField;
+    floatFieldGrp -numberOfFields 1 -label "Stop threshold" unfoldThresholdField;
+    floatSliderGrp -label "Global blend" -field true -min 0 -max 1 unfoldGlobalBlendSlider;
+    floatSliderGrp -label "Method blend" -field true -min 0 -max 1 -changeCommand "updateSolverWeightValue"
+        unfoldGlobalMethodBlendSlider;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Pin border" unfoldPinBorderBox;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Pin selected" unfoldPinSelectedBox;
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Unfold" -command ("unfoldCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("unfoldCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("unfoldSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Unfold Options");
+    setOptionBoxHelpTag("Unfold");
+    eval("unfoldSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// 0 unfolds, 1 opens the option box, 2 only returns the command.
+global proc string performUnfold(int $action)
+{
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performUnfold_command`;
+            evalEcho($cmd);
+            break;
+        case 1:
+            performUnfold_UI();
+            break;
+        case 2:
+            $cmd = `performUnfold_command`;
+            break;
+    }
+    return $cmd;
+}

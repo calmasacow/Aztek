@@ -1,0 +1,9 @@
+// artSetPaintOptionsPopup: the set membership paint tool's marking menu: add, transfer and remove.
+global proc artSetPaintOptionsPopup()
+{
+    menuItem -radialPosition "N" -label "Add" -command "artSetPaintCtx -edit -setOperation \"add\" `currentCtx`;";
+    menuItem -radialPosition "W" -label "Transfer" -command "artSetPaintCtx -edit -setOperation \"transfer\" `currentCtx`;";
+    menuItem -radialPosition "E" -label "Remove" -command "artSetPaintCtx -edit -setOperation \"remove\" `currentCtx`;";
+    if (`exists artisanReflectionMenu`)
+        artisanReflectionMenu();
+}

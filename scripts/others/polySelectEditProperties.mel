@@ -1,0 +1,56 @@
+// polySelectEditProperties: the property sheet of the Select/Move Edge or Insert Edge Loop tool.
+
+proc polyDuplicateEdgeProperties()
+{
+	string $parent = `toolPropertyWindow -query -location`;
+	if ($parent != "")
+		setParent $parent;
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	columnLayout -adjustableColumn true polySelectEdit;
+	separator -style "none";
+	text -label "This tool has no settings." -align "left" text1;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+}
+
+proc polySplitRingProperties()
+{
+	string $parent = `toolPropertyWindow -query -location`;
+	if ($parent != "")
+		setParent $parent;
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	columnLayout -adjustableColumn true polySelectEdit;
+	separator -style "none";
+	frameLayout -label "Description";
+	text -label "Insert an edge loop or ring on the selected mesh." polySplitRingToolLabel;
+	setParent ..;
+	frameLayout -label "Settings";
+	columnLayout;
+	radioButtonGrp -label "Maintain Position" -numberOfRadioButtons 3
+		-label1 "Relative Distance" -label2 "Equal Distance" -label3 "Multiple Loops"
+		-vertical selectEditSplitTypeRadio;
+	checkBoxGrp -label "" -label1 "Use Equal Multiplier" selectEditUseEqualMultiplierCheckBox;
+	intSliderGrp -field true -label "Divisions" -min 0 -max 50 -fieldMaxValue 1000 -value 0
+		selectEditSplitDivisionsSlider;
+	checkBoxGrp -label "" -label1 "Auto Complete" selectEditAutoCompleteCheckBox;
+	checkBoxGrp -label "" -label1 "Fix Quads" selectEditFixQuadsCheckBox;
+	checkBoxGrp -label "" -label1 "Insert With Edge Flow" selectEditInsertWithEdgeFlowCheckBox;
+	floatSliderGrp -field true -label "Adjust Edge Flow" -min 0.0 -max 1.0 -value 1.0
+		-fieldMinValue -1000000 -fieldMaxValue 1000000 selectEditAdjustEdgeFlowSlider;
+	floatSliderGrp -field true -label "Smoothing Angle" -min 0.0 -max 180.0 -value 180.0
+		selectEditSmoothAngleSlider;
+	setParent ..;
+	setParent ..;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+}
+
+global proc polySelectEditProperties()
+{
+	int $mode = 0;
+	catchQuiet($mode = `polySelectEditCtx -query -mode polySelectEditContext`);
+	if ($mode)
+		polySplitRingProperties();
+	else
+		polyDuplicateEdgeProperties();
+}

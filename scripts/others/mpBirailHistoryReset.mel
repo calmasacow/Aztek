@@ -1,0 +1,10 @@
+// mpBirailHistoryReset: retired; the Birail history is edited through its node now.
+
+global proc string mpBirailHistoryReset(string $parent, string $node, string $widget)
+{
+	if (`exists obsoleteProc`)
+		obsoleteProc("mpBirailHistoryReset", "mpBirailHistoryReset.mel");
+	else
+		warning "mpBirailHistoryReset is obsolete.";
+	return "";
+}

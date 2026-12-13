@@ -1,0 +1,16 @@
+// doBlendShapeAddSelectionAsTarget: adds the selected meshes to a blend shape as targets and answers their target ids.
+global proc int[] doBlendShapeAddSelectionAsTarget(string $bs, int $top, int $targetType, string $transformName, int $editOn, int $resetWeight)
+{
+    string $selected[] = `ls -selection -dag -geometry`;
+    string $meshes[];
+    for ($node in $selected) {
+        if (blendShapeCanAddAsTarget($node))
+            $meshes[size($meshes)] = $node;
+    }
+    if (size($meshes) == 0) {
+        error "Select a target mesh first.";
+        int $empty[];
+        return $empty;
+    }
+    return doBlendShapeAddTarget($bs, $top, $targetType, $transformName, $editOn, $resetWeight, $meshes);
+}

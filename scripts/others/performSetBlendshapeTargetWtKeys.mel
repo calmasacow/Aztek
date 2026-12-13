@@ -1,0 +1,7 @@
+// performSetBlendshapeTargetWtKeys: key the blendshape target weights at the current time.
+global proc string performSetBlendshapeTargetWtKeys()
+{
+    string $cmd = "setKeyframeBlendshapeTargetWts";
+    catchQuiet(eval($cmd));
+    return $cmd;
+}

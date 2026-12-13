@@ -1,0 +1,187 @@
+// relaxInitialState: run an nCloth solve forward to relax its initial state.
+
+global int $gClothPlayScriptJob = -1;
+global int $gClothPlaySelScriptJob = -1;
+global string $gClothPlayObjects[];
+global string $gNucleusPlayObjects[];
+global int $gClothPlayStartFrame[];
+global int $gClothPlayTime = -1;
+global int $gClothPlayEndTime = -1;
+global string $gClothPlayStopButton = "";
+global float $gClothPlayDamp[];
+global int $gClothPlayGravity[];
+
+global proc setNClothPlayObjects(float $damp, int $ignoreGravity)
+{
+	global string $gClothPlayObjects[];
+	global string $gNucleusPlayObjects[];
+	global int $gClothPlayStartFrame[];
+	global float $gClothPlayDamp[];
+	global int $gClothPlayGravity[];
+	string $meshes[] = `ls -sl -dag -ni -o -visible -type mesh`;
+	for ($mesh in $meshes) {
+		string $history[] = `listHistory -f off $mesh`;
+		string $bases[] = `ls -type nBase $history`;
+		if (size($bases) == 0) continue;
+		string $cloth = $bases[0];
+		string $nucleus[] = `listConnections -type nucleus ($cloth + ".currentState")`;
+		if (size($nucleus) == 0) continue;
+		int $i = size($gClothPlayObjects);
+		$gClothPlayObjects[$i] = $cloth;
+		if (`nodeType $cloth` == "nCloth") {
+			$gClothPlayDamp[$i] = `getAttr ($cloth + ".damp")`;
+			catchQuiet(`setAttr ($cloth + ".damp") $damp`);
+			$gClothPlayGravity[$i] = `getAttr ($cloth + ".ignoreSolverGravity")`;
+			if (!$gClothPlayGravity[$i] && $ignoreGravity)
+				catchQuiet(`setAttr ($cloth + ".ignoreSolverGravity") $ignoreGravity`);
+		}
+		$gNucleusPlayObjects[size($gNucleusPlayObjects)] = $nucleus[0];
+	}
+	$gNucleusPlayObjects = uniquifyArray($gNucleusPlayObjects);
+	for ($obj in $gClothPlayObjects) catchQuiet(`disconnectAttr time1.outTime ($obj + ".currentTime")`);
+	int $i = 0;
+	for ($obj in $gNucleusPlayObjects) {
+		catchQuiet($gClothPlayStartFrame[$i] = `getAttr ($obj + ".startFrame")`);
+		catchQuiet(`disconnectAttr time1.outTime ($obj + ".currentTime")`);
+		$i++;
+	}
+}
+
+proc int clothStep()
+{
+	global string $gClothPlayObjects[];
+	global int $gClothPlayTime;
+	for ($obj in $gClothPlayObjects) {
+		catchQuiet(`setAttr ($obj + ".currentTime") $gClothPlayTime`);
+		catchQuiet(`getAttr ($obj + ".forceDynamics")`);
+	}
+	$gClothPlayTime++;
+	return $gClothPlayTime;
+}
+
+global proc nClothPlayAdvance()
+{
+	global string $gMainProgressBar;
+	global int $gClothPlayTime;
+	global int $gClothPlayEndTime;
+	clothStep();
+	if ((`exists progressBar` && $gMainProgressBar != "" && `progressBar -exists $gMainProgressBar` && `progressBar -q -isCancelled $gMainProgressBar`) || $gClothPlayTime >= $gClothPlayEndTime)
+		evalDeferred "nClothPlayStop()";
+	if (`exists progressBar` && $gMainProgressBar != "" && `progressBar -exists $gMainProgressBar`)
+		progressBar -e -step 1 $gMainProgressBar;
+}
+
+global proc nClothPlayRemoveObjects()
+{
+	global float $gClothPlayDamp[];
+	global int $gClothPlayGravity[];
+	global string $gClothPlayObjects[];
+	global string $gNucleusPlayObjects[];
+	global int $gClothPlayStartFrame[];
+	int $i = 0;
+	for ($obj in $gClothPlayObjects) {
+		if (`nodeType $obj` == "nCloth") {
+			if (`exists nBase`) catchQuiet(`nBase -e -stuffStart $obj`);
+			catchQuiet(`setAttr ($obj + ".damp") $gClothPlayDamp[$i]`);
+			catchQuiet(`setAttr ($obj + ".ignoreSolverGravity") $gClothPlayGravity[$i]`);
+		}
+		catchQuiet(`connectAttr time1.outTime ($obj + ".currentTime")`);
+		$i++;
+	}
+	$i = 0;
+	for ($obj in $gNucleusPlayObjects) {
+		if (`nodeType $obj` == "nucleus")
+			catchQuiet(`setAttr ($obj + ".startFrame") $gClothPlayStartFrame[$i]`);
+		catchQuiet(`connectAttr time1.outTime ($obj + ".currentTime")`);
+		$i++;
+	}
+	$gClothPlayObjects = {};
+	$gNucleusPlayObjects = {};
+}
+
+proc setupPlayStopButton()
+{
+	global string $gMainProgressBar;
+	global string $gClothPlayStopButton;
+	global int $gClothPlayTime;
+	global int $gClothPlayEndTime;
+	if (`exists progressBar` && $gMainProgressBar != "" && `progressBar -exists $gMainProgressBar`)
+		progressBar -e -beginProgress -isInterruptable true -status "Relaxing Initial State ..." -maxValue ($gClothPlayEndTime - $gClothPlayTime) $gMainProgressBar;
+	if ($gClothPlayStopButton == "") {
+		$gClothPlayStopButton = "NClothRelaxStopButton";
+		if (`exists hudButton`)
+			hudButton -section 8 -b 2 -ao 1 -vis 1 -l "Stop Relaxation" -bw 120 -rc "nClothPlayStop()" -bsh "rectangle" $gClothPlayStopButton;
+	}
+}
+
+proc hidePlayStopButton()
+{
+	global string $gClothPlayStopButton;
+	global string $gMainProgressBar;
+	if ($gClothPlayStopButton != "" && `exists hudButton`) catchQuiet(`hudButton -e -vis false $gClothPlayStopButton`);
+	if (`exists progressBar` && $gMainProgressBar != "" && `progressBar -exists $gMainProgressBar`)
+		progressBar -e -endProgress $gMainProgressBar;
+}
+
+global proc nClothPlayStop()
+{
+	hidePlayStopButton();
+	global int $gClothPlayScriptJob;
+	if ($gClothPlayScriptJob != -1) {
+		if (`scriptJob -exists $gClothPlayScriptJob`) catch(`scriptJob -kill $gClothPlayScriptJob`);
+		$gClothPlayScriptJob = -1;
+	}
+	nClothPlayRemoveObjects();
+}
+
+global proc relaxInitialStateWithStopButton(int $numSteps)
+{
+	global int $gClothPlayScriptJob;
+	global int $gClothPlayTime;
+	global int $gClothPlayEndTime;
+	$gClothPlayTime = `getAttr "time1.outTime"`;
+	$gClothPlayEndTime = $gClothPlayTime + $numSteps;
+	setupPlayStopButton();
+	if ($gClothPlayScriptJob == -1) {
+		setNClothPlayObjects(0.0, false);
+		$gClothPlayScriptJob = `scriptJob -idleEvent "nClothPlayAdvance()"`;
+	} else nClothPlayStop();
+}
+
+global proc relaxInitialState(int $numSteps, float $damp, int $ignoreGravity)
+{
+	global string $gMainProgressBar;
+	global string $gClothPlayObjects[];
+	global string $gNucleusPlayObjects[];
+	global int $gClothPlayTime;
+	if (`exists progressBar` && $gMainProgressBar != "" && `progressBar -exists $gMainProgressBar`)
+		progressBar -e -beginProgress -isInterruptable true -status "Relax Initial State" -maxValue $numSteps $gMainProgressBar;
+	$gClothPlayTime = `getAttr "time1.outTime"`;
+	setNClothPlayObjects($damp, $ignoreGravity);
+	if (size($gClothPlayObjects) < 1) {
+		$numSteps = 0;
+		warning "No objects to relax";
+	}
+	for (int $i = 0; $i < $numSteps; $i++) {
+		$gClothPlayTime++;
+		for ($obj in $gNucleusPlayObjects) catchQuiet(`setAttr ($obj + ".currentTime") $gClothPlayTime`);
+		for ($obj in $gClothPlayObjects) {
+			catchQuiet(`setAttr ($obj + ".currentTime") $gClothPlayTime`);
+			catchQuiet(`getAttr ($obj + ".forceDynamics")`);
+		}
+		refresh -f;
+		if (`exists progressBar` && $gMainProgressBar != "" && `progressBar -exists $gMainProgressBar` && `progressBar -q -isCancelled $gMainProgressBar`) break;
+		if (`exists progressBar` && $gMainProgressBar != "" && `progressBar -exists $gMainProgressBar`)
+			progressBar -e -step 1 $gMainProgressBar;
+	}
+	nClothPlayRemoveObjects();
+	if (`exists progressBar` && $gMainProgressBar != "" && `progressBar -exists $gMainProgressBar`)
+		progressBar -e -endProgress $gMainProgressBar;
+}
+
+proc string[] uniquifyArray(string $items[])
+{
+	string $out[];
+	for ($item in $items) if (!inArray($item, $out)) $out[size($out)] = $item;
+	return $out;
+}

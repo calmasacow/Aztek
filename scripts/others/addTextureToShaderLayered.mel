@@ -1,0 +1,49 @@
+// addTextureToShaderLayered: puts a texture on a shader's colour through a layered texture, keeping a texture that was
+// already there as the first layer. A shading group is followed to the shader it runs.
+
+proc string _atlShader(string $node)
+{
+    string $types[] = `ls -showType $node`;
+    if (size($types) > 1 && $types[1] == "shadingEngine") {
+        string $shaders[];
+        catchQuiet($shaders = `listConnections -destination true ($node + ".surfaceShader")`);
+        if (size($shaders) > 0)
+            return $shaders[0];
+        return $node;
+    }
+    return $node;
+}
+
+global proc addTextureToShaderLayered(string $shader, string $thisTexture, int $blendMode, int $killColorLayer, int $connectAlpha)
+{
+    $shader = _atlShader($shader);
+    string $shaderAttr = ".color";
+    if ($shader == "")
+        error "addTextureToShaderLayered: no shader was given.";
+
+    string $colorSources[];
+    catchQuiet($colorSources = `listConnections -destination true -plugs true ($shader + $shaderAttr)`);
+    string $layered = "";
+    string $existing = "";
+    if (size($colorSources) > 0) {
+        string $source = `plugNode $colorSources[0]`;
+        string $types[] = `ls -showType $source`;
+        string $kind = (size($types) > 1) ? $types[1] : "";
+        if ($kind == "layeredTexture")
+            $layered = $source;
+        else
+            $existing = $source;
+    }
+
+    if ($layered != "") {
+        addToLayeredTx($layered, $thisTexture, $blendMode, $killColorLayer, $connectAlpha);
+        return;
+    }
+
+    if (size($colorSources) > 0)
+        catchQuiet(`disconnectAttr $colorSources[0] ($shader + $shaderAttr)`);
+    if ($existing != "")
+        $layered = addToLayeredTx("", $existing, $blendMode, 0, 0);
+    $layered = addToLayeredTx($layered, $thisTexture, $blendMode, $killColorLayer, $connectAlpha);
+    catchQuiet(`connectAttr ($layered + ".outColor") ($shader + $shaderAttr)`);
+}

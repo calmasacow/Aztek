@@ -1,0 +1,11 @@
+// resetFontFieldText: puts the font name back in the font field and remembers it.
+
+global proc resetFontFieldText(string $parent, string $fontName)
+{
+	setParent $parent;
+	optionVar -stringValue textCurvesFont $fontName;
+	string $tokens[];
+	tokenize $fontName "|" $tokens;
+	if (`textFieldGrp -exists font`)
+		textFieldGrp -edit -text $tokens[0] font;
+}

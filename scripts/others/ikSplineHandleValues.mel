@@ -1,0 +1,57 @@
+// ikSplineHandleValues: fills the IK spline handle tool's property sheet from its context.
+
+proc int splineCtxQuery(string $toolName, string $flag)
+{
+	int $value = 0;
+	catchQuiet($value = eval("ikSplineHandleCtx -query -" + $flag + " " + $toolName));
+	return $value;
+}
+
+global proc ikSplineHandleValues(string $toolName)
+{
+	if (`checkBoxGrp -exists rootOnCurveGrp`) {
+		int $on = splineCtxQuery($toolName, "rootOnCurve");
+		checkBoxGrp -edit -value1 $on rootOnCurveGrp;
+		if (`checkBoxGrp -exists createRootAxisGrp`)
+			checkBoxGrp -edit -enable (!$on) createRootAxisGrp;
+	}
+	int $createCurve = splineCtxQuery($toolName, "createCurve");
+	if (`checkBoxGrp -exists createCurveGrp`)
+		checkBoxGrp -edit -value1 $createCurve createCurveGrp;
+	if (`checkBoxGrp -exists simplifyCurveGrp`)
+		checkBoxGrp -edit -enable $createCurve simplifyCurveGrp;
+	if (`checkBoxGrp -exists snapCurveGrp`)
+		checkBoxGrp -edit -enable (!$createCurve) snapCurveGrp;
+
+	int $simplify = splineCtxQuery($toolName, "simplifyCurve");
+	if (`checkBoxGrp -exists simplifyCurveGrp`)
+		checkBoxGrp -edit -value1 $simplify simplifyCurveGrp;
+	if (`radioButtonGrp -exists numSpansGrp`)
+		radioButtonGrp -edit -enable ($simplify && $createCurve) numSpansGrp;
+
+	string $twist = "";
+	catchQuiet($twist = eval("ikSplineHandleCtx -query -twistType " + $toolName));
+	if (`optionMenuGrp -exists twistTypeOptionMenu`) {
+		int $selection = 1;
+		if ($twist == "easeIn") $selection = 2;
+		else if ($twist == "easeOut") $selection = 3;
+		else if ($twist == "easeInOut") $selection = 4;
+		optionMenuGrp -edit -select $selection twistTypeOptionMenu;
+	}
+
+	if (`checkBoxGrp -exists createRootAxisGrp`) {
+		int $createRoot = splineCtxQuery($toolName, "createRootAxis");
+		checkBoxGrp -edit -value1 $createRoot createRootAxisGrp;
+	}
+	if (`checkBoxGrp -exists parentCurveGrp`)
+		checkBoxGrp -edit -value1 (splineCtxQuery($toolName, "parentCurve")) parentCurveGrp;
+	if (`checkBoxGrp -exists snapCurveGrp`)
+		checkBoxGrp -edit -value1 (splineCtxQuery($toolName, "snapCurve")) snapCurveGrp;
+	if (`checkBoxGrp -exists rootTwistModeGrp`)
+		checkBoxGrp -edit -value1 (splineCtxQuery($toolName, "rootTwistMode")) rootTwistModeGrp;
+	if (`radioButtonGrp -exists numSpansGrp`) {
+		int $spans = splineCtxQuery($toolName, "numSpans");
+		if ($spans >= 1 && $spans <= 4)
+			radioButtonGrp -edit -select $spans numSpansGrp;
+	}
+}

@@ -1,0 +1,5 @@
+// AEmultiplyPointByMatrixDLTemplate: the Attribute Editor page of the AEmultiplyPointByMatrixDLTemplate node, built from the shared page helper.
+global proc AEmultiplyPointByMatrixDLTemplate(string $nodeName)
+{
+	AEmathNodeTemplate($nodeName, "Multiply Point By Matrix", {"input", "matrix"});
+}

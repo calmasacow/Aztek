@@ -1,0 +1,37 @@
+// polyRotateUVsAboutVertex: rotates the selected UVs about the UV of the first selected vertex, or about
+// the UV origin when that vertex has no UVs.
+
+proc rotateUVAbout(float $pu, float $pv, float $angle)
+{
+	catchQuiet(`polyEditUV -pivotU $pu -pivotV $pv -angle $angle`);
+}
+
+global proc polyRotateUVsAboutVertex(float $angle)
+{
+	string $selection[] = `ls -selection`;
+	if (size($selection) == 0) {
+		error "Select UVs and a vertex to rotate them about.";
+		return;
+	}
+	string $vertices[] = `filterExpand -expand false -selectionMask 31`;
+	float $pu = 0.0;
+	float $pv = 0.0;
+	if (size($vertices) == 0) {
+		warning "No vertex was selected; the UVs turn about the UV origin.";
+	} else {
+		select -replace $vertices[0];
+		string $uvs[] = `polyListComponentConversion -toUV`;
+		if (size($uvs) > 0) {
+			select -replace $uvs[0];
+			float $bounds[] = `polyEvaluate -boundingBoxComponent2`;
+			if (size($bounds) >= 3) {
+				$pu = $bounds[1];
+				$pv = $bounds[2];
+			}
+		} else {
+			warning "The selected vertex has no UVs; the UVs turn about the UV origin.";
+		}
+	}
+	select -replace $selection;
+	rotateUVAbout($pu, $pv, $angle);
+}

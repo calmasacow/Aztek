@@ -1,0 +1,62 @@
+// doModifyConstraintAxes: skips or keeps the constrained axes of the constraints on the selected objects, keeping or
+// dropping their offsets.
+global proc doModifyConstraintAxes(string $version, string $args[])
+{
+    string $selection[] = `ls -selection`;
+    if (size($selection) == 0) {
+        error "Select a constrained object first.";
+        return;
+    }
+    int $x = $args[0];
+    int $y = $args[1];
+    int $z = $args[2];
+    int $maintainOffset = $args[3];
+    if (($x + $y + $z) == 0) {
+        error "At least one axis must stay constrained.";
+        return;
+    }
+    string $flags = " -edit";
+    string $parentFlags = " -edit";
+    if (!$x) {
+        $flags += " -skip x";
+        $parentFlags += " -skipRotate x -skipTranslate x";
+    }
+    if (!$y) {
+        $flags += " -skip y";
+        $parentFlags += " -skipRotate y -skipTranslate y";
+    }
+    if (!$z) {
+        $flags += " -skip z";
+        $parentFlags += " -skipRotate z -skipTranslate z";
+    }
+    if ($flags == " -edit") {
+        $flags += " -skip none";
+        $parentFlags += " -skipRotate none -skipTranslate none";
+    }
+    if ($maintainOffset) {
+        $flags += " -maintainOffset";
+        $parentFlags += " -maintainOffset";
+    } else {
+        $flags += " -offset 0 0 0";
+    }
+    for ($object in $selection) {
+        string $constraints[] = `listRelatives -type "constraint" $object`;
+        if (size($constraints) == 0) {
+            string $related[] = `listConnections -source true -destination false -type "constraint" $object`;
+            for ($one in $related)
+                $constraints[size($constraints)] = $one;
+        }
+        for ($constraint in $constraints) {
+            string $kind = "";
+            catchQuiet($kind = `nodeType $constraint`);
+            if (`match "*parentConstraint*" $kind` != "")
+                catchQuiet(`eval("parentConstraint" + $parentFlags + " " + $constraint)`);
+            else
+                catchQuiet(`eval($kind + $flags + " " + $constraint)`);
+        }
+    }
+    optionVar -intValue constraintAxesX $x;
+    optionVar -intValue constraintAxesY $y;
+    optionVar -intValue constraintAxesZ $z;
+    optionVar -intValue constraintAxesOffset $maintainOffset;
+}

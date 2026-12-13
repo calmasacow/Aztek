@@ -1,0 +1,34 @@
+// softSelectProperties: the soft selection settings.
+
+global proc storeSoftSelectCustomCurve()
+{
+	string $curve = "";
+	catchQuiet($curve = `optionVar -query softSelectCustomCurve`);
+	optionVar -stringValue softSelectCustomCurveStored $curve;
+}
+
+global proc softSelectCustomCurveCB()
+{
+	storeSoftSelectCustomCurve();
+}
+
+global proc softSelectProperties(int $collapsed, int $uvToolProperties)
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	frameLayout -collapsable true -collapse $collapsed -label "Soft Selection" softSelectFrame;
+		columnLayout -adjustableColumn true;
+			checkBoxGrp -numberOfCheckBoxes 1 -label1 "Soft Select" softSelectCB;
+			floatSliderGrp -field true -label "Falloff Radius" -min 0 -max 100
+				-value (`optionVar -query softSelectFalloffRadius`) softSelectRadius;
+			optionMenuGrp -label "Falloff Curve" softSelectCurveMenu;
+				menuItem -label "Linear";
+				menuItem -label "Smooth";
+				menuItem -label "Custom";
+			setParent -menu ..;
+			button -label "Store Custom Curve" -command "storeSoftSelectCustomCurve" softSelectStore;
+		setParent ..;
+	setParent ..;
+}

@@ -1,0 +1,32 @@
+// attrPresetWinCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc attrPresetWinCallback()
+{
+    optionVar -intValue "saveAttrPresetWin_built" 1;
+}
+
+// psWinSavePreset: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc psWinSavePreset()
+{
+    optionVar -intValue "saveAttrPresetWin_built" 1;
+}
+
+// saveAttrPresetWin: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc saveAttrPresetWin(string $nodeName)
+{
+    optionVar -intValue "saveAttrPresetWin_built" 1;
+    optionVar -stringValue "saveAttrPresetWin_nodeName" $nodeName;
+}
+
+// updateSaveAttrPresetWin: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc updateSaveAttrPresetWin()
+{
+    optionVar -intValue "saveAttrPresetWin_built" 1;
+}

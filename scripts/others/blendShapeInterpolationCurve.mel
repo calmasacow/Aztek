@@ -1,0 +1,55 @@
+// blendShapeInterpolationCurve: the falloff curve editor for one inbetween target weight. The curve widget edits the
+// target's interpolation curve, and the reset button restores the smooth curve.
+
+global proc setInterpolationType(string $bsName, int $targetIndex, float $ibWeight, int $type)
+{
+	int $ibIndex = 5000 + int($ibWeight * 1000.0);
+	string $itpPlug = $bsName + ".inbetweenInfoGroup[" + $targetIndex + "].inbetweenInfo[" + $ibIndex + "].itp";
+	if (!`objExists $itpPlug`)
+		error("setInterpolationType: \"" + $itpPlug + "\" does not exist.");
+	setAttr $itpPlug $type;
+}
+
+global proc blendShapeInterpolationCurve(string $bsName, int $targetIndex, float $ibWeight)
+{
+	int $ibIndex = 5000 + int($ibWeight * 1000.0);
+	string $plugName = $bsName + ".inbetweenInfoGroup[" + $targetIndex + "].inbetweenInfo[" + $ibIndex + "].itc";
+	if (`window -exists InterpolationCurveWindow`) {
+		catchQuiet(`falloffCurveAttr -edit -attribute $plugName itcWidget`);
+		catchQuiet(`falloffCurve -edit -optionVar ("interpCurve_" + $bsName + "_" + $ibIndex) itcWidget`);
+		showWindow InterpolationCurveWindow;
+		return;
+	}
+
+	window -title "Interpolation Curve" InterpolationCurveWindow;
+	string $form = `formLayout -numberOfDivisions 100`;
+	string $curve = "";
+	string $curveCommand = "falloffCurveAttr";
+	catchQuiet($curve = `falloffCurveAttr -height 400 -width 400 -attribute $plugName itcWidget`);
+	if ($curve == "") {
+		$curveCommand = "falloffCurve";
+		$curve = `falloffCurve -height 400 -width 400 -optionVar ("interpCurve_" + $bsName + "_" + $ibIndex) itcWidget`;
+	}
+	string $column = `columnLayout`;
+	checkBoxGrp -label1 "Snap to grid" -changeCommand ($curveCommand + " -edit -snapToGrid #1 itcWidget;")
+		snapToGrid_CBG;
+	string $resetCurveCmd = "setInterpolationType " + $bsName + " " + $targetIndex + " " + $ibWeight + " 0;"
+		+ "blendShapeResetInterpolationCurve " + $bsName + " " + $targetIndex + " " + $ibWeight;
+	button -label "Reset curve" -command $resetCurveCmd interpolationResetButton;
+
+	int $snap = 0;
+	catchQuiet($snap = `checkBoxGrp -query -value1 snapToGrid_CBG`);
+	checkBoxGrp -edit -value1 $snap snapToGrid_CBG;
+
+	formLayout -edit
+		-attachForm $curve "top" 5
+		-attachForm $curve "left" 5
+		-attachControl $curve "bottom" 1 $column
+		-attachForm $curve "right" 5
+		-attachNone $column "top"
+		-attachForm $column "left" 5
+		-attachForm $column "bottom" 5
+		-attachForm $column "right" 5
+		$form;
+	showWindow InterpolationCurveWindow;
+}

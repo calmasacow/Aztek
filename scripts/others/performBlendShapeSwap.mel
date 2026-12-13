@@ -1,0 +1,52 @@
+// performBlendShapeSwap: the Blend Shape Swap option box, its callbacks and its action.
+
+proc blendShapeSwapSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Blend Shape Swap" -intValue blendShapeSwapAllSelected 1;
+}
+
+proc string blendShapeSwapOptions()
+{
+	return " -allSelected " + (`optionVar -query blendShapeSwapAllSelected`);
+}
+
+proc string blendShapeSwapHelp()
+{
+	return "Blend Shape Swap";
+}
+
+proc string blendShapeSwapAssembleCmd()
+{
+	return "blendShapeSwap" + blendShapeSwapOptions();
+}
+
+global proc blendShapeSwapSetup(string $parent, int $forceFactorySettings)
+{
+	blendShapeSwapSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true blendShapeSwapLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query blendShapeSwapAllSelected` blendShapeSwapAllCB;
+	setParent ..;
+}
+
+global proc blendShapeSwapCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists blendShapeSwapAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 blendShapeSwapAllCB`);
+		optionVar -intValue blendShapeSwapAllSelected $all;
+	}
+}
+
+global proc string performBlendShapeSwap(int $action)
+{
+	blendShapeSwapSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = blendShapeSwapAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return blendShapeSwapOptions();
+}

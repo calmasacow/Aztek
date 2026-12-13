@@ -1,0 +1,54 @@
+// removeDuplicatedShadingNetworksForSelection: merges shading groups under the selection that hold the
+// same network. Aztek has no shadingNetworkCompare, so the networks are compared by their shader chain.
+
+proc string gpuCacheNetworkKey(string $engine)
+{
+	string $key = "";
+	string $shaders[] = `listConnections -destination true -source false ($engine + ".surfaceShader")`;
+	if (size($shaders) == 0)
+		return "";
+	string $shader = $shaders[0];
+	$key = `nodeType $shader`;
+	for ($attr in {"color", "transparency", "fileTextureName"}) {
+		if (`objExists ($shader + "." + $attr)`)
+			$key += $attr + "=" + `getAttr ($shader + "." + $attr)`;
+	}
+	string $upstream[] = `listConnections -source true -destination false $shader`;
+	for ($node in $upstream)
+		$key += "|" + `nodeType $node`;
+	return $key;
+}
+
+global proc removeDuplicatedShadingNetworksForSelection()
+{
+	string $selected[] = `ls -selection`;
+	select -clear;
+	for ($node in $selected)
+		select -add -hierarchy $node;
+	string $all[] = `ls -selection`;
+
+	string $engines[];
+	for ($node in $all) {
+		string $found[] = `listConnections $node`;
+		for ($other in $found)
+			if (`nodeType $other` == "shadingEngine" && !`stringArrayContains $other $engines`)
+				$engines[size($engines)] = $other;
+	}
+
+	for ($i = 0; $i < size($engines); $i++) {
+		if (!`objExists $engines[$i]`)
+			continue;
+		string $key = gpuCacheNetworkKey($engines[$i]);
+		if ($key == "")
+			continue;
+		for ($j = $i + 1; $j < size($engines); $j++) {
+			if (!`objExists $engines[$j]` || gpuCacheNetworkKey($engines[$j]) != $key)
+				continue;
+			string $members[] = `sets -query $engines[$i]`;
+			for ($member in $members)
+				if (`stringArrayContains $member $all`)
+					catchQuiet(`sets -edit -forceElement $engines[$j] $member`);
+			break;
+		}
+	}
+}

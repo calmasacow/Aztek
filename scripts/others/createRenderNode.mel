@@ -1,0 +1,78 @@
+// createRenderNode: the Create Render Node browser with its node type tree.
+global string $gCreateRenderNodeWindowTreeLister = "";
+global int $gCreateRenderNodePluginCallbacksRegistered = 0;
+
+global proc string createRenderNodeCB(string $as, string $flag, string $type, string $postCommand)
+{
+    if (`exists "renderCreateNode"`) {
+        return `renderCreateNode($as, $flag, $type, $postCommand, 0, 0, 0, 1, 0, "")`;
+    }
+    return "";
+}
+
+global proc createRenderNodeLoadPluginCallback(string $plugin)
+{
+    if (`window -exists createRenderNodeWindow`) window -e -visible false createRenderNodeWindow;
+}
+
+global proc createRenderNodeUnloadPluginCallback(string $plugin)
+{
+    if (`window -exists createRenderNodeWindow`) window -e -visible false createRenderNodeWindow;
+}
+
+global proc refreshCreateRenderNodeWindow(string $classification)
+{
+    if (`window -exists createRenderNodeWindow`) window -e -visible false createRenderNodeWindow;
+}
+
+proc string rnFilter(string $flag)
+{
+    if ($flag == "-textures") return "texture";
+    if ($flag == "-shaders" || $flag == "-shadersSG") return "shader";
+    if ($flag == "-lights") return "light";
+    if ($flag == "-utilities") return "utility imageplane postprocess/opticalFX math";
+    if (`startString($flag, 1, 4)` == "-all") return "";
+    return "bad";
+}
+
+global proc createRenderNode(string $nodeTypesFlag, string $command, string $flag)
+{
+    global string $gCreateRenderNodeWindowTreeLister;
+    global int $gCreateRenderNodePluginCallbacksRegistered;
+    string $filter = rnFilter($nodeTypesFlag);
+    if ($filter == "bad") { error "Unknown render node category " + $nodeTypesFlag + "."; return; }
+    if ($nodeTypesFlag == "-shadersSG" && `menuItem -exists shadingGroupCheckBox`)
+        menuItem -e -checkBox true shadingGroupCheckBox;
+    else if ($nodeTypesFlag == "-shaders" && `menuItem -exists shadingGroupCheckBox`)
+        menuItem -e -checkBox false shadingGroupCheckBox;
+    string $target = `strip($command)`;
+    if (!`window -exists createRenderNodeWindow`) {
+        window -title "Create Render Node" -menuBar true -widthHeight 380 730 createRenderNodeWindow;
+            menu -label "Options" optionsMenu;
+                menuItem -label "Include Shading Group with Materials" -checkBox true shadingGroupCheckBox;
+                menuItem -label "Include Placement with Textures" -checkBox true placementCheckBox;
+            setParent -m ..;
+            menu -label "Help" -helpMenu true;
+                menuItem -label "Help on Create Render Node" -command "showHelp CreateRenderNode";
+            setParent -m ..;
+            textScrollList -numberOfRows 30 createRenderNodeList;
+            button -label "Close" -height 26 -command "window -e -visible false createRenderNodeWindow" closeButton;
+        setParent ..;
+        if (`exists "createRenderNodeTreeLister"`)
+            catchQuiet($gCreateRenderNodeWindowTreeLister = `createRenderNodeTreeLister($target, $filter)`);
+    } else {
+        if (`window -exists createRenderNodeWindow`) window -e -visible false createRenderNodeWindow;
+    }
+    if (`textScrollList -exists createRenderNodeList`) {
+        textScrollList -e -removeAll createRenderNodeList;
+        string $types[];
+        catchQuiet($types = `ls -type "shadingDependNode"`);
+        for ($t in $types) catchQuiet(`textScrollList -e -append $t createRenderNodeList`);
+    }
+    if (!$gCreateRenderNodePluginCallbacksRegistered) {
+        catchQuiet(`loadPlugin -addCallback createRenderNodeLoadPluginCallback`);
+        catchQuiet(`unloadPlugin -addCallback createRenderNodeUnloadPluginCallback`);
+        $gCreateRenderNodePluginCallbacksRegistered = 1;
+    }
+    showWindow createRenderNodeWindow;
+}

@@ -1,0 +1,10 @@
+// Marking menu for the rotate tool.
+
+global proc buildRotateMM()
+{
+    menuItem -label "Rotate" -command "setToolTo rotateContext" -radialPosition "N";
+    menuItem -label "Rotate X" -command "manipRotateContext -e -mode 0" -radialPosition "E";
+    menuItem -label "Rotate Y" -command "manipRotateContext -e -mode 1" -radialPosition "S";
+    menuItem -label "Rotate Z" -command "manipRotateContext -e -mode 2" -radialPosition "W";
+    menuItem -label "Tool Settings" -command "RotateToolOptions" -radialPosition "N";
+}

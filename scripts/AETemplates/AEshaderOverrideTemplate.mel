@@ -1,0 +1,38 @@
+// AEshaderOverrideTemplate: the shader override page, with a shader row that can create or pick up an
+// already connected override shader.
+
+global proc AEshaderOverrideShaderNew(string $attr)
+{
+	catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+	if (!`attrNavigationControlGrp -exists shaderOverrideShaderControl`)
+		attrNavigationControlGrp -label ("Override Shader")
+			shaderOverrideShaderControl;
+	catchQuiet(`setUITemplate -popTemplate`);
+	AEshaderOverrideShaderReplace($attr);
+}
+
+global proc AEshaderOverrideShaderReplace(string $attr)
+{
+	if (!`attrNavigationControlGrp -exists shaderOverrideShaderControl`)
+		return;
+	attrNavigationControlGrp -edit
+		-attribute $attr
+		-createNew ("shaderOverrideNewNode " + $attr)
+		-connectToExisting ("shaderOverrideReplaceNode " + $attr)
+		shaderOverrideShaderControl;
+}
+
+global proc AEshaderOverrideTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Override Properties") -collapse 0;
+	editorTemplate -label ("Enabled") -addControl "enabled";
+	editorTemplate -callCustom "AEshaderOverrideShaderNew" "AEshaderOverrideShaderReplace" "attrValue";
+	editorTemplate -suppress "attribute";
+	editorTemplate -endLayout;
+	for ($attr in {"parentList", "previous", "selfEnabled", "parentEnabled", "parentNumIsolatedChildren",
+		"connectionStr", "localRender"})
+		editorTemplate -suppress $attr;
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

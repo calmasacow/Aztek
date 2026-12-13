@@ -1,0 +1,40 @@
+// doAppendHairCache: appends frames to a hair cache. The hair playback cache command is not in the host, so the time
+// range and oversampling are kept in option variables and the append runs only when the command is there.
+global proc doAppendHairCache(int $version, string $args[])
+{
+    if ($version < 1 || size($args) < 5) {
+        error "doAppendHairCache takes the time mode, two times, oversampling and the sample count.";
+        return;
+    }
+    int $mode = $args[0];
+    float $start = $args[1];
+    float $end = $args[2];
+    int $time = 0;
+    catchQuiet($time = `currentTime -query`);
+    if ($mode == 1 || $mode == 2)
+        $start = $time;
+    if ($mode == 2 || $mode == 3)
+        catchQuiet($end = `playbackOptions -query -maxTime`);
+    else if ($mode == 1)
+        $end = $time;
+    if ($mode == 3)
+        catchQuiet($start = `playbackOptions -query -minTime`);
+    if ($start > $end) {
+        error "The end time is before the start time.";
+        return;
+    }
+    optionVar -floatValue hairCacheAppendStart $start;
+    optionVar -floatValue hairCacheAppendEnd $end;
+    optionVar -intValue hairCacheAppendOverSample ($args[3] == "1");
+    optionVar -intValue hairCacheAppendSamples $args[4];
+
+    if (`exists hairPlaybackCaches_append`) {
+        string $command = "hairPlaybackCaches_append " + $start + " " + $end + " ";
+        if ($args[3] == "1")
+            $command += "-overSample ";
+        $command += $args[4];
+        catchQuiet(`eval $command`);
+    } else {
+        warning "The hair playback cache commands are not available.";
+    }
+}

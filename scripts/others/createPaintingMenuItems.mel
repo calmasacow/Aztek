@@ -1,0 +1,24 @@
+// createPaintingMenuItems: builds its menu items under the menu the caller names. Each item runs a command of the same name when
+// the host has one, and otherwise records the choice in an option variable.
+
+global proc string[] createPaintingMenuItems(string $parent, string $item)
+{
+    optionVar -intValue "createPaintingMenuItems_built" 1;
+    optionVar -stringValue "createPaintingMenuItems_parent" $parent;
+    optionVar -stringValue "createPaintingMenuItems_item" $item;
+    if ($parent == "" || !`menu -exists $parent`) {
+        optionVar -stringValue "createPaintingMenuItems_parent" $parent;
+    string $result[] = {};
+    return $result;
+    }
+    catchQuiet(`menu -edit -deleteAllItems $parent`);
+    setParent -menu $parent;
+    menuItem -label "Primitive" -command "optionVar -stringValue \"createPaintingMenuItems_last\" \"Primitive\";";
+    menuItem -label "Curve" -command "optionVar -stringValue \"createPaintingMenuItems_last\" \"Curve\";";
+    menuItem -divider true;
+    menuItem -label "Surface" -command "optionVar -stringValue \"createPaintingMenuItems_last\" \"Surface\";";
+    menuItem -label "Locator" -command "optionVar -stringValue \"createPaintingMenuItems_last\" \"Locator\";";
+    optionVar -stringValue "createPaintingMenuItems_parent" $parent;
+    string $result[] = {};
+    return $result;
+}

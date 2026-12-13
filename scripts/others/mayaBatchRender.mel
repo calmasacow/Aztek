@@ -1,0 +1,22 @@
+// mayaBatchRender: starts a batch render with the current renderer, passing the renderer's own batch
+// options when it has them.
+
+global proc mayaBatchRender()
+{
+	if (!`exists currentRenderer`)
+		catchQuiet(`source "supportRenderers"`);
+	string $renderer = currentRenderer();
+	if (!`exists batchRender`) {
+		warning "This build has no batch render command.";
+		return;
+	}
+	string $options = "";
+	catchQuiet($options = `renderer -query -batchRenderOptionsStringProcedure $renderer`);
+	string $extra = "";
+	if ($options != "" && `exists $options`)
+		catchQuiet($extra = eval($options));
+	if ($extra != "")
+		batchRender -renderCommandOptions ("-interactive 1 " + $extra);
+	else
+		batchRender -renderCommandOptions "-interactive 1 ";
+}

@@ -1,0 +1,16 @@
+// artSetPaintSelectSet: makes a set the one the set membership paint tool paints, and shows it in the set name field.
+global proc artSetPaintSelectSet(string $setName)
+{
+    string $context = "";
+    catchQuiet($context = `currentCtx`);
+    if (`textScrollList -exists artSetPaintScrollList`)
+        catchQuiet(`textScrollList -edit -selectItem $setName artSetPaintScrollList`);
+    if ($context != "")
+        catchQuiet(`artSetPaintCtx -edit -setToModify $setName $context`);
+    if (`textFieldGrp -exists objectSetNameField`) {
+        string $shown = $setName;
+        if ($context != "")
+            catchQuiet($shown = `artSetPaintCtx -query -setToModify $context`);
+        catchQuiet(`textFieldGrp -edit -text $shown objectSetNameField`);
+    }
+}

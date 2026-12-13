@@ -1,0 +1,44 @@
+// copyAttrValues: takes the attributes picked in the channel box and copies their values, and whatever drives them,
+// from the source object to the other objects the channel box lists.
+
+global proc copyAttrValuesMain(string $objList[], string $attrList[])
+{
+	// The first object is the source; the rest receive.
+	if (size($objList) < 2 || size($attrList) == 0)
+		return;
+
+	string $source = $objList[0];
+	for ($attr in $attrList) {
+		string $from = ($source + "." + $attr);
+		$value = 0;
+		if (catchQuiet($value = `getAttr $from`))
+			continue;
+
+		string $driver = "";
+		catchQuiet($driver = `connectionInfo -sfd $from`);
+
+		int $i;
+		for ($i = 1; $i < size($objList); $i++) {
+			string $to = ($objList[$i] + "." + $attr);
+			catchQuiet(`setAttr $to $value`);
+			if ($driver != "")
+				catchQuiet(`connectAttr $driver $to`);
+		}
+	}
+}
+
+global proc copyAttrValues()
+{
+	string $box = "mainChannelBox";
+	if (!`channelBox -exists $box`)
+		return;
+
+	// The objects themselves first, then their history nodes.
+	string $objects[] = `channelBox -q -mainObjectList $box`;
+	string $attrs[] = `channelBox -q -selectedMainAttributes $box`;
+	copyAttrValuesMain($objects, $attrs);
+
+	$objects = `channelBox -q -historyObjectList $box`;
+	$attrs = `channelBox -q -selectedHistoryAttributes $box`;
+	copyAttrValuesMain($objects, $attrs);
+}

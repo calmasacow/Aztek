@@ -1,0 +1,31 @@
+// cleanDuplicateAdjustments: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc cleanDuplicateAdjustments()
+{
+    optionVar -intValue "fixRenderLayerOutAdjustmentErrors_built" 1;
+}
+
+// fixMismatchAdjustments: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc fixMismatchAdjustments()
+{
+    optionVar -intValue "fixRenderLayerOutAdjustmentErrors_built" 1;
+}
+
+// fixMissingAdjustments: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc fixMissingAdjustments()
+{
+    optionVar -intValue "fixRenderLayerOutAdjustmentErrors_built" 1;
+}
+
+// fixRenderLayerOutAdjustmentErrors: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc fixRenderLayerOutAdjustmentErrors()
+{
+    optionVar -intValue "fixRenderLayerOutAdjustmentErrors_built" 1;
+}

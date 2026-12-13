@@ -168,6 +168,7 @@ fn query_takes_value(cmd: &str, flag: &str) -> bool {
             | ("deformerWeights", "shape")
             | ("proximityWrap", "canBeAdded")
             | ("selectPriority" | "selectType", "queryByName")
+            | ("clipSchedule", "name")
             | ("setInfinity", "attribute")
             | ("headsUpDisplay", "getOption")
             | ("gradientControlNoAttr", "valueAtPoint")

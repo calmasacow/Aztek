@@ -1,0 +1,52 @@
+// performCurlCurves: the Curl Curves option box, its callbacks and its action.
+
+proc performCurlCurvesSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Curl Curves" -intValue curlCurvesAllSelected 1;
+}
+
+proc string curlCurvesOptions()
+{
+	return " -allSelected " + (`optionVar -query curlCurvesAllSelected`);
+}
+
+proc string curlCurvesHelp()
+{
+	return "Curl Curves";
+}
+
+proc string curlCurvesAssembleCmd()
+{
+	return "curlCurves" + curlCurvesOptions();
+}
+
+global proc performCurlCurvesSetup(string $parent, int $forceFactorySettings)
+{
+	performCurlCurvesSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true curlCurvesLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query curlCurvesAllSelected` curlCurvesAllCB;
+	setParent ..;
+}
+
+global proc performCurlCurvesCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists curlCurvesAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 curlCurvesAllCB`);
+		optionVar -intValue curlCurvesAllSelected $all;
+	}
+}
+
+global proc string performCurlCurves(int $action)
+{
+	performCurlCurvesSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = curlCurvesAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return curlCurvesOptions();
+}

@@ -1,0 +1,138 @@
+// createPrimitiveTool: create a primitive by dragging on the grid, with the up axis from the view.
+proc vector cameraDirection(string $camera)
+{
+    vector $v = <<0.0, 0.0, -1.0>>;
+    float $rot[] = `camera -q -rotation $camera`;
+    string $unit = `currentUnit -q -angle`;
+    if ($unit == "deg" || $unit == "degree") {
+        $rot[0] = `deg_to_rad $rot[0]`;
+        $rot[1] = `deg_to_rad $rot[1]`;
+        $rot[2] = `deg_to_rad $rot[2]`;
+    }
+    float $d = 1e-5;
+    if (abs($rot[0]) > $d) $v = `rot $v <<1.0, 0.0, 0.0>> $rot[0]`;
+    if (abs($rot[1]) > $d) $v = `rot $v <<0.0, 1.0, 0.0>> $rot[1]`;
+    if (abs($rot[2]) > $d) $v = `rot $v <<0.0, 0.0, 1.0>> $rot[2]`;
+    return $v;
+}
+
+global proc vector placeOnGround(vector $position, string $upAxis, float $boundingBox[], int $centerIt)
+{
+    vector $r = $position;
+    if (!$centerIt) return <<$r.x + ($boundingBox[3] - $boundingBox[0]) / 2,
+        $r.y + ($boundingBox[4] - $boundingBox[1]) / 2,
+        $r.z + ($boundingBox[5] - $boundingBox[2]) / 2>>;
+    if ($upAxis == "x") return <<$r.x + ($boundingBox[3] - $boundingBox[0]) / 2, $r.y, $r.z>>;
+    if ($upAxis == "y") return <<$r.x, $r.y + ($boundingBox[4] - $boundingBox[1]) / 2, $r.z>>;
+    return <<$r.x, $r.y, $r.z + ($boundingBox[5] - $boundingBox[2]) / 2>>;
+}
+
+global proc createPrimitiveContextPress()
+{
+    global float $boundingBox[];
+    global int $dragHappened;
+    global string $selection[];
+    global string $upAxis;
+    if (`draggerContext -q -currentStep createPrimitiveContext` == 1) {
+        int $button = `draggerContext -q -button createPrimitiveContext`;
+        catchQuiet(`draggerContext -e -stepsCount ($button == 2 ? 2 : 1) createPrimitiveContext`);
+        catchQuiet($boundingBox = `exactWorldBoundingBox`);
+        catchQuiet($selection = `ls -selection`);
+        if (size($selection) > 0) catchQuiet(`hide $selection`);
+        $dragHappened = 0;
+    }
+    $upAxis = "y";
+    catchQuiet($upAxis = `upAxis -q -axis`);
+    string $panel = `getPanel -underPointer`;
+    if (`modelPanel -exists $panel`) {
+        string $camera = `modelPanel -q -camera $panel`;
+        int $ortho = 0;
+        catchQuiet($ortho = `camera -q -orthographic $camera`);
+        if ($ortho) {
+            vector $v = cameraDirection($camera);
+            if (abs($v.x) > 1e-5) $upAxis = "x";
+            else if (abs($v.y) > 1e-5) $upAxis = "y";
+            else $upAxis = "z";
+        }
+    }
+    if ($upAxis == "x") catchQuiet(`draggerContext -e -plane 1 0 0 createPrimitiveContext`);
+    else if ($upAxis == "y") catchQuiet(`draggerContext -e -plane 0 1 0 createPrimitiveContext`);
+    else catchQuiet(`draggerContext -e -plane 0 0 1 createPrimitiveContext`);
+}
+
+global proc createPrimitiveContextDrag()
+{
+    global int $dragHappened;
+    global float $boundingBox[];
+    global float $sxStage1, $syStage1, $szStage1;
+    global string $selection[];
+    global string $upAxis;
+    global string $heightAxis;
+    float $press[] = `draggerContext -q -anchorPoint createPrimitiveContext`;
+    float $drag[] = `draggerContext -q -dragPoint createPrimitiveContext`;
+    if (!$dragHappened) {
+        float $d = abs($drag[0] - $press[0]) + abs($drag[1] - $press[1]) + abs($drag[2] - $press[2]);
+        if ($d < 1e-4) return;
+        $dragHappened = 1;
+        if (size($selection) > 0) {
+            catchQuiet(`showHidden $selection`);
+            catchQuiet(`select $selection`);
+            vector $pos = placeOnGround(<<$press[0], $press[1], $press[2]>>, $upAxis, $boundingBox, 0);
+            catchQuiet(`move $pos.x $pos.y $pos.z $selection`);
+        }
+    }
+    float $sx = $drag[0] - $press[0];
+    float $sy = $drag[1] - $press[1];
+    float $sz = $drag[2] - $press[2];
+    if (($boundingBox[3] - $boundingBox[0]) != 0) $sx /= ($boundingBox[3] - $boundingBox[0]); else $sx = 1;
+    if (($boundingBox[4] - $boundingBox[1]) != 0) $sy /= ($boundingBox[4] - $boundingBox[1]); else $sy = 1;
+    if (($boundingBox[5] - $boundingBox[2]) != 0) $sz /= ($boundingBox[5] - $boundingBox[2]); else $sz = 1;
+    if (`draggerContext -q -stepsCount createPrimitiveContext` == 1) {
+        if ($upAxis == "x") $sx = (abs($sy) + abs($sz)) / 2;
+        else if ($upAxis == "y") $sy = (abs($sx) + abs($sz)) / 2;
+        else $sz = (abs($sx) + abs($sy)) / 2;
+        $heightAxis = $upAxis;
+    } else {
+        $heightAxis = $upAxis;
+    }
+    float $pivot[] = $press;
+    if ($heightAxis == "x") $pivot[0] = 0;
+    else if ($heightAxis == "y") $pivot[1] = 0;
+    else $pivot[2] = 0;
+    catchQuiet(`scale -pivot $pivot[0] $pivot[1] $pivot[2] -absolute $sx $sy $sz $selection`);
+    catchQuiet(`refresh`);
+}
+
+global proc createPrimitiveContextRelease()
+{
+    global int $dragHappened;
+    global float $boundingBox[];
+    global string $selection[];
+    global string $upAxis;
+    global string $gSelect;
+    if (`draggerContext -q -currentStep createPrimitiveContext` == 1 && !$dragHappened) {
+        float $press[] = `draggerContext -q -anchorPoint createPrimitiveContext`;
+        vector $pos = placeOnGround(<<$press[0], $press[1], $press[2]>>, $upAxis, $boundingBox, 1);
+        if (size($selection) > 0) {
+            catchQuiet(`move $pos.x $pos.y $pos.z $selection`);
+            catchQuiet(`showHidden $selection`);
+            catchQuiet(`select $selection`);
+        }
+    }
+    if (`draggerContext -q -stepsCount createPrimitiveContext` == 1
+        || `draggerContext -q -currentStep createPrimitiveContext` == 2) {
+        catchQuiet(`xform -preserve true -zeroTransformPivots`);
+        catchQuiet(`setToolTo $gSelect`);
+    }
+}
+
+global proc createPrimitiveTool(string $op)
+{
+    if (!`draggerContext -q -exists createPrimitiveContext`) draggerContext createPrimitiveContext;
+    string $cmd = "draggerContext -e -prePressCommand \"" + $op + "\""
+        + " -pressCommand \"createPrimitiveContextPress\""
+        + " -dragCommand \"createPrimitiveContextDrag\""
+        + " -releaseCommand \"createPrimitiveContextRelease\""
+        + " -space world -projection plane -undoMode sequence -snapping true createPrimitiveContext";
+    catchQuiet(`eval($cmd)`);
+}

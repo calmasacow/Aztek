@@ -1,0 +1,20 @@
+// cleanUp_AddUserCleanUp: records a user cleanup operation for the Optimize Scene Size dialog. The table is a
+// flat list of name, label, default-on and command, and adding a name twice replaces its row.
+
+global proc cleanUp_AddUserCleanUp(string $name, string $label, int $default, string $cmd)
+{
+	global string $gUserSceneCleanUps[];
+	int $rows = size($gUserSceneCleanUps) / 4;
+	int $at = $rows;
+	int $i;
+	for ($i = 0; $i < $rows; $i++) {
+		if ($gUserSceneCleanUps[4 * $i] == $name) {
+			$at = $i;
+			break;
+		}
+	}
+	$gUserSceneCleanUps[4 * $at] = $name;
+	$gUserSceneCleanUps[4 * $at + 1] = $label;
+	$gUserSceneCleanUps[4 * $at + 2] = $default;
+	$gUserSceneCleanUps[4 * $at + 3] = $cmd;
+}

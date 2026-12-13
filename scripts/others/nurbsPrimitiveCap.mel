@@ -1,0 +1,74 @@
+// nurbsPrimitiveCap: caps the selected NURBS cylinder or cone with a degenerate revolved surface.
+
+proc string capSurface(string $maker, string $curve, string $parent, string $shading,
+	string $name, int $extraTransform)
+{
+	string $revolve = `createNode revolve -name ($name + "Rev#")`;
+	setAttr ($revolve + ".startSweep") 0.0;
+	setAttr ($revolve + ".isHistoricallyInteresting") 1;
+	connectAttr $curve ($revolve + ".inputCurve");
+	connectAttr ($maker + ".p") ($revolve + ".p");
+	connectAttr ($maker + ".ax") ($revolve + ".ax");
+	connectAttr ($maker + ".asd") ($revolve + ".esw");
+	connectAttr ($maker + ".s") ($revolve + ".s");
+	connectAttr ($maker + ".d") ($revolve + ".d");
+	if (`objExists ($maker + ".ut")`)
+		connectAttr ($maker + ".ut") ($revolve + ".ut");
+	if (`objExists ($maker + ".tol")`)
+		connectAttr ($maker + ".tol") ($revolve + ".tol");
+
+	string $cap = "";
+	string $full = "";
+	if ($extraTransform) {
+		string $transform = `createNode transform -name ($name + "#") -parent $parent`;
+		$cap = `createNode nurbsSurface -name ($name + "Shape#") -parent $transform`;
+		$full = $parent + "|" + $transform + "|" + $cap;
+	} else {
+		$cap = `createNode nurbsSurface -name ($name + "#") -parent $parent`;
+		$full = $parent + "|" + $cap;
+	}
+	connectAttr ($revolve + ".outputSurface") ($full + ".create");
+	connectAttr ($cap + ".instObjGroups") $shading;
+	return $cap;
+}
+
+proc string capShading(string $shape)
+{
+	string $groups[] = `listConnections -source false -destination true ($shape + ".instObjGroups")`;
+	if (size($groups) > 0)
+		return $groups[0] + ".dagSetMembers";
+	warning "The cap joins the default shading group.";
+	return "initialShadingGroup.dagSetMembers";
+}
+
+global proc int nurbsPrimitiveCap(int $whichones, int $history, int $extraTransform)
+{
+	if ($whichones == 0)
+		return 1;
+	string $selection[] = `ls -selection`;
+	string $objects[] = `ls -selection -type dagNode`;
+	for ($object in $objects) {
+		string $chain[] = `listHistory -leaf false -future false $object`;
+		if (size($chain) < 2)
+			continue;
+		string $type = `nodeType $chain[1]`;
+		string $maker = $chain[1];
+		string $shape = $chain[0];
+		string $parents[] = `listRelatives -parent $shape`;
+		if (size($parents) == 0)
+			continue;
+		string $shading = capShading($shape);
+		if ($type == "makeNurbCylinder") {
+			if ($whichones == 1 || $whichones == 3)
+				catchQuiet(`capSurface $maker ($maker + ".bottomCapCurve") $parents[0] $shading "bottomCap" $extraTransform`);
+			if ($whichones == 2 || $whichones == 3)
+				catchQuiet(`capSurface $maker ($maker + ".topCapCurve") $parents[0] $shading "topCap" $extraTransform`);
+		} else if ($type == "makeNurbCone") {
+			catchQuiet(`capSurface $maker ($maker + ".bottomCapCurve") $parents[0] $shading "bottomCap" $extraTransform`);
+		}
+	}
+	select -replace $selection;
+	if (!$history)
+		catchQuiet(`delete -constructionHistory`);
+	return 1;
+}

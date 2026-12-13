@@ -1,0 +1,36 @@
+// performBestPlaneTexturing: project each mesh's selected faces on its best-fitting plane, then sew the edges back.
+global proc performBestPlaneTexturing(string $map[], string $plane[])
+{
+    if (size($map) == 0) return;
+    string $work[] = $map;
+    string $edges[];
+    select -r $work;
+    if (`exists "ConvertSelectionToContainedEdges"`) {
+        catchQuiet(`ConvertSelectionToContainedEdges`);
+        catchQuiet($edges = `filterExpand -selectionMask 32`);
+    }
+    string $commands = "";
+    while (size($work) > 0) {
+        int $last = size($work) - 1;
+        string $mesh = `match "^[^.]*" $work[$last]`;
+        string $group = $work[$last] + " ";
+        int $count = 1;
+        stringArrayRemoveAtIndex($last, $work);
+        for ($i = size($work) - 1; $i >= 0; $i--) {
+            if (`match "^[^.]*" $work[$i]` == $mesh) {
+                $group += ($work[$i] + " ");
+                $count++;
+                stringArrayRemoveAtIndex($i, $work);
+            }
+        }
+        $commands += "polyForceUV -ni " + $count + " " + $group;
+        for ($p in $plane) $commands += ($p + " ");
+        $commands += "; ";
+    }
+    catchQuiet(`evalEcho($commands)`);
+    if (size($edges) > 0) {
+        select $edges;
+        if (`exists "polyPerformAction"`) catchQuiet(`polyPerformAction("polyMapSew", "e", 0)`);
+        else catchQuiet(`polyMapSew`);
+    }
+}

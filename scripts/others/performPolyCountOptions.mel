@@ -1,0 +1,52 @@
+// performPolyCountOptions: the Polygon Count option box, its callbacks and its action.
+
+proc polyCountSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Polygon Count" -intValue polyCountAllSelected 1;
+}
+
+proc string polyCountOptions()
+{
+	return " -allSelected " + (`optionVar -query polyCountAllSelected`);
+}
+
+proc string polyCountHelp()
+{
+	return "Polygon Count";
+}
+
+proc string polyCountAssembleCmd()
+{
+	return "polyCount" + polyCountOptions();
+}
+
+global proc polyCountSetup(string $parent, int $forceFactorySettings)
+{
+	polyCountSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true polyCountLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query polyCountAllSelected` polyCountAllCB;
+	setParent ..;
+}
+
+global proc polyCountCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists polyCountAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 polyCountAllCB`);
+		optionVar -intValue polyCountAllSelected $all;
+	}
+}
+
+global proc string performPolyCountOptions(int $action)
+{
+	polyCountSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = polyCountAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return polyCountOptions();
+}

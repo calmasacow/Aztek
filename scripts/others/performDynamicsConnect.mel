@@ -1,0 +1,28 @@
+// performDynamicsConnect: connect the selected fields, emitter or collision object to the other selected objects.
+global proc performDynamicsConnect(int $whichConnection)
+{
+    string $sel[] = `ls -sl`;
+    int $pairs = size($sel) - 1;
+    if ($pairs < 1) {
+        string $kind = ($whichConnection == 1) ? "field" : (($whichConnection == 2) ? "emitter" : "collision");
+        warning ("Select two or more objects, the last one being the " + $kind + ".");
+        return;
+    }
+    string $cmd = "connectDynamic";
+    if ($whichConnection == 1) {
+        string $fields[] = `ls -sl -type field`;
+        string $objects = "";
+        for ($o in $sel) {
+            string $is[] = `ls -type "field" $o`;
+            if (size($is) == 0) $objects += (" " + $o);
+        }
+        for ($field in $fields) $cmd += (" -f " + $field + $objects + "; ");
+    } else if ($whichConnection == 2) {
+        $cmd += (" -em " + $sel[$pairs]);
+        for ($i = 0; $i < $pairs; $i++) $cmd += (" " + $sel[$i]);
+    } else {
+        $cmd += (" -c " + $sel[$pairs]);
+        for ($i = 0; $i < $pairs; $i++) $cmd += (" " + $sel[$i]);
+    }
+    catchQuiet(`evalEcho($cmd)`);
+}

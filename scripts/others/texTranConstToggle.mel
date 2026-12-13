@@ -1,0 +1,7 @@
+// texTranConstToggle: flip the UV transform constraint between none and edge.
+global proc texTranConstToggle()
+{
+    string $type = "none";
+    catchQuiet($type = `xformConstraint -q -type`);
+    texTranConstSet(($type == "edge") ? "none" : "edge");
+}

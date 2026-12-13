@@ -1,0 +1,11 @@
+// AEorientationMarkerTemplate: the Attribute Editor page of the AEorientationMarkerTemplate node, built from the shared page helper.
+global proc AEorientationMarkerTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("Orientation Marker Attributes", 0);
+	AEtRows({"upTwist", "sideTwist", "frontTwist"});
+	AEtCall("AEpositionMarkerCommon", $nodeName);
+	AEtPanelClose();
+	AEtCall("AEpositionMarkerInclude", $nodeName);
+	AEtEndPage();
+}

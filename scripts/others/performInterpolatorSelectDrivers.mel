@@ -1,0 +1,13 @@
+// performInterpolatorSelectDrivers: select the drivers feeding the selected pose interpolator.
+global proc int performInterpolatorSelectDrivers()
+{
+    string $selected[];
+    if (`exists "getPoseEditorTreeviewSelection"`)
+        catchQuiet($selected = `getPoseEditorTreeviewSelection 1`);
+    if (size($selected) == 0) { error "Select a pose interpolator in the Pose Editor."; return 0; }
+    string $drivers[];
+    if (`exists "poseInterpolatorDrivers"`) catchQuiet($drivers = `poseInterpolatorDrivers $selected[0]`);
+    if (size($drivers) == 0) return 0;
+    select -r $drivers;
+    return 1;
+}

@@ -1,0 +1,17 @@
+// AEdeformFuncCommon: the common tail of the deform-function pages: handle display, then the node page.
+global proc AEdeformFuncCommon(string $nodeName)
+{
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Handle Display";
+    string $kind = `objectType $nodeName`;
+    if ($kind == "deformTwist" || $kind == "deformSquash" || $kind == "deformFlare")
+        editorTemplate -addControl "handleWidth";
+    else
+        editorTemplate -suppress "handleWidth";
+    editorTemplate -suppress "deformerData";
+    editorTemplate -suppress "matrix";
+    editorTemplate -suppress "renderInfo";
+    if (`exists AEdagNodeCommon`) AEdagNodeCommon $nodeName;
+    editorTemplate -endLayout;
+    if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+}

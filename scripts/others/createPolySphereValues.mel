@@ -1,0 +1,37 @@
+// createPolySphereValues: fills the Create Polygon Sphere tool property sheet from its context.
+
+global proc createPolySphereValues(string $toolName)
+{
+	int $axis = 1;
+	int $createUVs = 1;
+	int $dragEdit = 1;
+	int $dragEditCaps = 1;
+	catchQuiet($axis = `createPolySphereCtx -query -axis $toolName`);
+	catchQuiet($createUVs = `createPolySphereCtx -query -createUVs $toolName`);
+	catchQuiet($dragEdit = `createPolySphereCtx -query -doDragEdit $toolName`);
+	catchQuiet($dragEditCaps = `createPolySphereCtx -query -doSubdivisionsCapsEdit $toolName`);
+	if (`optionMenuGrp -exists polySphereAxis`)
+		optionMenuGrp -edit -select $axis polySphereAxis;
+	if (`optionMenuGrp -exists polySphereUVSet`)
+		optionMenuGrp -edit -select $createUVs polySphereUVSet;
+	if (`checkBoxGrp -exists polyDragEditCB`)
+		checkBoxGrp -edit -value1 $dragEdit polyDragEditCB;
+	if (`checkBoxGrp -exists polyDragEditCapsCB`)
+		checkBoxGrp -edit -value1 $dragEditCaps polyDragEditCapsCB;
+}
+
+global proc changeSphereAxisSetting(string $toolName)
+{
+	int $axis = 1;
+	if (`optionMenuGrp -exists polySphereAxis`)
+		catchQuiet($axis = `optionMenuGrp -query -select polySphereAxis`);
+	catchQuiet(`createPolySphereCtx -edit -axis $axis $toolName`);
+}
+
+global proc changeSphereUVSettings(string $toolName)
+{
+	int $uv = 1;
+	if (`optionMenuGrp -exists polySphereUVSet`)
+		catchQuiet($uv = `optionMenuGrp -query -select polySphereUVSet`);
+	catchQuiet(`createPolySphereCtx -edit -createUVs $uv $toolName`);
+}

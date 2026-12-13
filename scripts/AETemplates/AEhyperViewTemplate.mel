@@ -1,0 +1,37 @@
+// Hyper-view page: the description field and the view placement controls.
+
+global proc AEhyperViewDescriptionReplace(string $description)
+{
+    if (!`objExists $description` || !`textField -exists descriptionConnected`)
+        return;
+    textField -edit -text (`getAttr $description`) descriptionConnected;
+}
+
+global proc AEhyperViewDescriptionNew(string $description)
+{
+    string $value = "";
+    if (`objExists $description`)
+        $value = `getAttr $description`;
+    rowLayout -numberOfColumns 3;
+        text -label "Description" descriptionName;
+        textField -text $value descriptionConnected;
+        text " ";
+    setParent ..;
+    AEhyperViewDescriptionReplace($description);
+}
+
+global proc AEhyperViewTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "HyperView Attributes" -collapse 0;
+        editorTemplate -callCustom "AEhyperViewDescriptionNew" "AEhyperViewDescriptionReplace" "description";
+        for ($attr in {"position", "dagView", "focusNode", "buildDirection", "rootNode"})
+            editorTemplate -addControl $attr;
+    editorTemplate -endLayout;
+    for ($attr in {"fullName", "shortName", "viewRectLow", "viewRectHigh"})
+        editorTemplate -suppress $attr;
+    if (`exists AEdependNodeTemplate`)
+        AEdependNodeTemplate $nodeName;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

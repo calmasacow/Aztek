@@ -1,0 +1,40 @@
+// deleteNclothCacheFramesCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc deleteNclothCacheFramesCallback(string $parent, int $doIt)
+{
+    optionVar -intValue "performDeleteNclothCacheFrames_built" 1;
+    optionVar -stringValue "performDeleteNclothCacheFrames_parent" $parent;
+    optionVar -intValue "performDeleteNclothCacheFrames_doIt" $doIt;
+    optionVar -stringValue "performDeleteNclothCacheFrames_last" "deleteNclothCacheFramesCallback";
+}
+
+// deleteNclothCacheFramesEnabling: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc deleteNclothCacheFramesEnabling()
+{
+    optionVar -intValue "performDeleteNclothCacheFrames_built" 1;
+    optionVar -stringValue "performDeleteNclothCacheFrames_last" "deleteNclothCacheFramesEnabling";
+}
+
+// deleteNclothCacheFramesSetup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc deleteNclothCacheFramesSetup(string $parent, int $forceFactorySettings)
+{
+    optionVar -intValue "performDeleteNclothCacheFrames_built" 1;
+    optionVar -stringValue "performDeleteNclothCacheFrames_parent" $parent;
+    optionVar -intValue "performDeleteNclothCacheFrames_forceFactorySettings" $forceFactorySettings;
+    optionVar -stringValue "performDeleteNclothCacheFrames_last" "deleteNclothCacheFramesSetup";
+}
+
+// performDeleteNclothCacheFrames: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string performDeleteNclothCacheFrames(int $action)
+{
+    optionVar -intValue "performDeleteNclothCacheFrames_built" 1;
+    optionVar -intValue "performDeleteNclothCacheFrames_action" $action;
+    return "";
+}

@@ -1,0 +1,23 @@
+// renderLayerCleanup: removes render layer adjustments whose attribute no longer has another layer using it.
+
+proc removeInvalidAdjustments(string $layer, string $plug)
+{
+	string $sources[] = `listConnections -source true -destination false -plugs true $plug`;
+	int $count = 0;
+	for ($source in $sources)
+		if (`nodeType (`plugNode $source`)` == "renderLayer")
+			$count++;
+	if ($count < 2 && `exists editRenderLayerAdjustment`)
+		catchQuiet(`editRenderLayerAdjustment -layer $layer -remove $plug`);
+}
+
+global proc renderLayerCleanup()
+{
+	string $layers[] = `ls -type renderLayer`;
+	for ($layer in $layers) {
+		string $attrs[] = `listAttr $layer`;
+		for ($attr in $attrs)
+			if (`startsWith $attr "adjustment"` && `objExists ($layer + "." + $attr)`)
+				removeInvalidAdjustments($layer, $layer + "." + $attr);
+	}
+}

@@ -1,0 +1,47 @@
+// AEshadingMapTemplate: the shading map page, whose colour row is the mapped shader and whose map functions
+// follow it.
+
+global proc AEshadingMapShaderNew(string $color, string $glowColor, string $transparency)
+{
+	catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+	if (!`attrNavigationControlGrp -exists shaderControl`)
+		attrNavigationControlGrp
+			-attribute $color
+			-label ("Color")
+			-annotation ("Connect a shader to the map")
+			shaderControl;
+	catchQuiet(`setUITemplate -popTemplate`);
+}
+
+global proc AEshadingMapShaderReplace(string $color, string $glowColor, string $transparency)
+{
+	if (`attrNavigationControlGrp -exists shaderControl`)
+		attrNavigationControlGrp -edit -attribute $color shaderControl;
+}
+
+global proc AEshadingMapTemplate(string $nodeName)
+{
+	if (`exists AEswatchDisplay`)
+		AEswatchDisplay($nodeName);
+	editorTemplate -beginScrollLayout;
+	if (`exists AEshaderTypeNew`)
+		editorTemplate -callCustom "AEshaderTypeNew" "AEshaderTypeReplace" "message";
+	editorTemplate -beginLayout ("Shading Map Attributes") -collapse 0;
+	editorTemplate -callCustom "AEshadingMapShaderNew" "AEshadingMapShaderReplace"
+		"color" "glowColor" "transparency";
+	editorTemplate -addControl "shadingMapColor";
+	editorTemplate -addControl "renderPassMode";
+	editorTemplate -beginLayout ("Map Options") -collapse 1;
+	editorTemplate -addControl "mapFunctionU";
+	editorTemplate -addControl "mapFunctionV";
+	editorTemplate -endLayout;
+	editorTemplate -endLayout;
+
+	if (`exists AEblackHoleControl`)
+		AEblackHoleControl($nodeName);
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

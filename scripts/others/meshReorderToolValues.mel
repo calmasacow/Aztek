@@ -1,0 +1,13 @@
+// meshReorderToolValues: the Mesh Reorder tool's property values: its icon and common property page.
+
+global proc meshReorderToolValues(string $toolName)
+{
+	string $parent = `toolPropertyWindow -query -location` + "|meshReorderTool";
+	catchQuiet(`setParent $parent`);
+	string $icon = "";
+	catchQuiet($icon = `contextInfo -query -image1 $toolName`);
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, $icon, "meshReorderTool");
+	if (`exists toolPropertySelect`)
+		toolPropertySelect("meshReorderTool");
+}

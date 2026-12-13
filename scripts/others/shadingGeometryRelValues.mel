@@ -1,0 +1,17 @@
+// shadingGeometryRelValues: fills the Shading/Geometry sheet from its context.
+
+global proc shadingGeometryRelValues(string $toolName)
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		catchQuiet(`setParent ($parent + "|shadingGeometryRel")`);
+	int $centric = 1;
+	catchQuiet($centric = `shadingGeometryRelCtx -query -shadingCentric $toolName`);
+	if (`radioButtonGrp -exists shadingGeometryMode`)
+		radioButtonGrp -edit -select ($centric ? 1 : 2) shadingGeometryMode;
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, "shadingGroupList32x32.xpm", "");
+	if (`exists toolPropertySelect`)
+		toolPropertySelect("shadingGeometryRel");
+}

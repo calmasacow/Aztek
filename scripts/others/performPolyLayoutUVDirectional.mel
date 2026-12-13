@@ -1,0 +1,52 @@
+// performPolyLayoutUVDirectional: the Layout UV Directional option box, its callbacks and its action.
+
+proc layoutUVDirectionalSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Layout UV Directional" -intValue layoutUVDirectionalAllSelected 1;
+}
+
+proc string layoutUVDirectionalOptions()
+{
+	return " -allSelected " + (`optionVar -query layoutUVDirectionalAllSelected`);
+}
+
+proc string layoutUVDirectionalHelp()
+{
+	return "Layout UV Directional";
+}
+
+proc string layoutUVDirectionalAssembleCmd()
+{
+	return "layoutUVDirectional" + layoutUVDirectionalOptions();
+}
+
+global proc LayoutUVDirectionalSetup(string $parent, int $forceFactorySettings)
+{
+	layoutUVDirectionalSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true layoutUVDirectionalLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query layoutUVDirectionalAllSelected` layoutUVDirectionalAllCB;
+	setParent ..;
+}
+
+global proc LayoutUVDirectionalCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists layoutUVDirectionalAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 layoutUVDirectionalAllCB`);
+		optionVar -intValue layoutUVDirectionalAllSelected $all;
+	}
+}
+
+global proc string performPolyLayoutUVDirectional(int $action)
+{
+	layoutUVDirectionalSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = layoutUVDirectionalAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return layoutUVDirectionalOptions();
+}

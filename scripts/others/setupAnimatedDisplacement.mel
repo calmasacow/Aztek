@@ -1,0 +1,57 @@
+// setupAnimatedDisplacement: makes a persistent mesh driven by each selected object's animated displacement.
+
+global proc setupAnimatedDisplacement()
+{
+	int $batch = 0;
+	catchQuiet($batch = `about -batch`);
+	if ($batch)
+		warning "Animated displacement is not set up in batch.";
+	string $selection[] = `ls -selection -dag -noIntermediate -type mesh -type nurbsSurface`;
+	if (size($selection) == 0) {
+		warning "Select a mesh or NURBS surface with a displacement shader.";
+		return;
+	}
+	string $created[] = {};
+	for ($object in $selection) {
+		string $engines[] = {};
+		catchQuiet($engines = `listConnections -destination true -shapes true -type "shadingEngine" ($object + ".instObjGroups[0]")`);
+		if (size($engines) == 0)
+			continue;
+		string $displacement = "";
+		catchQuiet($displacement = `connectionInfo -sourceFromDestination ($engines[0] + ".displacementShader")`);
+		if ($displacement == "")
+			continue;
+		catchQuiet(`setAttr ($object + ".featureDisplacement") false`);
+		select -replace $object;
+		if (!`exists displacementToPoly`)
+			continue;
+		catchQuiet(`displacementToPoly`);
+		string $pieces[] = `ls -selection -dag -type mesh`;
+		if (size($pieces) == 0)
+			continue;
+		string $mesh = "";
+		catchQuiet($mesh = `createNode "mesh" -name ($object + "Displacement#")`);
+		if ($mesh == "")
+			continue;
+		$created[size($created)] = $mesh;
+		if (`exists hyperShade`)
+			catchQuiet(`hyperShade -assign $engines[0]`);
+		catchQuiet(`addAttr -longName "disableDisplacementUpdates" -shortName "ddup" -attributeType bool $mesh`);
+		catchQuiet(`setAttr -keyable true ($mesh + ".disableDisplacementUpdates")`);
+		catchQuiet(`setAttr ($object + ".intermediateObject") true`);
+		catchQuiet(`connectAttr -force ($pieces[0] + ".outMesh") ($mesh + ".inMesh")`);
+		catchQuiet(`setAttr ($pieces[0] + ".intermediateObject") true`);
+		catchQuiet(`disconnectAttr $displacement ($engines[0] + ".displacementShader")`);
+		if (`exists expression`) {
+			string $expressions[] = `listTransforms $mesh`;
+			string $expression = "if (!" + $mesh + ".disableDisplacementUpdates) {\n"
+				+ "  updateAnimatedDisplacement(\"" + $object + "\", \"" + $mesh + "\", \"" + $displacement + "\");\n"
+				+ "}\n"
+				+ "float $dummy = " + $displacement + ";";
+			catchQuiet(`expression -string $expression`);
+			$expressions = {};
+		}
+	}
+	if (size($created) > 0)
+		select -replace $created;
+}

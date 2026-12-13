@@ -1,0 +1,26 @@
+// walkProperties: the Walk tool property sheet.
+
+global proc walkProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	columnLayout walk;
+		frameLayout -collapsable true -collapse false -label "Walk Settings" walkFrame;
+			columnLayout walkOptions;
+				separator -style "none";
+				checkBoxGrp -numberOfCheckBoxes 1 -label1 "Walk Tool HUD" walkToolHudCheckBoxItem;
+				floatSliderGrp -field true -label "Walk Speed" -min 0.0001 -max 20
+					-fieldMaxValue 1e100 walkSpeed;
+				floatFieldGrp -numberOfFields 1 -label "Walk Height" -value1 3.0 walkHeight;
+				floatSliderGrp -field true -label "Walk Sensitivity" -min 0.0001 -max 2
+					-fieldMaxValue 1e100 walkSensitivity;
+				floatSliderGrp -field true -label "Walk Crouch Count" -min 0.0001 -max 10
+					-fieldMaxValue 1e100 crouchCount;
+			setParent ..;
+		setParent ..;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+}

@@ -1,0 +1,7 @@
+// mayaHIKInitStrings: registers the Human IK plug-in's localized strings.
+
+global proc mayaHIKInitStrings()
+{
+	if (`exists loadPluginLanguageResources`)
+		catchQuiet(`loadPluginLanguageResources("mayaHIK", "mayaHIK.pres.mel")`);
+}

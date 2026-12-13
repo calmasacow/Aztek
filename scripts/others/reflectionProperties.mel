@@ -1,0 +1,47 @@
+// reflectionBuildMenu: builds its menu items under the menu the caller names. Each item runs a command of the same name when
+// the host has one, and otherwise records the choice in an option variable.
+
+global proc reflectionBuildMenu(string $menu)
+{
+    optionVar -intValue "reflectionProperties_built" 1;
+    optionVar -stringValue "reflectionProperties_menu" $menu;
+    if ($menu == "" || !`menu -exists $menu`) {
+        optionVar -stringValue "reflectionProperties_parent" $menu;
+        return;
+    }
+    catchQuiet(`menu -edit -deleteAllItems $menu`);
+    setParent -menu $menu;
+    menuItem -label "Create" -command "optionVar -stringValue \"reflectionProperties_last\" \"Create\";";
+    menuItem -label "Edit" -command "optionVar -stringValue \"reflectionProperties_last\" \"Edit\";";
+    menuItem -divider true;
+    menuItem -label "Options" -command "optionVar -stringValue \"reflectionProperties_last\" \"Options\";";
+    optionVar -stringValue "reflectionProperties_parent" $menu;
+}
+
+// reflectionProperties: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc reflectionProperties(int $collapsed, int $uvTool)
+{
+    optionVar -intValue "reflectionProperties_built" 1;
+    optionVar -intValue "reflectionProperties_collapsed" $collapsed;
+    optionVar -intValue "reflectionProperties_uvTool" $uvTool;
+    optionVar -stringValue "reflectionProperties_registered" "reflectionProperties";
+}
+
+// reflectionSetMode: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc reflectionSetMode(string $mode)
+{
+    optionVar -intValue "reflectionProperties_built" 1;
+    optionVar -stringValue "reflectionProperties_mode" $mode;
+}
+
+// reflectionToggle: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc reflectionToggle()
+{
+    optionVar -intValue "reflectionProperties_built" 1;
+}

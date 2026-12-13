@@ -1,0 +1,113 @@
+// The #1921 batch through the bundled scripts: Max and MotionBuilder flows, retopology, attribute
+// publishing, normalization groups, fly-through actions, Channel Box edit menu, UV tile previews, locked
+// reference exclusions, pose editor selection, hair caches, HumanIK custom rigs and live connection,
+// history popups and hardware texture options.
+
+string $files[] = {
+    "doMaxFlow",
+    "doMotionFlow",
+    "doPerformPolyRetopo",
+    "doPublishAttribute",
+    "editNormalizationGroups",
+    "flyThroughContextSetup",
+    "generateCBEditMenu",
+    "generateUvTilePreview",
+    "getLockReferenceExcludedAttributes",
+    "getLockReferenceExcludedNodeTypes",
+    "getPoseEditorTreeviewSelection",
+    "hairPlaybackCaches",
+    "hikCustomRigUtils",
+    "hikLiveConnectionUI",
+    "historyPopupFill",
+    "hwTxOptions"
+};
+for ($file in $files)
+    source $file;
+
+window batch1921Win;
+columnLayout batch1921Col;
+menu batch1921Menu;
+
+polyCube -n batchMaxCube1921;
+select -r batchMaxCube1921;
+clearPreviousMaxSendList();
+if ((`augmentSelectionForOneClickMax("send", 0)`) != 1)
+    error "augmentSelectionForOneClickMax found nothing";
+if ((`doMaxFlow({})`) == "")
+    error "doMaxFlow answered nothing";
+
+character -name batchFlowChar1921 batchMaxCube1921;
+select -r batchFlowChar1921;
+clearPreviousMoBuSendList();
+if ((`augmentSelectionForOneClickMoBu("send", 0)`) != 1)
+    error "augmentSelectionForOneClickMoBu found nothing";
+if ((`doMotionFlow({})`) == "")
+    error "doMotionFlow answered nothing";
+
+polyCube -n batchRetopo1921;
+select -r batchRetopo1921;
+int $retopoErrors[] = {};
+retopoPreCmdInspectInput($retopoErrors);
+retopoPreCmdInspectInputEnforceManifold($retopoErrors);
+doPerformPolyRetopo(1, {});
+
+if ((`customPublishedName("batchRetopo1921.tx", 0, "")`) != "tx")
+    error "customPublishedName lost the safe name";
+publishTheAttr("batchRetopo1921.tx", "", {}, 0, "");
+if ((`optionVar -q publishedAttribute_tx`) != "batchRetopo1921.tx")
+    error "publishTheAttr did not publish the plug";
+
+editNormalizationGroups();
+editNormalizationGroupsRefreshGroups("noBlend1921", 0);
+
+flyThroughPress();
+flyThroughDrag();
+flyThroughRelease();
+
+generateCBEditMenu("batch1921Menu", 1);
+if ((`menu -query -numberOfItems batch1921Menu`) < 2)
+    error "generateCBEditMenu built no items";
+
+shadingNode -asTexture file -name batchTileFile1921;
+setAttr -type "string" batchTileFile1921.fileTextureName "/tmp/opencode/batchTile1921.png";
+generateUvTilePreview("batchTileFile1921");
+generateAllUvTilePreviews();
+
+polyCube -n batchLockCube1921;
+if ((`shouldLockReferencedAttribute("batchLockCube1921", "customAttr")`) != 1)
+    error "shouldLockReferencedAttribute let an attribute through";
+if ((`shouldLockReferencedNode("batchLockCube1921")`) != 1)
+    error "shouldLockReferencedNode let a node through";
+
+window batchPoseTreeWin1921;
+treeView poseEditorTreeView;
+isPoseEditorPIRefItemSelected();
+isPoseEditorPoseRefItemSelected();
+
+hairPlaybackCaches_disableUnselected();
+hairPlaybackCaches_enable({});
+hairPlaybackCaches_append(0, 10, "1", 1);
+
+polyCube -n batchHikCube1921;
+character -name batchHikChar1921 batchHikCube1921;
+hikGetCharacterizedLinkCount("batchHikChar1921", "hikCustom");
+hikCustomRigElementNameFromId("batchHikChar1921", 3);
+hikCustomRigElementTypeFromId(0);
+hikShowLiveConnectionTool();
+hikEnableDisableLiveConnectionButton(1, "");
+
+polyCube -n batchHistoryCube1921;
+setKeyframe -at tx -t 1 -v 0 batchHistoryCube1921;
+setKeyframe -at tx -t 10 -v 1 batchHistoryCube1921;
+menu batchHistoryMenu1921;
+setParent -menu batchHistoryMenu1921;
+historyPopupFill("batchHistoryCube1921", 0, 1);
+disableAllListed("noItem");
+enableAllListed("noItem");
+
+hwTxOptionsSetup("", 1);
+hwTxOptionsCallback("", 1, "");
+if ((`hwTxOptions(0, "")`) == "")
+    error "hwTxOptions answered nothing";
+
+polyCube -n batchConfirmed1921;

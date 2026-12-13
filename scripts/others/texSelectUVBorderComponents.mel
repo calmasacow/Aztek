@@ -1,0 +1,6 @@
+// texSelectUVBorderComponents: select the UV border components of the selected shells.
+global proc texSelectUVBorderComponents()
+{
+    if (`exists "SelectUVBorderComponents"`) catchQuiet(`SelectUVBorderComponents`);
+    else catchQuiet(`polySelectConstraint -mode 2 -type 0x0010 -bo 1`);
+}

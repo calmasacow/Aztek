@@ -1,0 +1,25 @@
+// textCurvesBevel: build bevelled polygon text from the bevel option vars.
+global proc textCurvesBevel(string $font, string $textString)
+{
+    string $escaped = substituteAllString($textString, "\\", "\\\\");
+    $escaped = substituteAllString($escaped, "\"", "\\\"");
+    string $textNode = `createNode "makeTextCurves" -n "textForBevel#"`;
+    catchQuiet(`setAttr -type "string" ($textNode + ".text") $escaped`);
+    catchQuiet(`setAttr -type "string" ($textNode + ".font") $font`);
+    string $bevel = `createNode "bevelPlus"`;
+    float $width = 0.1; float $depth = 0.1; float $height = 0.2;
+    catchQuiet($width = `optionVar -q bevelPlusWidth`);
+    catchQuiet($depth = `optionVar -q bevelPlusDepth`);
+    catchQuiet($height = `optionVar -q bevelPlusExtrudeHeight`);
+    catchQuiet(`setAttr ($bevel + ".width") $width`);
+    catchQuiet(`setAttr ($bevel + ".depth") $depth`);
+    catchQuiet(`setAttr ($bevel + ".extrudeDepth") $height`);
+    catchQuiet(`connectAttr ($textNode + ".outputCurve") ($bevel + ".inputCurves")`);
+    catchQuiet(`connectAttr ($textNode + ".count") ($bevel + ".count")`);
+    catchQuiet(`connectAttr ($textNode + ".position") ($bevel + ".position")`);
+    string $mesh = `createNode "mesh"`;
+    catchQuiet(`connectAttr ($bevel + ".outputPoly") ($mesh + ".inMesh")`);
+    catchQuiet(`sets -e -forceElement initialShadingGroup $mesh`);
+    catchQuiet(`CenterPivot`);
+    select $mesh;
+}

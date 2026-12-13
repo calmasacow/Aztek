@@ -1,0 +1,20 @@
+// Select menu of the main menu bar.
+
+global proc buildSelectMenu(string $parent)
+{
+    setParent -menu $parent;
+    string $menu = $parent + "SelectMenu";
+    if (`menu -exists $menu`)
+        deleteUI $menu;
+    menu -label "Select" $menu;
+        menuItem -label "All" -command "select -all";
+        menuItem -label "None" -command "select -clear";
+        menuItem -label "Invert" -command "select -invert";
+        menuItem -divider true;
+        menuItem -label "All by Type" -subMenu 1;
+            menuItem -label "Meshes" -command "select -all -type mesh";
+            menuItem -label "NURBS Curves" -command "select -all -type nurbsCurve";
+            menuItem -label "Joints" -command "select -all -type joint";
+        setParent -menu ..;
+        menuItem -label "Select by Name" -command "SelectByNameWindow";
+}

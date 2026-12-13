@@ -1,0 +1,37 @@
+// createPolyPlaneValues: fills the Create Polygon Plane tool property sheet from its context.
+
+global proc createPolyPlaneValues(string $toolName)
+{
+	int $axis = 1;
+	int $createUVs = 1;
+	int $dragEdit = 1;
+	int $dragEditCaps = 1;
+	catchQuiet($axis = `createPolyPlaneCtx -query -axis $toolName`);
+	catchQuiet($createUVs = `createPolyPlaneCtx -query -createUVs $toolName`);
+	catchQuiet($dragEdit = `createPolyPlaneCtx -query -doDragEdit $toolName`);
+	catchQuiet($dragEditCaps = `createPolyPlaneCtx -query -doSubdivisionsCapsEdit $toolName`);
+	if (`optionMenuGrp -exists polyPlaneAxis`)
+		optionMenuGrp -edit -select $axis polyPlaneAxis;
+	if (`optionMenuGrp -exists polyPlaneUVSet`)
+		optionMenuGrp -edit -select $createUVs polyPlaneUVSet;
+	if (`checkBoxGrp -exists polyDragEditCB`)
+		checkBoxGrp -edit -value1 $dragEdit polyDragEditCB;
+	if (`checkBoxGrp -exists polyDragEditCapsCB`)
+		checkBoxGrp -edit -value1 $dragEditCaps polyDragEditCapsCB;
+}
+
+global proc changePlaneAxisSetting(string $toolName)
+{
+	int $axis = 1;
+	if (`optionMenuGrp -exists polyPlaneAxis`)
+		catchQuiet($axis = `optionMenuGrp -query -select polyPlaneAxis`);
+	catchQuiet(`createPolyPlaneCtx -edit -axis $axis $toolName`);
+}
+
+global proc changePlaneUVSettings(string $toolName)
+{
+	int $uv = 1;
+	if (`optionMenuGrp -exists polyPlaneUVSet`)
+		catchQuiet($uv = `optionMenuGrp -query -select polyPlaneUVSet`);
+	catchQuiet(`createPolyPlaneCtx -edit -createUVs $uv $toolName`);
+}

@@ -1,0 +1,71 @@
+// doAddAnimationOffsetArgList: puts an offset node on a root transform, with the rotation and translation offsets the
+// redirection mode asks for, and control handles when the Humanoid IK helpers are loaded. It answers the offset node.
+proc string _daaoOffsetNode(string $root, int $rotation, int $translation)
+{
+    string $offset = "";
+    catchQuiet($offset = `createNode transform -name ($root + "_offset") -parent $root`);
+    if ($offset == "") {
+        warning "The offset node could not be made.";
+        return "";
+    }
+    string $attrs[];
+    if ($rotation)
+        $attrs = {"offsetRootRotateX", "offsetRootRotateY", "offsetRootRotateZ",
+                  "offsetRootRotatePivotX", "offsetRootRotatePivotY", "offsetRootRotatePivotZ",
+                  "offsetRootRotateOrder", "rotateControlScaleX", "rotateControlScaleY", "rotateControlScaleZ"};
+    if ($translation)
+        $attrs = stringArrayCatenate($attrs, {"offsetRootTranslateX", "offsetRootTranslateY", "offsetRootTranslateZ",
+                                              "offsetRootTranslatePivotX", "offsetRootTranslatePivotY", "offsetRootTranslatePivotZ",
+                                              "translateControlScaleX", "translateControlScaleY", "translateControlScaleZ"});
+    for ($attr in $attrs) {
+        string $type = (`match "Order" $attr` != "") ? "enum" : "double";
+        catchQuiet(`addAttr -longName $attr -attributeType $type $offset`);
+    }
+    return $offset;
+}
+
+global proc string doAddAnimationOffsetArgList(string $version, string $args[])
+{
+    if (size($args) < 2) {
+        error "doAddAnimationOffsetArgList takes the root and the redirection mode.";
+        return "";
+    }
+    string $root = $args[0];
+    int $mode = $args[1];
+    int $redirectRotation = ($mode == 0) || ($mode == 1);
+    int $redirectTranslation = ($mode == 0) || ($mode == 2);
+    if (!`objExists $root`) {
+        warning ("There is no root named " + $root + ".");
+        return "";
+    }
+    string $offset = _daaoOffsetNode($root, $redirectRotation, $redirectTranslation);
+    if ($offset == "")
+        return "";
+
+    if (`exists createOffsetControls`) {
+        float $rootPos[] = `xform -query -worldSpace -translation $root`;
+        float $box[];
+        if (`objectType -isType "joint" $root`) {
+            if (`exists psuedoBoundingBox`)
+                catchQuiet($box = psuedoBoundingBox($root));
+        } else {
+            catchQuiet($box = `xform -query -worldSpace -boundingBox $root`);
+        }
+        float $scale = 0.5;
+        if (size($box) >= 6) {
+            float $size = sqrt(($box[3] - $box[0]) * ($box[3] - $box[0]) + ($box[4] - $box[1]) * ($box[4] - $box[1]) +
+                               ($box[5] - $box[2]) * ($box[5] - $box[2])) * 0.05;
+            $scale = ($size > 0.5) ? $size : 0.5;
+        }
+        string $handles[];
+        catchQuiet($handles = `createOffsetControls $rootPos $scale $redirectRotation $redirectTranslation`);
+        if (size($handles) > 0 && $redirectRotation) {
+            catchQuiet(`connectAttr ($handles[0] + ".rotateX") ($offset + ".offsetRootRotateX")`);
+            catchQuiet(`connectAttr ($handles[0] + ".rotateY") ($offset + ".offsetRootRotateY")`);
+            catchQuiet(`connectAttr ($handles[0] + ".rotateZ") ($offset + ".offsetRootRotateZ")`);
+        }
+    }
+    optionVar -stringValue ("animationOffset_" + $root) $offset;
+    select -replace $offset;
+    return $offset;
+}

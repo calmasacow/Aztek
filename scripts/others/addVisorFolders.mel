@@ -1,0 +1,151 @@
+// addVisorFolders: the Visor folders that collect the current and unused character clips and poses.
+
+global proc string[] getCharactersLoadedInTrax()
+{
+    string $characters[];
+    string $panel = `getPanel -underPointer`;
+    if ($panel == "")
+        $panel = `getPanel -withFocus`;
+    if ($panel != "" && `getPanel -typeOf $panel` == "scriptedPanel"
+        && `scriptedPanel -query -type $panel` == "clipEditorPanel"
+        && `exists clipEditorNameFromPanel`) {
+        string $editor = `clipEditorNameFromPanel $panel`;
+        string $connection = "";
+        catchQuiet($connection = `clipEditor -query -mainListConnection $editor`);
+        if ($connection != "") {
+            string $items[] = `selectionConnection -query -object $connection`;
+            for ($item in $items)
+                if (`nodeType $item` == "character")
+                    $characters[size($characters)] = $item;
+        }
+    }
+    return $characters;
+}
+
+global proc string[] getLibraryPoses()
+{
+    string $library[];
+    string $poses[];
+    if (!catchQuiet($poses = `pose -query -allPoses`)) {
+        string $characters[] = `ls -type character`;
+        for ($character in $characters) {
+            string $more[];
+            catchQuiet($more = `pose -query -allPoses $character`);
+            for ($pose in $more)
+                $poses[size($poses)] = $pose;
+        }
+    }
+    for ($pose in $poses) {
+        string $characters[];
+        catchQuiet($characters = `clip -query -character $pose`);
+        if (size($characters) == 0)
+            $library[size($library)] = $pose;
+    }
+    return $library;
+}
+
+global proc string[] getLibraryClips()
+{
+    string $library[];
+    string $clips[];
+    if (!catchQuiet($clips = `clip -query -allSourceClips`)) {
+        string $characters[] = `ls -type character`;
+        for ($character in $characters) {
+            string $more[];
+            catchQuiet($more = `clip -query -allClips $character`);
+            for ($clip in $more) $clips[size($clips)] = $clip;
+        }
+    }
+    for ($clip in $clips) {
+        string $characters[];
+        catchQuiet($characters = `clip -query -character $clip`);
+        if (size($characters) == 0)
+            $library[size($library)] = $clip;
+    }
+    return $library;
+}
+
+global proc string[] getAllCharacterClips()
+{
+    string $clips[];
+    if (!catchQuiet($clips = `clip -query -allSourceClips`)) {
+        string $characters[] = `ls -type character`;
+        for ($character in $characters) {
+            string $more[];
+            catchQuiet($more = `clip -query -allClips $character`);
+            for ($clip in $more) $clips[size($clips)] = $clip;
+        }
+    }
+    return $clips;
+}
+
+global proc string[] getAllCharacterPoses()
+{
+    string $poses[];
+    if (!catchQuiet($poses = `pose -query -allPoses`)) {
+        string $characters[] = `ls -type character`;
+        for ($character in $characters) {
+            string $more[];
+            catchQuiet($more = `pose -query -allPoses $character`);
+            for ($pose in $more) $poses[size($poses)] = $pose;
+        }
+    }
+    return $poses;
+}
+
+global proc string[] getCharacterClips()
+{
+    string $clips[];
+    string $characters[] = `currentCharacters`;
+    if (size($characters) == 0)
+        $characters = `getCharactersLoadedInTrax`;
+    if (size($characters) == 0)
+        return `getAllCharacterClips`;
+    for ($character in $characters) {
+        string $more[];
+        catchQuiet($more = `clip -query -allClips $character`);
+        for ($clip in $more)
+            $clips[size($clips)] = $clip;
+    }
+    return $clips;
+}
+
+global proc string[] getCharacterPoses()
+{
+    string $poses[];
+    string $characters[] = `currentCharacters`;
+    if (size($characters) == 0)
+        $characters = `getCharactersLoadedInTrax`;
+    if (size($characters) == 0)
+        return `getAllCharacterPoses`;
+    for ($character in $characters) {
+        string $more[];
+        catchQuiet($more = `pose -query -allPoses $character`);
+        for ($pose in $more)
+            $poses[size($poses)] = $pose;
+    }
+    return $poses;
+}
+
+global proc addVisorFolders(string $visorEd)
+{
+    optionVar -stringValue visorFolderRoot $visorEd;
+    string $folders[] = {
+        "Animation",
+        "Animation/Character Clips & Poses",
+        "Animation/Character Clips & Poses/Clips",
+        "Animation/Character Clips & Poses/Poses",
+        "Animation/Unused Clips & Poses",
+        "Animation/Unused Clips & Poses/Clips",
+        "Animation/Unused Clips & Poses/Poses",
+        "Rendering", "Rendering/Cameras", "Rendering/Lights", "Rendering/Materials",
+        "Rendering/Post Process"
+    };
+    for ($folder in $folders)
+        optionVar -stringValueAppend visorFolders $folder;
+    if (`exists visor`) {
+        catchQuiet(`visor -reset $visorEd`);
+        catchQuiet(`visor -addFolder -name "Animation" -openDirectories 1 $visorEd`);
+        catchQuiet(`visor -addFolder -name "Rendering" -openDirectories 1 $visorEd`);
+    }
+}

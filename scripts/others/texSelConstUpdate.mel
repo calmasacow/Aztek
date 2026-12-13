@@ -1,0 +1,25 @@
+// texSelConstUpdate: word a text field from the current UV selection constraint.
+global proc texSelConstUpdate(string $textField)
+{
+    if (!`textField -q -exists $textField`) return;
+    float $on[] = {0.322, 0.52, 0.65};
+    float $off[] = {0.25098, 0.25098, 0.25098};
+    int $face[] = `polySelectConstraint -q -ufo`;
+    int $border = `polySelectConstraint -q -bo`;
+    int $texture = `polySelectConstraint -q -ubs`;
+    int $loop = `polySelectConstraint -q -ulp`;
+    int $ring = `polySelectConstraint -q -urp`;
+    int $uv = `polySelectConstraint -q -uv`;
+    string $label = ("Field Off");
+    int $active = 1;
+    if (size($face) > 0 && $face[0] == 2) $label = ("Back Facing");
+    else if (size($face) > 0 && $face[0] == 1) $label = ("Front Facing");
+    else if ($border) $label = ("Geometry Borders");
+    else if ($texture) $label = ("Texture Borders");
+    else if ($loop) $label = ("UV Edge Loop");
+    else if ($ring) $label = ("UV Edge Ring");
+    else if ($uv) $label = ("UV Shell");
+    else $active = 0;
+    if ($active) textField -e -backgroundColor $on[0] $on[1] $on[2] -text $label $textField;
+    else textField -e -backgroundColor $off[0] $off[1] $off[2] -text $label $textField;
+}

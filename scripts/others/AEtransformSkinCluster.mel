@@ -1,0 +1,136 @@
+// AEtransformSkinCluster: the Attribute Editor block for a skin cluster influence's smooth skin settings.
+
+proc string[] connectedSkinClusters(string $transform)
+{
+	string $clusters[];
+	string $connections[] = {};
+	catchQuiet($connections = `listConnections ($transform + ".worldMatrix")`);
+	for ($node in $connections)
+		if (`nodeType $node` == "skinCluster")
+			$clusters[size($clusters)] = $node;
+	return $clusters;
+}
+
+proc int plugMultiIndex(string $plug)
+{
+	string $parts[];
+	tokenize $plug "[" $parts;
+	if (size($parts) != 2)
+		return -1;
+	string $index[];
+	tokenize $parts[1] "]" $index;
+	return size($index) > 0 ? int($index[0]) : -1;
+}
+
+proc int[] connectedIndexList(string $transform)
+{
+	int $indices[];
+	string $connections[] = {};
+	catchQuiet($connections = `listConnections -plugs true ($transform + ".worldMatrix")`);
+	for ($plug in $connections) {
+		string $parts[];
+		tokenize $plug "." $parts;
+		if (size($parts) > 0 && `nodeType $parts[0]` == "skinCluster")
+			$indices[size($indices)] = plugMultiIndex($plug);
+	}
+	return $indices;
+}
+
+proc string influenceType(string $skinCluster, string $transform)
+{
+	string $connections[] = {};
+	catchQuiet($connections = `listConnections -plugs true ($transform + ".worldMatrix")`);
+	for ($plug in $connections) {
+		string $parts[];
+		tokenize $plug "." $parts;
+		if (size($parts) == 0 || $parts[0] != $skinCluster)
+			continue;
+		int $index = plugMultiIndex($plug);
+		if ($index == -1)
+			continue;
+		string $drivers[] = {};
+		catchQuiet($drivers = `listConnections -plugs true ($skinCluster + ".driverPoints[" + $index + "]")`);
+		if (size($drivers) == 0)
+			continue;
+		string $shapeParts[];
+		tokenize $drivers[0] "." $shapeParts;
+		string $type = `nodeType $shapeParts[0]`;
+		if ($type == "nurbsSurface" || $type == "nurbsCurve")
+			return "nurbs";
+		if ($type == "mesh")
+			return "poly";
+	}
+	return "";
+}
+
+proc float scCurrentAttrValue(string $attribute, string $clusters[], int $indices[])
+{
+	if (size($clusters) == 0)
+		return -1.0;
+	float $value = 0.0;
+	catchQuiet($value = `getAttr ($clusters[0] + "." + $attribute + "[" + $indices[0] + "]")`);
+	for ($i = 1; $i < size($clusters); $i++) {
+		float $other = 0.0;
+		catchQuiet($other = `getAttr ($clusters[$i] + "." + $attribute + "[" + $indices[$i] + "]")`);
+		if ($other != $value)
+			return -99.0;
+	}
+	return $value;
+}
+
+proc deleteUpdateButton(string $name)
+{
+	if (`rowLayout -exists $name`)
+		deleteUI $name;
+}
+
+global proc scInfluenceReplace(string $emptyAttributeName)
+{
+	string $parts[];
+	tokenize $emptyAttributeName "." $parts;
+	string $nodeName = size($parts) > 0 ? $parts[0] : "";
+	string $clusters[] = connectedSkinClusters($nodeName);
+	string $parent = `setParent -query`;
+	string $layout = $parent + "|skinClusterLayout";
+	string $column = $parent + "|skinClusterLayout|scColumn";
+	string $type = size($clusters) > 0 ? influenceType($clusters[0], $nodeName) : "";
+	if (size($clusters) == 0) {
+		if (`frameLayout -exists $layout`)
+			catchQuiet(`deleteUI -layout $layout`);
+		return;
+	}
+	if (!`frameLayout -exists $layout`) {
+		frameLayout -label "Smooth Skin Parameters" -collapse true skinClusterLayout;
+			columnLayout scColumn;
+				checkBoxGrp -label "" -label1 "Lock Influence"
+					-onCommand ("artSkinLockInfPassedIn " + $nodeName + " 1")
+					-offCommand ("artSkinLockInfPassedIn " + $nodeName + " 0") scLockWeights;
+				if ($type == "poly")
+					floatSliderGrp -label "Smoothness" -min 0 -max 50 -field true -value 0 scSmoothness;
+				else
+					floatSliderGrp -label "NURBS Samples" -min 1 -max 50 -field true -value 10 scNurbsSamples;
+			setParent ..;
+		setParent ..;
+	}
+	if (`checkBoxGrp -exists scLockWeights`)
+		catchQuiet(`connectControl -index 2 scLockWeights ($nodeName + ".lockInfluenceWeights")`);
+	int $indices[] = connectedIndexList($nodeName);
+	if ($type == "poly" && `floatSliderGrp -exists scSmoothness`)
+		floatSliderGrp -edit -value (scCurrentAttrValue("smoothness", $clusters, $indices)) scSmoothness;
+	if ($type == "nurbs" && `floatSliderGrp -exists scNurbsSamples`)
+		floatSliderGrp -edit -value (scCurrentAttrValue("nurbsSamples", $clusters, $indices)) scNurbsSamples;
+	setParent $parent;
+}
+
+global proc scInfluenceNew(string $emptyAttributeName)
+{
+	scInfluenceReplace($emptyAttributeName);
+}
+
+global proc AEtransformSkinCluster(string $nodeName)
+{
+	if (`exists editorTemplate`) {
+		catchQuiet(`editorTemplate -callCustom "scInfluenceNew" "scInfluenceReplace" ""`);
+		catchQuiet(`editorTemplate -suppress "lockInfluenceWeights"`);
+	}
+}

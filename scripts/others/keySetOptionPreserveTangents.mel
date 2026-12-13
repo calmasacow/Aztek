@@ -1,0 +1,26 @@
+// Defaults for preserving tangent types when keys are set or scaled.
+
+proc int[] keySetOptionPreserveTangentsQuery(string $cmd)
+{
+    string $types[] = {"Fixed", "Linear", "Flat", "Smooth", "Step", "Clamped",
+                       "Plateau", "StepNext", "Auto"};
+    int $values[] = {};
+    for ($type in $types)
+        $values[size($values)] = `optionVar -q ($cmd + "PreserveTangent" + $type)`;
+    return $values;
+}
+
+proc keySetOptionPreserveTangentsSetOptionVars(string $cmd, int $force, string $category)
+{
+    string $types[] = {"Fixed", "Linear", "Flat", "Smooth", "Step", "Clamped",
+                       "Plateau", "StepNext", "Auto"};
+    for ($type in $types)
+        optionVar -init $force -category $category -iv ($cmd + "PreserveTangent" + $type) 0;
+}
+
+global proc int[] keySetOptionPreserveTangents(string $cmd, int $forceFactorySettings)
+{
+    string $category = "Animation.KeySet";
+    keySetOptionPreserveTangentsSetOptionVars($cmd, $forceFactorySettings, $category);
+    return keySetOptionPreserveTangentsQuery($cmd);
+}

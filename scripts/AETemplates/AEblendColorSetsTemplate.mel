@@ -1,0 +1,56 @@
+// AEblendColorSetsTemplate: the blend color set weights and the swap control.
+
+global proc AEblendColorSetsSwapSets(string $base, string $source)
+{
+	catchQuiet(`setUITemplate -pst attributeEditorTemplate`);
+	rowLayout -numberOfColumns 3 -columnAlign3 "center" "center" "center";
+		text -label "";
+		button -label "Swap Base and Blend Color Sets" -command ("AEblendColorSetsSwapCmd " + $base + " " + $source) swapBtn;
+		text -label "";
+		setParent ..;
+	catchQuiet(`setUITemplate -ppt`);
+}
+
+global proc AEblendColorSetsSwapReplace(string $base, string $source)
+{
+	if (`button -exists swapBtn`) button -e -c ("AEblendColorSetsSwapCmd " + $base + " " + $source) swapBtn;
+}
+
+global proc AEblendColorSetsSwapCmd(string $base, string $source)
+{
+	string $baseValue = `getAttr $base`;
+	string $sourceValue = `getAttr $source`;
+	setAttr -type "string" $base $sourceValue;
+	setAttr -type "string" $source $baseValue;
+}
+
+global proc AEblendColorSetsDimWeights(string $nodeName)
+{
+	if (!`objExists $nodeName`) return;
+	int $blend = `getAttr ($nodeName + ".blendFunc")`;
+	editorTemplate -dimControl $nodeName "blendWeightA" ($blend < 4 || $blend > 6);
+	editorTemplate -dimControl $nodeName "blendWeightB" ($blend < 5 || $blend > 6);
+	editorTemplate -dimControl $nodeName "blendWeightC" ($blend != 6);
+	editorTemplate -dimControl $nodeName "blendWeightD" ($blend != 6);
+}
+
+global proc AEblendColorSetsTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Blending Controls") -collapse false;
+		editorTemplate -label "Blend Style" -addControl "blendFunc" "AEblendColorSetsDimWeights";
+		editorTemplate -label "Primary Weight" -addControl "blendWeightA";
+		editorTemplate -label "Secondary Weight" -addControl "blendWeightB";
+		editorTemplate -label "Blue Weight" -addControl "blendWeightC";
+		editorTemplate -label "Alpha Weight" -addControl "blendWeightD";
+		editorTemplate -addSeparator;
+		editorTemplate -label "Base Color Set" -addControl "baseColorName";
+		editorTemplate -label "Blend Color Set" -addControl "srcColorName";
+		editorTemplate -label "Destination Color Set" -addControl "dstColorName";
+		editorTemplate -callCustom "AEblendColorSetsSwapSets" "AEblendColorSetsSwapReplace" "baseColorName" "srcColorName";
+	editorTemplate -endLayout;
+	if (`exists AEpolyBaseTemplate`) AEpolyBaseTemplate($nodeName);
+	editorTemplate -suppress "inputComponents";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

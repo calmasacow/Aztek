@@ -1,0 +1,14 @@
+// panePop: switch the pane under the pointer between the single layout and the previous one.
+global proc panePop()
+{
+    global string $gMainPane;
+    string $under = `getPanel -underPointer`;
+    if ($under == "") return;
+    int $tear = 0;
+    catchQuiet($tear = `panel -q -tearOff $under`);
+    if ($tear) return;
+    string $config = `paneLayout -q -configuration $gMainPane`;
+    if ($config == "single") catchQuiet(`switchPanes("goBack", 1)`);
+    else catchQuiet(`switchPanes("single", 1)`);
+    if (`exists "updateToolbox"`) catchQuiet(`updateToolbox`);
+}

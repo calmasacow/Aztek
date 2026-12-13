@@ -1,0 +1,47 @@
+// The #1925 batch through the bundled scripts: the UV, prelight, soft edge, follicle, relax, interpenetration,
+// edge, border, select similar, LOD and smooth hair option boxes and the graph editor buffer, results and
+// stacked curve displays.
+
+string $files[] = {
+    "performPolyRotateUVsAboutVertex",
+    "performPolyUVSnapPoints",
+    "performPolyUVStitchTogether",
+    "performPrelight",
+    "performQuadDrawSoftEdge",
+    "performRandomizeFollicles",
+    "performRelaxInitialState",
+    "performResolveInterpenetration",
+    "performSelContiguousEdges",
+    "performSelectNurbsBorder",
+    "performSelectSimilar",
+    "performSetupLod",
+    "performShowBufferCurves",
+    "performShowResults",
+    "performSmoothHairCurves",
+    "performStackedCurves"
+};
+for ($file in $files)
+    source $file;
+
+window batch1925Win;
+columnLayout batch1925Col;
+
+performPolyRotateUVsAboutVertexSetup("batch1925Col", 1); performPolyRotateUVsAboutVertexCallback("batch1925Col", 1); if ((`performPolyRotateUVsAboutVertex(3)`) == "") error "performPolyRotateUVsAboutVertex answered nothing";
+UVSnapPointsSetup("batch1925Col", 1); UVSnapPointsCallback("batch1925Col", 1); if ((`performPolyUVSnapPoints(3)`) == "") error "performPolyUVSnapPoints answered nothing";
+UVStitchTogetherSetup("batch1925Col", 1); UVStitchTogetherCallback("batch1925Col", 1); if ((`performPolyUVStitchTogether(3)`) == "") error "performPolyUVStitchTogether answered nothing";
+performPrelightSetup("batch1925Col", 1); performPrelightCallback("batch1925Col", 1); if ((`performPrelight(3)`) == "") error "performPrelight answered nothing";
+performQuadDrawSoftEdgeSetup("batch1925Col", 1); performQuadDrawSoftEdgeCallback("batch1925Col", 1); if ((`performQuadDrawSoftEdge(3)`) == "") error "performQuadDrawSoftEdge answered nothing";
+performRandomizeFolliclesSetup("batch1925Col", 1); performRandomizeFolliclesCallback("batch1925Col", 1); if ((`performRandomizeFollicles(3)`) == "") error "performRandomizeFollicles answered nothing";
+performRelaxInitialStateSetup("batch1925Col", 1); performRelaxInitialStateCallback("batch1925Col", 1); if ((`performRelaxInitialState(3)`) == "") error "performRelaxInitialState answered nothing";
+performResolveInterpenetrationSetup("batch1925Col", 1); performResolveInterpenetrationCallback("batch1925Col", 1); if ((`performResolveInterpenetration(3)`) == "") error "performResolveInterpenetration answered nothing";
+performSelContiguousEdgesSetup("batch1925Col", 1); performSelContiguousEdgesCallback("batch1925Col", 1); if ((`performSelContiguousEdges(3)`) == "") error "performSelContiguousEdges answered nothing";
+performSelectNurbsBorderSetup("batch1925Col", 1); performSelectNurbsBorderCallback("batch1925Col", 1); if ((`performSelectNurbsBorder(3)`) == "") error "performSelectNurbsBorder answered nothing";
+selectSimilarSetup("batch1925Col", 1); selectSimilarCallback("batch1925Col", 1); if ((`performSelectSimilar(3)`) == "") error "performSelectSimilar answered nothing";
+setupLodSetup("batch1925Col", 1); setupLodCallback("batch1925Col", 1); if ((`performSetupLod(3)`) == "") error "performSetupLod answered nothing";
+performSmoothHairCurvesSetup("batch1925Col", 1); performSmoothHairCurvesCallback("batch1925Col", 1); if ((`performSmoothHairCurves(3)`) == "") error "performSmoothHairCurves answered nothing";
+
+bufferCurvesSetup("batch1925Col", 1); bufferCurvesCallback("batch1925Col", 1, "graphEditor1GraphEd"); if ((`performShowBufferCurves(3, "graphEditor1GraphEd")`) == "") error "performShowBufferCurves answered nothing";
+resultsSetup("batch1925Col", 1); resultsCallback("batch1925Col", 1, "graphEditor1GraphEd"); if ((`performShowResults(3, "graphEditor1GraphEd")`) == "") error "performShowResults answered nothing";
+stackedCurvesSetup("batch1925Col", 1); stackedCurvesCallback("batch1925Col", 1, "graphEditor1GraphEd"); if ((`performStackedCurves(3, "graphEditor1GraphEd")`) == "") error "performStackedCurves answered nothing";
+
+polyCube -n batchConfirmed1925;

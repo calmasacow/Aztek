@@ -1,0 +1,10 @@
+// spBirailHistoryReset: retired; the Birail history sheet is gone.
+
+global proc string spBirailHistoryReset(string $parent, string $node, string $widget)
+{
+	if (`exists obsoleteProc`)
+		obsoleteProc("spBirailHistoryReset", "spBirailHistoryReset.mel");
+	else
+		warning "spBirailHistoryReset is obsolete.";
+	return "";
+}

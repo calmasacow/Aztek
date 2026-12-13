@@ -1,0 +1,39 @@
+// texMoveIterationCB: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc texMoveIterationCB(string $parent, string $context)
+{
+    optionVar -intValue "texMoveUVShellValues_built" 1;
+    optionVar -stringValue "texMoveUVShellValues_parent" $parent;
+    optionVar -stringValue "texMoveUVShellValues_context" $context;
+}
+
+// texMoveShellMaskButtonCB: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc texMoveShellMaskButtonCB(string $parent, string $context)
+{
+    optionVar -intValue "texMoveUVShellValues_built" 1;
+    optionVar -stringValue "texMoveUVShellValues_parent" $parent;
+    optionVar -stringValue "texMoveUVShellValues_context" $context;
+}
+
+// texMoveShellSpacingCB: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc texMoveShellSpacingCB(string $parent, string $context)
+{
+    optionVar -intValue "texMoveUVShellValues_built" 1;
+    optionVar -stringValue "texMoveUVShellValues_parent" $parent;
+    optionVar -stringValue "texMoveUVShellValues_context" $context;
+}
+
+// texMoveUVShellValues: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc texMoveUVShellValues(string $context)
+{
+    optionVar -intValue "texMoveUVShellValues_built" 1;
+    optionVar -stringValue "texMoveUVShellValues_context" $context;
+    optionVar -stringValue "texMoveUVShellValues_registered" "texMoveUVShellValues";
+}

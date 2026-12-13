@@ -1,0 +1,31 @@
+// shelf_FX: fills the FX shelf tab with its tool buttons.
+
+global proc shelf_FX()
+{
+    string $commands[] = {
+        "NCreateEmitter",
+        "NEmitFromObject",
+        "Create3DContainerEmitter",
+        "Create2DContainerEmitter",
+        "EmitFluidFromObject",
+        "MakeFluidCollide",
+        "CreateHairOptions",
+        "paintHairTool 1",
+        "MakeCurvesDynamic",
+        "displayHairCurves \\",
+        "convertHairSelection \\",
+        "scaleHairCtx",
+        "setSelectedHairCurves \\",
+        "doCreateNCloth 0",
+        "makeCollideNCloth",
+        "removeNCloth \\",
+        "displayNClothMesh \\",
+        "InteractivePlayback"
+    };
+    for ($command in $commands) {
+        string $label = $command;
+        if (`exists runTimeCommand`)
+            catchQuiet($label = `runTimeCommand -query -label $command`);
+        catchQuiet(`shelfButton -label $label -image1 "commandButton.png" -command $command`);
+    }
+}

@@ -1,0 +1,25 @@
+// deleteReferenceObject: removes the file reference the selection belongs to, with the nodes it brought in. The host
+// removes a reference with file -removeReference; a selection that belongs to none is kept as the handled target.
+
+global proc deleteReferenceObject()
+{
+    optionVar -intValue "deleteReferenceObject_built" 1;
+    string $picked[] = `ls -selection`;
+    string $handled[];
+    int $removed = 0;
+    for ($node in $picked) {
+        string $file = "";
+        catchQuiet($file = `referenceQuery -filename $node`);
+        if ($file == "")
+            continue;
+        string $result = "";
+        catchQuiet($result = `file -removeReference $file`);
+        if ($result != "")
+            $removed++;
+        if (!stringArrayContains($file, $handled))
+            $handled[size($handled)] = $file;
+    }
+    optionVar -stringValue "deleteReferenceObject_handled" (stringArrayToString($handled, "|"));
+    optionVar -intValue "deleteReferenceObject_removed" $removed;
+    optionVar -stringValue "deleteReferenceObject_last" ("deleteReferenceObject " + stringArrayToString($handled, " "));
+}

@@ -1,0 +1,9 @@
+// AEcreaseSetTemplate: Attribute Editor page.
+global proc AEcreaseSetTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+editorTemplate -addControl creaseLevel;
+if (`exists AEobjectSetNoScroll`) AEobjectSetNoScroll $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,137 @@
+// doExportClipArgList: clipEditorExportClip writes the named clips to a scene file, and doExportClipArgList prepares
+// the file browser for it.
+
+global string $gExpClipName = "";
+
+// The clips to export: the one the option box named, or the selected ones.
+proc string[] _decaClips()
+{
+	global string $gExpClipName;
+	string $clips[];
+	if ($gExpClipName != "") {
+		$clips[0] = $gExpClipName;
+		return $clips;
+	}
+	if (`exists getSelectedClips`)
+		catchQuiet($clips = getSelectedClips("noOptions"));
+	if (size($clips) == 0)
+		catchQuiet($clips = `ls -selection -type animClip`);
+	if (size($clips) == 0) {
+		// The clip editor's selection is not in this build, so the selected character's clips stand in for it.
+		string $characters[] = {};
+		catchQuiet($characters = `ls -selection -type character`);
+		for ($character in $characters) {
+			string $scheduler = "";
+			catchQuiet($scheduler = `character -q -scheduler $character`);
+			if ($scheduler == "")
+				continue;
+			string $lines[] = {};
+			catchQuiet($lines = `clipSchedule $scheduler -q -name`);
+			for ($line in $lines) {
+				string $fields[];
+				if (`tokenize $line "," $fields` < 1)
+					continue;
+				if (!stringArrayContains($fields[0], $clips))
+					$clips[size($clips)] = $fields[0];
+			}
+		}
+	}
+	return $clips;
+}
+
+global proc int clipEditorExportClip(string $fileName, string $fileType)
+{
+	global string $gExpClipName;
+
+	if ($fileName == "")
+		error("clipEditorExportClip: no file name was given.");
+
+	string $type = $fileType;
+	if ($type == "ma")
+		$type = "mayaAscii";
+	else if ($type == "mb")
+		$type = "mayaBinary";
+	else if ($type != "mayaAscii" && $type != "mayaBinary")
+		error("clipEditorExportClip: \"" + $fileType + "\" is not a file type clips are written to.");
+
+	string $clips[] = `_decaClips()`;
+	if (size($clips) == 0)
+		error("clipEditorExportClip: select the clips to export.");
+
+	// A clip's data belongs to its source clip; the source is what is written.
+	string $sources[];
+	for ($clip in $clips) {
+		string $source = "";
+		catchQuiet($source = `clip -q -sourceClipName $clip`);
+		if ($source == "")
+			$source = $clip;
+		if (!stringArrayContains($source, $sources))
+			$sources[size($sources)] = $source;
+	}
+	if (size($sources) == 0)
+		error("clipEditorExportClip: the clips have no source to export.");
+
+	string $selection[] = `ls -selection`;
+	string $isolateCommand = "clip -isolate";
+	for ($source in $sources)
+		$isolateCommand += (" -name \"" + $source + "\"");
+	string $isolated[];
+	catchQuiet($isolated = eval($isolateCommand));
+	if (size($isolated) == 0)
+		$isolated = $clips;
+
+	// The file browser has already asked about overwriting; the file command must not ask again.
+	int $prompt = 1;
+	catchQuiet($prompt = `file -q -prompt`);
+	catchQuiet(`file -prompt 0`);
+	catchQuiet(`select -replace $isolated`);
+	catchQuiet(`file -force -type $type -exportSelected $fileName`);
+
+	string $libraries[] = {};
+	catchQuiet($libraries = `ls -type clipLibrary $isolated`);
+	for ($library in $libraries)
+		catchQuiet(`delete $library`);
+
+	catchQuiet(`file -prompt $prompt`);
+	if (size($selection) > 0)
+		select -replace $selection;
+
+	return 1;
+}
+
+global proc doExportClipArgList(string $version, string $args[])
+{
+	global string $gExpClipName;
+
+	if (int($version) > 1 && size($args) > 1)
+		$gExpClipName = $args[1];
+	else
+		$gExpClipName = "";
+
+	string $clips[] = `_decaClips()`;
+	if (size($clips) == 0)
+		error("doExportClipArgList: select the clip to export.");
+
+	// The clips folder of the project is where the browser starts.
+	string $folder = "";
+	catchQuiet($folder = `workspace -q -fileRuleEntry "clips"`);
+	string $folders[];
+	tokenize $folder ";" $folders;
+	if (size($folders) == 0)
+		$folders[0] = "clips";
+	string $root = "";
+	catchQuiet($root = `workspace -q -rd`);
+	for ($entry in $folders) {
+		string $folderPath = $root + $entry + "/";
+		int $there = 0;
+		catchQuiet($there = `file -q -exists $folderPath`);
+		if ($there) {
+			catchQuiet(`workspace -dir $folderPath`);
+			break;
+		}
+	}
+
+	optionVar -stringValue exportClipBrowserRequest "clipEditorExportClip Export Clip ma 1";
+	if (`exists fileBrowser`)
+		catchQuiet(`fileBrowser "clipEditorExportClip" "Export Clip" "ma" 1`);
+}

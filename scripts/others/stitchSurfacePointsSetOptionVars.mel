@@ -1,0 +1,9 @@
+// stitchSurfacePointsSetOptionVars: makes sure the Stitch Surface Points options exist.
+
+global proc stitchSurfacePointsSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Stitch.Stitch Surface Points"
+		-intValue stitchSurfacePointsKeepOriginal 0
+		-intValue stitchSurfacePointsEqualWts 1
+		-intValue stitchSurfacePointsCascade 0;
+}

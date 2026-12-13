@@ -1,0 +1,87 @@
+// nClothVtxMapToTextureMap: turns a cloth attribute's vertex map into a texture map, painted into a new file
+// and connected in place of the vertex data.
+
+proc string vtxMapFileName(string $object, string $textureNode, string $attr)
+{
+	string $current = "";
+	if ($textureNode != "" && `objExists ($textureNode + ".fileTextureName")`)
+		catchQuiet($current = `getAttr ($textureNode + ".fileTextureName")`);
+	string $dir = "";
+	string $extension = "iff";
+	if ($current == "") {
+		string $scene = "";
+		catchQuiet($scene = `file -shortName -query -sceneName`);
+		string $root = "";
+		catchQuiet($root = `workspace -query -rootDirectory`);
+		$dir = $root + "sourceimages/";
+		if ($scene != "")
+			$dir += `basename $scene` + "/";
+	} else {
+		$dir = `dirname $current` + "/";
+		$extension = `fileExtension $current`;
+	}
+	$dir = substituteAllString($dir, "//", "/");
+	string $base = $dir + $object + "_vtx_" + $attr;
+	int $counter = 1;
+	string $name = $base + $counter;
+	while (`file -query -exists ($name + "." + $extension)`)
+		$name = $base + (++$counter);
+	return $name;
+}
+
+global proc nClothVtxMapToTextureMap(string $version, string $args[])
+{
+	string $attr = $args[0];
+	string $attrName = $args[1];
+	int $attrType = $args[2];
+	string $meshParam = $args[3];
+
+	string $found[] = getNMeshToPaint($meshParam, 0);
+	if (size($found) < 2)
+		error "Select a cloth to convert the vertex map of.";
+	string $mesh = $found[0];
+	string $cloth = $found[1];
+	string $component = "";
+	if ($attrType == 2) {
+		$component = getNComponentToEdit(0);
+		if ($component == "")
+			error "Select the cloth component to convert.";
+	}
+	string $node = $attrType == 2 ? $component : $cloth;
+	string $plug = $node + "." + $attr;
+	string $context = "";
+	catchQuiet($context = `currentCtx`);
+	string $selection[] = `ls -selection`;
+
+	string $files[] = `listConnections -destination true -type file $plug`;
+	if (size($files) == 0) {
+		catchQuiet(`paintNClothTexture $attr $attrName $attrType 0 $meshParam`);
+		$files = `listConnections -destination true $plug`;
+	}
+	if (size($files) == 0) {
+		warning "The cloth attribute has no texture map to convert.";
+		return;
+	}
+
+	string $name = vtxMapFileName($cloth, $files[0], $attr);
+	select -replace $selection;
+	if ($attrType == 2) {
+		if (`exists artAttrNComponentToolScript`)
+			catchQuiet(`artAttrNComponentToolScript 4 $attrName`);
+	} else if (`exists artAttrNClothToolScript`) {
+		catchQuiet(`artAttrNClothToolScript 4 $attrName`);
+	}
+	string $paint = "";
+	catchQuiet($paint = `currentCtx`);
+	if ($paint != "" && `exists artAttrCtx`)
+		catchQuiet(`artAttrCtx -edit -exportFileType "IFF" $paint`);
+	if ($paint != "" && `exists artAttrCtx`)
+		catchQuiet(`artAttrCtx -edit -exportFileSave $name $paint`);
+	if (`exists nBase`)
+		catchQuiet(`nBase -edit -clearCachedTextureMap $attr $node`);
+	if (`objExists ($files[0] + ".fileTextureName")`)
+		setAttr -type "string" ($files[0] + ".fileTextureName") ($name + ".iff");
+	select -replace $selection;
+	if ($context != "" && `exists setToolTo`)
+		catchQuiet(`setToolTo $context`);
+}

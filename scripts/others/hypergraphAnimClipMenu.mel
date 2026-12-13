@@ -1,0 +1,35 @@
+// hypergraphAnimClipMenu: the right-click menu a hypergraph shows on an animation clip.
+
+proc createClipMenuItems(string $editor, string $menu)
+{
+	setParent -menu $menu;
+	menuItem ClipMenuTitleItem;
+	menuItem -divider true;
+	menuItem -label "Copy Clip" -annotation "Copy this clip" ClipCopyItem;
+	menuItem -label "Instance Clip" -annotation "Instance this clip" ClipInstanceItem;
+	menuItem -label "Duplicate Clip" -annotation "Duplicate this clip" ClipDuplicateItem;
+	menuItem -label "Export Clip" -annotation "Export this clip" ClipExportItem;
+	menuItem -divider true;
+	menuItem -label "Apply Pose" -annotation "Apply the clip's pose" ClipApplyPoseItem;
+	menuItem -divider true;
+	menuItem -label "Attribute Editor" ClipAttrEditorItem;
+	menuItem -label "Rename" -annotation "Rename this clip" ClipRenameItem;
+}
+
+proc defineClipMenuCommands(string $editor, string $menu, string $node)
+{
+	menuItem -edit -label ("Clip: " + $node) ClipMenuTitleItem;
+	menuItem -edit -command ("clipCopyMenuCommand " + $node) ClipCopyItem;
+	menuItem -edit -command ("clipInstanceMenuCommand " + $node) ClipInstanceItem;
+	menuItem -edit -command ("clipDuplicateMenuCommand " + $node) ClipDuplicateItem;
+	menuItem -edit -command ("doExportClipArgList 2 { \"\", \"" + $node + "\"}") ClipExportItem;
+	menuItem -edit -command ("clipApplyPoseMenuCommand " + $node) ClipApplyPoseItem;
+	menuItem -edit -command ("hyperGraph -edit -rename -useFeedbackList " + $editor) ClipRenameItem;
+	menuItem -edit -command ("hyperGraph -edit -attributeEditor single -useFeedbackList " + $editor) ClipAttrEditorItem;
+}
+
+global proc hypergraphAnimClipMenu(string $editor, string $menu, string $node)
+{
+	createClipMenuItems($editor, $menu);
+	defineClipMenuCommands($editor, $menu, $node);
+}

@@ -1,0 +1,55 @@
+// doCreateClipArgList: makes an animation clip from a character over the time range and with the method, subcharacter
+// and clip-type settings the option box collected.
+global proc doCreateClipArgList(string $version, string $args[])
+{
+    string $characters[] = `ls -selection -type "character"`;
+    if (size($characters) == 0 && `exists currentCharacters`)
+        catchQuiet($characters = currentCharacters());
+    int $hierarchy = ($version >= 4 && size($args) > 7) ? $args[7] : 0;
+    string $clipType = ($version >= 5 && size($args) > 8) ? $args[8] : "animation";
+    string $absolute = ($version >= 6 && size($args) > 9) ? $args[9] : "allAbsolute";
+    if (size($characters) == 0) {
+        if (`exists autoCreateCharacter`)
+            catchQuiet($characters[0] = autoCreateCharacter("4", {"" + $hierarchy, $clipType, $absolute}));
+        if (size($characters) == 0 || $characters[0] == "")
+            return;
+    }
+    if (size($characters) != 1) {
+        error "There is more than one character to make the clip on.";
+        return;
+    }
+    if (size($args) < 5) {
+        error "doCreateClipArgList has too few settings.";
+        return;
+    }
+    string $name = $args[0];
+    int $method = $args[1];
+    string $rangeMethod = $args[2];
+    float $start = $args[3];
+    float $end = $args[4];
+    int $subCharacters = ($version > 0) ? $args[5] : 1;
+    int $scheduleIt = ($method == 1);
+    int $leaveOriginal = ($method == 3);
+
+    string $cmd = "clip -name \"" + $name + "\" -schedule " + $scheduleIt + " -" + $absolute + " ";
+    if ($leaveOriginal)
+        $cmd += "-leaveOriginal ";
+    if ($clipType == "constraint")
+        $cmd += "-constraint ";
+    else if ($clipType == "expression")
+        $cmd += "-expression ";
+    if ($subCharacters == 0)
+        $cmd += "-ignoreSubcharacters ";
+    if ($rangeMethod == "timeSliderMethod") {
+        catchQuiet($start = `playbackOptions -query -minTime`);
+        catchQuiet($end = `playbackOptions -query -maxTime`);
+    } else if ($rangeMethod == "animCurveMethod") {
+        string $curves[] = `ls -selection -type "animCurve"`;
+        if (size($curves) > 0) {
+            catchQuiet($start = `keyframe -query -timeChange $curves[0]`);
+            catchQuiet($end = `keyframe -query -timeChange $curves[0]`);
+        }
+    }
+    $cmd += "-startTime " + $start + " -endTime " + $end + " " + $characters[0];
+    catchQuiet(`eval $cmd`);
+}

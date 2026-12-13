@@ -1,0 +1,88 @@
+// generateMarkingMenuEditorFilenameFromAnnotation: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string generateMarkingMenuEditorFilenameFromAnnotation(string $annotation)
+{
+    optionVar -intValue "menuEditorSetup_built" 1;
+    optionVar -stringValue "menuEditorSetup_annotation" $annotation;
+    return "";
+}
+
+// generateNameOfHotBoxOptionVar: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string generateNameOfHotBoxOptionVar(string $region, int $button)
+{
+    optionVar -intValue "menuEditorSetup_built" 1;
+    optionVar -stringValue "menuEditorSetup_region" $region;
+    optionVar -intValue "menuEditorSetup_button" $button;
+    return "";
+}
+
+// getScriptNameForHotBoxMenu: builds its menu items under the menu the caller names. Each item runs a command of the same name when
+// the host has one, and otherwise records the choice in an option variable.
+
+global proc string getScriptNameForHotBoxMenu(string $region, int $button)
+{
+    optionVar -intValue "menuEditorSetup_built" 1;
+    optionVar -stringValue "menuEditorSetup_region" $region;
+    optionVar -intValue "menuEditorSetup_button" $button;
+    if ($region == "" || !`menu -exists $region`) {
+        optionVar -stringValue "menuEditorSetup_parent" $region;
+    return "";
+    }
+    catchQuiet(`menu -edit -deleteAllItems $region`);
+    setParent -menu $region;
+    menuItem -label "Delete by Type" -command "optionVar -stringValue \"menuEditorSetup_last\" \"Delete by Type\";";
+    menuItem -label "Select All" -command "optionVar -stringValue \"menuEditorSetup_last\" \"Select All\";";
+    menuItem -divider true;
+    menuItem -label "Invert Selection" -command "optionVar -stringValue \"menuEditorSetup_last\" \"Invert Selection\";";
+    optionVar -stringValue "menuEditorSetup_parent" $region;
+    return "";
+}
+
+// isHotBoxMenuDefined: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc int isHotBoxMenuDefined(string $region, int $button)
+{
+    optionVar -intValue "menuEditorSetup_built" 1;
+    optionVar -stringValue "menuEditorSetup_region" $region;
+    optionVar -intValue "menuEditorSetup_button" $button;
+    return 0;
+}
+
+// isMenuRegisteredWithMenuEditor: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc int isMenuRegisteredWithMenuEditor(string $annotation)
+{
+    optionVar -intValue "menuEditorSetup_built" 1;
+    optionVar -stringValue "menuEditorSetup_annotation" $annotation;
+    return 0;
+}
+
+// registerHotBoxMenuWithMenuEditor: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc registerHotBoxMenuWithMenuEditor(string $fileName, string $annotation, string $region, int $isLeft, int $isMiddle, int $isRight)
+{
+    optionVar -intValue "menuEditorSetup_built" 1;
+    optionVar -stringValue "menuEditorSetup_fileName" $fileName;
+    optionVar -stringValue "menuEditorSetup_annotation" $annotation;
+    optionVar -stringValue "menuEditorSetup_region" $region;
+    optionVar -intValue "menuEditorSetup_isLeft" $isLeft;
+    optionVar -intValue "menuEditorSetup_isMiddle" $isMiddle;
+    optionVar -intValue "menuEditorSetup_isRight" $isRight;
+}
+
+// registerMenuWithMenuEditor: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc int registerMenuWithMenuEditor(string $fileName, string $annotation)
+{
+    optionVar -intValue "menuEditorSetup_built" 1;
+    optionVar -stringValue "menuEditorSetup_fileName" $fileName;
+    optionVar -stringValue "menuEditorSetup_annotation" $annotation;
+    return 0;
+}

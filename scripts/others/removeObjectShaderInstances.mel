@@ -1,0 +1,44 @@
+// removeObjectShaderInstances: gives each object its own copy of the shader it shares.
+
+global proc string[] shadersUsedByObjects(string $objects[])
+{
+	string $shaders[];
+	for ($object in $objects) {
+		string $shapes[] = {};
+		catchQuiet($shapes = `listRelatives -shapes $object`);
+		for ($shape in $shapes) {
+			string $engines[] = {};
+			catchQuiet($engines = `listConnections -type shadingEngine ($shape + ".instObjGroups[0]")`);
+			for ($engine in $engines)
+				if (!`stringArrayContains $engine $shaders`)
+					$shaders[size($shaders)] = $engine;
+		}
+	}
+	return $shaders;
+}
+
+global proc removeObjectShaderInstances(string $objects[])
+{
+	for ($object in $objects)
+		removeSingleObjectShaderInstances($object);
+}
+
+global proc removeSingleObjectShaderInstances(string $object)
+{
+	string $shapes[] = {};
+	catchQuiet($shapes = `listRelatives -shapes $object`);
+	if (size($shapes) == 0)
+		return;
+	string $engines[] = {};
+	catchQuiet($engines = `listConnections -type shadingEngine ($shapes[0] + ".instObjGroups[0]")`);
+	if (size($engines) == 0)
+		return;
+	string $shader = "";
+	catchQuiet($shader = `connectionInfo -sourceFromDestination ($engines[0] + ".surfaceShader")`);
+	if ($shader == "")
+		return;
+	string $copy = "";
+	catchQuiet($copy = `duplicate $shader`);
+	if ($copy != "")
+		catchQuiet(`connectAttr -force ($copy + ".outColor") ($engines[0] + ".surfaceShader")`);
+}

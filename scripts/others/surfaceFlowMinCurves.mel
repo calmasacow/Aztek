@@ -1,0 +1,14 @@
+// surfaceFlowMinCurves: the minimum extent curves.
+proc string[] sfNodesOf(string $object)
+{
+    string $out[];
+    if (!`objExists $object`) return $out;
+    string $links[] = `listConnections -type "nurbsCurve" -d 1 -s 0 $object`;
+    for ($l in $links) $out[size($out)] = $l;
+    return $out;
+}
+
+global proc string[] surfaceFlowMinCurves(string $object)
+{
+    return `sfNodesOf $object`;
+}

@@ -2583,7 +2583,8 @@ class MRenderUtil:
     def relativeFileName(absFileName, status=None):
         import os as _os
         try:
-            value = _os.path.relpath(str(absFileName))
+            # With forward slashes on every system, as the reference gives file names.
+            value = _os.path.relpath(str(absFileName)).replace("\\", "/")
             _set_status(status, 0)
             return value
         except Exception:

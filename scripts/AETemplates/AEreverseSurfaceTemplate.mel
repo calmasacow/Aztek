@@ -1,0 +1,13 @@
+// AEreverseSurfaceTemplate: Attribute Editor page.
+global proc AEreverseSurfaceTemplate(string $nodeName)
+{
+string $inputSurface = "Input Surface";
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Reserve Surface History" -collapse 0;
+editorTemplate -callCustom ("AEinputNew \""+$inputSurface+"\"") ("AEinputReplace \""+$inputSurface+"\"") "inputSurface";
+editorTemplate -addControl "direction";
+editorTemplate -endLayout;
+if (`exists AEabstractBaseCreateTemplate`) AEabstractBaseCreateTemplate $nodeName; else if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

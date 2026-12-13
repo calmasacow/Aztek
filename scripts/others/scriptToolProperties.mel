@@ -1,0 +1,56 @@
+// scriptToolProperties: the Script tool property sheet: its title, final command and selection options.
+
+proc scriptToolSetCallbacks(string $parent)
+{
+	if ($parent != "")
+		setParent $parent;
+	if (`checkBoxGrp -exists cumulativeListsWidget`)
+		checkBoxGrp -edit
+			-on1 "scriptCtx -edit -cumulativeLists true `currentCtx`"
+			-offCommand1 "scriptCtx -edit -cumulativeLists false `currentCtx`" cumulativeListsWidget;
+	if (`checkBoxGrp -exists expandSelectionListWidget`)
+		checkBoxGrp -edit
+			-on1 "scriptCtx -edit -expandSelectionList true `currentCtx`"
+			-offCommand1 "scriptCtx -edit -expandSelectionList false `currentCtx`" expandSelectionListWidget;
+	if (`checkBoxGrp -exists showManipulatorsWidget`)
+		checkBoxGrp -edit
+			-on1 "scriptCtx -edit -showManipulators true `currentCtx`"
+			-offCommand1 "scriptCtx -edit -showManipulators false `currentCtx`" showManipulatorsWidget;
+	if (`checkBoxGrp -exists exitUponCompletionWidget`)
+		checkBoxGrp -edit
+			-on1 "scriptCtx -edit -exitUponCompletion true `currentCtx`"
+			-offCommand1 "scriptCtx -edit -exitUponCompletion false `currentCtx`" exitUponCompletionWidget;
+	if (`checkBoxGrp -exists showRootSelectWidget`)
+		checkBoxGrp -edit
+			-on1 "scriptCtx -edit -enableRootSelection true `currentCtx`"
+			-offCommand1 "scriptCtx -edit -enableRootSelection false `currentCtx`" showRootSelectWidget;
+	if (`textFieldGrp -exists titleWidget`)
+		textFieldGrp -edit -changeCommand "scriptCtx -edit -title \"#1\" `currentCtx`" titleWidget;
+	if (`textFieldGrp -exists finalCommandScriptWidget`)
+		textFieldGrp -edit -changeCommand "scriptCtx -edit -finalCommandScript \"#1\" `currentCtx`" finalCommandScriptWidget;
+}
+
+global proc scriptToolProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	columnLayout scriptTool;
+		frameLayout -collapsable true -collapse true -label "Script Tool Settings" scriptToolFrame;
+			columnLayout;
+				string $inner = `setParent -query`;
+				textFieldGrp -label "Title" titleWidget;
+				textFieldGrp -label "Final Command Script" finalCommandScriptWidget;
+				checkBoxGrp -numberOfCheckBoxes 1 -label1 "Keep Active" -value1 true cumulativeListsWidget;
+				checkBoxGrp -numberOfCheckBoxes 1 -label1 "Expand Selection" -value1 true expandSelectionListWidget;
+				checkBoxGrp -numberOfCheckBoxes 1 -label1 "Hierarchy Selection" -value1 true showRootSelectWidget;
+				checkBoxGrp -numberOfCheckBoxes 1 -label1 "Show Manipulators" -value1 true showManipulatorsWidget;
+				checkBoxGrp -numberOfCheckBoxes 1 -label1 "Exit Upon Completion" -value1 true exitUponCompletionWidget;
+			setParent ..;
+		setParent ..;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+	scriptToolSetCallbacks($inner);
+}

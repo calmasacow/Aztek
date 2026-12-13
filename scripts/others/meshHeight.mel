@@ -1,0 +1,10 @@
+// meshHeight: the height of a mesh at a given x and z, by intersecting the mesh. A build without the Python
+// helper answers 0.
+
+global proc float meshHeight(string $mesh, float $x, float $z)
+{
+	float $height = 0.0;
+	catchQuiet(`python("import maya.app.general.meshHeight")`);
+	catchQuiet($height = `python("maya.app.general.meshHeight.meshHeight(\"" + $mesh + "\"," + $x + "," + $z + ")")`);
+	return $height;
+}

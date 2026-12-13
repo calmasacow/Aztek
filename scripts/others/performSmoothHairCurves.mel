@@ -1,0 +1,52 @@
+// performSmoothHairCurves: the Smooth Hair Curves option box, its callbacks and its action.
+
+proc smoothHairCurvesSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Smooth Hair Curves" -intValue smoothHairCurvesAllSelected 1;
+}
+
+proc string smoothHairCurvesOptions()
+{
+	return " -allSelected " + (`optionVar -query smoothHairCurvesAllSelected`);
+}
+
+proc string smoothHairCurvesHelp()
+{
+	return "Smooth Hair Curves";
+}
+
+proc string smoothHairCurvesAssembleCmd()
+{
+	return "smoothHairCurves" + smoothHairCurvesOptions();
+}
+
+global proc performSmoothHairCurvesSetup(string $parent, int $forceFactorySettings)
+{
+	smoothHairCurvesSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true smoothHairCurvesLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query smoothHairCurvesAllSelected` smoothHairCurvesAllCB;
+	setParent ..;
+}
+
+global proc performSmoothHairCurvesCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists smoothHairCurvesAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 smoothHairCurvesAllCB`);
+		optionVar -intValue smoothHairCurvesAllSelected $all;
+	}
+}
+
+global proc string performSmoothHairCurves(int $action)
+{
+	smoothHairCurvesSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = smoothHairCurvesAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return smoothHairCurvesOptions();
+}

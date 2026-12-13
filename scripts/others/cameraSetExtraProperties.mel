@@ -1,0 +1,31 @@
+// Apply the camera-set display and clipping options.
+
+global proc cameraSetExtraProperties(int $version, string $values[])
+{
+    if ($version != 1)
+        return;
+    string $initial[] = `ls -selection`;
+    string $shape = "";
+    if ($values[0] != "")
+    {
+        string $nodes[] = `ls -dagObjects $values[0]`;
+        if (size($nodes) > 1)
+            $shape = $nodes[1];
+    }
+    else
+    {
+        string $selected[] = `ls -selection -dagObjects`;
+        if (size($selected) > 1)
+            $shape = $selected[1];
+    }
+    if ($shape == "")
+        return;
+    setAttr ($shape + ".displayCameraFrustum") $values[1];
+    setAttr ($shape + ".displayCameraNearClip") $values[2];
+    setAttr ($shape + ".displayCameraFarClip") $values[2];
+    setAttr ($shape + ".bestFitClippingPlanes") $values[3];
+    if ($values[4] != "0" && `exists createImagePlane`)
+        createImagePlane($shape);
+    if (size($initial) > 0)
+        select $initial;
+}

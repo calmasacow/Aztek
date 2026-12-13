@@ -1,0 +1,25 @@
+// reflectionValues: the reflection display mode values.
+
+global proc int reflectionIsSupported()
+{
+	int $supported = 0;
+	catchQuiet($supported = `optionVar -query reflectionDisplayMode`);
+	if (!$supported)
+		catchQuiet($supported = `optionVar -query reflectionIsSupported`);
+	return $supported;
+}
+
+global proc string reflectionGetModeString()
+{
+	string $mode = "none";
+	catchQuiet($mode = `optionVar -query reflectionDisplayMode`);
+	return $mode;
+}
+
+global proc reflectionValues()
+{
+	if (`radioButtonGrp -exists reflectionModeRadio`)
+		radioButtonGrp -edit -select 1 reflectionModeRadio;
+	if (`checkBoxGrp -exists reflectionOnCB`)
+		checkBoxGrp -edit -value1 (reflectionIsSupported()) reflectionOnCB;
+}

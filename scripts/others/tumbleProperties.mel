@@ -1,0 +1,27 @@
+// tumbleProperties: the Tumble tool property sheet: scale, object tumble, pivot, orthographic steps.
+
+global proc tumbleProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	columnLayout tumble;
+		frameLayout -collapsable true -collapse false -label "Tumble Settings" TumbleFrame;
+			columnLayout TumbleOptions;
+				string $inner = `setParent -query`;
+				separator -style "none";
+				floatSliderGrp -field true -label "Tumble Scale" -min 0.01 -max 10 tumbleScale;
+				checkBoxGrp -numberOfCheckBoxes 1 -label1 "Tumble On Object" objectTumbleCheckBoxItem;
+				radioButtonGrp -numberOfRadioButtons 2 -label "Tumble About"
+					-label1 "Center of Interest" -label2 "Tumble Pivot" localTumble;
+				checkBoxGrp -numberOfCheckBoxes 1 -label1 "Auto Set Pivot" autoSetPivot_CB;
+				checkBoxGrp -numberOfCheckBoxes 2 -label "Orthographic Views"
+					-label1 "Locked" -label2 "Stepped" orthographicWindows_checkBoxGrp;
+				floatSliderGrp -field true -label "Ortho Step" -min 0.01 -max 180 orthoStep;
+			setParent ..;
+		setParent ..;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+}

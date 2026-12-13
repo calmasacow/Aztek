@@ -1,0 +1,5 @@
+// artUserPaintOptionsPopup: the user attribute paint tool's marking menu: the shared paint modes and reflection rows.
+global proc artUserPaintOptionsPopup()
+{
+    artBaseOptionsPopup();
+}

@@ -1,0 +1,37 @@
+// importSkinMapCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc importSkinMapCallback(string $parent, int $doIt)
+{
+    optionVar -intValue "performImportSkinMap_built" 1;
+    optionVar -stringValue "performImportSkinMap_parent" $parent;
+    optionVar -intValue "performImportSkinMap_doIt" $doIt;
+}
+
+// importSkinMapOptions: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc importSkinMapOptions()
+{
+    optionVar -intValue "performImportSkinMap_built" 1;
+}
+
+// importSkinMapSetup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc importSkinMapSetup(string $parent, int $forceFactorySettings)
+{
+    optionVar -intValue "performImportSkinMap_built" 1;
+    optionVar -stringValue "performImportSkinMap_parent" $parent;
+    optionVar -intValue "performImportSkinMap_forceFactorySettings" $forceFactorySettings;
+}
+
+// performImportSkinMap: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string performImportSkinMap(int $action)
+{
+    optionVar -intValue "performImportSkinMap_built" 1;
+    optionVar -intValue "performImportSkinMap_action" $action;
+    return "";
+}

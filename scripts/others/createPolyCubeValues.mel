@@ -1,0 +1,55 @@
+// createPolyCubeValues: fills the createPolyCubeCtx tool property sheet from its context.
+
+global proc createPolyCubeValues(string $toolName)
+{
+	int $axis = 1;
+	int $createUVs = 1;
+	int $dragEdit = 1;
+	int $dragEditCaps = 1;
+	catchQuiet($axis = `createPolyCubeCtx -query -axis $toolName`);
+	catchQuiet($createUVs = `createPolyCubeCtx -query -createUVs $toolName`);
+	catchQuiet($dragEdit = `createPolyCubeCtx -query -doDragEdit $toolName`);
+	catchQuiet($dragEditCaps = `createPolyCubeCtx -query -doSubdivisionsCapsEdit $toolName`);
+	if (`optionMenuGrp -exists polyCubeAxis`)
+		optionMenuGrp -edit -select $axis polyCubeAxis;
+	if (`optionMenuGrp -exists polyCubeUVSet`)
+		optionMenuGrp -edit -select $createUVs polyCubeUVSet;
+	if (`checkBoxGrp -exists polyDragEditCB`)
+		checkBoxGrp -edit -value1 $dragEdit polyDragEditCB;
+	if (`checkBoxGrp -exists polyDragEditCapsCB`)
+		checkBoxGrp -edit -value1 $dragEditCaps polyDragEditCapsCB;
+}
+
+// changeCubeAxisSetting: sends one createPolyCubeCtx setting change from the tool sheet to its context.
+
+global proc changeCubeAxisSetting(string $toolName)
+{
+	if (true) {
+		int $axis = 1;
+		if (`optionMenuGrp -exists polyCubeAxis`)
+			catchQuiet($axis = `optionMenuGrp -query -select polyCubeAxis`);
+		catchQuiet(`createPolyCubeCtx -edit -axis $axis $toolName`);
+	} else {
+		int $uv = 1;
+		if (`optionMenuGrp -exists polyCubeAxis`)
+			catchQuiet($uv = `optionMenuGrp -query -select polyCubeAxis`);
+		catchQuiet(`createPolyCubeCtx -edit -createUVs $uv $toolName`);
+	}
+}
+
+// changeCubeUVSettings: sends one createPolyCubeCtx setting change from the tool sheet to its context.
+
+global proc changeCubeUVSettings(string $toolName)
+{
+	if (false) {
+		int $axis = 1;
+		if (`optionMenuGrp -exists polyCubeUVSet`)
+			catchQuiet($axis = `optionMenuGrp -query -select polyCubeUVSet`);
+		catchQuiet(`createPolyCubeCtx -edit -axis $axis $toolName`);
+	} else {
+		int $uv = 1;
+		if (`optionMenuGrp -exists polyCubeUVSet`)
+			catchQuiet($uv = `optionMenuGrp -query -select polyCubeUVSet`);
+		catchQuiet(`createPolyCubeCtx -edit -createUVs $uv $toolName`);
+	}
+}

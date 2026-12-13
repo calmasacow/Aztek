@@ -1,0 +1,90 @@
+// doAttachCurveArgList: attaches the selected curves with the settings the option box collected. Version 1 takes
+// history, replace-original and keep-multiple-knots; version 2 adds multiple knots, blend bias, blend knot insertion and
+// the parameter.
+proc string _dacuCmd(string $version, string $args[])
+{
+    int $need = ($version == "2") ? 7 : 3;
+    if (size($args) < $need) {
+        error "doAttachCurveArgList has too few settings for its version.";
+        return "";
+    }
+    string $cmd = "attachCurve -ch " + $args[0] + " -rpo " + $args[1] + " -kmk " + $args[2];
+    if ($version == "2")
+        $cmd += " -m " + $args[3] + " -bb " + $args[4] + " -bki " + $args[5] + " -p " + $args[6];
+    return $cmd;
+}
+
+proc string[] _dacuPerItem(string $cmd, string $items[])
+{
+    string $results[];
+    for ($i = 0; $i < size($items); $i++) {
+        string $line = $cmd;
+        for ($at = 0; $at < size($items); $at++)
+            $line = `substitute ("%" + $at) $line $items[$at]`;
+        string $made[];
+        catchQuiet($made = `eval($line)`);
+        for ($one in $made)
+            $results[size($results)] = $one;
+    }
+    return $results;
+}
+
+global proc doAttachCurveArgList(string $version, string $args[])
+{
+    string $cmd = _dacuCmd($version, $args);
+    if ($cmd == "")
+        return;
+    int $history = $args[0];
+    int $replaceOriginal = $args[1];
+    global int $gSelectNurbsCurvesBit;
+    global int $gSelectCurvesOnSurfacesBit;
+    global int $gSelectCurveParmPointsBit;
+    string $curves[];
+    if ($gSelectNurbsCurvesBit > 0)
+        catchQuiet($curves = `filterExpand -ex true -sm $gSelectNurbsCurvesBit -sm $gSelectCurvesOnSurfacesBit -sm $gSelectCurveParmPointsBit`);
+    if (size($curves) == 0) {
+        string $picked[] = `ls -selection`;
+        for ($node in $picked) {
+            string $parts[];
+            if (`tokenize $node "." $parts` >= 2)
+                $curves[size($curves)] = $node;
+        }
+    }
+    if (size($curves) == 0) {
+        error "Select the curves to attach.";
+        return;
+    }
+    if (size($curves) == 1) {
+        error "Attach needs at least two curves.";
+        return;
+    }
+    $cmd = appendToCmdPlaceHoldersForSelectionItems($cmd, size($curves));
+    if ($history == 0 && $replaceOriginal == 1) {
+        for ($curve in $curves) {
+            string $parts[];
+            tokenize $curve "." $parts;
+            string $historyNodes[];
+            catchQuiet($historyNodes = `listHistory -pruneDagObjects true $parts[0]`);
+            if (size($historyNodes) > 0) {
+                warning ("The construction history of " + $parts[0] + " is removed because the original is replaced.");
+                catchQuiet(`eval("delete -constructionHistory " + $parts[0])`);
+            }
+        }
+    }
+    string $results[] = _dacuPerItem($cmd, $curves);
+    if (size($results) == 0)
+        return;
+    catchQuiet(`select -clear`);
+    if ($replaceOriginal) {
+        if ($history == 0 && size($results) > 1)
+            catchQuiet(`delete $results[1]`);
+        else if (size($results) > 1) {
+            string $shapes[] = `listRelatives -shapes $results[1]`;
+            if (size($shapes) > 0)
+                catchQuiet(`setAttr ($shapes[0] + ".intermediateObject") true`);
+        }
+        catchQuiet(`select -replace $results[0]`);
+    } else {
+        catchQuiet(`select -replace $results`);
+    }
+}

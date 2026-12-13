@@ -1,0 +1,6 @@
+// Whether the shelf is shown.
+
+global proc int isShelfVisible()
+{
+    return `isUIComponentVisible "Shelf"`;
+}

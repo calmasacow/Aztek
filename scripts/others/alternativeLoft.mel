@@ -1,0 +1,54 @@
+// alternativeLoft: lofts the selected curves and isoparms after rebuilding each to one span, then rebuilds the surface to
+// a uniform three by three. It returns the surface, or an empty string when fewer than two curves are picked.
+global proc string alternativeLoft()
+{
+    int $history = `constructionHistory -query -toggle`;
+    global int $gSelectNurbsCurvesBit;
+    global int $gSelectIsoparmsBit;
+    global int $gSelectCurvesOnSurfacesBit;
+    global int $gSelectSurfaceEdgeBit;
+    string $curves[];
+    if ($gSelectNurbsCurvesBit > 0)
+        $curves = `filterExpand -ex true -sm $gSelectNurbsCurvesBit -sm $gSelectIsoparmsBit -sm $gSelectCurvesOnSurfacesBit -sm $gSelectSurfaceEdgeBit`;
+    if (size($curves) == 0) {
+        string $pickedCurves[] = `ls -selection`;
+        for ($node in $pickedCurves) {
+            string $kind = "";
+            catchQuiet($kind = `nodeType $node`);
+            if (`match "[Cc]urve" $kind` != "")
+                $curves[size($curves)] = $node;
+            else {
+                string $shapes[] = `listRelatives -shapes $node`;
+                for ($shape in $shapes) {
+                    string $shapeKind = "";
+                    catchQuiet($shapeKind = `nodeType $shape`);
+                    if (`match "[Cc]urve" $shapeKind` != "")
+                        $curves[size($curves)] = $shape;
+                }
+            }
+        }
+    }
+    if (size($curves) < 2)
+        return "";
+
+    for ($i = 0; $i < size($curves); $i++) {
+        string $built[] = `rebuildCurve -ch $history -replaceOriginal false -keepControlPoints true -degree 1 -rebuildType 0 $curves[$i]`;
+        if (size($built) > 0)
+            $curves[$i] = $built[0];
+    }
+    string $surface = "";
+    string $made[] = `loft -ch $history $curves`;
+    if (size($made) > 0) {
+        $surface = $made[0];
+        catchQuiet(`rebuildSurface -ch $history -replaceOriginal true -keepControlPoints true -degreeU 3 -degreeV 3 -rebuildType 0 $surface`);
+    }
+    if (!$history) {
+        for ($curve in $curves) {
+            if (`objExists $curve`)
+                delete $curve;
+        }
+    }
+    if ($surface != "")
+        select -replace $surface;
+    return $surface;
+}

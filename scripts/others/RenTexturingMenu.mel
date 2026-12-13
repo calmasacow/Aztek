@@ -1,0 +1,23 @@
+// RenTexturingMenu: the render texturing menu. It holds the 3D paint tool and its options, the PSD texture rows, the
+// projection feature and the NURBS texture placement tool.
+global proc RenTexturingMenu(string $parent)
+{
+    setParent -menu $parent;
+    if (`menu -query -numberOfItems $parent` != 0)
+        return;
+
+    menuItem -divider true -dividerLabel "Texturing and Painting";
+    menuItem -label "3D Paint Tool" -command "art3dPaintCtx" art3dPaintItem;
+    menuItem -optionBox true -command "art3dPaintOptionsPopup" art3dPaintDialogItem;
+    menuItem -divider true -dividerLabel "Texturing (PSD)";
+    menuItem -label "Create PSD Texture" -command "createPSDTexture" createPsdTextureItem;
+    menuItem -label "Edit PSD Texture" -command "editPSDTexture" editPsdTextureItem;
+    menuItem -label "Update PSD Texture" -command "updatePSDTexture" updatePsdTextureItem;
+    menuItem -divider true -dividerLabel "Texturing (Projection)";
+    if (`exists refObjFeature`)
+        menuItem -label "Projection" -command "refObjFeature";
+    menuItem -divider true -dividerLabel "Texturing (NURBS)";
+    menuItem -label "NURBS Texture Placement Tool" -command "texturePlacementContext" texturePlacementItem;
+    menuItem -optionBox true -command "texturePlacementOptions" texturePlacementDialogItem;
+    setParent -menu ..;
+}

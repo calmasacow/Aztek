@@ -1,0 +1,9 @@
+// updateLayerStates: retired; the layer editor keeps its own states.
+
+global proc updateLayerStates(string $mode, int $state)
+{
+	if (`exists obsoleteProc`)
+		obsoleteProc("updateLayerStates", "updateLayerStates.mel");
+	else
+		warning "updateLayerStates is obsolete.";
+}

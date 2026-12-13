@@ -1,0 +1,12 @@
+// AEccString: writes the text a custom control holds into a string attribute and tells the page about the change.
+
+global proc AEccString(string $plugName, string $control, string $changedCommand)
+{
+	string $value = `textFieldGrp -query -text $control`;
+	evalEcho("setAttr -type \"string\" \"" + $plugName + "\" \"" + $value + "\";");
+	if ($changedCommand != "") {
+		string $parts[];
+		tokenize($plugName, ".", $parts);
+		eval($changedCommand + " \"" + $parts[0] + "\"");
+	}
+}

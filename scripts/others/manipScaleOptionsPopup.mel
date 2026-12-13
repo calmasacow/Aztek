@@ -1,0 +1,9 @@
+// manipScaleOptionsPopup: opens the Scale tool's marking menu options.
+
+global proc manipScaleOptionsPopup()
+{
+	if (`exists scaleMarkingMenuImpl`)
+		scaleMarkingMenuImpl();
+	else
+		warning "The Scale tool marking menu is not in this build.";
+}

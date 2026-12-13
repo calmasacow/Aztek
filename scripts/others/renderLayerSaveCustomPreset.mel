@@ -1,0 +1,26 @@
+// renderLayerSaveCustomPreset: the MEL commands that copy a render layer's state onto the selected layer.
+
+proc string[] presetAdd(string $commands[], string $line)
+{
+	$commands[size($commands)] = $line;
+	return $commands;
+}
+
+global proc string[] renderLayerSaveCustomPreset(string $layerName, string $presetName)
+{
+	string $commands[];
+	$commands = presetAdd($commands, "string $selection[] = `ls -selection`;");
+	$commands = presetAdd($commands, "string $layerName = $selection[size($selection)-1];");
+	$commands = presetAdd($commands, "string $currentLayerName = `editRenderLayerGlobals -query -currentRenderLayer`;");
+	$commands = presetAdd($commands, "editRenderLayerGlobals -currentRenderLayer $layerName;");
+	$commands = presetAdd($commands, "string $plugs[] = {};");
+	if (`objExists $layerName`) {
+		string $attrs[] = `listAttr $layerName`;
+		for ($attr in $attrs) {
+			if (`startsWith $attr "adjustment"` && `objExists ($layerName + "." + $attr)`)
+				$commands = presetAdd($commands, "plugs[size(plugs)] = \"" + $attr + "\";");
+		}
+	}
+	$commands = presetAdd($commands, "editRenderLayerGlobals -currentRenderLayer $currentLayerName;");
+	return $commands;
+}

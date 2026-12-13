@@ -1,0 +1,71 @@
+// contextXGenPlaceToolMM: the XGen place brush marking menu. Its procedures toggle remove mode, toggle interpolation,
+// choose the interpolation source and build the radial menu.
+
+proc int xgmPlaceGet(string $flag, int $default)
+{
+    int $value = $default;
+    if (`exists xgmPlaceBrushContext`)
+        catchQuiet($value = `xgmPlaceBrushContext -query -$flag xgmPlaceBrushTool`);
+    else if (`optionVar -exists ("xgmPlace_" + $flag)`)
+        $value = `optionVar -query ("xgmPlace_" + $flag)`;
+    return $value;
+}
+
+proc xgmPlaceSet(string $flag, int $value)
+{
+    if (`exists xgmPlaceBrushContext`)
+        catchQuiet(`xgmPlaceBrushContext -edit -$flag $value xgmPlaceBrushTool`);
+    optionVar -intValue ("xgmPlace_" + $flag) $value;
+}
+
+global proc xgmTogglePlaceRemove()
+{
+    int $mode = `xgmPlaceGet "opMode" 1`;
+    xgmPlaceSet("opMode", ($mode == 1) ? 2 : 1);
+}
+
+global proc xgmTogglePlaceInterpolate()
+{
+    xgmPlaceSet("interpolate", !`xgmPlaceGet "interpolate" 0`);
+}
+
+global proc xgmSwitchPlaceInterpolateFrom(int $interpolateFrom)
+{
+    xgmPlaceSet("interpolateFrom", $interpolateFrom);
+}
+
+global proc contextXGenPlaceToolMM()
+{
+    int $remove = `xgmPlaceGet "opMode" 1` - 1;
+    menuItem -label "Remove" -checkBox $remove -radialPosition "N" -enableCommandRepeat true
+        -command "xgmTogglePlaceRemove";
+    menuItem -label "Clear All" -radialPosition "NE" -enableCommandRepeat true
+        -command "if (`exists xgmPlaceBrushContext`) xgmPlaceBrushContext -e -clearAll xgmPlaceBrushTool";
+
+    menuItem -label "Symmetry" -subMenu true -radialPosition "E" -enableCommandRepeat true;
+        radioMenuItemCollection;
+        int $symmetry = `xgmPlaceGet "brushSymmetryType" 0`;
+        string $symLabels[] = {"Off", "Object X", "Object Y", "Object Z", "World X", "World Y", "World Z"};
+        for (int $s = 0; $s < 7; $s++)
+            menuItem -label $symLabels[$s] -radioButton ($symmetry == $s)
+                -radialPosition (($s == 0) ? "N" : "NE") -enableCommandRepeat true
+                -command ("if (`exists xgmSwitchSymmetryType`) xgmSwitchSymmetryType(\"xgmPlaceBrushContext\", \"xgmPlaceBrushTool\", " + $s + ")");
+    setParent -menu ..;
+
+    int $interpolate = `xgmPlaceGet "interpolate" 0`;
+    int $from = `xgmPlaceGet "interpolateFrom" 1`;
+    menuItem -label "Interpolate From" -subMenu true -radialPosition "W" -enable $interpolate
+        -enableCommandRepeat true;
+        if ($interpolate) {
+            radioMenuItemCollection;
+            menuItem -label "Current Description" -command "xgmSwitchPlaceInterpolateFrom(1)"
+                -radioButton ($from == 1) -radialPosition "W" -enableCommandRepeat true;
+            menuItem -label "Interpolation Source" -command "xgmSwitchPlaceInterpolateFrom(2)"
+                -radioButton ($from == 2) -radialPosition "S" -enableCommandRepeat true;
+        }
+    setParent -menu ..;
+
+    menuItem -label "Interpolate" -checkBox $interpolate -radialPosition "NW"
+        -enableCommandRepeat true -command "xgmTogglePlaceInterpolate";
+    setParent -menu ..;
+}

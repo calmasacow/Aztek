@@ -1,0 +1,107 @@
+// blendShapeToggleSoloState: solo one blend shape target, group or inbetween and remember what was visible.
+proc string bsPrefix(string $id) { return ("-" + $id); }
+
+global proc string[] getBlendShapeParentItems(string $manager, string $id)
+{
+    string $items[];
+    if (!`objExists $manager`) return $items;
+    string $attr = `startsWith($id, "-") ? ($manager + ".blendShapeDirectory[" + stringRemovePrefix($id, "-") + "].parentIndex")
+        : ($manager + ".blendShapeParent[" + $id + "]")`;
+    int $parent = 0;
+    catchQuiet($parent = `getAttr $attr`);
+    $items[size($items)] = ("-" + $parent);
+    if ($parent > 0) $items = stringArrayCatenate($items, getBlendShapeParentItems($manager, "-" + $parent));
+    return $items;
+}
+
+global proc string[] getTargetParentItems(string $bsdName, string $id)
+{
+    string $items[];
+    if (!`objExists $bsdName`) return $items;
+    string $attr = `startsWith($id, "-") ? ($bsdName + ".targetDirectory[" + stringRemovePrefix($id, "-") + "].parentIndex")
+        : ($bsdName + ".parentDirectory[" + $id + "]")`;
+    int $parent = 0;
+    catchQuiet($parent = `getAttr $attr`);
+    $items[size($items)] = ("-" + $parent);
+    if ($parent > 0) $items = stringArrayCatenate($items, getTargetParentItems($bsdName, "-" + $parent));
+    return $items;
+}
+
+global proc string[] getBlendShapeGroupChildItems(string $manager, string $id)
+{
+    string $items[];
+    if (!`startsWith($id, "-")`) return $items;
+    string $attr = $manager + ".blendShapeDirectory[" + stringRemovePrefix($id, "-") + "].childIndices";
+    int $indices[];
+    catchQuiet($indices = `getAttr $attr`);
+    for ($c in $indices) {
+        $items[size($items)] = ("" + $c);
+        $items = stringArrayCatenate($items, getBlendShapeGroupChildItems($manager, "" + $c));
+    }
+    return $items;
+}
+
+global proc string[] getTargetGroupChildItems(string $bsdName, string $id)
+{
+    string $items[];
+    if (!`startsWith($id, "-")`) return $items;
+    string $attr = $bsdName + ".targetDirectory[" + stringRemovePrefix($id, "-") + "].childIndices";
+    int $indices[];
+    catchQuiet($indices = `getAttr $attr`);
+    for ($c in $indices) {
+        $items[size($items)] = ("" + $c);
+        $items = stringArrayCatenate($items, getTargetGroupChildItems($bsdName, "" + $c));
+    }
+    return $items;
+}
+
+global proc string[] getOtherVisibleAttrs(string $bsdName, string $id, string $ibIndex, int $group)
+{
+    string $out[];
+    if (!`objExists $bsdName`) return $out;
+    if ($group) {
+        int $groups[]; catchQuiet($groups = `getAttr -multiIndices ($bsdName + ".blendShapeDirectory")`);
+        for ($g in $groups) {
+            string $attr = $bsdName + ".blendShapeDirectory[" + $g + "].directoryVisibility";
+            int $vis = 0; catchQuiet($vis = `getAttr $attr`);
+            if ($vis) $out[size($out)] = $attr;
+        }
+    } else {
+        int $targets[]; catchQuiet($targets = `getAttr -multiIndices ($bsdName + ".targetVisibility")`);
+        for ($t in $targets) {
+            string $attr = $bsdName + ".targetVisibility[" + $t + "]";
+            int $vis = 0; catchQuiet($vis = `getAttr $attr`);
+            if ($vis) $out[size($out)] = $attr;
+        }
+    }
+    return $out;
+}
+
+global proc blendShapeToggleSoloState(string $bsdName, string $id, string $ibIndex)
+{
+    string $clicked = "";
+    int $group = 0;
+    if ($id == "") {
+        $clicked = $bsdName + ".targetDirectory[0].directoryVisibility";
+        $group = 1;
+    } else if (startsWith($id, "-")) {
+        $clicked = $bsdName + ".targetDirectory[" + stringRemovePrefix($id, "-") + "].directoryVisibility";
+    } else if ($ibIndex == "") {
+        $clicked = $bsdName + ".targetVisibility[" + $id + "]";
+    } else {
+        $clicked = $bsdName + ".inbetweenInfoGroup[" + $id + "].inbetweenInfo[" + $ibIndex + "].inbetweenVisibility";
+    }
+    if (!`objExists $clicked`) return;
+    int $visible = `getAttr $clicked`;
+    string $others[] = getOtherVisibleAttrs($bsdName, $id, $ibIndex, $group);
+    string $option = "blendShapeVisibilityStatesBeforeSolo" + $bsdName + $id + $ibIndex;
+    if (!$visible || size($others) > 0) {
+        optionVar -ca $option;
+        for ($a in $others) { optionVar -sva $option $a; catchQuiet(`setAttr $a 0`); }
+        if (!$visible) catchQuiet(`setAttr $clicked 1`);
+    } else if (`optionVar -exists $option`) {
+        string $old[] = `optionVar -q $option`;
+        for ($a in $old) catchQuiet(`setAttr $a 1`);
+        optionVar -ca $option;
+    }
+}

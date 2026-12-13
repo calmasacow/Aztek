@@ -230,6 +230,11 @@ impl Writer<'_> {
             if !b("enabled", true) {
                 t.push_str("\tsetAttr \".ea\" no;\n");
             }
+            // The clip's group: its name and its order among the character's groups.
+            if let Some(group) = c.get("groupName").and_then(Value::as_str).filter(|g| !g.is_empty()) {
+                let _ = writeln!(t, "\tsetAttr \".grp\" -type \"string\" {};", quoted(group));
+                let _ = writeln!(t, "\tsetAttr \".gri\" {};", c.get("groupIndex").and_then(Value::as_i64).unwrap_or(0));
+            }
             self.out.push_str(&t);
             if !src.is_empty() {
                 self.conn(&format!("{src}.cl"), &format!("{cname}.cl"));
@@ -420,12 +425,15 @@ impl Build<'_> {
                     let track = tracks.get(&j).copied().unwrap_or(1.0) as i64;
                     let state = states.get(&(track as usize)).copied().unwrap_or(0);
                     let relative = !n.elements(&["ac", "absoluteChannel"], 1).is_empty() && n.elements(&["ac", "absoluteChannel"], 1).iter().all(|(_, v)| v[0].truth() == Some(false));
+                    let group = n.text(&["grp", "groupName"]).unwrap_or("").to_string();
+                    let group_index = n.num(&["gri", "groupIndex"]).map(|v| v as i64).unwrap_or(-1);
                     list.push(json!({
                         "name": n.name, "source": source.map(|x| doc.nodes[x].name.clone()).unwrap_or_default(),
                         "start": g(&["sf", "startFrame"], 0.0), "sourceStart": g(&["ss", "sourceStart"], 0.0), "sourceEnd": g(&["se", "sourceEnd"], 0.0),
                         "scale": g(&["sc", "scale"], 1.0), "preCycle": g(&["cb", "preCycle"], 0.0), "postCycle": g(&["ca", "postCycle"], 0.0) + 1.0,
                         "hold": g(&["h", "hold"], 0.0), "weight": g(&["w", "weight"], 1.0), "enabled": n.truth(&["ea", "enable"]).unwrap_or(true),
                         "track": (track - 1).max(0), "relative": relative, "solo": state & 2 != 0, "mute": state & 4 != 0, "lock": state & 1 != 0,
+                        "groupName": group, "groupIndex": group_index,
                     }));
                 }
                 (s.name.clone(), Value::Array(list))

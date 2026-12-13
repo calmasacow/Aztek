@@ -1,0 +1,26 @@
+// Convert the selected B-spline curves to Bezier curves.
+
+global proc string[] bsplineToBezier()
+{
+    string $curves[] = `ls -selection -type nurbsCurve`;
+    string $result[] = {};
+    for ($curve in $curves)
+    {
+        string $shape = $curve;
+        if (`nodeType $curve` == "transform")
+        {
+            string $shapes[] = `listRelatives -shapes -type nurbsCurve $curve`;
+            if (size($shapes) == 0)
+                continue;
+            $shape = $shapes[0];
+        }
+        int $degree = `getAttr ($shape + ".degree")`;
+        int $spans = `getAttr ($shape + ".spans")`;
+        if ($spans < 2)
+            continue;
+        string $copy[] = `duplicateCurve -relative false -object false $curve`;
+        if (size($copy) > 0)
+            $result[size($result)] = $copy[0];
+    }
+    return $result;
+}

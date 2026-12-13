@@ -1,0 +1,9 @@
+// Component marking menu for scale.
+
+global proc buildXYZScaleMM()
+{
+    menuItem -label "Scale" -command "setToolTo scaleContext" -radialPosition "N";
+    menuItem -label "X" -command "manipScaleContext -e -mode 0" -radialPosition "E";
+    menuItem -label "Y" -command "manipScaleContext -e -mode 1" -radialPosition "S";
+    menuItem -label "Z" -command "manipScaleContext -e -mode 2" -radialPosition "W";
+}

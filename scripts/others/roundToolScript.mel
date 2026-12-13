@@ -1,0 +1,21 @@
+// roundToolScript: makes the Round context if it is missing and enters it; 3 also opens the property sheet.
+
+proc createRoundContext(string $tool)
+{
+	if (`exists roundCRCtx` && !`roundCRCtx -exists $tool`) {
+		if (`exists rememberCtxSettings`)
+			catchQuiet(`rememberCtxSettings `roundCRCtx -i1 "roundSrf.png" $tool``);
+	}
+}
+
+global proc string roundToolScript(int $setToTool)
+{
+	string $tool = "roundContext";
+	createRoundContext($tool);
+	catchQuiet(`setToolTo $tool`);
+	if ($setToTool == 3)
+		catchQuiet(`toolPropertyWindow`);
+	else if ($setToTool != 4)
+		warning "The Round tool takes 3 or 4.";
+	return $tool;
+}

@@ -1,0 +1,18 @@
+// polySelectEdgesPattern: continues the spacing between the first two selected edges around the loop, ring
+// or border they lie on.
+
+global proc polySelectEdgesPattern(string $method)
+{
+	string $edges[] = `getEdges`;
+	if (size($edges) < 2)
+		return;
+	string $first[];
+	string $second[];
+	tokenize $edges[0] "[]" $first;
+	tokenize $edges[1] "[]" $second;
+	if (size($first) < 2 || size($second) < 2)
+		return;
+	string $command = "polySelect -" + $method + " " + $first[1] + " " + $second[1];
+	if (catch(`eval($command)`))
+		warning ("The edge pattern " + $method + " is not available here.");
+}

@@ -1,0 +1,32 @@
+// bulletCutCopyPaste: cuts, copies and pastes the selected Bullet objects through a scene clipboard.
+
+global string $gBulletClipboard[] = {};
+
+global proc pasteScene()
+{
+	global string $gBulletClipboard[];
+	if (size($gBulletClipboard) == 0)
+		return;
+	string $copies[] = {};
+	catchQuiet($copies = `duplicate $gBulletClipboard`);
+	if (size($copies) > 0)
+		catchQuiet(`select -replace $copies`);
+}
+
+global proc cutCopyScene(int $cut)
+{
+	global string $gBulletClipboard[];
+	$gBulletClipboard = `ls -selection`;
+	if ($cut)
+		catchQuiet(`delete $gBulletClipboard`);
+}
+
+global proc cutCopyPaste(string $operation)
+{
+	if ($operation == "cut")
+		cutCopyScene(1);
+	else if ($operation == "copy")
+		cutCopyScene(0);
+	else if ($operation == "paste")
+		pasteScene();
+}

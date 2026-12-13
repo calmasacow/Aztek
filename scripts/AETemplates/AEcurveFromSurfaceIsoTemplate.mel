@@ -1,0 +1,16 @@
+// AEcurveFromSurfaceIsoTemplate: Attribute Editor page.
+global proc AEcurveFromSurfaceIsoTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+string $inputSurface = "Input Surface";
+editorTemplate -beginLayout "Curve From Surface Isoparm" -collapse 0;
+editorTemplate -callCustom ("AEinputNew \""+$inputSurface+"\"") ("AEinputReplace \""+$inputSurface+"\"") "inputSurface";
+string $controls1[] = {"isoparmValue", "isoparmDirection", "relativeValue"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+if (`exists AEcurveFromSurfaceTemplate`) AEcurveFromSurfaceTemplate($nodeName); else if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

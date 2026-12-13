@@ -1,0 +1,18 @@
+// AEclusterHandleRelated: the cluster node behind a cluster handle, for the Attribute Editor's navigation.
+global proc string[] AEclusterHandleRelated(string $node)
+{
+    string $found[];
+    string $links[];
+    catchQuiet($links = `listConnections -source false ($node + ".clusterTransforms")`);
+    string $link;
+    for ($link in $links) {
+        if (`nodeType $link` != "cluster")
+            continue;
+        $found[0] = $link;
+        $found[1] = $link;
+        break;
+    }
+    if (size($found) == 0)
+        $found[0] = $node;
+    return $found;
+}

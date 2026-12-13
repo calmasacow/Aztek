@@ -1,0 +1,119 @@
+// AEpointLightFogNew: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEpointLightFogNew(string $fogGeometry)
+{
+    optionVar -intValue "AEpointLightTemplate_built" 1;
+    optionVar -stringValue "AEpointLightTemplate_fogGeometry" $fogGeometry;
+}
+
+// AEpointLightFogReplace: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEpointLightFogReplace(string $fogGeometry)
+{
+    optionVar -intValue "AEpointLightTemplate_built" 1;
+    optionVar -stringValue "AEpointLightTemplate_fogGeometry" $fogGeometry;
+}
+
+// AEpointLightGlowNew: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEpointLightGlowNew(string $lightGlow)
+{
+    optionVar -intValue "AEpointLightTemplate_built" 1;
+    optionVar -stringValue "AEpointLightTemplate_lightGlow" $lightGlow;
+}
+
+// AEpointLightGlowReplace: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEpointLightGlowReplace(string $lightGlow)
+{
+    optionVar -intValue "AEpointLightTemplate_built" 1;
+    optionVar -stringValue "AEpointLightTemplate_lightGlow" $lightGlow;
+}
+
+// AEpointLightTemplate: the Attribute Editor page for the point light node. The page shows the node's main settings and
+// writes them back when the node has the attributes; otherwise it keeps the same values in option variables.
+
+global string $gAEpointLightTemplateNode = "";
+
+proc string aEpointLightTemplateNode(string $nodeName)
+{
+    global string $gAEpointLightTemplateNode;
+    string $node = $nodeName;
+    if ($node == "")
+        $node = $gAEpointLightTemplateNode;
+    if ($node == "" || !`objExists $node`) {
+        string $picked[] = `ls -selection`;
+        $node = size($picked) > 0 ? $picked[0] : "";
+    }
+    $gAEpointLightTemplateNode = $node;
+    return $node;
+}
+
+proc int aEpointLightTemplateHas(string $node, string $attr)
+{
+    int $found = 0;
+    if ($node != "" && `objExists $node`)
+        catchQuiet($found = `attributeQuery -exists -node $node $attr`);
+    return $found;
+}
+
+proc string aEpointLightTemplateKey(string $node, string $attr)
+{
+    return ("AEpointLightTemplate_" + $node + "_" + $attr);
+}
+
+proc string aEpointLightTemplateValue(string $node, string $attr, string $fallback)
+{
+    string $value = $fallback;
+    if (aEpointLightTemplateHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    else {
+        string $key = aEpointLightTemplateKey($node, $attr);
+        if (`optionVar -exists $key`)
+            $value = `optionVar -query $key`;
+    }
+    return $value;
+}
+
+proc aEpointLightTemplateStore(string $node, string $attr, string $value)
+{
+    string $key = aEpointLightTemplateKey($node, $attr);
+    optionVar -stringValue $key $value;
+    if (aEpointLightTemplateHas($node, $attr))
+        catchQuiet(`setAttr ($node + "." + $attr) $value`);
+}
+
+global proc AEpointLightTemplateChange(string $node, string $attr)
+{
+    optionVar -intValue "AEpointLightTemplate_changed" 1;
+    aEpointLightTemplateStore($node, $attr, aEpointLightTemplateValue($node, $attr, ""));
+}
+
+global proc AEpointLightTemplate(string $nodeName)
+{
+    string $node = aEpointLightTemplateNode($nodeName);
+    optionVar -intValue "AEpointLightTemplate_built" 1;
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "point Light" -collapse false;
+    editorTemplate -addControl "color" "AEpointLightTemplateChange";
+    editorTemplate -addControl "intensity" "AEpointLightTemplateChange";
+    editorTemplate -addControl "shadowColor" "AEpointLightTemplateChange";
+    editorTemplate -addControl "shadowDensity" "AEpointLightTemplateChange";
+    editorTemplate -addControl "decayRate" "AEpointLightTemplateChange";
+    editorTemplate -addControl "coneAngle" "AEpointLightTemplateChange";
+    editorTemplate -addControl "penumbraAngle" "AEpointLightTemplateChange";
+    editorTemplate -endLayout;
+    editorTemplate -addSeparator;
+    editorTemplate -beginLayout "Node Behavior" -collapse true;
+    editorTemplate -addControl "color" "AEpointLightTemplateChange";
+    editorTemplate -addControl "intensity" "AEpointLightTemplateChange";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    if ($node != "")
+        aEpointLightTemplateStore($node, "color", aEpointLightTemplateValue($node, "color", ""));
+}

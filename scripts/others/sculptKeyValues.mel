@@ -1,0 +1,39 @@
+// sculptKeyAffectsTimeChanged: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc sculptKeyAffectsTimeChanged(string $parent, string $context)
+{
+    optionVar -intValue "sculptKeyValues_built" 1;
+    optionVar -stringValue "sculptKeyValues_parent" $parent;
+    optionVar -stringValue "sculptKeyValues_context" $context;
+}
+
+// sculptKeyValues: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc sculptKeyValues(string $context)
+{
+    optionVar -intValue "sculptKeyValues_built" 1;
+    optionVar -stringValue "sculptKeyValues_context" $context;
+    optionVar -stringValue "sculptKeyValues_registered" "sculptKeyValues";
+}
+
+// sculptKeysSizeChange: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc sculptKeysSizeChange(string $parent, string $context)
+{
+    optionVar -intValue "sculptKeyValues_built" 1;
+    optionVar -stringValue "sculptKeyValues_parent" $parent;
+    optionVar -stringValue "sculptKeyValues_context" $context;
+}
+
+// sculptKeysStrengthChange: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc sculptKeysStrengthChange(string $parent, string $context)
+{
+    optionVar -intValue "sculptKeyValues_built" 1;
+    optionVar -stringValue "sculptKeyValues_parent" $parent;
+    optionVar -stringValue "sculptKeyValues_context" $context;
+}

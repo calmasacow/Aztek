@@ -1,0 +1,21 @@
+// polyCreaseOptionsPopup: marking-menu entries for the crease tool.
+global proc polyCreaseOptionsPopup()
+{
+    string $toolName = `currentCtx`;
+    int $relative = 0; int $extend = 0;
+    catchQuiet($relative = `polyCreaseCtx -q -relative $toolName`);
+    catchQuiet($extend = `polyCreaseCtx -q -extendSelection $toolName`);
+    menuItem -label "Relative Mode" -radialPosition "W" -checkBox $relative
+        -command ("polyCreaseCtx -e -relative " + (!$relative) + " " + $toolName);
+    menuItem -label "Extend Selection" -radialPosition "E" -checkBox $extend
+        -command ("polyCreaseCtx -e -extendSelection " + (!$extend) + " " + $toolName);
+    menuItem -label "Create Crease Set" -subMenu 1 -radialPosition "N";
+        menuItem -label "Create Set" -radialPosition "N" -command "CreateCreaseSet";
+        menuItem -label "Create Set with Name..." -radialPosition "E" -command "CreateCreaseSetOptions";
+    setParent -m ..;
+    if (`objExists defaultCreaseDataSet`) {
+        string $sets[] = `sets -query defaultCreaseDataSet`;
+        $sets = `sort $sets`;
+        for ($set in $sets) menuItem -label $set -command ("select \"" + $set + "\"");
+    }
+}

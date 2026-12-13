@@ -1,0 +1,36 @@
+// addSelectedToEditorWithOptions: adds the selection to an editor whose main list is a shared connection, so only the
+// editor's own list changes. An editor on the active list, on the animation list or on its default connection is left
+// alone because the selection already reaches it.
+global proc addSelectedToEditorWithOptions(string $options, string $editor)
+{
+    if (!`editor -exists $editor`)
+        error ("The editor \"" + $editor + "\" was not found.");
+    string $mainList = `editor -query -mainListConnection $editor`;
+    string $defaultList = "";
+    if (`exists getDefaultConnection`)
+        catchQuiet($defaultList = getDefaultConnection($editor));
+    if ($mainList == "activeList" || $mainList == "animationList" || $mainList == $defaultList || $mainList == "")
+        return;
+
+    if (`modelEditor -exists $editor`) {
+        modelEditor -edit -addSelected $editor;
+        return;
+    }
+
+    string $activeList = "";
+    string $cacheList = "";
+    if (`match "useCharacters" $options` == "useCharacters") {
+        catchQuiet($activeList = `selectionConnection -lock true -activeCharacterList -parent $editor`);
+        catchQuiet($cacheList = `selectionConnection -lock true -activeCacheList -parent $editor`);
+    }
+    if ($activeList == "")
+        catchQuiet($activeList = `selectionConnection -lock true -activeList -parent $editor`);
+
+    string $connection = $mainList;
+    if (`selectionConnection -query -identify $mainList` != "listList")
+        catchQuiet($connection = `selectionConnection -connectionList -add $mainList -parent $editor`);
+    if ($activeList != "")
+        selectionConnection -edit -add $activeList $connection;
+    if ($cacheList != "")
+        selectionConnection -edit -add $cacheList $connection;
+}

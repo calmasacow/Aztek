@@ -1,0 +1,39 @@
+// getClipToGhostForScheduler: the clip-to-ghost node a scheduler's clips or character feed. Aztek has no
+// clipToGhostData node type, so the connections come up empty and the procedure answers with "".
+
+proc string clipToGhostFromCharacter(string $scheduler)
+{
+	string $characters[] = `clipSchedule $scheduler -query -character`;
+	if (size($characters) == 0)
+		return "";
+	string $connected[] = `listConnections -type clipToGhostData -destination true -source false $characters[0]`;
+	return size($connected) > 0 ? $connected[0] : "";
+}
+
+global proc string getClipToGhostForScheduler(string $scheduler)
+{
+	if ($scheduler == "")
+		return "";
+	string $found[];
+	string $lines[] = `clipSchedule $scheduler -query -name`;
+	string $clips[];
+	for ($line in $lines) {
+		string $fields[];
+		tokenize $line "," $fields;
+		if (size($fields) > 0)
+			$clips[size($clips)] = $fields[0];
+	}
+	for ($clip in $clips) {
+		if (!`objExists $clip`)
+			continue;
+		string $nodes[] = `listConnections -type clipToGhostData -destination true -source false $clip`;
+		$found = stringArrayCatenate($found, $nodes);
+	}
+	string $fromCharacter = clipToGhostFromCharacter($scheduler);
+	if ($fromCharacter != "")
+		$found[size($found)] = $fromCharacter;
+	$found = stringArrayRemoveDuplicates($found);
+	if (size($found) > 1)
+		error "More than one clipToGhost node is connected to the scheduler.";
+	return size($found) > 0 ? $found[0] : "";
+}

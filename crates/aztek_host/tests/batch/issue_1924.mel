@@ -1,0 +1,50 @@
+// The #1924 batch through the bundled scripts: the shape editor in-between target box and the initial state,
+// lights, pressure curve, paint grid and random, particle fill, polygon conform, count, crease set, disc,
+// gear, directional UV, mirror cut, pin UV and platonic option boxes.
+
+string $files[] = {
+    "performInBetweenTargetShapeAdd",
+    "performInitialStates",
+    "performLightsOnCurve",
+    "performMakePressureCurve",
+    "performPaintGrid",
+    "performPaintRandom",
+    "performParticleFill",
+    "performPolyConform",
+    "performPolyCountOptions",
+    "performPolyCreateCreaseSet",
+    "performPolyDisc",
+    "performPolyGear",
+    "performPolyLayoutUVDirectional",
+    "performPolyMirrorCut",
+    "performPolyPinSelectionUVOptions",
+    "performPolyPlatonic"
+};
+for ($file in $files)
+    source $file;
+
+window batch1924Win;
+columnLayout batch1924Col;
+
+shapeEditorAddInBetweenSetup("batch1924Col", 1);
+shapeEditorAddInBetweenCallback(1, "batch1924Col", 1);
+if ((`performInBetweenTargetShapeAdd(3)`) == "")
+    error "performInBetweenTargetShapeAdd answered nothing";
+
+initialStatesSetup("batch1924Col", 1); initialStatesCallback("batch1924Col", 1); if ((`performInitialStates(3)`) == "") error "performInitialStates answered nothing";
+fltLightsOnCurveSetup("batch1924Col", 1); fltLightsOnCurveCallback("batch1924Col", 1); if ((`performLightsOnCurve(3)`) == "") error "performLightsOnCurve answered nothing";
+makePressureCurveSetup("batch1924Col", 1); makePressureCurveCallback("batch1924Col", 1); if ((`performMakePressureCurve(3)`) == "") error "performMakePressureCurve answered nothing";
+paintGridSetup("batch1924Col", 1); paintGridCallback("batch1924Col", 1); if ((`performPaintGrid(3)`) == "") error "performPaintGrid answered nothing";
+paintRandomSetup("batch1924Col", 1); paintRandomCallback("batch1924Col", 1); if ((`performPaintRandom(3)`) == "") error "performPaintRandom answered nothing";
+performParticleFillSetup("batch1924Col", 1); performParticleFillCallback("batch1924Col", 1); if ((`performParticleFill(3)`) == "") error "performParticleFill answered nothing";
+performPolyConformSetup("batch1924Col", 1); performPolyConformCallback("batch1924Col", 1); if ((`performPolyConform(3)`) == "") error "performPolyConform answered nothing";
+polyCountSetup("batch1924Col", 1); polyCountCallback("batch1924Col", 1); if ((`performPolyCountOptions(3)`) == "") error "performPolyCountOptions answered nothing";
+performPolyCreateCreaseSetSetup("batch1924Col", 1); performPolyCreateCreaseSetCallback("batch1924Col", 1); if ((`performPolyCreateCreaseSet(3)`) == "") error "performPolyCreateCreaseSet answered nothing";
+polyDiscSetup("batch1924Col", 1); polyDiscCallback("batch1924Col", 1); if ((`performPolyDisc(3)`) == "") error "performPolyDisc answered nothing";
+polyGearSetup("batch1924Col", 1); polyGearCallback("batch1924Col", 1); if ((`performPolyGear(3)`) == "") error "performPolyGear answered nothing";
+LayoutUVDirectionalSetup("batch1924Col", 1); LayoutUVDirectionalCallback("batch1924Col", 1); if ((`performPolyLayoutUVDirectional(3)`) == "") error "performPolyLayoutUVDirectional answered nothing";
+polyMirrorCutSetup("batch1924Col", 1); polyMirrorCutCallback("batch1924Col", 1); if ((`performPolyMirrorCut(3)`) == "") error "performPolyMirrorCut answered nothing";
+polyPinUVSetup("batch1924Col", 1); polyPinUVCallback("batch1924Col", 1); if ((`performPolyPinSelectionUVOptions(3)`) == "") error "performPolyPinSelectionUVOptions answered nothing";
+polyPlatonicSetup("batch1924Col", 1); polyPlatonicCallback("batch1924Col", 1); if ((`performPolyPlatonic(3)`) == "") error "performPolyPlatonic answered nothing";
+
+polyCube -n batchConfirmed1924;

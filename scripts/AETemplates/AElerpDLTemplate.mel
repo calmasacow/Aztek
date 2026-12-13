@@ -1,0 +1,15 @@
+// AElerpDLTemplate: the Lerp double-precision utility page.
+
+global proc AElerpDLTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Lerp") -collapse 0;
+	editorTemplate -addControl "input1";
+	editorTemplate -addControl "input2";
+	editorTemplate -addControl "weight";
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

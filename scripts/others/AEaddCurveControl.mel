@@ -1,0 +1,88 @@
+// AEaddCurveControl: draw an editable falloff curve in an Attribute Editor page and remember its reset value.
+global string $gCurveControlLookupTable[];
+global int $gCurveControlLookupTableCreated = 0;
+
+global proc AEmakeLargeCurve(string $nodeAttr, int $bound)
+{
+    string $parts[]; tokenize($nodeAttr, ".", $parts);
+    string $attr = $parts[size($parts) - 1];
+    string $curveName = $attr + "Curve";
+    string $form = ($curveName + "Form");
+    if (`uiTemplate -exists attributeEditorTemplate`) setUITemplate -pushTemplate attributeEditorTemplate;
+    columnLayout -rowSpacing 2;
+    formLayout $form;
+        string $widget = "";
+        if (`exists "falloffCurveAttr"`) {
+            catchQuiet($widget = `falloffCurveAttr -at $nodeAttr -w 148 -h 148 $curveName`);
+        } else {
+            text -label "Curve editing is not available in this build.";
+        }
+        string $reset = `button -label "Reset Curve"`;
+        if ($widget != "" && $gCurveControlLookupTableCreated) {
+            string $value = "";
+            catchQuiet($value = `lookupTableLookup($gCurveControlLookupTable, "curveAttrName", $nodeAttr, "resetValue")`);
+            button -e -command ("falloffCurveAttr -e -asString \"" + $value + "\" " + $widget) $reset;
+        }
+        formLayout -e
+            -attachForm $widget "top" 0 -attachForm $widget "left" 0
+            -attachNone $widget "right" -attachNone $widget "bottom"
+            -attachControl $reset "top" 4 $widget -attachForm $reset "left" 32
+            -attachControl $reset "right" 8 $widget -attachNone $reset "bottom"
+            $form;
+    setParent ..;
+    catchQuiet(`setUITemplate -popTemplate`);
+}
+
+global proc AEmakeCurveControlInteractiveNew_doIt(string $nodeAttr)
+{
+    AEmakeLargeCurve($nodeAttr, 1);
+}
+
+global proc AEmakeCurveControlInteractiveNew(string $nodeAttr)
+{
+    AEmakeCurveControlInteractiveNew_doIt($nodeAttr);
+}
+
+global proc AEmakeCurveControlInteractiveReplace(string $nodeAttr)
+{
+    string $parts[]; tokenize($nodeAttr, ".", $parts);
+    string $attr = $parts[size($parts) - 1];
+    if (`exists "falloffCurveAttr"`)
+        catchQuiet(`falloffCurveAttr -e -at $nodeAttr ($attr + "Curve")`);
+}
+
+global proc AEaddCurveControl_doIt(string $curveAttrName)
+{
+    string $nodeAttr[];
+    tokenize($curveAttrName, ".", $nodeAttr);
+    string $title = $curveAttrName;
+    if (size($nodeAttr) == 2) {
+        catchQuiet($title = `attributeName -nice $curveAttrName`);
+        $curveAttrName = $nodeAttr[1];
+    }
+    editorTemplate -beginLayout $title -collapse false;
+        editorTemplate -callCustom "AEmakeCurveControlInteractiveNew"
+            "AEmakeCurveControlInteractiveReplace" $curveAttrName;
+    editorTemplate -endLayout;
+}
+
+global proc AEaddCurveControl(string $curveAttrName, string $resetValue)
+{
+    global string $gCurveControlLookupTable[];
+    global int $gCurveControlLookupTableCreated;
+    if (!$gCurveControlLookupTableCreated) {
+        string $columns[] = {"curveAttrName", "resetValue", "componentName", "optionVar"};
+        if (`exists "lookupTable"`) catchQuiet(`lookupTable($gCurveControlLookupTable, $columns)`);
+        $gCurveControlLookupTableCreated = 1;
+    }
+    int $exists = 0;
+    if (`exists "lookupTableRowExists"`)
+        catchQuiet($exists = `lookupTableRowExists($gCurveControlLookupTable, "curveAttrName", $curveAttrName)`);
+    if ($exists && `exists "lookupTableEdit"`) {
+        catchQuiet(`lookupTableEdit($gCurveControlLookupTable, "curveAttrName", $curveAttrName, "resetValue", $resetValue)`);
+    } else if (`exists "lookupTableAddRow"`) {
+        string $row[] = {$curveAttrName, $resetValue, "None", "None"};
+        catchQuiet(`lookupTableAddRow($gCurveControlLookupTable, $row)`);
+    }
+    AEaddCurveControl_doIt($curveAttrName);
+}

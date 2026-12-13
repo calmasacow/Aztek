@@ -1,0 +1,40 @@
+// Find the character that owns the selected object.
+
+global proc characterFind(string $listItem, string $editor)
+{
+    string $selected[] = `ls -selection`;
+    if (size($selected) == 0)
+    {
+        error "Select an object before searching for its character.";
+        return;
+    }
+    string $characters[] = `ls -type character`;
+    if (size($characters) == 0)
+    {
+        error "There are no character sets in the scene.";
+        return;
+    }
+    select -clear;
+    if (`exists setCurrentCharacterList`)
+        setCurrentCharacterList $editor 1;
+    for ($character in $characters)
+    {
+        select -clear;
+        if (`exists selectNodesInCharacter`)
+            selectNodesInCharacter($character);
+        string $members[] = `ls -selection`;
+        for ($member in $members)
+        {
+            for ($object in $selected)
+            {
+                if ($member == $object)
+                {
+                    if (`exists setCurrentCharacterList`)
+                        setCurrentCharacterList $editor $character;
+                    select -replace $object;
+                    return;
+                }
+            }
+        }
+    }
+}

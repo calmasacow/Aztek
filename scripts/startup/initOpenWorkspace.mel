@@ -1,0 +1,14 @@
+// Open a workspace after checking that its directory is usable.
+
+global proc int initOpenWorkspace(string $workspaceRoot, int $requireWorkspaceExists)
+{
+    if (!`filetest -d $workspaceRoot` || !`filetest -r $workspaceRoot`)
+        return 0;
+    if ((`about -linux` || `about -mac`) && !`filetest -x $workspaceRoot`)
+        return 0;
+    if ($requireWorkspaceExists && !`filetest -e ($workspaceRoot + "/workspace.mel")`)
+        return 0;
+    if (catch(`workspace -o $workspaceRoot`))
+        return 0;
+    return 1;
+}

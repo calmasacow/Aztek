@@ -1,0 +1,18 @@
+// modelingTookitActive: whether one of the Modeling Toolkit contexts is the current tool.
+
+global string $gMTSuperContext = "modelingToolkit";
+global string $gQDContext = "quadDrawContext";
+global string $gMultiCutContext = "multiCutContext";
+global string $gConnectContext = "connectContext";
+
+global proc int modelingTookitActive()
+{
+	global string $gMTSuperContext;
+	global string $gQDContext;
+	global string $gMultiCutContext;
+	global string $gConnectContext;
+	string $current = "";
+	catchQuiet($current = `currentCtx`);
+	return $current == $gMTSuperContext || $current == $gQDContext
+		|| $current == $gMultiCutContext || $current == $gConnectContext;
+}

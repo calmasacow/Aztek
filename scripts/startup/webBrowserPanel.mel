@@ -1,0 +1,80 @@
+// webBrowserPanel: the dockable web browser panel.
+
+global proc createWebBrowserPanel(string $whichPanel)
+{
+	optionVar -sv ("webBrowserState_" + $whichPanel) "";
+}
+
+global proc addWebBrowserPanel(string $whichPanel)
+{
+	string $browserControl = ($whichPanel + "BrowserControl");
+	setUITemplate -pushTemplate NONE;
+	string $widgetList[];
+	$widgetList[2] = `scriptedPanel -query -control $whichPanel`;
+	$widgetList[0] = `formLayout`;
+	$widgetList[3] = `frameLayout -visible true -borderVisible false -labelVisible false -collapsable false -collapse true`;
+	$widgetList[4] = `formLayout -visible true`;
+	setParent $widgetList[0];
+	$widgetList[5] = `formLayout -visible true`;
+	formLayout -edit -attachForm $widgetList[3] top 0 -attachForm $widgetList[3] right 0 -attachForm $widgetList[3] left 0
+		-attachControl $widgetList[5] top 0 $widgetList[3] -attachForm $widgetList[5] bottom 0
+		-attachForm $widgetList[5] right 0 -attachForm $widgetList[5] left 0 $widgetList[0];
+	setParent $widgetList[5];
+	if (`exists webBrowser`) {
+		webBrowser $browserControl;
+	} else {
+		text -label "Web browser is not available in this host" -align "center" $browserControl;
+	}
+	formLayout -edit -attachForm $browserControl top 0 -attachForm $browserControl right 0
+		-attachForm $browserControl left 0 -attachForm $browserControl bottom 0 $widgetList[5];
+	setParent -top;
+	setUITemplate -popTemplate;
+}
+
+global proc removeWebBrowserPanel(string $whichPanel)
+{
+	string $browserControl = ($whichPanel + "BrowserControl");
+	if (`control -exists $browserControl`) deleteUI $browserControl;
+}
+
+global proc deleteWebBrowserPanel(string $whichPanel)
+{
+	removeWebBrowserPanel($whichPanel);
+	optionVar -sv ("webBrowserState_" + $whichPanel) "";
+}
+
+global proc string saveStateWebBrowserPanel(string $whichPanel)
+{
+	string $url = "";
+	catchQuiet($url = `optionVar -q ("webBrowserState_" + $whichPanel)`);
+	if ($url == "") return "";
+	return ("webBrowserPanelNavigate \"" + $whichPanel + "\" \"" + $url + "\";");
+}
+
+global proc webBrowserPanelNavigate(string $whichPanel, string $url)
+{
+	optionVar -sv ("webBrowserState_" + $whichPanel) $url;
+	string $browserControl = ($whichPanel + "BrowserControl");
+	if (`exists webBrowser`) catchQuiet(`webBrowser -e -url $url $browserControl`);
+}
+
+global proc showWebBrowserPanel(string $inURL)
+{
+	string $panel = "webBrowserPanel1";
+	if (`exists scriptedPanel` && `scriptedPanel -exists $panel`) {
+		if ($inURL != "") webBrowserPanelNavigate($panel, $inURL);
+		catchQuiet(`scriptedPanel -e -visible true $panel`);
+	} else if (`window -exists webBrowserWindow`) {
+		if ($inURL != "") webBrowserPanelNavigate("webBrowserWindow", $inURL);
+		showWindow webBrowserWindow;
+	} else {
+		window -title "Web Browser" webBrowserWindow;
+		formLayout webBrowserWindowForm;
+			if (`exists webBrowser`) webBrowser webBrowserWindowBrowserControl;
+			else text -label ("Web browser is not available: " + $inURL) webBrowserWindowBrowserControl;
+		formLayout -e -attachForm webBrowserWindowBrowserControl top 0 -attachForm webBrowserWindowBrowserControl right 0
+			-attachForm webBrowserWindowBrowserControl left 0 -attachForm webBrowserWindowBrowserControl bottom 0 webBrowserWindowForm;
+		if ($inURL != "") webBrowserPanelNavigate("webBrowserWindow", $inURL);
+		showWindow webBrowserWindow;
+	}
+}

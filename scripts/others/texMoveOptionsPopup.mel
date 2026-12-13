@@ -1,0 +1,17 @@
+// texMoveOptionsPopup: the Move UV tool's marking-menu settings.
+global proc texMoveOptionsPopup()
+{
+    if (`exists "commonTexReflectionOptionsPopup"`) catchQuiet(`commonTexReflectionOptionsPopup`);
+    int $snap = 0; int $keep = 0;
+    catchQuiet($snap = `texMoveContext -q -snap texMoveContext`);
+    catchQuiet($keep = `texMoveContext -q -snapComponentsRelative texMoveContext`);
+    menuItem -label ("Step Snap") -ecr true -radialPosition "E" -checkBox $snap
+        -command "texMoveContext -e -snap #1 texMoveContext";
+    menuItem -label ("Keep Spacing") -ecr true -radialPosition "SE" -checkBox $keep
+        -command "texMoveContext -e -snapComponentsRelative #1 texMoveContext";
+    if (`exists "commonTexSelectOptionsPopup"`) catchQuiet(`commonTexSelectOptionsPopup`);
+    if (`exists "commonTexSelectionConstraintsOptionsPopup"`) catchQuiet(`commonTexSelectionConstraintsOptionsPopup`);
+    if (`exists "commonTexTransformConstraintsOptionsPopup"`) catchQuiet(`commonTexTransformConstraintsOptionsPopup`);
+    menuItem -divider 1;
+    menuItem -label ("Move Options") -command "MoveUVTool; toolPropertyWindow;";
+}

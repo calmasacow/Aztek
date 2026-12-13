@@ -1,0 +1,33 @@
+// Poly edge to curve page: the curve form and degree, and whether the result
+// conforms to the smooth mesh preview.
+
+proc int aePolyEdgeToCurveConform(string $nodeName)
+{
+    if (!`objExists $nodeName` || !`attributeQuery -exists -node $nodeName displaySmoothMesh`)
+        return 0;
+    string $attr = $nodeName + ".displaySmoothMesh";
+    return (size(`listConnections -source true $attr`) == 0);
+}
+
+global proc AEpolyEdgeToCurveConformToSMP(string $nodeName)
+{
+    int $free = `aePolyEdgeToCurveConform($nodeName)`;
+    editorTemplate -dimControl $nodeName "conformToSmoothMeshPreview" (!$free);
+}
+
+global proc AEpolyEdgeToCurveTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Poly Edge To Curve History" -collapse 0;
+    editorTemplate -label "Is Periodic" -addControl "form";
+    editorTemplate -addControl "conformToSmoothMeshPreview" "AEpolyEdgeToCurveConformToSMP";
+    editorTemplate -addControl "degree";
+    AEpolyModifierCommon $nodeName;
+    editorTemplate -endLayout;
+    AEpolyModifierInclude $nodeName;
+    for ($attr in {"inputPolymesh", "inputSmoothPolymesh", "inputMat", "outputcurve",
+            "inputComponents", "smoothLevel", "displaySmoothMesh"})
+        editorTemplate -suppress $attr;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

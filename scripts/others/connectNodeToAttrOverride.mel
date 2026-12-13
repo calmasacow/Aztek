@@ -1,0 +1,11 @@
+// connectNodeToAttrOverride: the drag-and-drop hook for a node dropped on a plug. The mental-ray contour options are
+// connected on the node's message and claimed; every other drop asks the override chain and defaults to normal.
+
+global proc int connectNodeToAttrOverride(string $srcNode, string $dstNodeAndAttr)
+{
+	if ($dstNodeAndAttr == "miDefaultOptions.contourStore" || $dstNodeAndAttr == "miDefaultOptions.contourContrast") {
+		catchQuiet(`connectAttr -force ($srcNode + ".message") $dstNodeAndAttr`);
+		return 0;
+	}
+	return 1;
+}

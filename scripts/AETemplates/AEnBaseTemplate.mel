@@ -1,0 +1,123 @@
+// nBase page: the surface, dynamic and quality groups plus the mappable
+// attributes, which only apply to an active (cloth) node.
+
+proc int isActiveNode(string $nodeName)
+{
+    if (!`objExists $nodeName` || !`attributeQuery -exists -node $nodeName startState`)
+        return 0;
+    string $sources[] = `connectionInfo -destinationFromSource ($nodeName + ".startState")`;
+    if (size($sources) != 1)
+        return 0;
+    string $node = `plugNode $sources[0]`;
+    if (`nodeType $node` != "nucleus")
+        return 0;
+    string $plug = `plugAttr $sources[0]`;
+    return `match "inputActiveStart" $plug` != "";
+}
+
+proc AEnBaseMapCommon(string $attrName, int $createControlGroup)
+{
+    string $attrs[] = {"thicknessMap", "bounceMap", "frictionMap", "massMap",
+        "dampingMap", "averageDampingMap", "stretchMap", "bendMap", "rigidityMap",
+        "deformabilityMap", "startAttractMap"};
+    string $labels[] = {"Thickness Map", "Bounce Map", "Friction Map", "Mass Map",
+        "Damping Map", "Average Damping Map", "Stretch Map", "Bend Map",
+        "Rigidity Map", "Deformability Map", "Start Attract Map"};
+    string $attr = `plugAttr $attrName`;
+    int $index = size($attrs);
+    while ($index-- > 0)
+        if ($attrs[$index] == $attr)
+            break;
+    if ($index < 0)
+        error "Unsupported nBase map attribute.";
+
+    string $nodeName = `plugNode $attrName`;
+    int $active = isActiveNode($nodeName);
+    int $enabled = ($active || $index < 3);
+    if ($createControlGroup)
+    {
+        attrNavigationControlGrp -label $labels[$index] -attribute $attrName
+            -enable $enabled $attr;
+    }
+    else
+    {
+        attrNavigationControlGrp -edit -attribute $attrName -enable $enabled $attr;
+        if ($index == 0 && !$active)
+            for ($dimAttr in {"pointMass", "damping", "averageDamping", "stretch",
+                              "bend", "rigidity", "deformability", "startAttract",
+                              "restLengthScale", "numStretchIter", "numBendIter",
+                              "numRigidityIterations", "selfCollisionFlag",
+                              "numSelfCollisionIterations", "numSelfCollisionSubcycles",
+                              "numDampingIterations"})
+                editorTemplate -dimControl $nodeName $dimAttr true;
+    }
+}
+
+global proc AEnBaseMapNew(string $attrName)
+{
+    AEnBaseMapCommon($attrName, true);
+}
+
+global proc AEnBaseMapReplace(string $attrName)
+{
+    AEnBaseMapCommon($attrName, false);
+}
+
+global proc AEnBaseTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Surface Properties" -collapse 0;
+        editorTemplate -suppress "numSubdivisions";
+        editorTemplate -label "Thickness" -addControl "thickness";
+        editorTemplate -label "Bounce" -addControl "bounce";
+        editorTemplate -label "Friction" -addControl "friction";
+        editorTemplate -label "Mass" -addControl "pointMass";
+        editorTemplate -beginLayout "Surface Property Maps" -collapse 1;
+            for ($map in {"thicknessMap", "bounceMap", "frictionMap", "massMap"})
+                editorTemplate -callCustom "AEnBaseMapNew" "AEnBaseMapReplace" $map;
+        editorTemplate -endLayout;
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Dynamic Properties" -collapse 0;
+        editorTemplate -label "Air Push Distance" -addControl "airPushDistance";
+        editorTemplate -label "Air Push Vorticity" -addControl "airPushVorticity";
+        editorTemplate -label "Wind Shadow Distance" -addControl "windShadowDistance";
+        editorTemplate -label "Wind Shadow Diffusion" -addControl "windShadowDiffusion";
+        editorTemplate -label "Damping" -addControl "damping";
+        editorTemplate -label "Average Damping" -addControl "averageDamping";
+        editorTemplate -label "Stretch" -addControl "stretch";
+        editorTemplate -label "Bend" -addControl "bend";
+        editorTemplate -label "Rigidity" -addControl "rigidity";
+        editorTemplate -label "Deformability" -addControl "deformability";
+        editorTemplate -label "Start Attract" -addControl "startAttract";
+        editorTemplate -label "Rest Length Scale" -addControl "restLengthScale";
+        editorTemplate -beginLayout "Dynamic Property Maps" -collapse 1;
+            for ($map in {"dampingMap", "averageDampingMap", "stretchMap", "bendMap",
+                          "rigidityMap", "deformabilityMap", "startAttractMap"})
+                editorTemplate -callCustom "AEnBaseMapNew" "AEnBaseMapReplace" $map;
+        editorTemplate -endLayout;
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Quality Settings" -collapse 0;
+        for ($attr in {"numStretchIter", "numBendIter", "numRigidityIterations",
+                       "numDampingIterations", "collisionFlag", "selfCollisionFlag",
+                       "numSelfCollisionIterations", "numSelfCollisionSubcycles",
+                       "sphereTree"})
+            editorTemplate -addControl $attr;
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Solver Overrides" -collapse 1;
+        for ($attr in {"solverOverride", "gravity", "gravityDirection", "lift",
+                       "drag", "dragOffset", "windSpeed", "windDirection"})
+            editorTemplate -addControl $attr;
+        editorTemplate -suppress "collisionDrag";
+    editorTemplate -endLayout;
+    for ($attr in {"active", "collide", "nextState", "collisionMesh", "inputMesh",
+                   "outputMesh", "playFromCache", "normalizeVelocity", "cacheWidth",
+                   "inheritColor", "age", "particleId", "idQuery", "levelOfDetail",
+                   "shapeNameMsg", "event"})
+        editorTemplate -suppress $attr;
+    editorTemplate -beginLayout "Time Attributes" -collapse 1;
+        editorTemplate -addControl "startFrame";
+        editorTemplate -addControl "currentTime";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

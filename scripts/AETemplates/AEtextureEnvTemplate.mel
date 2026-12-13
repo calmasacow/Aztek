@@ -1,0 +1,12 @@
+// AEtextureEnvTemplate: the textureEnv page.
+
+global proc AEtextureEnvTemplate(string $nodeName)
+{
+	editorTemplate -beginLayout ("Effects") -collapse 0;
+	editorTemplate -callCustom "AEcolorRemapNew" "AEcolorRemapReplace" "outColor";
+	editorTemplate -endLayout;
+	editorTemplate -suppress "placementMatrix";
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+}

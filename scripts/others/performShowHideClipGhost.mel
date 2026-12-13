@@ -1,0 +1,9 @@
+// performShowHideClipGhost: show or hide the ghost shapes of the given clips.
+global proc performShowHideClipGhost(string $clips[], int $show)
+{
+    for ($clip in $clips) {
+        string $ghost = "";
+        if (`exists "getGhostShapeForClip"`) catchQuiet($ghost = `getGhostShapeForClip $clip`);
+        if ($ghost != "") catchQuiet(`setAttr ($ghost + ".visibility") $show`);
+    }
+}

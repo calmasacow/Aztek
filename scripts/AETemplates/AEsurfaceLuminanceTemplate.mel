@@ -1,0 +1,16 @@
+// AEsurfaceLuminanceTemplate: the surfaceLuminance page, with the light inputs hidden.
+
+global proc AEsurfaceLuminanceTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -suppress "lightDataArray";
+	editorTemplate -suppress "lightDirection";
+	editorTemplate -suppress "lightIntensity";
+	editorTemplate -suppress "lightAmbient";
+	editorTemplate -suppress "lightDiffuse";
+	editorTemplate -suppress "lightSpecular";
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

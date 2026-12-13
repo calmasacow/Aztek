@@ -1,0 +1,5 @@
+// AEplaneTemplate: the Attribute Editor page of the AEplaneTemplate node, built from the shared page helper.
+global proc AEplaneTemplate(string $nodeName)
+{
+	AEtCall("AEgeometryShapeTemplate", $nodeName);
+}

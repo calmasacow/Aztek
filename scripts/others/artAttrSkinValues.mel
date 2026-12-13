@@ -1,0 +1,98 @@
+// artAttrSkinValues: fills the Skin Paint Weights page from the paint context. A context that this build does not
+// have leaves the last mode it reported in an option variable, and the page still shows that mode.
+
+proc int artSkinModeValue(string $command, string $flag, string $fallbackName, int $fallback)
+{
+	string $context = "";
+	catchQuiet($context = `currentCtx`);
+	int $value = -999;
+	if ($context != "")
+		catchQuiet($value = `eval($command + " -query " + $flag + " " + $context)`);
+	if ($value == -999) {
+		if (`optionVar -exists $fallbackName`)
+			$value = `optionVar -query $fallbackName`;
+		else
+			$value = $fallback;
+	}
+	optionVar -intValue $fallbackName $value;
+	return $value;
+}
+
+global proc artSkinPaintValues(string $artCommand, string $currTool)
+{
+	if (`exists artAttrCommonValues`)
+		catchQuiet(`artAttrCommonValues $artCommand $currTool`);
+	string $prefix = $artCommand + "_";
+	if (`optionMenuGrp -exists artAttrSkinWeightType`) {
+		int $weightType = artSkinModeValue($artCommand, "-skinWeightType", ($prefix + "weightType"), 1);
+		optionMenuGrp -edit -select $weightType artAttrSkinWeightType;
+	}
+	if (`optionMenuGrp -exists artAttrSkinNormalizationMode`) {
+		int $normalization = artSkinModeValue($artCommand, "-normalizationMode", ($prefix + "normalization"), 2);
+		optionMenuGrp -edit -select $normalization artAttrSkinNormalizationMode;
+	}
+}
+
+global proc artAttrSkinValues(string $toolName)
+{
+	source "artisanCallback.mel";
+	source "artisanValues.mel";
+	source "artAttrValues.mel";
+
+	string $edges[];
+	string $faces[];
+	catchQuiet($edges = `filterExpand -selectionMask 32`);
+	catchQuiet($faces = `filterExpand -selectionMask 34`);
+	string $polyComps[] = stringArrayCatenate($edges, $faces);
+	if (size($polyComps) > 0) {
+		catchQuiet(`changeSelectMode -component`);
+		catchQuiet(`PolySelectConvert 3`);
+	}
+
+	string $artCommand = "artAttrSkinPaintCtx";
+	string $currContext = "";
+	catchQuiet($currContext = `currentCtx`);
+	string $currTool = "";
+	catchQuiet($currTool = `contextInfo -c $currContext`);
+
+	int $paintMode = artSkinModeValue($artCommand, "-skinPaintMode", "artAttrSkinValues_paintMode", 0);
+	int $paintSelectMode = artSkinModeValue($artCommand, "-paintSelectMode", "artAttrSkinValues_paintSelectMode", 1);
+	// Mode 0 selects, 1 paints and 2 paints a selection; the radio group reads Paint, Select, Paint Select.
+	int $paintRadio = 2;
+	if ($paintMode == 1)
+		$paintRadio = 1;
+	else if ($paintMode >= 2)
+		$paintRadio = 3;
+	if (`radioButtonGrp -exists artAttrSkinPaintModeRadioButton`)
+		radioButtonGrp -edit -select $paintRadio artAttrSkinPaintModeRadioButton;
+	if (`radioButtonGrp -exists artAttrSkinPaintSelectModeRadioButton`)
+		radioButtonGrp -edit -select (($paintSelectMode < 1 || $paintSelectMode > 3) ? 1 : $paintSelectMode)
+			artAttrSkinPaintSelectModeRadioButton;
+
+	if ($paintMode != 1 && `exists artAttrSkinJointMenu`)
+		catchQuiet(`artAttrSkinJointMenu $currTool $artCommand`);
+
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "" && `columnLayout -exists ($parent + "|artAttrSkin")`)
+		catchQuiet(`setParent ($parent + "|artAttrSkin")`);
+
+	if (`exists toolPropertySetCommon`)
+		catchQuiet(`toolPropertySetCommon $toolName "paintSkinWeights.png" "PaintSkinWeightsTool"`);
+
+	if (`exists artisanBrushValues`)
+		catchQuiet(`artisanBrushValues $artCommand $currTool`);
+	artSkinPaintValues($artCommand, $currTool);
+	if (`exists artisanStrokeValues`)
+		catchQuiet(`artisanStrokeValues $artCommand $currTool`);
+	if (`exists artisanPressureValues`)
+		catchQuiet(`artisanPressureValues $artCommand $currTool`);
+	if (`exists artisanDisplayValues`)
+		catchQuiet(`artisanDisplayValues $artCommand $currTool`);
+	if (`exists artisanRampCallback`)
+		catchQuiet(`artisanRampCallback $artCommand`);
+	if (`exists artAttrSkinCallback`)
+		catchQuiet(`artAttrSkinCallback $artCommand`);
+	if (`exists toolPropertySelect`)
+		catchQuiet(`toolPropertySelect "artAttrSkin"`);
+}

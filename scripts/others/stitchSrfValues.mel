@@ -1,0 +1,50 @@
+// stitchSrfValues: fills the Stitch Surface sheet from its context.
+
+proc stitchSrfOtherValues(string $toolName)
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		catchQuiet(`setParent ($parent + "|stitchSrf")`);
+	int $keepG1 = 0;
+	int $keepG0 = 0;
+	catchQuiet($keepG1 = eval("stitchSurfaceCtx -query -keepG1 " + $toolName));
+	catchQuiet($keepG0 = eval("stitchSurfaceCtx -query -keepG0 " + $toolName));
+	if (`checkBoxGrp -exists stitchSrfContinuityOptions`) {
+		checkBoxGrp -edit -value1 $keepG0 stitchSrfContinuityOptions;
+		checkBoxGrp -edit -value2 $keepG1 stitchSrfContinuityOptions;
+	}
+	float $weight1 = 0.0;
+	float $weight2 = 0.0;
+	catchQuiet($weight1 = eval("stitchSurfaceCtx -query -weight0 " + $toolName));
+	catchQuiet($weight2 = eval("stitchSurfaceCtx -query -weight1 " + $toolName));
+	if (`floatSliderGrp -exists weight1Slider`)
+		floatSliderGrp -edit -value $weight1 weight1Slider;
+	if (`floatSliderGrp -exists weight2Slider`)
+		floatSliderGrp -edit -value $weight2 weight2Slider;
+	int $samples = 0;
+	catchQuiet($samples = eval("stitchSurfaceCtx -query -samples " + $toolName));
+	if (`intSliderGrp -exists sampleCountField`)
+		intSliderGrp -edit -value $samples sampleCountField;
+	int $cascade = 0;
+	catchQuiet($cascade = eval("stitchSurfaceCtx -query -cascade " + $toolName));
+	if (`checkBoxGrp -exists stitchNodeOptions`)
+		checkBoxGrp -edit -value1 $cascade stitchNodeOptions;
+}
+
+global proc stitchSrfValues(string $toolName)
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		catchQuiet(`setParent ($parent + "|stitchSrf")`);
+	stitchSrfOtherValues($toolName);
+	if (`exists commonModellingValues`)
+		catchQuiet(`commonModellingValues($toolName, "stitchSurfaceCtx")`);
+	if (`exists optionalCommonModellingValues`)
+		catchQuiet(`optionalCommonModellingValues($toolName, "stitchSurfaceCtx", "noOutputPolygons", "originals")`);
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, "stitchSrf.png", "StitchEdgesTool");
+	if (`exists toolPropertySelect`)
+		toolPropertySelect("stitchSrf");
+}

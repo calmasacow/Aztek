@@ -1,0 +1,13 @@
+// texSculptCacheContextValues_ResetTool: put the UV sculpt context back to its factory brush settings.
+global proc texSculptCacheContextValues_ResetTool(string $toolName)
+{
+    catchQuiet(`texSculptCacheContext -e -falloffType 0 -size 0.1 -strength 80 -inverted false
+        -showBrushRingDuringStroke 1
+        -sculptFalloffCurve "0.0,1.0,0.5,1.0,0.5,0.0,1.0,0.0" $toolName`);
+    string $mode = "";
+    catchQuiet($mode = `texSculptCacheContext -q -mode $toolName`);
+    if ($mode == "Grab") catchQuiet(`texSculptCacheContext -e -direction 0 $toolName`);
+    else if ($mode == "Pinch") catchQuiet(`texSculptCacheContext -e -strength 10 $toolName`);
+    else if ($mode == "Smear") catchQuiet(`texSculptCacheContext -e -strength 0.05 $toolName`);
+    else if ($mode == "Freeze") catchQuiet(`texSculptCacheContext -e -strength 100 -pinsmooth 1 -pinsmoothandpaint 1 $toolName`);
+}

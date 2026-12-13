@@ -1,0 +1,8 @@
+// AEchoiceTemplate: the Attribute Editor page of the AEchoiceTemplate node, built from the shared page helper.
+global proc AEchoiceTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtRows({"selector"});
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtEndPage();
+}

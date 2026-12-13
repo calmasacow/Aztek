@@ -1,0 +1,5 @@
+// doGpuCacheImport: imports a GPU cache with the default import settings.
+global proc doGpuCacheImport()
+{
+    doGpuCacheImportArgList("0", {"0", "0"});
+}

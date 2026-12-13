@@ -1,0 +1,36 @@
+// Unfold3DFixNonManifold: fixes the topology errors an Unfold3D check reports. It removes non-manifold and unconnected
+// edges, vertices and UVs through polyCleanupArgList, keeps the selection and the component mask, and reports the meshes
+// it cleaned.
+global proc Unfold3DFixNonManifold(string $topoErrors[])
+{
+    int $nonManifold = 0;
+    int $invalidComponents = 0;
+    for ($error in $topoErrors) {
+        if ($error == "nonManifoldEdge" || $error == "nonManifoldVertex" || $error == "nonManifoldUV")
+            $nonManifold = 1;
+        else if ($error == "unconnectedEdge" || $error == "unconnectedVertex" || $error == "unconnectedUV")
+            $invalidComponents = 1;
+    }
+
+    string $selection[] = `ls -selection`;
+    int $objectMode = `selectMode -query -object`;
+    string $mask = "";
+    if (`exists getComponentMask`)
+        catchQuiet($mask = `getComponentMask`);
+
+    polyCleanupArgList 4 {"0", "1", "1", "0", "0", "0", "0", "0", "0", "1e-05", 0, "1e-05", "0", "1e-05",
+                          "0", $nonManifold, "0", $invalidComponents};
+
+    string $cleaned[] = `ls -selection`;
+    if ($objectMode)
+        catchQuiet(`selectMode -object`);
+    if ($mask != "" && `exists setComponentMask`)
+        catchQuiet(`setComponentMask $mask`);
+    if (size($selection) > 0)
+        catchQuiet(`select -replace $selection`);
+
+    string $message = "Removed the non-manifold and unconnected components from:";
+    for ($mesh in $cleaned)
+        $message += " " + $mesh;
+    warning $message;
+}

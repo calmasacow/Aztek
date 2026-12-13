@@ -1,0 +1,10 @@
+// stitchSrfHistoryReset: retired; the stitch history sheet is gone.
+
+global proc string stitchSrfHistoryReset(string $parent, string $node, string $widget)
+{
+	if (`exists obsoleteProc`)
+		obsoleteProc("stitchSrfHistoryReset", "stitchSrfHistoryReset.mel");
+	else
+		warning "stitchSrfHistoryReset is obsolete.";
+	return "";
+}

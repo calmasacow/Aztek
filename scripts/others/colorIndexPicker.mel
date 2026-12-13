@@ -1,0 +1,35 @@
+// colorIndexPicker: a colour index picker that writes the chosen index into a plug.
+
+global string $gColorPickerWindow = "";
+
+global proc colorIndexPickerOkPressed(string $plugToSet, string $window, string $control,
+	int $plugValueOffset)
+{
+	int $value = 0;
+	catchQuiet($value = `colorIndexSliderGrp -query -value $control`);
+	catchQuiet(`setAttr $plugToSet ($value - $plugValueOffset)`);
+	catchQuiet(`deleteUI -window $window`);
+}
+
+global proc colorIndexPickerCancelPressed(string $window)
+{
+	catchQuiet(`deleteUI -window $window`);
+}
+
+global proc colorIndexPicker(string $plugToSet, int $firstColorIndex, int $lastColorIndex,
+	int $plugValueOffset, string $title, string $postCommand)
+{
+	global string $gColorPickerWindow;
+	if ($title == "")
+		$title = "Color Index Picker";
+	$gColorPickerWindow = `window -title $title -width 450 -height 90`;
+	formLayout;
+	int $current = $firstColorIndex;
+	catchQuiet($current = `getAttr $plugToSet` + $plugValueOffset);
+	string $control = `colorIndexSliderGrp -label "Select Color" -min $firstColorIndex
+		-max $lastColorIndex -value $current`;
+	button -label "OK" -command ("colorIndexPickerOkPressed \"" + $plugToSet + "\", \""
+		+ $gColorPickerWindow + "\", \"" + $control + "\", " + $plugValueOffset + ")");
+	button -label "Cancel" -command ("colorIndexPickerCancelPressed \"" + $gColorPickerWindow + "\")");
+	showWindow $gColorPickerWindow;
+}

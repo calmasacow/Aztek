@@ -1,0 +1,7 @@
+// Load the look-development kits strings.
+
+global proc lookdevKitInitStrings()
+{
+    if (`exists loadPluginLanguageResources`)
+        loadPluginLanguageResources("lookdevKit", "lookdevKit.pres.mel");
+}

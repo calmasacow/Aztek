@@ -1,0 +1,52 @@
+// polySelectEditOptionsPopup: the marking menu for the Select/Move Edge and Insert Edge Loop tools.
+
+global proc polySelectEditOptionsPopup()
+{
+	string $tool = `currentCtx`;
+	int $mode = 0;
+	int $auto = 0;
+	int $splitType = 0;
+	int $edgeFlow = 0;
+	catchQuiet($mode = `polySelectEditCtx -query -mode $tool`);
+	catchQuiet($auto = `polySelectEditCtx -query -autoComplete $tool`);
+	catchQuiet($splitType = `polySelectEditCtx -query -splitType $tool`);
+	catchQuiet($edgeFlow = `polySelectEditCtx -query -insertWithEdgeFlow $tool`);
+	string $toggle = "polySelectEditCtx -edit -autoComplete " + (!$auto) + " " + $tool;
+
+	menuItem -label "Auto Complete" -radialPosition "W" -checkBox $auto -command $toggle;
+	if ($mode == 0) {
+		int $deleteEdge = 0;
+		catchQuiet($deleteEdge = `polySelectEditCtx -query -deleteEdge $tool`);
+		menuItem -label "Delete Edge" -radialPosition "N" -checkBox $deleteEdge
+			-command ("polySelectEditCtx -edit -deleteEdge " + (!$deleteEdge) + " " + $tool);
+		menuItem -label "Absolute Offset" -radialPosition "E" -checkBox ($splitType == 0)
+			-command ("polySelectEditCtx -edit -splitType 0 " + $tool);
+		menuItem -label "Relative Offset" -radialPosition "S" -checkBox ($splitType == 1)
+			-command ("polySelectEditCtx -edit -splitType 1 " + $tool);
+	} else if ($mode == 1) {
+		int $fixQuads = 0;
+		catchQuiet($fixQuads = `polySelectEditCtx -query -fixQuads $tool`);
+		menuItem -label "Fix Quads" -radialPosition "NW" -checkBox $fixQuads
+			-command ("polySelectEditCtx -edit -fixQuads " + (!$fixQuads) + " " + $tool);
+		menuItem -label "Absolute Offset" -radialPosition "N" -checkBox ($splitType == 0)
+			-command ("polySelectEditCtx -edit -splitType 0 " + $tool);
+		menuItem -label "Relative Offset" -radialPosition "E" -checkBox ($splitType == 1)
+			-command ("polySelectEditCtx -edit -splitType 1 " + $tool);
+		menuItem -label "Multiple Splits" -radialPosition "S" -checkBox ($splitType == 2)
+			-command ("polySelectEditCtx -edit -splitType 2 " + $tool);
+		menuItem -label "Number of Splits" -radialPosition "SW" -subMenu true;
+		for ($number in {1, 2, 3, 4})
+			menuItem -label ("" + $number)
+				-command ("polySelectEditCtx -edit -divisions " + $number + " -splitType 2 " + $tool);
+		setParent -menu ..;
+	}
+
+	menuItem -label "Soften/Harden" -radialPosition "SE" -subMenu true;
+	menuItem -label "Soften" -radialPosition "SE"
+		-command ("polySelectEditCtx -edit -smoothingAngle 180 " + $tool);
+	menuItem -label "Harden" -radialPosition "NE"
+		-command ("polySelectEditCtx -edit -smoothingAngle 0 " + $tool);
+	setParent -menu ..;
+	menuItem -label "Edge Flow" -checkBox $edgeFlow -radialPosition "NE"
+		-command ("polySelectEditCtx -edit -insertWithEdgeFlow " + (!$edgeFlow) + " " + $tool);
+}

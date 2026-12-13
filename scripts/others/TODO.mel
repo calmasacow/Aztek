@@ -1,0 +1,15 @@
+// TODO: a marker procedure scripts call with a note for the team. It keeps the note in the script editor's output and
+// changes nothing in the scene.
+global proc TODO(string $type, string $description, string $jiraEntry)
+{
+    if ($description == "" && $jiraEntry == "")
+        return;
+    string $line = "TODO";
+    if ($type != "")
+        $line += " [" + $type + "]";
+    if ($description != "")
+        $line += " " + $description;
+    if ($jiraEntry != "")
+        $line += " (" + $jiraEntry + ")";
+    print($line + "\n");
+}

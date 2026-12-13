@@ -1,0 +1,69 @@
+// The #1926 batch through the bundled scripts: the UV and wire option boxes, polygon append and create facet
+// values, backface culling, best plane texturing, the profiler panel and the recent commands window.
+
+string $files[] = {
+    "performSymmetrizeUVOptions",
+    "performTextureViewAlignUVsOptions",
+    "performTextureViewRandomizeShellsOptions",
+    "performTextureViewTextureBordersOptions",
+    "performUnmirrorSmoothProxy",
+    "performWireAdd",
+    "performWireAddHolder",
+    "performWireParentBase",
+    "performWireRemove",
+    "performWireReset",
+    "polyAppendValues",
+    "polyBackfaceCulling",
+    "polyBestPlaneTexturingTool",
+    "polyCreateFacetValues",
+    "profilerPanel",
+    "recentCmdWin"
+};
+for ($file in $files)
+    source $file;
+
+window batch1926Win;
+columnLayout batch1926Col;
+
+SymmetrizeUVToolSetup("batch1926Col", 1); SymmetrizeUVToolCallback("batch1926Col", 1); if ((`performSymmetrizeUVOptions(3)`) == "") error "performSymmetrizeUVOptions answered nothing";
+tvAlignUVsSetup("batch1926Col", 1); tvAlignUVsCallback("batch1926Col", 1); if ((`performTextureViewAlignUVsOptions(3)`) == "") error "performTextureViewAlignUVsOptions answered nothing";
+tvRandomizeShellsSetup("batch1926Col", 1); tvRandomizeShellsCallback("batch1926Col", 1); if ((`performTextureViewRandomizeShellsOptions(3)`) == "") error "performTextureViewRandomizeShellsOptions answered nothing";
+tvTextureBordersSetup("batch1926Col", 1); tvTextureBordersCallback("batch1926Col", 1); if ((`performTextureViewTextureBordersOptions(3)`) == "") error "performTextureViewTextureBordersOptions answered nothing";
+performUnmirrorSmoothProxySetup("batch1926Col", 1); performUnmirrorSmoothProxyCallback("batch1926Col", 1); if ((`performUnmirrorSmoothProxy(3)`) == "") error "performUnmirrorSmoothProxy answered nothing";
+wireAddSetup("batch1926Col", 1); wireAddCallback("batch1926Col", 1); if ((`performWireAdd(3)`) == "") error "performWireAdd answered nothing";
+wireAddHolderSetup("batch1926Col", 1); wireAddHolderCallback("batch1926Col", 1); if ((`performWireAddHolder(3)`) == "") error "performWireAddHolder answered nothing";
+wireParentBaseSetup("batch1926Col", 1); wireParentBaseCallback("batch1926Col", 1); if ((`performWireParentBase(3)`) == "") error "performWireParentBase answered nothing";
+wireRemoveSetup("batch1926Col", 1); wireRemoveCallback("batch1926Col", 1); if ((`performWireRemove(3)`) == "") error "performWireRemove answered nothing";
+wireResetSetup("batch1926Col", 1); wireResetCallback("batch1926Col", 1); if ((`performWireReset(3)`) == "") error "performWireReset answered nothing";
+polyBackfaceCullingSetup("batch1926Col", 1); polyBackfaceCullingCallback("batch1926Col", 1); if ((`polyBackfaceCulling(3)`) == "") error "polyBackfaceCulling answered nothing";
+
+window batchFacetWin1926;
+columnLayout batchFacetCol1926;
+intFieldGrp polyAppendMaxPoints;
+intFieldGrp polyCreateFacetMaxPoints;
+polyAppendValues("noAppendCtx");
+changeMaxPointsValueAppend("noAppendCtx");
+callPolyAppendFacetCtx("noAppendCtx");
+polyCreateFacetValues("noFacetCtx");
+changeMaxPointsValueCreate("noFacetCtx");
+callPolyCreateFacetCtx("noFacetCtx");
+
+polyCube -n batchPlaneCube1926;
+select -r batchPlaneCube1926;
+polyBestPlaneTexturingContextStart();
+polyBestPlaneTexturingContextFinish({"batchPlaneCube1926"}, "facet");
+polyBestPlaneTexturingTool();
+
+window batchProfilerWin1926;
+menu batchProfilerMenu1926;
+buildProfilerHelpItems("batchProfilerWin1926", "batchProfilerMenu1926");
+updateProfilerPopupMenu();
+addProfilerPanel("batchProfiler1926");
+
+optionVar -stringArray recentCommandList;
+optionVar -stringValueAppend recentCommandList "polyCube";
+recentCmdWin();
+updateRecentCmdWin();
+doRecentCmd();
+
+polyCube -n batchConfirmed1926;

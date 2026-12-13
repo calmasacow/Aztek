@@ -1,0 +1,20 @@
+// polyCreaseValues: drive the crease page from the tool context.
+global proc polyCreaseValues(string $toolName)
+{
+    if (`exists "toolPropertySetCommon"`)
+        catchQuiet(`toolPropertySetCommon($toolName, "polyCrease.png", "polyCreaseTool")`);
+    string $parent = `toolPropertyWindow -q -location`;
+    if (`columnLayout -exists polyCrease`) {
+        setParent ($parent + "|polyCrease");
+        int $relative = 0; int $extend = 0;
+        catchQuiet($relative = `polyCreaseCtx -q -r $toolName`);
+        catchQuiet($extend = `polyCreaseCtx -q -es $toolName`);
+        if (`radioButtonGrp -exists polyCreaseModeGrp`)
+            radioButtonGrp -e -select ($relative + 1)
+                -on1 ("polyCreaseCtx -e -r off " + $toolName)
+                -on2 ("polyCreaseCtx -e -r on " + $toolName) polyCreaseModeGrp;
+        if (`checkBoxGrp -exists polyCreaseSelectionGrp`)
+            checkBoxGrp -e -value1 $extend -cc1 ("polyCreaseCtx -e -es #1 " + $toolName) polyCreaseSelectionGrp;
+    }
+    if (`exists "toolPropertySelect"`) catchQuiet(`toolPropertySelect("polyCrease")`);
+}
