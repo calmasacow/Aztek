@@ -1,0 +1,26 @@
+// commonModellingValues: reads a modelling tool's context back into the controls commonModellingProperties built. The
+// common options have no values of their own; a tool that has the optional output and original groups calls
+// optionalCommonModellingValues, and each group is read only when the tool says it has it and the control exists.
+
+global proc optionalCommonModellingValues(string $toolName,
+						string $ctxCmdName,
+						string $valuePolygons,
+						string $valueOriginal)
+{
+	if ($valuePolygons == "outputPolygons" && `control -exists commonModellingOutputOptions`) {
+		int $outputPolygons = 0;
+		catchQuiet($outputPolygons = eval($ctxCmdName + " -q -po " + $toolName));
+		catchQuiet(`radioButtonGrp -edit -select ($outputPolygons + 1) commonModellingOutputOptions`);
+	}
+	if ($valueOriginal == "originals" && `control -exists commonModellingReplaceOptions`) {
+		int $replaceOriginal = 0;
+		catchQuiet($replaceOriginal = eval($ctxCmdName + " -q -rpo " + $toolName));
+		catchQuiet(`checkBoxGrp -edit -value1 (! $replaceOriginal) commonModellingReplaceOptions`);
+	}
+}
+
+global proc commonModellingValues(string $toolName, string $ctxCmdName)
+{
+	// Nothing common needs reading: the curve range and rebuild groups belong to the tool, which fills them with
+	// optionalCommonModellingValues or its own values procedure.
+}

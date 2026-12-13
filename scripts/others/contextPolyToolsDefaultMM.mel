@@ -1,0 +1,140 @@
+// contextPolyToolsDefaultMM: the polygon creation marking menu and the shape of the polygon tools menu: each primitive
+// gets a create item and an option box item, the interactive creation preference is a check box, and a display submenu
+// holds the polygon display switches. The primitives are made through performPolyPrimitive, which reads the same
+// optionVars and opens the same option boxes.
+//
+// Aztek makes a disc of its own and has no revolution, text, SVG, spherical-harmonics, super-ellipse or ultra-shape
+// primitive, so an item whose command is missing warns instead of making a different shape.
+
+// Makes a polygon disc at the origin: the reference builds it from a circle and a planar trim; the host has a disc
+// primitive, which is what the item runs. The up axis is Y and the texture coordinates are made.
+global proc polyDisk()
+{
+	if (`exists polyDisc`) {
+		string $made[] = {};
+		catchQuiet($made = `polyDisc -ch 1 -sa 10 -sr 1`);
+		if (size($made))
+			catchQuiet(`select $made[0]`);
+		return;
+	}
+	// No disc primitive: a circle's planar trim gives a closed face with a hole-free border.
+	string $circle[] = {};
+	catchQuiet($circle = `circle -c 0 0 0 -nr 0 1 0 -sw 360 -r 1 -d 3 -ut 0 -tol 0.01 -s 10 -ch 1`);
+	if (!size($circle))
+		return;
+	catchQuiet(`planarSrf -ch 1 -d 3 -ko 0 -tol 0.01 -rn 0 -po 1 -name "pCircle#" $circle[0]`);
+}
+
+// An item whose command is not in this host.
+global proc cpdmUnavailable(string $what)
+{
+	warning ($what + " is not available in this host.\n");
+}
+
+// A creation item and its option box, on one radial position.
+proc cpdmCreationItem(string $label, string $primitive, string $position)
+{
+	menuItem -label $label -command ("performPolyPrimitive \"" + $primitive + "\" 0")
+		-radialPosition $position -enableCommandRepeat true;
+	menuItem -label ($label + " Options") -command ("performPolyPrimitive \"" + $primitive + "\" 1")
+		-optionBox true -radialPosition $position -enableCommandRepeat true;
+}
+
+// A primitive that has no radial position of its own: the create item, then its option box.
+proc cpdmPlainCreationItem(string $label, string $primitive)
+{
+	menuItem -label $label -command ("performPolyPrimitive \"" + $primitive + "\" 0")
+		-enableCommandRepeat true;
+	menuItem -optionBox true -command ("performPolyPrimitive \"" + $primitive + "\" 1")
+		-enableCommandRepeat true;
+}
+
+global proc contextPolyToolsDefaultMM()
+{
+	// Create Polygon Tool.
+	menuItem -label "Create Polygon Tool"
+		-command "setToolTo polyCreateFacetContext; catchQuiet(`polyCreateFacetCtx -e -pc `optionVar -query polyKeepFacetsPlanar` polyCreateFacetContext`)"
+		-radialPosition "N" -enableCommandRepeat true;
+	menuItem -label "Create Polygon Tool Options"
+		-command "setToolTo polyCreateFacetContext; catchQuiet(`polyCreateFacetCtx -e -pc `optionVar -query polyKeepFacetsPlanar` polyCreateFacetContext`); toolPropertyWindow"
+		-optionBox true -radialPosition "N" -enableCommandRepeat true;
+
+	// The primitives with a radial spot.
+	menuItem -label "Polygon Disc" -command "polyDisk" -radialPosition "NE" -enableCommandRepeat true;
+	menuItem -label "Polygon Disc Options" -command "polyDisk; toolPropertyWindow" -optionBox true
+		-radialPosition "NE" -enableCommandRepeat true;
+	cpdmCreationItem("Polygon Sphere", "Sphere", "E");
+	cpdmCreationItem("Polygon Torus", "Torus", "SE");
+	cpdmCreationItem("Polygon Cube", "Cube", "S");
+	cpdmCreationItem("Polygon Cone", "Cone", "SW");
+	cpdmCreationItem("Polygon Cylinder", "Cylinder", "W");
+	cpdmCreationItem("Polygon Plane", "Plane", "NW");
+
+	// The rest of the primitives.
+	cpdmPlainCreationItem("Polygon Platonic Solid", "PlatonicSolid");
+	cpdmPlainCreationItem("Polygon Pyramid", "Pyramid");
+	cpdmPlainCreationItem("Polygon Prism", "Prism");
+	cpdmPlainCreationItem("Polygon Pipe", "Pipe");
+	cpdmPlainCreationItem("Polygon Helix", "Helix");
+	cpdmPlainCreationItem("Polygon Soccer Ball", "Misc");
+
+	menuItem -label "Polygon Gear" -command "cpdmUnavailable(\"Polygon Gear\")" -enableCommandRepeat true;
+	menuItem -optionBox true -command "cpdmUnavailable(\"Polygon Gear Options\")";
+	menuItem -label "Polygon Super Ellipse" -command "cpdmUnavailable(\"Polygon Super Ellipse\")" -enableCommandRepeat true;
+	menuItem -optionBox true -command "cpdmUnavailable(\"Polygon Super Ellipse Options\")";
+	menuItem -label "Polygon Spherical Harmonics" -command "cpdmUnavailable(\"Polygon Spherical Harmonics\")" -enableCommandRepeat true;
+	menuItem -optionBox true -command "cpdmUnavailable(\"Polygon Spherical Harmonics Options\")";
+	menuItem -label "Polygon Ultra Shape" -command "cpdmUnavailable(\"Polygon Ultra Shape\")" -enableCommandRepeat true;
+	menuItem -optionBox true -command "cpdmUnavailable(\"Polygon Ultra Shape Options\")";
+	menuItem -label "Polygon Type" -command "cpdmUnavailable(\"Polygon Type\")" -enableCommandRepeat true;
+	menuItem -label "Polygon SVG" -command "cpdmUnavailable(\"Polygon SVG\")" -enableCommandRepeat true;
+
+	menuItem -divider true;
+
+	// Quad Draw from the modelling toolkit.
+	menuItem -label "Quad Draw Tool" -command "QuadDrawTool" -enableCommandRepeat true MTKQuadDrawTool;
+	menuItem -label "Quad Draw Tool Options" -command "showModelingToolkit; QuadDrawTool;"
+		-optionBox true -enableCommandRepeat true;
+
+	menuItem -divider true;
+
+	// Interactive creation.
+	int $asTool = 0;
+	catchQuiet($asTool = `optionVar -query createPolyPrimitiveAsTool`);
+	menuItem -label "Interactive Creation" -checkBox $asTool
+		-command "toggleCreatePolyPrimitiveAsTool";
+	int $exitOnComplete = 0;
+	catchQuiet($exitOnComplete = `optionVar -query polyPrimitiveAsToolExitOnComplete`);
+	menuItem -label "Exit On Complete" -checkBox $exitOnComplete
+		-command "togglePolyPrimitiveAsToolExitOnComplete"
+		-enable $asTool;
+
+	menuItem -divider true;
+
+	// Display.
+	menuItem -label "Polygon Display" -subMenu true -tearOff 0 -allowOptionBoxes true -postMenuCommandOnce false;
+
+		menuItem -label "Backface Culling On" -command "polyOptions -gl -fb" -enableCommandRepeat true;
+		menuItem -label "Backface Culling Off" -command "polyOptions -gl -bc" -enableCommandRepeat true;
+		menuItem -divider true;
+		menuItem -label "Toggle Geometry Border Edges"
+			-command "polyOptions -gl -dmb 0; polyOptions -gl -r -db 1;" -enableCommandRepeat true;
+		menuItem -label "Toggle Texture Border Edges"
+			-command "polyOptions -gl -db 0; polyOptions -r -gl -dmb 1;" -enableCommandRepeat true;
+		menuItem -divider true;
+		menuItem -label "Toggle Face Normals" -command "polyOptions -gl -r -f -dn on" -enableCommandRepeat true;
+		menuItem -label "Toggle Vertex Normals"
+			-command "catchQuiet(`polyOptions -gl -r -pointFacet`)" -enableCommandRepeat true;
+		menuItem -divider true;
+		menuItem -label "Toggle Face Centers" -command "polyOptions -gl -r -dc 1" -enableCommandRepeat true;
+		menuItem -label "Toggle Hidden Triangles" -command "polyOptions -gl -r -dt 1" -enableCommandRepeat true;
+		menuItem -label "Toggle Vertices" -command "polyOptions -gl -r -displayVertex 1" -enableCommandRepeat true;
+		menuItem -divider true;
+		menuItem -label "Reset Polygon Display"
+			-command "polyOptions -gl -ae -sb 3 -db 0 -dmb 0 -dv 0 -dn 0 -facet -dc 0 -dt 0 -dw 0 -din 0 0 0 0 -sn 0.4 -bc -duv 0 -uvt 0 -cs 0 -cm diffuse -bcv 1"
+			-enableCommandRepeat true;
+
+		setParent -menu ..;
+
+	setParent -menu ..;
+}

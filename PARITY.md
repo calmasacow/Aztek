@@ -7574,6 +7574,16 @@ they exist; the volume node types, input-device server, object-group plugs, cach
 host lacks keep their state in option variables or the selected character's clips, as `docs/SCRIPT_GAPS.md` records.
 Tests are `crates/aztek_host/tests/procs_issue_1935.rs`. Unchecked against the reference.
 
+## MEL multi-procedure scripts, batch 43 (#1934)
+
+13/12/2026. The sixteen files of #1934 are bundled: the polygon, quality, select-all, component-mask, selection-mask,
+object-mask and shading marking menus, the animation layer radio menu and its layer pick, clip data caching, the bump to
+projection normal links, the common modelling and common selection property sheets, and the polygon and XGen tool menus.
+The menus build the reference's items and positions and run them through the host's selection, display and primitive
+commands; the property sheets build their controls and wire them to the context command. Masks, projections and brush
+tools the host lacks keep their place, read as off and warn or answer 0, and the layer, clip and modelling fallbacks are
+in `docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_issue_1934.rs`. The UI check could not run: this host
+has no Xvfb and no built app. Unchecked against the reference.
 ## MEL multi-procedure scripts, batch 50 (#1941)
 
 13/12/2026. The sixteen files of #1941 are bundled: the texture window shelf menu and text bar, the Type plug-in

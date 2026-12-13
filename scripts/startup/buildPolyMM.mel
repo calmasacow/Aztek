@@ -1,0 +1,29 @@
+// buildPolyMM: the select tool's polygon mask marking menu. The items switch to component mode and leave exactly one
+// polygon mask on, so a marking menu pick is one gesture. The menu is posted on the viewport's popup, which the host
+// leaves to the caller, and it is rebuilt each time so only one copy exists.
+
+global proc doSelectPolygonMM()
+{
+	menuItem -radialPosition "N" -label "Vertices"
+		-command "selectMode -component; selectType -pv 1 -pe 0 -pf 0 -puv 0; select -cl;";
+	menuItem -radialPosition "E" -label "Edges"
+		-command "selectMode -component; selectType -pv 0 -pe 1 -pf 0 -puv 0; select -cl;";
+	menuItem -radialPosition "S" -label "Faces"
+		-command "selectMode -component; selectType -pv 0 -pe 0 -pf 1 -puv 0; select -cl;";
+	menuItem -radialPosition "W" -label "UVs"
+		-command "selectMode -component; selectType -pv 0 -pe 0 -pf 0 -puv 1; select -cl;";
+	setParent -menu ..;
+}
+
+global proc buildPolyMM()
+{
+	if (`popupMenu -exists tempMM`)
+		deleteUI tempMM;
+
+	global string $gSelect;
+	if ($gSelect == "")
+		$gSelect = "selectSuperContext";
+	catchQuiet(`setToolTo $gSelect`);
+
+	popupMenu -alt 1 -mm 1 -b 1 -aob 1 -p `findPanelPopupParent` -pmc "doSelectPolygonMM" tempMM;
+}
