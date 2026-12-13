@@ -581,6 +581,408 @@ fn smooth_paint_evens_out_and_ctrl_inverts() {
     assert_eq!(get(&mut s, "softMod1.weightList[0].weights[0]"), 1.0);
 }
 
+/// A session with two plug-in deformer types, registered as compiled plug-ins register them: on geometryFilter, with
+/// per-point maps of their own, list[g].map[p]. paintTestDeformer has bulgeWeightList.bulgeWeights (bwl.bw) and an int
+/// map, offsetList.offsets, that is not a float map. paintTwinDeformer has two maps with the same last part, listA.map
+/// and listB.map. paintCrossDeformer has listA.map (la.ma) and listB.otherMap (lb.map): one map's long last part is the
+/// other's short one. paintOwnWeightsDeformer has pointList.weights (pl.pw), whose last part is the name the paint tool
+/// gives every deformer's own weights. paintOrderDeformer has listB.otherMap with the short name listA.map, before
+/// listA.map (la.ma): one map's full short name is the other's full long name. paintTestDeformer's compute moves each point down by one minus its bulge value, so a point never
+/// painted stays where it is; the others pass the mesh through.
+fn plugin_deformer_session() -> Session {
+    static TYPES: std::sync::Once = std::sync::Once::new();
+    // The session first: it registers geometryFilter, which the types go on.
+    let s = Session::new();
+    TYPES.call_once(|| {
+        use aztek_scene::scripted::{register_script_type, set_compute_hook, NativeKind};
+        let bulge = [
+            json!({"name": "bulgeWeightList.bulgeWeights", "short": "bwl.bw", "type": "float", "array": true, "nest": 3, "default": 1.0}),
+            json!({"name": "offsetList.offsets", "short": "ofl.of", "type": "int", "array": true, "nest": 3}),
+        ];
+        register_script_type("paintTestDeformer", "paintTest", &bulge, NativeKind::Deformer).unwrap();
+        let twin = [
+            json!({"name": "listA.map", "short": "la.m", "type": "float", "array": true, "nest": 3, "default": 1.0}),
+            json!({"name": "listB.map", "short": "lb.m", "type": "float", "array": true, "nest": 3, "default": 1.0}),
+        ];
+        register_script_type("paintTwinDeformer", "paintTest", &twin, NativeKind::Deformer).unwrap();
+        let cross = [
+            json!({"name": "listA.map", "short": "la.ma", "type": "float", "array": true, "nest": 3, "default": 1.0}),
+            json!({"name": "listB.otherMap", "short": "lb.map", "type": "float", "array": true, "nest": 3, "default": 1.0}),
+        ];
+        register_script_type("paintCrossDeformer", "paintTest", &cross, NativeKind::Deformer).unwrap();
+        let own = [json!({"name": "pointList.weights", "short": "pl.pw", "type": "float", "array": true, "nest": 3, "default": 1.0})];
+        register_script_type("paintOwnWeightsDeformer", "paintTest", &own, NativeKind::Deformer).unwrap();
+        let order = [
+            json!({"name": "listB.otherMap", "short": "listA.map", "type": "float", "array": true, "nest": 3, "default": 1.0}),
+            json!({"name": "listA.map", "short": "la.ma", "type": "float", "array": true, "nest": 3, "default": 1.0}),
+        ];
+        register_script_type("paintOrderDeformer", "paintTest", &order, NativeKind::Deformer).unwrap();
+        set_compute_hook(std::sync::Arc::new(|ty: &str, _id, _name: &str, _t, d: &mut aztek_scene::node::NodeData| {
+            if !matches!(ty, "paintTestDeformer" | "paintTwinDeformer" | "paintCrossDeformer" | "paintOwnWeightsDeformer" | "paintOrderDeformer") {
+                return;
+            }
+            let (Some(i), Some(o)) = (d.ty().attr_index("inputPolymesh"), d.ty().attr_index("output")) else { return };
+            let mut value = d.value(i).clone();
+            if let (Some(b), aztek_scene::PlugValue::Mesh(Some(mesh))) = (d.ty().attr_index("bulgeWeightList.bulgeWeights"), &value) {
+                // Elements of bulgeWeightList[0].bulgeWeights: with list index 0 the packed element is the point.
+                let mut bulge = vec![1.0; mesh.num_points() as usize];
+                for (element, v) in d.elements(b) {
+                    if let (Some(slot), aztek_scene::PlugValue::Float(x)) = (bulge.get_mut(*element as usize), v) {
+                        *slot = *x;
+                    }
+                }
+                let mut moved = (**mesh).clone();
+                for (p, w) in bulge.iter().enumerate() {
+                    let pos = moved.position(p as u32);
+                    moved.set_position(p as u32, pos - glam::DVec3::Y * (1.0 - w));
+                }
+                value = aztek_scene::PlugValue::Mesh(Some(std::sync::Arc::new(moved)));
+            }
+            d.set_output(o, value);
+        }));
+    });
+    s
+}
+
+fn paintable_attrs(s: &mut Session) -> Value {
+    run(s, "artAttrCtx", json!({"query": true, "queried": ["paintableAttrs"]}))
+}
+
+fn height(s: &mut Session, comp: &str) -> f64 {
+    point(s, comp)[1]
+}
+
+#[test]
+fn paints_a_plugin_deformers_weights_and_the_maps_it_made_paintable() {
+    let mut s = plugin_deformer_session();
+    run(&mut s, "polyCube", json!({}));
+    run(&mut s, "deformer", json!({"args": ["pCube1"], "type": "paintTestDeformer"}));
+    run(&mut s, "select", json!({"args": ["pCube1"]}));
+    // Its weights, as any deformer's; the map only once made paintable.
+    assert_eq!(run(&mut s, "artAttrCtx", json!({"query": true, "queried": ["paintableAttrs"]})), json!(["paintTestDeformer.paintTestDeformer1.weights"]));
+    run(&mut s, "makePaintable", json!({"args": ["paintTestDeformer", "bulgeWeights"], "attrType": "multiFloat"}));
+    assert_eq!(
+        run(&mut s, "artAttrCtx", json!({"query": true, "queried": ["paintableAttrs"]})),
+        json!(["paintTestDeformer.paintTestDeformer1.weights", "paintTestDeformer.paintTestDeformer1.bulgeWeights"])
+    );
+    paint_ctx(&mut s, json!({"attrSelected": "paintTestDeformer.paintTestDeformer1.weights", "value": 0.25, "radius": 0.1, "selectedattroper": "absolute", "stampProfile": "solid"}));
+    assert_eq!(run(&mut s, "attrPaintStamp", json!({"args": ["pCube1"], "position": [-0.5, -0.5, 0.5]})), json!(1));
+    assert_eq!(get(&mut s, "paintTestDeformer1.weightList[0].weights[0]"), 0.25);
+    // The map: one element a point, list index 0; what was never painted reads 1.
+    paint_ctx(&mut s, json!({"attrSelected": "paintTestDeformer.paintTestDeformer1.bulgeWeights", "value": 0.5}));
+    assert_eq!(run(&mut s, "attrPaintStamp", json!({"args": ["pCube1"], "position": [-0.5, -0.5, 0.5]})), json!(1));
+    assert_eq!(get(&mut s, "paintTestDeformer1.bulgeWeightList[0].bulgeWeights[0]"), 0.5);
+    assert_eq!(get(&mut s, "paintTestDeformer1.bulgeWeightList[0].bulgeWeights[1]"), 1.0);
+    // The plug-in reads the painted map: the painted point went down by half, the others stayed.
+    assert!((height(&mut s, "pCube1.vtx[0]") - -1.0).abs() < 1e-9);
+    assert!((height(&mut s, "pCube1.vtx[1]") - -0.5).abs() < 1e-9);
+    // Painting the map left the weights alone, and one undo takes the stamp off.
+    assert_eq!(get(&mut s, "paintTestDeformer1.weightList[0].weights[0]"), 0.25);
+    s.undo();
+    assert_eq!(get(&mut s, "paintTestDeformer1.bulgeWeightList[0].bulgeWeights[0]"), 1.0);
+    // Flood.
+    paint_ctx(&mut s, json!({"value": 0.0, "clear": true}));
+    assert_eq!(get(&mut s, "paintTestDeformer1.bulgeWeightList[0].bulgeWeights[7]"), 0.0);
+    // Not paintable once makePaintable turns it off, though the tool still has it picked: a flood or a stroke leaves
+    // it, and the weights, alone.
+    run(&mut s, "makePaintable", json!({"args": ["paintTestDeformer", "bulgeWeights"], "activate": false}));
+    assert_eq!(run(&mut s, "artAttrCtx", json!({"query": true, "queried": ["paintableAttrs"]})), json!(["paintTestDeformer.paintTestDeformer1.weights"]));
+    paint_ctx(&mut s, json!({"value": 0.75, "clear": true}));
+    assert_eq!(get(&mut s, "paintTestDeformer1.bulgeWeightList[0].bulgeWeights[7]"), 0.0);
+    assert!(s.run("attrPaintStamp", json!({"args": ["pCube1"], "position": [-0.5, -0.5, 0.5]})).is_err());
+    assert_eq!(get(&mut s, "paintTestDeformer1.bulgeWeightList[0].bulgeWeights[0]"), 0.0);
+    assert_eq!(get(&mut s, "paintTestDeformer1.weightList[0].weights[0]"), 0.25);
+}
+
+#[test]
+fn a_plugin_map_is_made_paintable_and_painted_by_its_full_long_or_short_name() {
+    for name in ["bulgeWeightList.bulgeWeights", "bwl.bw", "bulgeWeights", "bw"] {
+        let mut s = plugin_deformer_session();
+        run(&mut s, "polyCube", json!({}));
+        run(&mut s, "deformer", json!({"args": ["pCube1"], "type": "paintTestDeformer"}));
+        run(&mut s, "select", json!({"args": ["pCube1"]}));
+        run(&mut s, "makePaintable", json!({"args": ["paintTestDeformer", name], "attrType": "multiFloat"}));
+        // Listed by its last part, the one map that ends so.
+        assert_eq!(paintable_attrs(&mut s), json!(["paintTestDeformer.paintTestDeformer1.weights", "paintTestDeformer.paintTestDeformer1.bulgeWeights"]), "{name}");
+        // Picked by the full name too, which holds a dot of its own.
+        paint_ctx(&mut s, json!({"attrSelected": "paintTestDeformer.paintTestDeformer1.bulgeWeightList.bulgeWeights", "value": 0.5, "radius": 0.1, "selectedattroper": "absolute", "stampProfile": "solid"}));
+        assert_eq!(run(&mut s, "attrPaintStamp", json!({"args": ["pCube1"], "position": [-0.5, -0.5, 0.5]})), json!(1), "{name}");
+        assert_eq!(get(&mut s, "paintTestDeformer1.bulgeWeightList[0].bulgeWeights[0]"), 0.5, "{name}");
+    }
+}
+
+#[test]
+fn a_nested_attribute_that_holds_no_floats_is_not_offered_to_paint() {
+    let mut s = plugin_deformer_session();
+    run(&mut s, "polyCube", json!({}));
+    run(&mut s, "deformer", json!({"args": ["pCube1"], "type": "paintTestDeformer"}));
+    run(&mut s, "select", json!({"args": ["pCube1"]}));
+    for name in ["offsets", "offsetList.offsets"] {
+        run(&mut s, "makePaintable", json!({"args": ["paintTestDeformer", name], "attrType": "multiFloat"}));
+        assert_eq!(paintable_attrs(&mut s), json!(["paintTestDeformer.paintTestDeformer1.weights"]), "{name}");
+    }
+}
+
+#[test]
+fn two_plugin_maps_with_the_same_last_part_are_told_apart() {
+    let mut s = plugin_deformer_session();
+    run(&mut s, "polyCube", json!({}));
+    run(&mut s, "deformer", json!({"args": ["pCube1"], "type": "paintTwinDeformer"}));
+    run(&mut s, "select", json!({"args": ["pCube1"]}));
+    // The shared last part names neither.
+    run(&mut s, "makePaintable", json!({"args": ["paintTwinDeformer", "map"], "attrType": "multiFloat"}));
+    assert_eq!(paintable_attrs(&mut s), json!(["paintTwinDeformer.paintTwinDeformer1.weights"]));
+    // The full name does, and the map is listed by it.
+    run(&mut s, "makePaintable", json!({"args": ["paintTwinDeformer", "lb.m"], "attrType": "multiFloat"}));
+    assert_eq!(paintable_attrs(&mut s), json!(["paintTwinDeformer.paintTwinDeformer1.weights", "paintTwinDeformer.paintTwinDeformer1.listB.map"]));
+    paint_ctx(&mut s, json!({"attrSelected": "paintTwinDeformer.paintTwinDeformer1.listB.map", "value": 0.5, "radius": 0.1, "selectedattroper": "absolute", "stampProfile": "solid"}));
+    assert_eq!(run(&mut s, "attrPaintStamp", json!({"args": ["pCube1"], "position": [-0.5, -0.5, 0.5]})), json!(1));
+    assert_eq!(get(&mut s, "paintTwinDeformer1.listB[0].map[0]"), 0.5);
+    assert_eq!(get(&mut s, "paintTwinDeformer1.listA[0].map[0]"), 1.0);
+}
+
+#[test]
+fn a_last_part_that_is_another_maps_short_last_part_is_not_listed() {
+    let mut s = plugin_deformer_session();
+    run(&mut s, "polyCube", json!({}));
+    run(&mut s, "deformer", json!({"args": ["pCube1"], "type": "paintCrossDeformer"}));
+    run(&mut s, "select", json!({"args": ["pCube1"]}));
+    // "map" is listA.map's long last part and listB.otherMap's short one, so it names neither and is not offered.
+    run(&mut s, "makePaintable", json!({"args": ["paintCrossDeformer", "map"], "attrType": "multiFloat"}));
+    assert_eq!(paintable_attrs(&mut s), json!(["paintCrossDeformer.paintCrossDeformer1.weights"]));
+    // listA.map is listed by its full long name, and what the picker lists paints that map.
+    run(&mut s, "makePaintable", json!({"args": ["paintCrossDeformer", "listA.map"], "attrType": "multiFloat"}));
+    let listed = paintable_attrs(&mut s);
+    assert_eq!(listed, json!(["paintCrossDeformer.paintCrossDeformer1.weights", "paintCrossDeformer.paintCrossDeformer1.listA.map"]));
+    paint_ctx(&mut s, json!({"attrSelected": listed[1], "value": 0.5, "radius": 0.1, "selectedattroper": "absolute", "stampProfile": "solid"}));
+    assert_eq!(run(&mut s, "attrPaintStamp", json!({"args": ["pCube1"], "position": [-0.5, -0.5, 0.5]})), json!(1));
+    assert_eq!(get(&mut s, "paintCrossDeformer1.listA[0].map[0]"), 0.5);
+    assert_eq!(get(&mut s, "paintCrossDeformer1.listB[0].otherMap[0]"), 1.0);
+    // listB.otherMap's long last part names only it, so it is listed by that, and that paints it.
+    run(&mut s, "makePaintable", json!({"args": ["paintCrossDeformer", "lb.map"], "attrType": "multiFloat"}));
+    let listed = paintable_attrs(&mut s);
+    assert_eq!(listed[2], json!("paintCrossDeformer.paintCrossDeformer1.otherMap"));
+    paint_ctx(&mut s, json!({"attrSelected": listed[2], "value": 0.25, "radius": 0.1, "selectedattroper": "absolute", "stampProfile": "solid"}));
+    assert_eq!(run(&mut s, "attrPaintStamp", json!({"args": ["pCube1"], "position": [-0.5, -0.5, 0.5]})), json!(1));
+    assert_eq!(get(&mut s, "paintCrossDeformer1.listB[0].otherMap[0]"), 0.25);
+    assert_eq!(get(&mut s, "paintCrossDeformer1.listA[0].map[0]"), 0.5);
+    // Turned off by the name it is listed by, not the one it was made paintable by.
+    run(&mut s, "makePaintable", json!({"args": ["paintCrossDeformer", "otherMap"], "activate": false}));
+    assert_eq!(paintable_attrs(&mut s), json!(["paintCrossDeformer.paintCrossDeformer1.weights", "paintCrossDeformer.paintCrossDeformer1.listA.map"]));
+}
+
+#[test]
+fn every_name_a_plugin_map_is_listed_by_comes_back_to_that_map() {
+    use aztek_scene::deform_paint::plugin_map;
+    let _s = plugin_deformer_session();
+    let last = |n: &str| n.rsplit('.').next().unwrap_or(n).to_string();
+    let mut maps = 0;
+    for name in PLUGIN_TEST_TYPES {
+        let ty = aztek_scene::node::types::find(name).unwrap();
+        for (k, a) in ty.attrs.iter().enumerate() {
+            // Its full long name always gives the map, and its full short name does unless it is another map's full long
+            // name; a last part gives it or nothing, never another map.
+            let Some((i, _)) = plugin_map(&ty, &a.name) else { continue };
+            assert_eq!(i, k, "{name}.{}", a.name);
+            maps += 1;
+            if !ty.attrs.iter().any(|b| b.name == a.short_name) {
+                assert_eq!(plugin_map(&ty, &a.short_name).map(|x| x.0), Some(k), "{name}.{}", a.short_name);
+            }
+            for spelling in [a.name.clone(), a.short_name.clone(), last(&a.name), last(&a.short_name)] {
+                if spelling != a.name && ty.attrs.iter().any(|b| b.name == spelling) {
+                    continue;
+                }
+                if let Some((i, shown)) = plugin_map(&ty, &spelling) {
+                    assert_eq!(i, k, "{name}: {spelling}");
+                    assert_eq!(plugin_map(&ty, &shown), Some((k, shown.clone())), "{name}: {spelling} is listed as {shown}");
+                }
+            }
+        }
+    }
+    // bulgeWeights, listA.map and listB.map, listA.map and listB.otherMap, pointList.weights, listB.otherMap and listA.map;
+    // offsetList.offsets is an int.
+    assert_eq!(maps, 8);
+}
+
+#[test]
+fn a_plugin_map_whose_last_part_is_weights_is_listed_by_its_full_name() {
+    let mut s = plugin_deformer_session();
+    run(&mut s, "polyCube", json!({}));
+    run(&mut s, "deformer", json!({"args": ["pCube1"], "type": "paintOwnWeightsDeformer"}));
+    run(&mut s, "select", json!({"args": ["pCube1"]}));
+    // weights alone is the deformer's own, so it does not offer the map.
+    run(&mut s, "makePaintable", json!({"args": ["paintOwnWeightsDeformer", "weights"], "attrType": "multiFloat"}));
+    assert_eq!(paintable_attrs(&mut s), json!(["paintOwnWeightsDeformer.paintOwnWeightsDeformer1.weights"]));
+    run(&mut s, "makePaintable", json!({"args": ["paintOwnWeightsDeformer", "pw"], "attrType": "multiFloat"}));
+    assert_eq!(
+        paintable_attrs(&mut s),
+        json!(["paintOwnWeightsDeformer.paintOwnWeightsDeformer1.weights", "paintOwnWeightsDeformer.paintOwnWeightsDeformer1.pointList.weights"])
+    );
+}
+
+#[test]
+fn a_full_long_name_is_matched_before_another_maps_full_short_name() {
+    let mut s = plugin_deformer_session();
+    run(&mut s, "polyCube", json!({}));
+    run(&mut s, "deformer", json!({"args": ["pCube1"], "type": "paintOrderDeformer"}));
+    run(&mut s, "select", json!({"args": ["pCube1"]}));
+    // listA.map is listA.map's long name and, earlier in the type, listB.otherMap's short name: the long name wins.
+    run(&mut s, "makePaintable", json!({"args": ["paintOrderDeformer", "listA.map"], "attrType": "multiFloat"}));
+    let listed = paintable_attrs(&mut s);
+    assert_eq!(listed, json!(["paintOrderDeformer.paintOrderDeformer1.weights", "paintOrderDeformer.paintOrderDeformer1.listA.map"]));
+    paint_ctx(&mut s, json!({"attrSelected": listed[1], "value": 0.5, "clear": true}));
+    // Read by la.ma: getAttr, like every plug lookup, takes listA.map as the first attribute with that name or short name.
+    assert_eq!(get(&mut s, "paintOrderDeformer1.la[0].ma[0]"), 0.5);
+    assert_eq!(get(&mut s, "paintOrderDeformer1.listB[0].otherMap[0]"), 1.0);
+    assert_eq!(get(&mut s, "paintOrderDeformer1.weightList[0].weights[0]"), 1.0);
+    // listB.otherMap is reached by its long name or its own last part.
+    run(&mut s, "makePaintable", json!({"args": ["paintOrderDeformer", "otherMap"], "attrType": "multiFloat"}));
+    let listed = paintable_attrs(&mut s);
+    assert_eq!(listed[2], json!("paintOrderDeformer.paintOrderDeformer1.otherMap"));
+    paint_ctx(&mut s, json!({"attrSelected": listed[2], "value": 0.25, "clear": true}));
+    assert_eq!(get(&mut s, "paintOrderDeformer1.listB[0].otherMap[0]"), 0.25);
+    assert_eq!(get(&mut s, "paintOrderDeformer1.la[0].ma[0]"), 0.5);
+}
+
+const PLUGIN_TEST_TYPES: [&str; 5] = ["paintTestDeformer", "paintTwinDeformer", "paintCrossDeformer", "paintOwnWeightsDeformer", "paintOrderDeformer"];
+
+#[test]
+fn every_plugin_map_made_paintable_is_picked_and_painted_by_the_name_it_is_listed_by() {
+    let mut checked = 0;
+    for name in PLUGIN_TEST_TYPES {
+        let ty = aztek_scene::node::types::find(name).unwrap();
+        for a in ty.attrs.iter() {
+            if aztek_scene::deform_paint::plugin_map(&ty, &a.name).is_none() {
+                continue;
+            }
+            let mut s = plugin_deformer_session();
+            run(&mut s, "polyCube", json!({}));
+            run(&mut s, "deformer", json!({"args": ["pCube1"], "type": name}));
+            run(&mut s, "select", json!({"args": ["pCube1"]}));
+            let node = format!("{name}1");
+            run(&mut s, "makePaintable", json!({"args": [name, a.name], "attrType": "multiFloat"}));
+            // The deformer's own weights, then the map, under a name of its own.
+            let listed = paintable_attrs(&mut s);
+            let entries = listed.as_array().unwrap();
+            assert_eq!(entries.len(), 2, "{name}.{}: {listed}", a.name);
+            assert_eq!(entries[0], json!(format!("{name}.{node}.weights")));
+            paint_ctx(&mut s, json!({"attrSelected": entries[1], "value": 0.5, "radius": 0.1, "selectedattroper": "absolute", "stampProfile": "solid"}));
+            assert_eq!(run(&mut s, "attrPaintStamp", json!({"args": ["pCube1"], "position": [-0.5, -0.5, 0.5]})), json!(1));
+            // Read by a name the plug lookup gives this map for (it takes the first attribute with that name or short name).
+            let read = if ty.attrs.iter().any(|b| b.name != a.name && b.short_name == a.name) { &a.short_name } else { &a.name };
+            let (list, map) = read.split_once('.').unwrap();
+            assert_eq!(get(&mut s, &format!("{node}.{list}[0].{map}[0]")), 0.5, "{name}.{}: {}", a.name, entries[1]);
+            assert_eq!(get(&mut s, &format!("{node}.weightList[0].weights[0]")), 1.0, "{name}.{}: {}", a.name, entries[1]);
+            checked += 1;
+        }
+    }
+    assert_eq!(checked, 8);
+}
+
+#[test]
+fn a_plugin_map_made_paintable_by_one_name_is_turned_off_and_removed_by_another() {
+    let mut s = plugin_deformer_session();
+    run(&mut s, "polyCube", json!({}));
+    run(&mut s, "deformer", json!({"args": ["pCube1"], "type": "paintTestDeformer"}));
+    run(&mut s, "select", json!({"args": ["pCube1"]}));
+    let weights_only = json!(["paintTestDeformer.paintTestDeformer1.weights"]);
+    let with_map = json!(["paintTestDeformer.paintTestDeformer1.weights", "paintTestDeformer.paintTestDeformer1.bulgeWeights"]);
+    run(&mut s, "makePaintable", json!({"args": ["paintTestDeformer", "bulgeWeights"], "attrType": "multiFloat"}));
+    run(&mut s, "makePaintable", json!({"args": ["paintTestDeformer", "bwl.bw"], "activate": false}));
+    assert_eq!(paintable_attrs(&mut s), weights_only);
+    run(&mut s, "makePaintable", json!({"args": ["paintTestDeformer", "bulgeWeightList.bulgeWeights"], "activate": true}));
+    assert_eq!(paintable_attrs(&mut s), with_map);
+    // Still one entry, found by any of its names.
+    let entry = json!(["paintTestDeformer", "bulgeWeights", "multiFloat", "bulgeWeights"]);
+    assert_eq!(run(&mut s, "makePaintable", json!({"query": true})), entry);
+    assert_eq!(run(&mut s, "makePaintable", json!({"query": true, "args": ["paintTestDeformer", "bw"]})), entry);
+    run(&mut s, "makePaintable", json!({"args": ["paintTestDeformer", "bwl.bw"], "remove": true}));
+    assert_eq!(run(&mut s, "makePaintable", json!({"query": true})), json!([]));
+    assert_eq!(paintable_attrs(&mut s), weights_only);
+}
+
+#[test]
+fn set_attr_reaches_a_plugin_deformers_weights_and_maps_and_the_plugin_reads_them() {
+    let mut s = plugin_deformer_session();
+    run(&mut s, "polyCube", json!({}));
+    run(&mut s, "deformer", json!({"args": ["pCube1"], "type": "paintTestDeformer"}));
+    set(&mut s, "paintTestDeformer1.weightList[0].weights[1]", 0.3);
+    set(&mut s, "paintTestDeformer1.bulgeWeightList[0].bulgeWeights[2]", 0.25);
+    assert!((get(&mut s, "paintTestDeformer1.weightList[0].weights[1]") - 0.3).abs() < 1e-6);
+    assert_eq!(get(&mut s, "paintTestDeformer1.bulgeWeightList[0].bulgeWeights[2]"), 0.25);
+    // vtx[2] starts at y 0.5 and goes down by 0.75; vtx[3] was not set.
+    assert!((height(&mut s, "pCube1.vtx[2]") - -0.25).abs() < 1e-9);
+    assert!((height(&mut s, "pCube1.vtx[3]") - 0.5).abs() < 1e-9);
+}
+
+#[test]
+fn a_plugin_deformer_on_two_meshes_keeps_a_map_for_each() {
+    let mut s = plugin_deformer_session();
+    run(&mut s, "polyCube", json!({}));
+    run(&mut s, "polyCube", json!({}));
+    run(&mut s, "deformer", json!({"args": ["pCube1"], "type": "paintTestDeformer"}));
+    run(&mut s, "makePaintable", json!({"args": ["paintTestDeformer", "bulgeWeights"], "attrType": "multiFloat"}));
+    run(&mut s, "select", json!({"args": ["pCube1"]}));
+    paint_ctx(&mut s, json!({"attrSelected": "paintTestDeformer.paintTestDeformer1.bulgeWeights", "value": 0.5, "radius": 0.1, "selectedattroper": "absolute", "stampProfile": "solid"}));
+    assert_eq!(run(&mut s, "attrPaintStamp", json!({"args": ["pCube1"], "position": [-0.5, -0.5, 0.5]})), json!(1));
+    // The second mesh joins after the painting, unpainted. It gets a node of its own, which lists the map too.
+    run(&mut s, "deformer", json!({"args": ["paintTestDeformer1"], "edit": true, "geometry": "pCube2"}));
+    run(&mut s, "select", json!({"args": ["pCube2"]}));
+    assert_eq!(paintable_attrs(&mut s), json!(["paintTestDeformer.paintTestDeformer2.weights", "paintTestDeformer.paintTestDeformer2.bulgeWeights"]));
+    assert!((height(&mut s, "pCube2.vtx[0]") - -0.5).abs() < 1e-9);
+    // Flooding the second mesh's map leaves the first's alone.
+    paint_ctx(&mut s, json!({"value": 0.75, "clear": true}));
+    assert!((height(&mut s, "pCube2.vtx[1]") - -0.75).abs() < 1e-9);
+    assert!((height(&mut s, "pCube1.vtx[0]") - -1.0).abs() < 1e-9);
+    assert!((height(&mut s, "pCube1.vtx[1]") - -0.5).abs() < 1e-9);
+}
+
+#[test]
+fn a_plugin_map_made_paintable_stays_paintable_in_a_new_scene() {
+    let mut s = plugin_deformer_session();
+    run(&mut s, "makePaintable", json!({"args": ["paintTestDeformer", "bulgeWeights"], "attrType": "multiFloat"}));
+    let entry = json!(["paintTestDeformer", "bulgeWeights", "multiFloat", "bulgeWeights"]);
+    assert_eq!(run(&mut s, "makePaintable", json!({"query": true})), entry);
+    // A plug-in registers its maps once, when it loads; a new scene keeps them, as in the reference.
+    run(&mut s, "file", json!({"new": true, "force": true}));
+    assert_eq!(run(&mut s, "makePaintable", json!({"query": true})), entry);
+    run(&mut s, "polyCube", json!({}));
+    run(&mut s, "deformer", json!({"args": ["pCube1"], "type": "paintTestDeformer"}));
+    run(&mut s, "select", json!({"args": ["pCube1"]}));
+    assert_eq!(paintable_attrs(&mut s), json!(["paintTestDeformer.paintTestDeformer1.weights", "paintTestDeformer.paintTestDeformer1.bulgeWeights"]));
+    paint_ctx(&mut s, json!({"attrSelected": "paintTestDeformer.paintTestDeformer1.bulgeWeights", "value": 0.5, "clear": true}));
+    assert_eq!(get(&mut s, "paintTestDeformer1.bulgeWeightList[0].bulgeWeights[3]"), 0.5);
+}
+
+#[test]
+fn painting_a_plugin_map_changes_only_the_points_of_the_mesh_painted() {
+    let mut s = plugin_deformer_session();
+    run(&mut s, "polyCube", json!({}));
+    run(&mut s, "deformer", json!({"args": ["pCube1"], "type": "paintTestDeformer"}));
+    run(&mut s, "makePaintable", json!({"args": ["paintTestDeformer", "bulgeWeights"], "attrType": "multiFloat"}));
+    // Values a scene or a setAttr can hold besides the mesh's points: one for geometry index 1, and one past the cube's
+    // eight points. The mesh painted is index 0.
+    set(&mut s, "paintTestDeformer1.bulgeWeightList[1].bulgeWeights[0]", 0.25);
+    set(&mut s, "paintTestDeformer1.bulgeWeightList[0].bulgeWeights[20]", 0.125);
+    run(&mut s, "select", json!({"args": ["pCube1"]}));
+    paint_ctx(&mut s, json!({"attrSelected": "paintTestDeformer.paintTestDeformer1.bulgeWeights", "value": 0.5, "radius": 0.1, "selectedattroper": "absolute", "stampProfile": "solid"}));
+    assert_eq!(run(&mut s, "attrPaintStamp", json!({"args": ["pCube1"], "position": [-0.5, -0.5, 0.5]})), json!(1));
+    assert_eq!(get(&mut s, "paintTestDeformer1.bulgeWeightList[0].bulgeWeights[0]"), 0.5);
+    assert_eq!(get(&mut s, "paintTestDeformer1.bulgeWeightList[1].bulgeWeights[0]"), 0.25);
+    assert_eq!(get(&mut s, "paintTestDeformer1.bulgeWeightList[0].bulgeWeights[20]"), 0.125);
+    paint_ctx(&mut s, json!({"value": 0.75, "clear": true}));
+    assert_eq!(get(&mut s, "paintTestDeformer1.bulgeWeightList[0].bulgeWeights[7]"), 0.75);
+    assert_eq!(get(&mut s, "paintTestDeformer1.bulgeWeightList[1].bulgeWeights[0]"), 0.25);
+    assert_eq!(get(&mut s, "paintTestDeformer1.bulgeWeightList[0].bulgeWeights[20]"), 0.125);
+    // Undoing the flood and the stamp gives index 0 back unpainted and still leaves index 1 alone.
+    s.undo();
+    s.undo();
+    assert_eq!(get(&mut s, "paintTestDeformer1.bulgeWeightList[0].bulgeWeights[0]"), 1.0);
+    assert_eq!(get(&mut s, "paintTestDeformer1.bulgeWeightList[0].bulgeWeights[7]"), 1.0);
+    assert_eq!(get(&mut s, "paintTestDeformer1.bulgeWeightList[1].bulgeWeights[0]"), 0.25);
+    assert_eq!(get(&mut s, "paintTestDeformer1.bulgeWeightList[0].bulgeWeights[20]"), 0.125);
+}
+
 #[test]
 fn paints_blend_shape_target_and_base_weights() {
     let mut s = Session::new();

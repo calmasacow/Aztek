@@ -5,6 +5,10 @@
 //!
 //! Also the plug spellings of those weights for getAttr and setAttr: cluster1.weightList[0].weights[3],
 //! blendShape1.inputTarget[0].baseWeights[3], blendShape1.inputTarget[0].inputTargetGroup[1].targetWeights[3].
+//!
+//! A compiled plug-in's deformer paints as the reference's does: its weights, and the per-point maps the plug-in made
+//! paintable with makePaintable -attrType multiFloat (myDeformer.myDeformer1.bulgeWeights for a bulgeWeightList[g].bulgeWeights[p]
+//! attribute, or myDeformer.myDeformer1.bulgeWeightList.bulgeWeights when another map also ends in bulgeWeights).
 
 use aztek_geo::Mesh;
 use aztek_ops::{fail, objects, ArgType, Args, CmdResult, Commands};
@@ -15,7 +19,8 @@ use crate::components;
 use crate::deform::{self, f, floats_of, input_mesh, set_floats, Cmd, WEIGHTS};
 use crate::deform_blend::{blend_of, set_blend, PAINT_TARGET};
 use crate::graph::Graph;
-use crate::plug::NodeId;
+use crate::node::NodeType;
+use crate::plug::{AttrDef, NodeId, PlugType, PlugValue};
 use crate::rig::world;
 use crate::session::Session;
 use crate::skin::{asked, modes, PaintCtx, PaintOp, Stamp};
@@ -40,6 +45,9 @@ pub enum Slot {
     SkinBlend,
     /// A per point map held in the node's own attribute, by index: cloth's input attract, mass and pins.
     Map(u16),
+    /// A plug-in deformer's own per-point map, a list[g].map[p] attribute by index, one element a point. g is 0: each
+    /// mesh has a node of its own.
+    PluginMap(u16),
 }
 
 /// Cloth's paintable maps.
@@ -47,7 +55,79 @@ const CLOTH_MAPS: &[&str] = &["inputAttractPerVertex", "massPerVertex", "pinPerV
 
 /// Whether a deformer type has weights to paint.
 fn paintable(ty: &str) -> bool {
-    crate::deform::is_deformer(ty)
+    crate::deform::is_deformer(ty) || crate::scripted::is_plugin_deformer(ty)
+}
+
+/// A plug-in deformer type's per-point map: a float attribute nested two deep, list[g].map[p]. It is named by its full long
+/// or short name (bulgeWeightList.bulgeWeights, bwl.bw) or by its last part (bulgeWeights, bw). A full name is matched
+/// first, long before short; a last part that two maps share, long or short, names neither, and weights and baseWeights
+/// stay the deformer's own. Gives the attribute's index and the name the paint tool lists it by: its long last part when
+/// that names this map alone, else its full long name.
+pub fn plugin_map(ty: &NodeType, map: &str) -> Option<(usize, String)> {
+    if !crate::scripted::is_plugin_deformer(&ty.name) {
+        return None;
+    }
+    let maps: Vec<(usize, &AttrDef)> = ty.attrs.iter().enumerate().filter(|(_, a)| a.nest_levels() == 2 && a.ty == PlugType::Float).collect();
+    let (i, a) = find_plugin_map(&maps, map)?;
+    // The listed name has to come back to this map when the picker hands it in.
+    let shown = last_part(&a.name);
+    let unique = find_plugin_map(&maps, shown).is_some_and(|(j, _)| j == i);
+    Some((i, if unique { shown.to_string() } else { a.name.clone() }))
+}
+
+fn last_part(name: &str) -> &str {
+    name.rsplit('.').next().unwrap_or(name)
+}
+
+/// The names the paint tool gives a deformer's own weights; never a plug-in map's.
+const OWN_WEIGHTS: [&str; 2] = ["weights", "baseWeights"];
+
+/// The map a name gives among a type's maps: by full long name, by full short name, then by a last part only one map has.
+fn find_plugin_map<'a>(maps: &[(usize, &'a AttrDef)], map: &str) -> Option<(usize, &'a AttrDef)> {
+    if let Some(&found) = maps.iter().find(|(_, a)| a.name == map).or_else(|| maps.iter().find(|(_, a)| a.short_name == map)) {
+        return Some(found);
+    }
+    if OWN_WEIGHTS.contains(&map) {
+        return None;
+    }
+    let mut by_last = maps.iter().filter(|(_, a)| last_part(&a.name) == map || last_part(&a.short_name) == map);
+    match (by_last.next(), by_last.next()) {
+        (Some(&found), None) => Some(found),
+        _ => None,
+    }
+}
+
+/// [`plugin_map`] on a deformer node.
+fn plugin_map_attr(g: &Graph, n: NodeId, map: &str) -> Option<(usize, String)> {
+    plugin_map(g.node(n)?.ty(), map)
+}
+
+/// What the tool can paint on a mesh: [`paintables`], and the per-point maps of plug-in deformers that makePaintable
+/// made paintable (active, multiFloat), as the reference lists them.
+pub fn paintables_in(s: &Session, mesh: NodeId) -> Vec<String> {
+    let g = &s.graph;
+    let mut out = paintables(g, mesh);
+    for h in crate::history::history_of(g, mesh) {
+        let Some(n) = g.node(h) else { continue };
+        let ty = n.ty().name.clone();
+        if !crate::scripted::is_plugin_deformer(&ty) {
+            continue;
+        }
+        let name = n.name().to_string();
+        for p in &s.extras.more.paintable {
+            if !(p.active && p.node_type == ty && p.attr_type == "multiFloat") {
+                continue;
+            }
+            // Listed once, however many spellings of it were made paintable.
+            if let Some((_, shown)) = plugin_map_attr(g, h, &p.attr) {
+                let entry = format!("{ty}.{name}.{shown}");
+                if !out.contains(&entry) {
+                    out.push(entry);
+                }
+            }
+        }
+    }
+    out
 }
 
 /// What the tool can paint on a mesh, as artSetToolAndSelectAttr names it.
@@ -76,12 +156,18 @@ pub fn paintables(g: &Graph, mesh: NodeId) -> Vec<String> {
     out
 }
 
-/// The deformer node on this mesh and the slot an attribute name stands for.
+/// The deformer node on this mesh and the slot an attribute name stands for. What follows the node name may hold dots:
+/// a plug-in map's full name, bulgeWeightList.bulgeWeights.
 pub fn resolve(g: &Graph, attr: &str, mesh: NodeId) -> Option<(NodeId, Slot)> {
-    let mut parts = attr.split('.');
+    let mut parts = attr.splitn(3, '.');
     let (_ty, node, what) = (parts.next()?, parts.next()?, parts.next()?);
     let id = g.find(node).ok().flatten()?;
     let n = deform::node_on(g, id, mesh)?;
+    if !OWN_WEIGHTS.contains(&what) {
+        if let Some((a, _)) = plugin_map_attr(g, n, what) {
+            return Some((n, Slot::PluginMap(a as u16)));
+        }
+    }
     let slot = match what {
         m if CLOTH_MAPS.contains(&m) => Slot::Map(g.node(n)?.ty().attr_index(m)? as u16),
         "weights" | "baseWeights" => Slot::Weights,
@@ -91,15 +177,25 @@ pub fn resolve(g: &Graph, attr: &str, mesh: NodeId) -> Option<(NodeId, Slot)> {
     Some((n, slot))
 }
 
-/// The attribute the tool is on for this mesh: the one chosen, or else the first the mesh offers.
+/// The attribute the tool is on for this mesh: the one chosen, or else the first the mesh offers. A plug-in map chosen
+/// while makePaintable had it active and turned off since gives nothing, so neither the brush nor a flood writes to it.
 pub fn current(s: &Session, mesh: NodeId) -> Option<(NodeId, Slot)> {
     let g = &s.graph;
     if !s.attr_ctx.attr.is_empty() {
-        if let Some(x) = resolve(g, &s.attr_ctx.attr, mesh) {
-            return Some(x);
+        if let Some((n, slot)) = resolve(g, &s.attr_ctx.attr, mesh) {
+            if let Slot::PluginMap(a) = slot {
+                return plugin_map_active(s, n, a as usize).then_some((n, slot));
+            }
+            return Some((n, slot));
         }
     }
-    paintables(g, mesh).first().and_then(|a| resolve(g, a, mesh))
+    paintables_in(s, mesh).first().and_then(|a| resolve(g, a, mesh))
+}
+
+/// Whether an active multiFloat makePaintable entry, under any of its names, stands for this plug-in map.
+fn plugin_map_active(s: &Session, n: NodeId, attr: usize) -> bool {
+    let Some(ty) = s.graph.node(n).map(|x| x.ty()) else { return false };
+    s.extras.more.paintable.iter().any(|p| p.active && p.node_type == ty.name && p.attr_type == "multiFloat" && plugin_map(ty, &p.attr).is_some_and(|(i, _)| i == attr))
 }
 
 /// The values, one per point of the given capacity. What was never painted is 1.
@@ -109,6 +205,17 @@ pub fn read(g: &Graph, n: NodeId, slot: Slot, capacity: usize) -> Vec<f64> {
         Slot::Target(i) => blend_of(g, n).targets.into_iter().find(|t| t.index == i).and_then(|t| t.weights),
         Slot::SkinBlend => g.node(n).and_then(|x| floats_of(x.data(), crate::skin::SK_BLEND)).map(|w| w.0.clone()),
         Slot::Map(a) => g.node(n).and_then(|x| floats_of(x.data(), a as usize)).map(|w| w.0.clone()),
+        Slot::PluginMap(a) => {
+            // What was never painted reads 1, as the plug-in reads a missing element.
+            let mut w = vec![1.0; capacity];
+            for (element, v) in g.node(n).map(|x| x.data().elements(a as usize)).unwrap_or(&[]) {
+                let at = crate::plug::unpack(*element, 2);
+                if let (0, Some(slot), PlugValue::Float(x)) = (at[0], w.get_mut(at[1] as usize), v) {
+                    *slot = *x;
+                }
+            }
+            return w;
+        }
     };
     // Unpainted: no blend, no pins; everything else at full strength.
     let is_pins = matches!(slot, Slot::Map(a) if g.node(n).is_some_and(|x| x.ty().attrs[a as usize].name == "pinPerVertex"));
@@ -124,6 +231,14 @@ pub fn write(g: &mut Graph, n: NodeId, slot: Slot, w: Vec<f64>) -> CmdResult<()>
         Slot::Weights => set_floats(g, n, WEIGHTS, w),
         Slot::SkinBlend => set_floats(g, n, crate::skin::SK_BLEND, w),
         Slot::Map(a) => set_floats(g, n, a as usize, w),
+        // Elements list[0].map[p], packed as one index: with g 0 that is p itself. Only the mesh's points change: elements
+        // past them, and those of list[1] and on, stay.
+        Slot::PluginMap(a) => {
+            let values: Vec<PlugValue> = w.into_iter().map(PlugValue::Float).collect();
+            let end = i32::try_from(values.len()).unwrap_or(i32::MAX).min(crate::plug::pack(&[1, 0]));
+            g.set_element_range(&crate::plug::PlugRef::element(n, a as i32, 0).whole(), 0..end, &values)?;
+            Ok(())
+        }
         Slot::Target(i) => {
             let mut b = blend_of(g, n);
             let Some(t) = b.targets.iter_mut().find(|t| t.index == i) else { fail!("no target {i} on {}", g.path(n)) };
@@ -250,7 +365,7 @@ fn weights_path(g: &Graph, path: &str) -> Option<(NodeId, Slot, Option<String>)>
         let range = if rest == "blendWeights" || rest == "bw" { None } else { Some(index_in(rest, "blendWeights").or_else(|| index_in(rest, "bw"))?) };
         return Some((id, Slot::SkinBlend, range));
     }
-    if !deform::is_deformer(ty.ty().name.as_str()) {
+    if !paintable(ty.ty().name.as_str()) {
         return None;
     }
     let parts: Vec<&str> = rest.split('.').collect();
@@ -329,7 +444,7 @@ fn set_brush(ctx: &mut PaintCtx, a: &Args, cmd: &str) -> CmdResult<()> {
 }
 
 pub fn select_attr(s: &mut Session, attr: &str) -> CmdResult<()> {
-    let mut parts = attr.split('.');
+    let mut parts = attr.splitn(3, '.');
     let (Some(_), Some(node), Some(_)) = (parts.next(), parts.next(), parts.next()) else { fail!("artAttrCtx: {attr} is not nodeType.node.attribute") };
     if s.graph.find(node)?.is_none() {
         fail!("artAttrCtx: no node named {node}");
@@ -378,7 +493,7 @@ pub(crate) fn register(c: &mut Commands<Session>) {
                         }
                     }
                     if asked(a, "paintableAttrs") {
-                        let list: Vec<String> = meshes_selected(s).into_iter().flat_map(|m| paintables(&s.graph, m)).collect();
+                        let list: Vec<String> = meshes_selected(s).into_iter().flat_map(|m| paintables_in(s, m)).collect();
                         return Ok(json!(list));
                     }
                     fail!("artAttrCtx: nothing to query");

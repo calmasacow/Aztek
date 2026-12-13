@@ -5,7 +5,7 @@ Aztek's commands. Where Aztek lacks a command, a flag or another procedure they 
 gap is listed here, one line each: the script, the procedure, and what it needs. Clear a line when Aztek gains it and
 the script uses it.
 
-- artAttrToolScript: artAttrToolScript: needs artAttrCtx -exists/-image1/-whichTool to make a named artAttrContext (enters the shell's ArtPaintAttrTool instead; Aztek's paint tool doesn't read makePaintable, so the filter also picks the type's weights with artAttrCtx -e -attrSelected)
+- artAttrToolScript: artAttrToolScript: needs artAttrCtx -exists/-image1/-whichTool to make a named artAttrContext (enters the shell's ArtPaintAttrTool instead; Aztek's paint tool reads makePaintable only for plug-in deformers' own maps and always offers a deformer's weights, so the filter also picks the type's weights with artAttrCtx -e -attrSelected)
 - artAttrSkinToolScript: artAttrSkinToolScript: needs artAttrSkinPaintCtx -exists/-image1/-whichTool (context is built in, so creation and its rememberCtxSettings call are skipped)
 - nextOrPreviousFrame: nextOrPreviousFrame: needs playbackOptions -stepLoop (and playbackOptions -q with an unknown flag returns -min instead of failing); sequenceManager -currentTime for the Sequencer branch
 - togglePlayback: togglePlayback: needs playButtonForward (falls back to play -forward true)
