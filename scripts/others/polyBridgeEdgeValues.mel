@@ -1,0 +1,16 @@
+// polyBridgeEdgeValues: drive the bridge edge page from the tool context.
+global proc polyBridgeEdgeValues(string $toolName)
+{
+    if (`exists "toolPropertySetCommon"`)
+        catchQuiet(`toolPropertySetCommon($toolName, "polyBridgeEdge.png", "BridgeEdgeTool")`);
+    string $parent = `toolPropertyWindow -q -location`;
+    if (`columnLayout -exists polyBridgeEdge`) {
+        setParent ($parent + "|polyBridgeEdge");
+        int $divs = 1;
+        catchQuiet($divs = `polyBridgeEdgeCtx -q -divisions $toolName`);
+        if (`intSliderGrp -exists polyBridgeEdgeToolDivisions`)
+            intSliderGrp -e -value1 $divs
+                -cc ("polyBridgeEdgeCtx -e -divisions #1 " + $toolName) polyBridgeEdgeToolDivisions;
+    }
+    if (`exists "toolPropertySelect"`) catchQuiet(`toolPropertySelect("polyBridgeEdge")`);
+}

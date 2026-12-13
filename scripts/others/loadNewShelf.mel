@@ -1,0 +1,22 @@
+// Source a shelf file and rebuild the shelf.
+
+global proc loadNewShelf(string $file)
+{
+    global string $gShelvesDirectoryName;
+    if ($gShelvesDirectoryName == "")
+        $gShelvesDirectoryName = `getenv "MAYA_LOCATION"` + "/scripts/shelves/";
+    string $name = $file;
+    if ($name == "")
+    {
+        string $choice[] = `fileDialog2 -fileMode 1 -startingDirectory $gShelvesDirectoryName
+            -fileFilter "MEL files (*.mel)" -caption "Load Shelf"`;
+        if (size($choice) == 0 || $choice[0] == "")
+            return;
+        $name = $choice[0];
+    }
+    if (!`filetest -e $name`)
+        return;
+    eval("source \"" + $name + "\"");
+    if (`exists rebuildShelf`)
+        rebuildShelf();
+}

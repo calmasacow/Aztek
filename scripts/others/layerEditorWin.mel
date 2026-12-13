@@ -1,0 +1,36 @@
+// layerEditorWin: the old animation-layer window's entry points. The Layer Editor replaced them, so each one only
+// warns that it is obsolete, as the reference's obsoleteProc does.
+
+proc _layerEditorObsolete(string $name)
+{
+    string $message = $name + " is obsolete. Use the Layer Editor instead.";
+    if (`exists obsoleteProc`)
+        catchQuiet(`obsoleteProc $name "layerEditorWin.mel"`);
+    else
+        warning $message;
+}
+
+global proc renameLayer(string $currentLayerName)
+{
+    _layerEditorObsolete("renameLayer");
+}
+
+global proc updateLayerEditorButtons()
+{
+    _layerEditorObsolete("updateLayerEditorButtons");
+}
+
+global proc updateLayerEditorWnd()
+{
+    _layerEditorObsolete("updateLayerEditorWnd");
+}
+
+global proc layerCmd(string $cmd)
+{
+    _layerEditorObsolete("layerCmd");
+}
+
+global proc layerEditorWin()
+{
+    _layerEditorObsolete("layerEditorWin");
+}

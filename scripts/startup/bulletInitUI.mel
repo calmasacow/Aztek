@@ -1,0 +1,159 @@
+// bulletInitUI: the Bullet menus and shelf entries, made when the Bullet plug-in loads and removed when it unloads, plus
+// the command that deletes a whole Bullet system.
+
+global string $gMainWindow;
+
+proc bulletMenu()
+{
+    global string $gMainWindow;
+    string $menu = "bullet_MainMenu";
+    if (`menu -exists $menu`)
+        return $menu;
+    string $parent = $gMainWindow;
+    if ($parent == "")
+        $parent = `setParent -query`;
+    setParent $parent;
+    menu -label "Bullet" -tearOff true -visible false $menu;
+    menuItem -divider true -dividerLabel "Bullet Create";
+    menuItem -label "Create Active Rigid Body" bullet_CreateActiveRigidBodyItem;
+    menuItem -label "Create Passive Rigid Body" bullet_CreatePassiveRigidBodyItem;
+    menuItem -label "Create Ragdoll" bullet_CreateRagdollFromSkeletonItem;
+    menuItem -label "Create Soft Body" bullet_CreateSoftBodyItem;
+    menuItem -divider true;
+    menuItem -label "Create Rigid Set" bullet_CreateRigidSetItem;
+    menuItem -label "Create Rigid Body Constraint" bullet_CreateRigidBodyConstraintItem;
+    menuItem -divider true -dividerLabel "Bullet Edit";
+    menuItem -label "Delete Entire System" -command "bullet_DeleteEntireSystem";
+    menuItem -label "Delete Bullet UI" -command "bullet_DeleteUI";
+    return $menu;
+}
+
+global proc bullet_CreateUI()
+{
+    bullet_DeleteUI();
+    bulletMenu();
+    if (`shelfButton -exists bulletShelfButton`)
+        return;
+    catchQuiet(`shelfButton -label "Bullet" -annotation "Bullet" -image "bullet_rigidActive.png"
+        -command "bullet_CreateUI" bulletShelfButton`);
+}
+
+global proc bullet_DeleteUI()
+{
+    if (`menu -exists bullet_MainMenu`)
+        deleteUI -menu bullet_MainMenu;
+    if (`shelfButton -exists bulletShelfButton`)
+        deleteUI bulletShelfButton;
+}
+
+proc string[] bulletFindMesh(string $node)
+{
+    string $parts[] = `listConnections -destination true -source false -type "groupParts" $node`;
+    for ($part in $parts) {
+        string $mesh[] = `bulletFindMesh $part`;
+        if (size($mesh))
+            return $mesh;
+    }
+    return `listConnections -destination true -source false -type "mesh" $node`;
+}
+
+global proc bullet_DeleteEntireSystem()
+{
+    // Constraints first, so nothing is computed against a body that is already gone.
+    string $constraints[] = `ls -type "bulletRigidBodyConstraintShape" -type "bulletSoftConstraintShape"`;
+    string $doomed[];
+    for ($constraint in $constraints) {
+        string $parent[] = `listRelatives -parent $constraint`;
+        for ($p in $parent)
+            $doomed[size($doomed)] = $p;
+    }
+    if (size($doomed))
+        delete $doomed;
+
+    string $fields[] = `ls -type "field"`;
+    $doomed = {};
+    for ($field in $fields) {
+        string $destinations[] = `stringArrayRemoveDuplicates (`listConnections -source false -shapes true $field`)`;
+        int $onlyBullet = 1;
+        for ($destination in $destinations) {
+            string $type = `objectType $destination`;
+            if ($type != "bulletRigidBodyShape" && $type != "bulletSoftBodyShape" && $type != "bulletSolverShape") {
+                $onlyBullet = 0;
+                break;
+            }
+        }
+        if ($onlyBullet)
+            $doomed[size($doomed)] = $field;
+    }
+    if (size($doomed))
+        delete $doomed;
+
+    string $rigid[] = `ls -type "bulletRigidBodyShape"`;
+    $doomed = {};
+    for ($body in $rigid) {
+        string $pairBlends[] = `listConnections -type "pairBlend" $body`;
+        for ($pairBlend in $pairBlends)
+            delete $pairBlend;
+        string $parent[] = `listRelatives -parent $body`;
+        if (size($parent))
+            $doomed[size($doomed)] = $parent[0];
+        else
+            $doomed[size($doomed)] = $body;
+    }
+    if (size($doomed))
+        delete $doomed;
+
+    string $sets[] = `ls -type "bulletRigidSet"`;
+    for ($set in $sets) {
+        string $members[] = `sets -query $set`;
+        if (size($members))
+            catchQuiet(`showHidden $members`);
+        catchQuiet(`delete $set`);
+    }
+
+    string $collections[] = `ls -type "bulletRigidCollection"`;
+    $doomed = {};
+    for ($collection in $collections) {
+        string $meshes[] = `bulletFindMesh $collection`;
+        $doomed[size($doomed)] = `stringArrayToString $meshes ","`;
+    }
+    if (size($doomed))
+        delete $doomed;
+
+    string $soft[] = `ls -type "bulletSoftBodyShape"`;
+    for ($body in $soft) {
+        string $input[] = `listConnections -source true -destination false -shapes true -type "mesh" $body`;
+        for ($mesh in $input)
+            catchQuiet(`setAttr ($mesh + ".intermediateObject") false`);
+        string $solved[] = `listConnections -source false -destination true -shapes true -type "mesh" $body`;
+        string $solvedParents[] = `listRelatives -parent $solved`;
+        string $inputParents[] = `listRelatives -parent $input`;
+        string $extra[] = `stringArrayRemove $inputParents $solvedParents`;
+        if (size($extra))
+            catchQuiet(`delete $extra`);
+        else if (size($solved))
+            catchQuiet(`delete $solved`);
+    }
+    if (size($soft))
+        catchQuiet(`delete $soft`);
+
+    string $solvers[] = `ls -type "bulletSolverShape"`;
+    for ($solver in $solvers) {
+        string $parent[] = `listRelatives -parent $solver`;
+        if (size($parent))
+            delete $parent;
+        else
+            delete $solver;
+    }
+}
+
+global proc bullet_EnableExportMenuItems(string $items[])
+{
+    catchQuiet(`loadPlugin -quiet "AbcBullet"`);
+    int $loaded = 0;
+    catchQuiet($loaded = `pluginInfo -query -loaded "AbcBullet"`);
+    for ($item in $items) {
+        if (`menuItem -exists $item`)
+            menuItem -edit -enable $loaded $item;
+    }
+}

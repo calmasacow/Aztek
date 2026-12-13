@@ -1,0 +1,18 @@
+// Property sheet for the scale key region tool.
+
+global proc keyframeRegionScaleKeyProperties()
+{
+    string $parent = `toolPropertyWindow -query -location`;
+    setParent $parent;
+    setUITemplate -pushTemplate OptionsTemplate;
+    columnLayout keyframeRegionScaleKey;
+        frameLayout -collapsable true -collapse false -label "Scale Key Settings" keyframeRegionScaleKeyFrame;
+            columnLayout keyframeRegionScaleKeyOptions;
+                separator -style "none";
+                checkBoxGrp -label "Scale Key Breakdowns" -numberOfCheckBoxes 1
+                    -value1 false -label1 "" keyframeRegionScaleKeyBreakdown;
+            setParent ..;
+        setParent ..;
+    setParent ..;
+    setUITemplate -popTemplate;
+}

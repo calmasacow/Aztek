@@ -1,0 +1,30 @@
+// paintHairTexture: start painting one numeric hair-system attribute on the surface the selected follicles feed.
+global proc paintHairTexture(string $attr, string $attrName)
+{
+    global string $g3dPaintAttrName;
+    string $saved[] = `ls -sl`;
+    if (`exists "convertHairSelection"`) catchQuiet(`convertHairSelection("hairSystems")`);
+    string $systems[] = `ls -sl -type hairSystem`;
+    if (size($systems) == 0) {
+        warning "Select a hair system or one of its follicles first.";
+        return;
+    }
+    string $follicles[];
+    if (`exists "hairCurvesFromSystem"`) catchQuiet($follicles = `hairCurvesFromSystem $systems[0]`);
+    if (size($follicles) == 0) {
+        warning "The selected hair system has no follicles to paint.";
+        select -r $saved;
+        return;
+    }
+    string $inputs[] = `listConnections -d 1 ($follicles[0] + ".inputSurface")`;
+    if (size($inputs) == 0) $inputs = `listConnections -d 1 ($follicles[0] + ".inputMesh")`;
+    if (size($inputs) == 0) {
+        warning ("The follicle " + $follicles[0] + " feeds no surface to paint.");
+        select -r $saved;
+        return;
+    }
+    select -r $saved;
+    $g3dPaintAttrName = $attrName;
+    if (`exists "paintAttributeOnObject"`)
+        catchQuiet(`paintAttributeOnObject($systems[0] + "." + $attr) $inputs[0] 0.6`);
+}

@@ -1,0 +1,113 @@
+// GPU cache export option box: the file name, time range and hierarchy
+// options that the export command consumes.
+
+proc _gpuCacheDefaults(int $factory)
+{
+    optionVar -init $factory
+        -sv gpuCache_exportBaseFileName "cache"
+        -sv gpuCache_exportFileNamePrefix ""
+        -iv gpuCache_exportCacheTimeRange 0
+        -iv gpuCache_exportClashOption 0
+        -iv gpuCache_exportDataFormat 0
+        -fv gpuCache_exportStart 1.0
+        -fv gpuCache_exportEnd 120.0
+        -iv gpuCache_exportEvaluateEvery 1
+        -iv gpuCache_exportOptimizeAnimationsForMotionBlur 0
+        -iv gpuCache_exportOptimizeHierarchy 1
+        -iv gpuCache_exportOptimizeThreshold 1
+        -iv gpuCache_exportSaveEvery 1
+        -iv gpuCache_exportSaveMultipleFiles 0
+        -iv gpuCache_exportUseBaseTessellation 0
+        -iv gpuCache_exportWriteMaterials 1;
+}
+
+global proc string[] captureGpuCacheExportOptionVars(int $version, int $exportAll)
+{
+    _gpuCacheDefaults(0);
+    string $values[] = {
+        `optionVar -q gpuCache_exportBaseFileName`,
+        `optionVar -q gpuCache_exportFileNamePrefix`,
+        `optionVar -q gpuCache_exportCacheTimeRange`,
+        `optionVar -q gpuCache_exportSaveMultipleFiles`,
+        `optionVar -q gpuCache_exportOptimizeHierarchy`,
+        `optionVar -q gpuCache_exportWriteMaterials`
+    };
+    return $values;
+}
+
+global proc string[] getGpuCacheExportNodeList()
+{
+    string $nodes[] = `ls -selection`;
+    if (size($nodes) == 0)
+        $nodes = `ls -geometry`;
+    return $nodes;
+}
+
+global proc gpuCache_exportCacheTimeRangeChanged(string $parent)
+{
+    if (`intFieldGrp -exists gpuCacheRange`)
+        optionVar -iv gpuCache_exportCacheTimeRange (`intFieldGrp -q -value1 gpuCacheRange`);
+}
+
+global proc gpuCache_exportOptimizeHierarchyChanged(string $parent)
+{
+    if (`checkBoxGrp -exists gpuCacheOptimize`)
+        optionVar -iv gpuCache_exportOptimizeHierarchy (`checkBoxGrp -q -v1 gpuCacheOptimize`);
+}
+
+global proc gpuCache_exportSaveMultipleFilesChanged(string $parent)
+{
+    if (`checkBoxGrp -exists gpuCacheMultiple`)
+        optionVar -iv gpuCache_exportSaveMultipleFiles (`checkBoxGrp -q -v1 gpuCacheMultiple`);
+}
+
+global proc string gpuCache_exportOptionsUI(int $showMultipleFiles, string $parent)
+{
+    _gpuCacheDefaults(0);
+    setParent $parent;
+    string $column = "gpuCacheExportColumn";
+    if (!`columnLayout -exists $column`)
+        columnLayout $column;
+    textFieldGrp -label "Base Name" -text (`optionVar -q gpuCache_exportBaseFileName`)
+        -columnWidth2 90 250 gpuCacheBaseName;
+    textFieldGrp -label "Prefix" -text (`optionVar -q gpuCache_exportFileNamePrefix`)
+        -columnWidth2 90 250 gpuCachePrefix;
+    checkBoxGrp -numberOfCheckBoxes 2 -label1 "Optimize Hierarchy" -label2 "Save Per Frame"
+        -value1 (`optionVar -q gpuCache_exportOptimizeHierarchy`)
+        -value2 (`optionVar -q gpuCache_exportSaveMultipleFiles`)
+        gpuCacheOptimize gpuCacheMultiple;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Write Materials"
+        -value1 (`optionVar -q gpuCache_exportWriteMaterials`) gpuCacheMaterials;
+    setParent ..;
+    return $column;
+}
+
+global proc gpuCache_exportSetup(int $showMultipleFiles, int $forceFactorySettings, string $parent, string $filter)
+{
+    _gpuCacheDefaults($forceFactorySettings);
+    gpuCache_exportOptionsUI($showMultipleFiles, $parent);
+}
+
+global proc gpuCache_exportCallback(int $exportAll, int $showMultipleFiles, int $doIt, string $parent)
+{
+    gpuCache_exportCacheTimeRangeChanged($parent);
+    gpuCache_exportOptimizeHierarchyChanged($parent);
+    gpuCache_exportSaveMultipleFilesChanged($parent);
+    if ($doIt)
+        performGpuCacheExport(0, $exportAll);
+}
+
+global proc string performGpuCacheExport(int $action, int $exportAll)
+{
+    _gpuCacheDefaults(0);
+    string $base = `optionVar -q gpuCache_exportBaseFileName`;
+    string $prefix = `optionVar -q gpuCache_exportFileNamePrefix`;
+    if ($prefix != "")
+        $base = $prefix + $base;
+    string $nodes[] = getGpuCacheExportNodeList();
+    string $result = $base;
+    if (`exists gpuCache` && size($nodes) > 0
+        && !catch($result = `gpuCache -save $base $nodes`))
+        return $result;
+    return $base;
+}

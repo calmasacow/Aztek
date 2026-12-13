@@ -1,0 +1,59 @@
+// createRenderLayerOptionsUI: the render layer and layer pass options on a renderer page.
+global proc createRenderLayerOptionsUI(string $parent, string $renderer)
+{
+    if ($parent != "") setParent $parent;
+    if (`columnLayout -exists ($renderer + "RenderLayerLayout")`) { updateRenderLayerOptionsUI($renderer); return; }
+    columnLayout -adjustableColumn true ($renderer + "RenderLayerLayout");
+        if (`attributeQuery -node "defaultRenderGlobals" -exists "renderLayerEnable"`)
+            attrControlGrp -label "Enable Render Layers" -attribute "defaultRenderGlobals.renderLayerEnable"
+                -changeCommand ("updateRenderLayerEnableUI(\"" + $renderer + "\")") ($renderer + "RenderLayerEnable");
+        else
+            checkBoxGrp -label1 "Enable Render Layers" -cc1 ("updateRenderLayerEnableUI(\"" + $renderer + "\")") ($renderer + "RenderLayerEnable");
+        if (`attributeQuery -node "defaultRenderGlobals" -exists "renderLayerPassEnable"`)
+            attrControlGrp -label "Enable Layer Passes" -attribute "defaultRenderGlobals.renderLayerPassEnable"
+                -changeCommand ("updateRenderLayerPassEnableUI(\"" + $renderer + "\")") ($renderer + "RenderLayerPassEnable");
+        else
+            checkBoxGrp -label1 "Enable Layer Passes" -cc1 ("updateRenderLayerPassEnableUI(\"" + $renderer + "\")") ($renderer + "RenderLayerPassEnable");
+        if (`attributeQuery -node "defaultRenderGlobals" -exists "renderLayerSubdirs"`)
+            attrControlGrp -label "Use Subdirectories" -attribute "defaultRenderGlobals.renderLayerSubdirs"
+                ($renderer + "RenderLayerSubdirs");
+        else
+            checkBoxGrp -label1 "Use Subdirectories" ($renderer + "RenderLayerSubdirs");
+        textScrollList -numberOfRows 10 ($renderer + "LayerList");
+    setParent ..;
+    updateRenderLayerOptionsUI($renderer);
+}
+
+global proc updateRenderLayerOptionsUI(string $renderer)
+{
+    int $layers = 0; int $passes = 0;
+    catchQuiet($layers = `getAttr "defaultRenderGlobals.renderLayerEnable"`);
+    catchQuiet($passes = `getAttr "defaultRenderGlobals.renderLayerPassEnable"`);
+    updateRenderLayerLayoutUI($renderer, $layers, $passes);
+}
+
+global proc updateRenderLayerLayoutUI(string $renderer, int $doLayers, int $doPasses)
+{
+    if (`textScrollList -exists ($renderer + "LayerList")`) {
+        textScrollList -e -removeAll ($renderer + "LayerList");
+        string $layers[];
+        catchQuiet($layers = `ls -type "renderLayer"`);
+        for ($l in $layers) catchQuiet(`textScrollList -e -append $l ($renderer + "LayerList")`);
+    }
+}
+
+global proc updateRenderLayerEnableUI(string $renderer)
+{
+    int $layers = 0; int $passes = 0;
+    catchQuiet($layers = `getAttr defaultRenderGlobals.renderLayerEnable`);
+    catchQuiet($passes = `getAttr defaultRenderGlobals.renderLayerPassEnable`);
+    updateRenderLayerLayoutUI($renderer, $layers, $passes);
+}
+
+global proc updateRenderLayerPassEnableUI(string $renderer)
+{
+    int $layers = 0; int $passes = 0;
+    catchQuiet($layers = `getAttr defaultRenderGlobals.renderLayerEnable`);
+    catchQuiet($passes = `getAttr defaultRenderGlobals.renderLayerPassEnable`);
+    updateRenderLayerLayoutUI($renderer, $layers, $passes);
+}

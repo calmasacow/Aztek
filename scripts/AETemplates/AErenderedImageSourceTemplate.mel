@@ -1,0 +1,14 @@
+// AErenderedImageSourceTemplate: Attribute Editor page.
+global proc AErenderedImageSourceTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Rendered Image Source Parameters" -collapse false;
+editorTemplate -addControl "colorProfile";
+editorTemplate -endLayout;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+string $hidden1[] = {"caching", "nodeState"};
+string $item1;
+for ($item1 in $hidden1)
+    editorTemplate -suppress $item1;
+}

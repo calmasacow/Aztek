@@ -1,0 +1,9 @@
+// polyAppendOptionsPopup: the append tool's marking menu.
+global proc polyAppendOptionsPopup()
+{
+    string $tool = `currentCtx`;
+    if (`exists "polyCreateAppendOptionsPopup"`)
+        polyCreateAppendOptionsPopup("polyAppendFacetCtx", $tool);
+    else
+        warning "The create/append tool menu is not available in this build.";
+}

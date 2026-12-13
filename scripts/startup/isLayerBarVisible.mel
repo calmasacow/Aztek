@@ -1,0 +1,6 @@
+// Whether the layer editor is shown.
+
+global proc int isLayerBarVisible()
+{
+    return `isUIComponentVisible "Layer Editor"`;
+}

@@ -1,0 +1,13 @@
+// AEdynObjectCommon: the dynamics weight and goal rows for particle and other dynamic objects.
+global proc AEdynObjectCommon(string $nodeName)
+{
+    if (`objectType $nodeName` != "particle" && `objectType $nodeName` != "particles") {
+        editorTemplate -suppress "dynamicsWeight";
+    } else {
+        editorTemplate -addControl "dynamicsWeight";
+        editorTemplate -beginLayout "Goal Weights and Objects" -collapse 1;
+        editorTemplate -callCustom "AEdynObjectGoalWeightNew" "AEdynObjectGoalWeightReplace" "goalWeight";
+        editorTemplate -endLayout;
+    }
+    editorTemplate -suppress "goalGeometry";
+}

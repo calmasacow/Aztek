@@ -1,0 +1,17 @@
+// Toggle a target or directory in the blend-shape editor.
+
+global proc blendShapeToggleVisibility(string $bsdName, string $id, string $ibIndex)
+{
+    if ($id == "" || !`objExists $bsdName`)
+        return;
+    string $attr = $bsdName + ".targetVisibility[" + $id + "]";
+    if (`objExists $attr`)
+    {
+        int $value = `getAttr $attr`;
+        setAttr $attr (!$value);
+        return;
+    }
+    $attr = $bsdName + ".targetDirectory[" + $id + "].directoryVisibility";
+    if (`objExists $attr`)
+        setAttr $attr (!`getAttr $attr`);
+}

@@ -1,0 +1,15 @@
+// Select the influence used by the skin-paint tool.
+
+global proc jasperSelectInfluence(string $jasperCommand, string $influence)
+{
+    global string $CurrentSkinPaintInfluence;
+    if (`treeView -q -exists skinClusterInflList`)
+    {
+        string $annotation = `treeView -q -annotation skinClusterInflList`;
+        if ($annotation == "shortNames" && `exists influenceNameFromShortName`)
+            $influence = influenceNameFromShortName($influence);
+    }
+    $CurrentSkinPaintInfluence = $influence;
+    if (`exists select`)
+        select -r $influence;
+}

@@ -1,0 +1,24 @@
+// Hypershade defaults.
+
+global proc initHypershadeOptionVars()
+{
+    int $propertyPanel = `getenv "DISABLE_LOOKDEV_PROPERTY_PANEL"` == "";
+    optionVar -init false -category "Hypershade"
+        -sv hyperShadePanelTabSectionsShown "showTopAndBottomTabs"
+        -iv hsClearBeforeGraphing 1
+        -iv hsMergeConnections 1
+        -iv hsOpaqueContainers 0
+        -iv hsBinsSortShadingNodesOnly 1
+        -iv hsShapeDisplay 2
+        -iv hsShowRelationships 1
+        -iv hsTransformDisplay 1
+        -iv hyperShadeBinsProportion 21
+        -iv hyperShadeCreatePaneProportion ($propertyPanel ? 29 : 21)
+        -iv hypershadeNEShowFilter 1
+        -iv hyperShadePanelBinsShown 0
+        -iv hyperShadePanelCreateBarIconsAndTextWidth 172
+        -iv hyperShadePanelCreateBarShown 1
+        -iv hyperShadePanelPropertyEditorShown 1
+        -iv hyperShadePropertyEditorPaneProportion 31
+        -iv hyperShadeShaderballGeometryType 1;
+}

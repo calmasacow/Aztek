@@ -1,0 +1,17 @@
+// performNucleusDisplayNComponentNodes: toggle whether the nucleus display menu shows nComponent nodes.
+global proc performNucleusDisplayNComponentNodes()
+{
+    int $now = 0;
+    catchQuiet($now = `optionVar -query nucleusShowNComponentNodes`);
+    $now = !$now;
+    optionVar -intValue nucleusShowNComponentNodes $now;
+    global string $gAEFocusNode;
+    if ($gAEFocusNode != "" && `exists "updateAE"`) catchQuiet(`updateAE $gAEFocusNode`);
+    global string $gNClothDisplayMenu;
+    if ($gNClothDisplayMenu != "" && `menu -exists $gNClothDisplayMenu`) {
+        string $old = `setParent -menu -query`;
+        setParent -menu $gNClothDisplayMenu;
+        if (`menuItem -exists nComponentNodesItem`) catchQuiet(`menuItem -edit -checkBox $now nComponentNodesItem`);
+        setParent -menu $old;
+    }
+}

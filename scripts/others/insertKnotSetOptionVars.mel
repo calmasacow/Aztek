@@ -1,0 +1,15 @@
+// Defaults for the curve and surface insert commands.
+
+global proc insertKnotSetOptionVars(int $forceFactorySettings)
+{
+    optionVar -init $forceFactorySettings -category "Modeling.Curves.Insert Knot"
+        -iv insertKnotKeepOriginal 0
+        -iv insertKnotNumberOfKnotsToInsert 1
+        -iv insertKnotAddOrComplement 1
+        -iv insertKnotBetween 0
+        -iv insertIsoKeepOriginal 0
+        -iv insertIsoNumberOfIsosToInsert 1
+        -iv insertIsoAddOrComplement 1
+        -iv insertIsoBetween 0
+        -iv insertKnotIsoparm 0;
+}

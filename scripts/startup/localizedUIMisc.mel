@@ -1,0 +1,8 @@
+// Display name for a general interface label.
+
+global proc string localizedUIMisc(string $name)
+{
+    if ($name == "Render Settings")
+        return "Render Settings";
+    return $name;
+}

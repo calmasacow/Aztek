@@ -1,0 +1,48 @@
+// performDeleteLod: remove the LOD groups driving the selected transforms and keep their children.
+global proc string[] performDeleteLod()
+{
+    string $result[];
+    string $selected[] = `ls -sl`;
+    if (size($selected) == 0) { error "Select an object that has an LOD group."; return $result; }
+    string $ordered[] = `ls -tr $selected`;
+    string $groups[];
+    for ($t in $ordered) {
+        // The selected transform is usually the level itself, so its own lodVisibility wins. Only when it
+        // has no driver is the first child probed, which covers a shape driving its transform.
+        string $probe = $t + ".lodVisibility";
+        string $conn = "";
+        catchQuiet($conn = `connectionInfo -sfd $probe`);
+        if ($conn == "") {
+            string $children[] = `listRelatives -children $t`;
+            if (size($children) > 0) {
+                $probe = $t + "|" + $children[0] + ".lodVisibility";
+                catchQuiet($conn = `connectionInfo -sfd $probe`);
+            }
+        }
+        if ($conn != "") {
+            string $parts[]; tokenize($conn, ".", $parts);
+            if (size($parts) > 0 && !stringArrayContains($parts[0], $groups))
+                $groups[size($groups)] = $parts[0];
+        }
+    }
+    if (size($groups) == 0) { error "The selected objects have no LOD group."; return $result; }
+    for ($group in $groups) {
+        // Anything can drive lodVisibility: only a real lodGroup is removed, so a plain transform that
+        // merely drives the attribute keeps its connection and stays where it is.
+        string $type = "";
+        catchQuiet($type = `nodeType $group`);
+        if ($type != "lodGroup") continue;
+        string $kids[] = `listRelatives -children $group`;
+        int $moved = 1;
+        for ($kid in $kids) {
+            string $full = $group + "|" + $kid;
+            if (catch(`parent -w $full`)) $moved = 0;
+            else catchQuiet(`setAttr ($kid + ".lodVisibility") 1`);
+        }
+        if (!$moved) continue;
+        catchQuiet(`delete $group`);
+        $result[size($result)] = $group;
+    }
+    if (size($result) == 0) { error "The selected objects have no LOD group."; return $result; }
+    return $result;
+}

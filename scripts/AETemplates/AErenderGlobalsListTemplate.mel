@@ -1,0 +1,14 @@
+// AErenderGlobalsListTemplate: Attribute Editor page.
+global proc AErenderGlobalsListTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Render Settigs List Attr" -collapse 0;
+string $controls1[] = {"renderGlobals", "renderQualities", "renderResolutions"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

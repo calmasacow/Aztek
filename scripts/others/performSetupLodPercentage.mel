@@ -1,0 +1,15 @@
+// performSetupLodPercentage: group the selected LOD meshes and threshold them by screen percentage.
+global proc string[] performSetupLodPercentage(int $mergeTransforms)
+{
+    string $result[];
+    if (!`exists "createLodGroup"`) { warning "LOD groups are not available in this build."; return $result; }
+    string $made[] = `createLodGroup true $mergeTransforms`;
+    if (size($made) < 2) return $made;
+    string $group = $made[1];
+    string $children[] = `listRelatives -children $group`;
+    for ($i = 0; $i < size($children); $i++) catchQuiet(`setAttr ($group + ".displayLevel[" + $i + "]") 0`);
+    catchQuiet(`setAttr ($group + ".worldSpace") 1`);
+    select -r $group;
+    $result[0] = $group;
+    return $result;
+}

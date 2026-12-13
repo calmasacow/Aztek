@@ -1,0 +1,27 @@
+// Add rolling attributes and an expression to an object.
+
+global proc makeRoll(string $obj, float $ground, int $isBox, float $diameter)
+{
+    if (!`objExists $obj`)
+        return;
+    float $position[] = `getAttr ($obj + ".translate")`;
+    float $rotation[] = `getAttr ($obj + ".rotate")`;
+    addAttr -soft 1 -shortName strx -longName startRotX -defaultValue $rotation[0] $obj;
+    addAttr -soft 1 -shortName stry -longName startRotY -defaultValue $rotation[1] $obj;
+    addAttr -soft 1 -shortName strz -longName startRotZ -defaultValue $rotation[2] $obj;
+    addAttr -hidden true -soft 1 -shortName ltx -longName lastX -defaultValue $position[0] $obj;
+    addAttr -hidden true -soft 1 -shortName ltz -longName lastZ -defaultValue $position[2] $obj;
+    addAttr -hidden true -soft 1 -shortName dmy -longName dummy -defaultValue 0 $obj;
+    string $expression = "float $d = " + $diameter + ";\n"
+        + "float $x = " + $obj + ".translateX;\n"
+        + "float $z = " + $obj + ".translateZ;\n"
+        + "float $dx = $x - " + $obj + ".lastX;\n"
+        + "float $dz = $z - " + $obj + ".lastZ;\n"
+        + $obj + ".rotateX = " + $obj + ".startRotX + ($dz / $d) * 57.29578;\n"
+        + $obj + ".rotateZ = " + $obj + ".startRotZ - ($dx / $d) * 57.29578;\n"
+        + $obj + ".lastX = $x;\n" + $obj + ".lastZ = $z;\n";
+    if (`exists expression`)
+        expression -string $expression -name ($obj + "_roll");
+    if ($isBox)
+        setAttr ($obj + ".translateY") $ground;
+}

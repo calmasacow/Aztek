@@ -1,0 +1,21 @@
+// AEcolorRemap: inserts an RGB-to-HSV node and a ramp to remap a colour, keeping the existing outputs.
+global proc AEcolorRemap(string $target)
+{
+    string $outputs[] = `listConnections -source false -destination true -plugs true $target`;
+    if (size($outputs) > 0 && `nodeType $outputs[0]` == "rgbToHsv") {
+        string $answer = `confirmDialog -title "Out Colour Remapped"
+            -message "This colour is already remapped. Continue and add another remap?"
+            -button "Continue" -button "Cancel" -defaultButton "Cancel"
+            -cancelButton "Cancel" -dismissString "Cancel"`;
+        if ($answer != "Continue")
+            return;
+    }
+    string $hsv = `rename (`shadingNode -asUtility rgbToHsv`) "RemapRgbToHsv#"`;
+    string $ramp = `rename (`shadingNode -asTexture ramp`) "RemapRamp#"`;
+    connectAttr -force $target ($hsv + ".inRgb");
+    connectAttr -force ($hsv + ".outHsvH") ($ramp + ".uCoord");
+    connectAttr -force ($hsv + ".outHsvV") ($ramp + ".vCoord");
+    string $out;
+    for ($out in $outputs)
+        catch(`connectAttr -force ($ramp + ".outColor") $out`);
+}

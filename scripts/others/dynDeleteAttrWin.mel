@@ -1,0 +1,120 @@
+// dynDeleteAttrWin: list and delete the user-defined attributes of the selected objects.
+global string $gObjectsDDA[];
+global string $gDeleteAttrWin = "DeleteAttrWin";
+
+proc string[] getAttrListDDA()
+{
+    global string $gObjectsDDA[];
+    string $out[];
+    if (size($gObjectsDDA) == 0) return $out;
+    for ($obj in $gObjectsDDA) {
+        string $attrs[] = `listAttr -userDefined $obj`;
+        for ($a in $attrs) $out[size($out)] = (size($gObjectsDDA) > 1) ? ($a + " ( " + $obj + " )") : $a;
+    }
+    return $out;
+}
+
+proc doDeleteDDA(string $attr, string $object)
+{
+    catchQuiet(`deleteAttr ($object + "." + $attr)`);
+}
+
+proc int doItDDA()
+{
+    global string $gObjectsDDA[];
+    global string $gDeleteAttrWin;
+    if ($gDeleteAttrWin != "") setParent $gDeleteAttrWin;
+    string $selected[] = `textScrollList -q -selectItem attrLst`;
+    for ($obj in $gObjectsDDA) for ($a in $selected) doDeleteDDA($a, $obj);
+    catchQuiet(`dynUpdateAttrWin`);
+    catchQuiet(`dynUpdateRenameAttrWin`);
+    return 1;
+}
+
+global proc enableBtnsDDA()
+{
+    if (`textScrollList -q -numberOfSelectedItems attrLst` > 0) {
+        catchQuiet(`button -e -enable true okBtn`);
+        catchQuiet(`button -e -enable true deleteBtn`);
+    } else {
+        catchQuiet(`button -e -enable false okBtn`);
+        catchQuiet(`button -e -enable false deleteBtn`);
+    }
+}
+
+global proc okayDDA()
+{
+    global string $gDeleteAttrWin;
+    if (`doItDDA` && `window -exists $gDeleteAttrWin`) window -e -visible false $gDeleteAttrWin;
+}
+
+global proc deleteDDA()
+{
+    if (`doItDDA`) resetDDA();
+}
+
+global proc resetDDA()
+{
+    global string $gDeleteAttrWin;
+    if (`textScrollList -exists attrLst`) catchQuiet(`textScrollList -e -deselectAll attrLst`);
+}
+
+proc createWinDDA()
+{
+    global string $gDeleteAttrWin;
+    window -title "Delete Attribute" -minimizeButton false -maximizeButton false
+        -width 285 -height 410 -retain $gDeleteAttrWin;
+    formLayout -numberOfDivisions 100 workLyt;
+        textScrollList -numberOfRows 14 -allowMultiSelection true -selectCommand "enableBtnsDDA" attrLst;
+        separator -horizontal true sep1;
+        button -label "OK" -height 26 okBtn;
+        button -label "Delete" -height 26 deleteBtn;
+        button -label "Close" -height 26 cancelBtn;
+    setParent ..;
+    formLayout -e
+        -attachForm attrLst "left" 0 -attachForm attrLst "top" 0 -attachForm attrLst "right" 0
+        -attachControl attrLst "bottom" 5 sep1
+        -attachControl sep1 "bottom" 5 okBtn
+        -attachForm okBtn "left" 5 -attachForm okBtn "bottom" 5
+        -attachForm deleteBtn "right" 5 -attachForm deleteBtn "bottom" 5
+        -attachForm cancelBtn "right" 5 -attachForm cancelBtn "bottom" 5 workLyt;
+    catchQuiet(`button -e -enable false okBtn`);
+    catchQuiet(`button -e -enable false deleteBtn`);
+}
+
+proc registerDDA()
+{
+    global string $gDeleteAttrWin;
+    if (`button -exists okBtn`) catchQuiet(`button -e -command "okayDDA" okBtn`);
+    if (`button -exists deleteBtn`) catchQuiet(`button -e -command "deleteDDA" deleteBtn`);
+    if (`button -exists cancelBtn`) catchQuiet(`button -e -command ("window -e -visible false " + $gDeleteAttrWin) cancelBtn`);
+}
+
+global proc int dynDeleteAttrWin(string $objects[])
+{
+    global string $gObjectsDDA[];
+    global string $gDeleteAttrWin;
+    if (size($objects) == 0) {
+        string $selected[] = `ls -sl`;
+        if (size($selected) == 0) {
+            if (`window -exists $gDeleteAttrWin`) {
+                if (`textScrollList -exists attrLst`) textScrollList -e -deselectAll attrLst;
+                catchQuiet(`button -e -enable false okBtn`);
+                catchQuiet(`button -e -enable false deleteBtn`);
+                return 1;
+            }
+            error "Select one or more objects first.";
+            return 0;
+        }
+        $gObjectsDDA = $selected;
+    } else $gObjectsDDA = $objects;
+    if (!`window -exists $gDeleteAttrWin`) { createWinDDA(); registerDDA(); }
+    if (`textScrollList -exists attrLst`) {
+        textScrollList -e -removeAll attrLst;
+        string $attrs[] = getAttrListDDA();
+        for ($a in $attrs) textScrollList -e -append $a attrLst;
+    }
+    resetDDA();
+    showWindow $gDeleteAttrWin;
+    return 1;
+}

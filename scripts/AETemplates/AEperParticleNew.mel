@@ -1,0 +1,63 @@
+// Per-particle attribute row: a label and the three editors that work on the
+// attribute. The row is hidden until the attribute exists on the node.
+
+proc string aePerParticleRow(string $perParticleAttr)
+{
+    string $parts[];
+    tokenize($perParticleAttr, ".", $parts);
+    return (size($parts) > 1) ? ($parts[1] + "RowLayout") : "";
+}
+
+proc int aePerParticleExists(string $perParticleAttr)
+{
+    string $parts[];
+    tokenize($perParticleAttr, ".", $parts);
+    if (size($parts) < 2)
+        return 0;
+    return `attributeQuery -exists -node $parts[0] $parts[1]`;
+}
+
+proc aePerParticleCommands(string $attributeUIName, string $perParticleAttr)
+{
+    string $parts[];
+    tokenize($perParticleAttr, ".", $parts);
+    button -edit -command ("particleExpressionEditor " + $perParticleAttr)
+        ($parts[1] + "ExprEditButton");
+    button -edit -command "componentEditorWindow"
+        ($parts[1] + "CompEditButton");
+    button -edit -command ("ArrayMapperWnd " + $parts[0] + " " + $parts[1])
+        ($parts[1] + "RampButton");
+}
+
+global proc AEperParticleNew(string $attributeUIName, string $type, string $perParticleAttr)
+{
+    if (!`aePerParticleExists($perParticleAttr)`)
+        return;
+    string $parts[];
+    tokenize($perParticleAttr, ".", $parts);
+    string $row = $parts[1] + "RowLayout";
+    rowLayout -numberOfColumns 4 -visible 0 $row;
+    text -label $attributeUIName;
+    button -label "Expression Editor" -command ("particleExpressionEditor " + $perParticleAttr)
+        ($parts[1] + "ExprEditButton");
+    button -label "Component Editor" -command "componentEditorWindow"
+        ($parts[1] + "CompEditButton");
+    button -label "Ramp" -command ("ArrayMapperWnd " + $parts[0] + " " + $parts[1])
+        ($parts[1] + "RampButton");
+    setParent ..;
+    rowLayout -edit -visible 1 $row;
+}
+
+global proc AEperParticleReplace(string $attributeUIName, string $type, string $perParticleAttr)
+{
+    string $row = aePerParticleRow($perParticleAttr);
+    if (`aePerParticleExists($perParticleAttr)`) {
+        if (`rowLayout -exists $row`)
+            aePerParticleCommands($attributeUIName, $perParticleAttr);
+        else
+            AEperParticleNew($attributeUIName, $type, $perParticleAttr);
+    } else if (`rowLayout -exists $row`) {
+        rowLayout -edit -visible 0 $row;
+        deleteUI -layout $row;
+    }
+}

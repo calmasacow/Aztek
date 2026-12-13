@@ -7261,6 +7261,122 @@ are `crates/aztek_host/tests/procs_issue_1872.rs`. Unchecked against the referen
 
 11/12/2026. The A–P template batch: the anisotropic shader, basic selector, camera filmback, image-plane, view, expression, extrude, field special-effects and volume, GPU cache, implicit shape, loft, text-curve, material-info and particle-seed pages and their callbacks. The filmback menu sets the camera aperture, the expression and seed custom controls follow their attributes, the volume and implicit-shape callbacks dim their rows, and the selector scroll field writes its attribute. Tests are `crates/aztek_host/tests/procs_issue_1905.rs`. The camera-set page lists its camera layers through the host's cameraSet node. Unchecked against the reference.
 
+## Attribute Editor A–F templates (2/22)
+
+13/12/2026. The A–F single-procedure template batch (100 files): the clamp, clip, cloud, cluster, collision, colour, column, condition, contrast, control, copy, cos, crater, crease, cross-product, curve-from-surface, curve-info, dag-node, deform, delete, detach, determinant, dimension, disc, display-layer, distance, divide, dot-product, double-switch, drag and field pages. Each page lays out its reference sections and custom controls through `editorTemplate`, skips includes the host does not bundle, and returns the related node to open last where the page navigates. The missing include calls and the related-node fallbacks are in `docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_issue_1871.rs`.
+
+## Attribute Editor Q–S templates (6/22)
+
+13/12/2026. The Q–S single-procedure template batch (100 files): the quad and quaternion switches and operators, radial and radius fields, RBF and record nodes, reflection, remap and render pages, result-curve time conversions, reverse and revolve, RGB to HSV, rock, rotate-vector, rotation-from-matrix, round, row, sampler, scale, set-range, shader-glow, shape, shell, sketch, skin, smooth, snapshot, snow, soft-mod, spline, spring, stereo-rig, stitch, stucco, sub-curve, subtract and sum pages. The pages build their reference rows and custom controls; the shared includes and related-node helpers are called only when this build has them. Tests are `crates/aztek_host/tests/procs_issue_1875.rs`.
+
+## Animation key-set helpers (18/50)
+
+13/12/2026. The common animation option-box helper (`keySetOptionBoxCommon`), its preview init/sync/close helpers, the command and help line source-type procedures, the NURBS primitive tool toggles, the IK handle tool settings, the Move, Rotate and Scale manipulator alignment procedures, the missing-reference dialog, movie import options, the multi-lister stand-in, NURBS curve information, and the Add Animation Offset, Combination Shape, Animated Sweep and Turntable boxes. The option boxes follow the reference time-range, hierarchy, channel, clamp and preview widgets; the manipulator procedures restore selection, hilite, symmetry and component mask after aligning. The host’s absent commands and node types are recorded in `docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_issue_1909.rs`.
+
+## Joint, lattice, paint and tool option procedures (12/50)
+
+13/12/2026. The joint tool settings, the lattice-key tool settings, the obsolete layer window, the blend-shape add-target boxes, create camera layer, lambert creation, the jiggle and hair disk caches, make-curves-dynamic, match clip, the UV overlay colours, auto seams, and the Butterworth, Key Reducer and Peak Remover preview tools. The option boxes keep the reference optionVars, wire Apply, Save and Reset, and build the reference command strings; commands and contexts the host does not ship fall back to optionVars and guarded calls, as `docs/SCRIPT_GAPS.md` records. Tests are `crates/aztek_host/tests/procs_issue_1903.rs`.
+
+## Locking, menus, paint settings and CPV textures (16/50)
+
+13/12/2026. The channel-control locking lists, the Polygons Edit Mesh and main Edit menus, the sprite wizard, the blend-shape and colour-per-vertex paint settings, the putty properties, blend-shape directory groups, the render-manipulator and UV-set menus, the Bullet menus, the Hypergraph control states, the clip menu commands, the XGen density and place marking menus, and the colour-per-vertex texture builder. Menus are built from the host's `menu`/`menuItem` commands with runtime-command fallbacks, the paint settings are guarded by the controls they edit, and absent node types fall back to optionVars or stand-in networks. The limits are in `docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_issue_1907.rs`.
+## Single-procedure utility batch (#1878)
+
+12/12/2026. The 100-file single-procedure utility batch: the blend-shape target and
+directory helpers, blend and birail tool links, box zoom, Blue Pencil draw and
+transform sheets, the break/rigid/symmetry utilities, the camera and cache helpers,
+the scene, select, preference, mask and look-through menu builders, the channel-box
+layer action and the character, unknown-node and unknown-image checks. Each file
+carries its one global procedure, the menu builders write the same labels and
+commands as the reference, and the helpers guard a missing node or empty selection
+instead of failing the caller. Tests are
+`crates/aztek_host/tests/procs_issue_1878.rs`. Unchecked against the reference.
+
+## Startup and hidden-utility batch (#1884)
+
+12/12/2026. The 100-file startup and utility batch: the attribute-editor and
+Hypershade initializers, the workspace, resource and data-server setup, the hair
+curve display, the cache, key and keyframe-region sheets, the panel and viewport
+visibility queries, the joint-label, lasso, lattice and image-launch helpers, the
+localised label lookups, the curve and polygon builders and the scene assembly
+helpers. The option-var writers keep the reference names and defaults, the pure
+helpers return their documented values and the entry points tolerate a node that
+has no such attribute. Tests are
+`crates/aztek_host/tests/procs_issue_1884.rs`. Unchecked against the reference.
+
+## A–P option boxes and editor pages (#1892)
+
+12/12/2026. The 16-file multi-procedure batch: the 3D-paint callback file and the
+model-panel menu keep their existing implementation; the Alembic import, nCloth
+cache, custom NURBS display, Backburner, GPU cache, poly warp-image and UV toolkit
+selection boxes keep their reference option variables, build their controls, apply
+through the same command and reset to factory values; the bullet, dynamic and
+parent constraint, hardware texture, particle component, 2D placement and super
+shape pages record their rows and dim the fields that do not apply. Tests are
+`crates/aztek_host/tests/procs_issue_1892.rs`. Unchecked against the reference.
+
+## A–P attribute-editor pages (#1916)
+
+12/12/2026. The 16-file page batch: float math, geo connector, global stitch, hair
+constraint and tube shader, hyper view, IK spring rest pose, lambert common, layered
+shader and texture, line modifier, material override, nBase, offset curve and the
+particle mapper pages. Each page lays out its sections through `editorTemplate`,
+the custom controls keep their custom callbacks, and the dim callbacks follow the
+attribute each one reads. Tests are
+`crates/aztek_host/tests/procs_issue_1916.rs`. Unchecked against the reference.
+
+## Polygon and particle editor pages (#1930)
+
+12/12/2026. The 16-file page batch: the particle clip effects, sampler info and
+per-particle rows, the point-on-poly constraint, and the poly axis, bevel, blind
+data, boolean, collapse, connect, cylinder, duplicate-edge, edge-to-curve,
+edit-edge-flow and mirror pages. The pages record their controls, the callbacks dim
+the fields that do not apply and the per-particle row is removed when its attribute
+goes. Tests are `crates/aztek_host/tests/procs_issue_1930.rs`. Unchecked against the
+reference.
+## MEL single-procedure scripts, batch 17 (#1886)
+
+13/12/2026. The hundred files of #1886 are bundled: the 3D paint entry points, pane popping, cache append and
+replace, camera rigs, pose and clip ghost helpers, the nucleus display toggles, automatic projection and spacing
+presets, UV nudge and grid helpers, polygon collapse, shell separation, soft-edge method switching, the mirror and
+merge tool pages and the resource path utilities. Tests are `crates/aztek_host/tests/procs_issue_1886.rs`. Missing
+host commands are guarded, as `docs/SCRIPT_GAPS.md` records.
+
+## MEL single-procedure scripts, batch 21 (#1890)
+
+13/12/2026. The hundred files of #1890 are bundled: the surface editor and surface flow queries, SVG and
+render-all-layers switches, global option syncing, the target weld page, panel tear-off, tessellation setup, the UV
+move/rotate/scale/select/lasso/lattice/tweak/cut/smudge pages and values, shell area and sorting helpers, normal
+projection, multi-stitch, straighten, snapping, text curves, texture placement and isolate-select, the texture panel
+menu, hair colour and the AE fog, fillet, FLT, follicle, IK, NURBS tessellation, particle collision, placement, ramp,
+blend shape, image-format and Send To pages. Tests are `crates/aztek_host/tests/procs_issue_1890.rs`. Missing host
+commands and attributes are guarded, as `docs/SCRIPT_GAPS.md` records.
+
+## MEL multi-procedure scripts, batch 6 (#1897)
+
+13/12/2026. The sixteen files of #1897 are bundled: GPU cache import, cache clip merging, normal-based projection,
+cut-view playblast, the reference edits window, the render checker and layer presets, the render setup
+import/export callbacks, soft-selection values, the tangent CV window and the AE add-curve, anim clip, bullet,
+camera film aperture, curve warp and display layer pages. Each option box keeps its values, Apply assembles its
+command, Reset restores the defaults and the callbacks update their dependent rows. Tests are
+`crates/aztek_host/tests/procs_issue_1897.rs`. Missing host commands and plug-ins are guarded, as
+`docs/SCRIPT_GAPS.md` records.
+
+## MEL multi-procedure scripts, batch 7 (#1898)
+
+13/12/2026. The sixteen files of #1898 are bundled: the environment fog, fillet curve, FLT light, follicle, IK
+system, NURBS tessellation, particle collision, 3D texture placement, ramp and paint ramp pages, blend shape soloing,
+image format and Send To menus, the XGen cut menu, suite interaction settings and vertex count helpers. Tests are
+`crates/aztek_host/tests/procs_issue_1898.rs`. Rows whose host attributes are missing are dimmed only when the
+attribute exists, as `docs/SCRIPT_GAPS.md` records.
+
+## MEL multi-procedure scripts, batch 11 (#1902)
+
+13/12/2026. The sixteen files of #1902 are bundled: the stereo look-through menu, cone and dynamic attribute
+paint, the soccer ball and primitive drag tools, render layer and render node windows, the custom paint tool, blend
+shape post-deformer targets, attribute deletion, filter actions, menu search, Channel Box menus, hardware fog,
+HyperShade bins and the default run-time command helpers. Tests are `crates/aztek_host/tests/procs_issue_1902.rs`.
+The optional plug-ins and tool contexts are guarded, as `docs/SCRIPT_GAPS.md` records.
 
 ### Single-procedure `others` scripts, batch 8 (11/12/2026, #1877)
 

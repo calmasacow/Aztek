@@ -1,0 +1,108 @@
+// renderChecker: report the scene settings that most often make a render slow or wrong.
+global string $renderableCamera = "";
+
+global proc zeroScale_problem()
+{
+    string $globals[] = `ls -head 1 -renderGlobals`;
+    if (size($globals) == 0) return;
+    int $optimize = 1;
+    catchQuiet($optimize = `getAttr ($globals[0] + ".optimizeInstances")`);
+    if (!$optimize) return;
+    string $transforms[] = `ls -transforms`;
+    for ($t in $transforms) {
+        float $scale[] = `xform -q -r -s $t`;
+        for ($i = 0; $i < 3 && $i < size($scale); $i++) {
+            if ($scale[$i] <= 0.0002 && $scale[$i] >= -0.0002) {
+                print ("Zero scale on " + $t + ".\n");
+                break;
+            }
+        }
+    }
+}
+
+global proc volumeGeomTest()
+{
+    string $glows[] = `ls -type "opticalFX"`;
+    for ($g in $glows) {
+        string $shapes[] = `listConnections -shapes true ($g + ".glowVisibility")`;
+        if (size($shapes) == 0) print ("Light glow " + $g + " has no geometry.\n");
+    }
+}
+
+global proc tessellationCount(string $nodeName, int $numTri)
+{
+    if (!`objExists $nodeName`) return;
+    int $modeU = 0; int $modeV = 0; int $spansU = 1; int $spansV = 1;
+    int $numberU = 1; int $numberV = 1; int $expert = 0;
+    catchQuiet($modeU = `getAttr ($nodeName + ".modeU")`);
+    catchQuiet($modeV = `getAttr ($nodeName + ".modeV")`);
+    catchQuiet($spansU = `getAttr ($nodeName + ".spansU")`);
+    catchQuiet($spansV = `getAttr ($nodeName + ".spansV")`);
+    catchQuiet($numberU = `getAttr ($nodeName + ".numberU")`);
+    catchQuiet($numberV = `getAttr ($nodeName + ".numberV")`);
+    catchQuiet($expert = `getAttr ($nodeName + ".eta")`);
+    int $count = 0;
+    if (!$expert) $count = $spansU * $spansV * 2;
+    else if ($modeU == 4 || $modeV == 4) $count = $spansU * $spansV * 2;
+    else {
+        $count = ($modeU == 3) ? $spansU * $numberU : $numberU;
+        $count *= ($modeV == 3) ? $spansV * $numberV : $numberV;
+        $count *= 2;
+    }
+    if ($count > $numTri) print ("Reduce tessellation on " + $nodeName + " (" + $count + " triangles).\n");
+}
+
+global proc maya1_0_bugs_diagnostic()
+{
+    int $motionBlur = 0;
+    catchQuiet($motionBlur = `getAttr defaultRenderGlobals.mb`);
+    if ($motionBlur) print "Motion blur is on.\n";
+    string $cameras[] = `ls -ca`;
+    int $renderable = 0;
+    for ($c in $cameras) {
+        int $rnd = 0;
+        catchQuiet($rnd = `getAttr ($c + ".rnd")`);
+        if ($rnd) { $renderable = 1; $renderableCamera = $c; break; }
+    }
+    if (!$renderable) print "No renderable camera.\n";
+    zeroScale_problem();
+}
+
+global proc warning_diagnostic()
+{
+    string $lights[] = `ls -lights`;
+    int $defaultLight = 0;
+    catchQuiet($defaultLight = `getAttr defaultRenderGlobals.enableDefaultLight`);
+    if (size($lights) == 0 && !$defaultLight) print "No lights in the scene.\n";
+    string $groups[] = `ls -sets`;
+    for ($g in $groups) {
+        int $renderable = 0;
+        catchQuiet($renderable = `sets -q -renderable $g`);
+        if (!$renderable) continue;
+        string $shader[] = `listConnections ($g + ".surfaceShader")`;
+        string $volume[] = `listConnections ($g + ".volumeShader")`;
+        if (size($shader) == 0 && size($volume) == 0)
+            print ("Shading group " + $g + " has no shader.\n");
+    }
+    volumeGeomTest();
+}
+
+global proc performance_diagnostic(int $numTri)
+{
+    string $shapes[] = `ls -g -ap`;
+    for ($s in $shapes) {
+        if (`objectType -isType "nurbsSurface" $s`) tessellationCount($s, $numTri);
+    }
+    print "Turn on the render statistics to see where the frame time goes.\n";
+}
+
+global proc renderChecker(int $numTri)
+{
+    print "\nRender checker\n--------------\n";
+    maya1_0_bugs_diagnostic();
+    print "\nWarnings\n--------\n";
+    warning_diagnostic();
+    print "\nPerformance\n-----------\n";
+    performance_diagnostic($numTri);
+    print "\nDiagnostic complete.\n";
+}

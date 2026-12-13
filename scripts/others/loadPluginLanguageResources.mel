@@ -1,0 +1,12 @@
+// Source a plug-in's localised resource strings when the UI is localised.
+
+global proc loadPluginLanguageResources(string $pluginId, string $pluginResFile)
+{
+    if (!`about -uiLanguageIsLocalized`)
+        return;
+    if (!`exists pluginLanguageResourcePath`)
+        return;
+    string $path = pluginLanguageResourcePath($pluginResFile);
+    if ($path != "" && `filetest -e $path`)
+        eval("source \"" + $path + "\"");
+}

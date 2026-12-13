@@ -1,0 +1,9 @@
+// Close the delete in-between curve window.
+
+global proc blendShapeDeleteCurveWindow()
+{
+    global string $gBlendShapeDeleteCurveWindow;
+    if ($gBlendShapeDeleteCurveWindow != "" && `window -exists $gBlendShapeDeleteCurveWindow`)
+        deleteUI $gBlendShapeDeleteCurveWindow;
+    $gBlendShapeDeleteCurveWindow = "";
+}

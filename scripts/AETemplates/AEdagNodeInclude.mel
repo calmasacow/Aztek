@@ -1,0 +1,7 @@
+// AEdagNodeInclude: the rows a DAG node page suppresses before showing the node page.
+global proc AEdagNodeInclude(string $nodeName)
+{
+    editorTemplate -suppress "renderInfo";
+    editorTemplate -suppress "renderLayerInfo";
+    if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+}

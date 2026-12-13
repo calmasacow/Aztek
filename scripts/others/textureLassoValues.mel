@@ -1,0 +1,13 @@
+// textureLassoValues: show the lasso drawing style of its context.
+global proc textureLassoValues(string $context)
+{
+    if (`exists "toolPropertySetCommon"`) catchQuiet(`toolPropertySetCommon($context, "lassoSelect.png", "LassoTool")`);
+    if (`radioButtonGrp -exists textureLassoOption`) {
+        int $closed = 0;
+        catchQuiet($closed = `textureLassoContext -q -drawClosed $context`);
+        radioButtonGrp -e -select ($closed + 1)
+            -on1 ("textureLassoContext -e -drawClosed false " + $context)
+            -on2 ("textureLassoContext -e -drawClosed true " + $context) textureLassoOption;
+    }
+    if (`exists "toolPropertySelect"`) catchQuiet(`toolPropertySelect("textureLasso")`);
+}

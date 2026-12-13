@@ -1,0 +1,16 @@
+// AEcurveInfoTemplate: Attribute Editor page.
+global proc AEcurveInfoTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Curve Info Attributes" -collapse 0;
+string $input = "Input";
+editorTemplate -callCustom ("AEinputNew \"" + $input + "\"") ("AEinputReplace \"" + $input + "\"") "inputCurve";
+string $controls1[] = {"arcLength", "controlPoints", "weights", "knots"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+if (`exists AEabstractBaseCreateTemplate`) AEabstractBaseCreateTemplate $nodeName; else if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

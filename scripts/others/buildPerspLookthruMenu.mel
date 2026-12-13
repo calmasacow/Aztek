@@ -1,0 +1,12 @@
+// Look-through menu for a perspective model panel.
+
+global proc buildPerspLookthruMenu(string $parent, string $panel)
+{
+    setParent -menu $parent;
+    menu -edit -deleteAllItems $parent;
+    string $cameras[] = `ls -type camera -cameras`;
+    for ($camera in $cameras)
+        menuItem -label $camera -command ("lookThru " + $camera + " " + $panel);
+    menuItem -divider true;
+    menuItem -label "New Perspective Camera" -command "camera";
+}

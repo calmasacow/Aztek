@@ -1,0 +1,26 @@
+// Time range used by the cache option boxes.
+
+proc string _cacheOptionName(string $input, string $context)
+{
+    return $input + "Option" + $context;
+}
+
+proc _cacheResetOptions(int $force, string $context)
+{
+    optionVar -init $force -category "Cache.GPU Cache"
+        -iv (_cacheOptionName("cacheTimeRange", $context)) 3
+        -fv (_cacheOptionName("startFrame", $context)) 0
+        -fv (_cacheOptionName("endFrame", $context)) 0
+        -fv (_cacheOptionName("evaluateEvery", $context)) 1;
+}
+
+global proc float[] cacheTimeRangeOptions(string $message, string $context)
+{
+    _cacheResetOptions(0, $context);
+    float $start = `optionVar -q (_cacheOptionName("startFrame", $context))`;
+    float $end = `optionVar -q (_cacheOptionName("endFrame", $context))`;
+    float $step = `optionVar -q (_cacheOptionName("evaluateEvery", $context))`;
+    if ($message != "")
+        print ($message + "\n");
+    return {$start, $end, $step};
+}

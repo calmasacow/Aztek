@@ -1,0 +1,27 @@
+// Convert the pressure of the picked paint strokes into a curve.
+
+global proc makePressureCurve(int $numCvs, float $scaleVal)
+{
+    string $strokes[] = `getStrokes 0`;
+    if (size($strokes) == 0)
+    {
+        error "Pick a paint stroke first.";
+        return;
+    }
+    for ($stroke in $strokes)
+    {
+        if (!`objExists $stroke`)
+            continue;
+        int $points = `getAttr -size ($stroke + ".outPoint")`;
+        if ($points < 2)
+            continue;
+        string $positions[] = {};
+        for ($i = 0; $i < $points; $i++)
+        {
+            float $value = `getAttr ($stroke + ".outPressure[" + $i + "]")`;
+            $positions[size($positions)] = ($i * $scaleVal) + " " + ($value * $scaleVal) + " 0";
+        }
+        if (`exists curve`)
+            curve -degree 3 -ep $positions;
+    }
+}

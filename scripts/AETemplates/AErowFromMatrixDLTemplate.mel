@@ -1,0 +1,12 @@
+// AErowFromMatrixDLTemplate: Attribute Editor page.
+global proc AErowFromMatrixDLTemplate(string $nodeName)
+{
+if (`exists AEmathNodeTemplate`) {
+    AEmathNodeTemplate($nodeName, "Row From Matrix", {"input", "matrix"});
+} else {
+    editorTemplate -beginLayout "Row From Matrix" -collapse 0;
+    editorTemplate -addControl "input";
+    editorTemplate -addControl "matrix";
+    editorTemplate -endLayout;
+}
+}

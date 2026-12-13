@@ -1,0 +1,56 @@
+// performCreateClipGhost: show a clip's ghost shape, wiring a new clipGhostShape when the clip has none yet.
+proc pccgConnect(string $src, string $dst)
+{
+    int $there = 0;
+    catchQuiet($there = `isConnected $src $dst`);
+    if (!$there) catchQuiet(`connectAttr $src $dst`);
+}
+
+proc pccgKeyable(string $plug, string $cflag, int $value)
+{
+    catchQuiet(`setAttr ($cflag + " " + $value) $plug`);
+}
+
+global proc performCreateClipGhost(string $clips[])
+{
+    if (size($clips) == 0) return;
+    string $scheduler = ""; string $character = "";
+    if (`exists "getClipScheduler"`) catchQuiet($scheduler = `getClipScheduler $clips[0]`);
+    if ($scheduler == "" || !`exists "getClipCharacter"`) return;
+    catchQuiet($character = `getClipCharacter $clips[0]`);
+    if ($character == "") return;
+    pccgConnect(($scheduler + ".clipStatePercentEval"), ($character + ".clipStatePercentEval_Raw"));
+    string $links[] = `listConnections -type "clipToGhostData" -d 1 -s 0 $clips[0]`;
+    if (size($links) == 0) return;
+    string $link = $links[0];
+    string $scheduled[] = `clipSchedule -q -name $scheduler`;
+    string $keep[] = `ls -sl`;
+    string $show[];
+    for ($clip in $clips) {
+        int $idx = stringArrayFind($clip, 0, $scheduled);
+        if ($idx < 0) {
+            error ("The clip " + $clip + " is not scheduled on " + $scheduler + ".");
+        }
+        string $suffix = "[" + $idx + "]";
+        string $ghosts[] = `listConnections -type "clipGhostShape" -d 1 -s 0 ($link + ".clipGhostData" + $suffix)`;
+        string $ghost = "";
+        if (size($ghosts) > 0) {
+            $ghost = $ghosts[0];
+        } else {
+            $ghost = `createNode -n ($clip + "ClipGhost") "clipGhostShape"`;
+            pccgConnect(($link + ".clipGhostData" + $suffix), ($ghost + ".clipGhostData"));
+            pccgConnect(($ghost + ".clipData"), ($clip + ".clipData"));
+            pccgConnect(($ghost + ".intermediatePoses"), ($link + ".clipIntermediatePoses" + $suffix));
+            catchQuiet(`setAttr ($ghost + ".visibility") true`);
+        }
+        pccgKeyable($ghost + ".translate", "-keyable", 0);
+        pccgKeyable($ghost + ".rotate", "-keyable", 0);
+        pccgKeyable($ghost + ".visibility", "-keyable", 0);
+        pccgKeyable($ghost + ".translate", "-channelBox", 1);
+        pccgKeyable($ghost + ".rotate", "-channelBox", 1);
+        pccgKeyable($ghost + ".scale", "-lock", 1);
+        $show[size($show)] = $ghost;
+    }
+    if (size($keep) == 0) select -r $show;
+    else select -r (stringArrayCatenate($keep, $show));
+}

@@ -1,0 +1,18 @@
+// Duplicate the selected object as a reference copy.
+
+global proc makeReferenceObject()
+{
+    string $selected[] = `ls -selection -type transform -type geometryShape`;
+    if (size($selected) == 0)
+        return;
+    string $shapes[] = `ls -selection -dagObjects -type geometryShape $selected[0]`;
+    int $original = 0;
+    for ($shape in $shapes)
+        if (!`getAttr ($shape + ".intermediateObject")`)
+            $original++;
+    if ($original == 0)
+        return;
+    string $copy[] = `duplicate -name ($selected[0] + "_reference") $selected[0]`;
+    if (size($copy) > 0)
+        setAttr ($copy[0] + ".overrideEnabled") 1;
+}

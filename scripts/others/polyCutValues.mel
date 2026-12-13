@@ -1,0 +1,6 @@
+// polyCutValues: select the Cut UV tool's settings in the tool settings window.
+global proc polyCutValues(string $toolName)
+{
+    if (`exists "toolPropertySetCommon"`) catchQuiet(`toolPropertySetCommon($toolName, "polyCut.png", "")`);
+    if (`exists "toolPropertySelect"`) catchQuiet(`toolPropertySelect("polyCut")`);
+}

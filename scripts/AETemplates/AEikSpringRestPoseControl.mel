@@ -1,0 +1,53 @@
+// Spring rest-pose control: a button that stores the current IK spring pose,
+// hidden while the dynamic attribute is absent.
+
+global proc AEikSpringRestPoseControlNew(string $nodeAttr)
+{
+    if (!`objExists $nodeAttr`)
+        return;
+    string $parts[];
+    tokenize($nodeAttr, ".", $parts);
+    string $node = $parts[0];
+    string $attr = $parts[1];
+    columnLayout -columnAttach "both" 5 -rowSpacing 2 -columnWidth 420;
+    string $form = $attr + "Form";
+    if (`formLayout -exists $form`)
+        deleteUI $form;
+    formLayout -width 400 $form;
+    string $labelText = `attributeName -nice $nodeAttr`;
+    string $label = `text -label $labelText -align "right" -height 25 -width 110`;
+    string $button = `button -label "Set To Current Pose" -height 25 -width 125
+        -command ("ikSpringSolverRestPose " + $node) ($attr + "Button")`;
+    formLayout -edit
+        -attachForm $label "left" 10 -attachNone $label "right"
+        -attachForm $label "top" 0 -attachNone $label "bottom"
+        -attachControl $button "left" 5 $label -attachNone $button "right"
+        -attachForm $button "top" 0 -attachNone $button "bottom" $form;
+    setParent ..;
+}
+
+global proc AEikSpringRestPoseControlReplace(string $nodeAttr)
+{
+    string $parts[];
+    tokenize($nodeAttr, ".", $parts);
+    string $node = $parts[0];
+    string $attr = $parts[1];
+    string $form = $attr + "Form";
+    int $ui = `formLayout -query -exists $form`;
+    int $attrExists = `objExists $nodeAttr`;
+    if ($ui && $attrExists)
+    {
+        formLayout -edit -visible true $form;
+        button -edit -command ("ikSpringSolverRestPose " + $node) ($attr + "Button");
+    }
+    else if ($ui)
+        formLayout -edit -visible false $form;
+    else if ($attrExists)
+        AEikSpringRestPoseControlNew($nodeAttr);
+}
+
+global proc AEikSpringRestPoseControl(string $restPoseName)
+{
+    editorTemplate -callCustom "AEikSpringRestPoseControlNew"
+        "AEikSpringRestPoseControlReplace" $restPoseName;
+}

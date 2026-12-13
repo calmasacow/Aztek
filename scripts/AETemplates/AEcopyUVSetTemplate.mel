@@ -1,0 +1,12 @@
+// AEcopyUVSetTemplate: Attribute Editor page.
+global proc AEcopyUVSetTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+if (`exists AEpolyBaseTemplate`) AEpolyBaseTemplate $nodeName;
+string $hidden1[] = {"inputGeometry", "outputGeometry", "uvSetName", "uvSetName2"};
+string $item1;
+for ($item1 in $hidden1)
+    editorTemplate -suppress $item1;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

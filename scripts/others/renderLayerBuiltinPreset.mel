@@ -1,0 +1,85 @@
+// renderLayerBuiltinPreset: apply one of the render layer presets to a layer.
+global proc string getLayerValuePlug(string $layer, string $scenePlug)
+{
+    string $plugs[] = `listConnections -plugs true $scenePlug`;
+    for ($plug in $plugs) {
+        string $node = `match "^[^.]+" $plug`;
+        if ($node != $layer) continue;
+        string $current = "";
+        catchQuiet($current = `editRenderLayerGlobals -q -currentRenderLayer`);
+        if ($current == $layer) return $scenePlug;
+        return `substitute "\.plug$" $plug ".value"`;
+    }
+    return "";
+}
+
+global proc string getLayerRenderer(string $layer)
+{
+    string $plug = getLayerValuePlug($layer, "defaultRenderGlobals.currentRenderer");
+    if ($plug == "") return "";
+    string $renderer = "";
+    catchQuiet($renderer = `getAttr $plug`);
+    return $renderer;
+}
+
+global proc setLayerString(string $layer, string $scenePlug, string $value)
+{
+    catchQuiet(`editRenderLayerAdjustment -layer $layer $scenePlug`);
+    string $plug = getLayerValuePlug($layer, $scenePlug);
+    if ($plug != "") catchQuiet(`setAttr -type "string" $plug $value`);
+}
+
+global proc setLayerInt(string $layer, string $scenePlug, int $value)
+{
+    catchQuiet(`editRenderLayerAdjustment -layer $layer $scenePlug`);
+    string $plug = getLayerValuePlug($layer, $scenePlug);
+    if ($plug != "") catchQuiet(`setAttr $plug $value`);
+}
+
+global proc setLayerFloat(string $layer, string $scenePlug, float $value)
+{
+    catchQuiet(`editRenderLayerAdjustment -layer $layer $scenePlug`);
+    string $plug = getLayerValuePlug($layer, $scenePlug);
+    if ($plug != "") catchQuiet(`setAttr $plug $value`);
+}
+
+global proc setLayerFloat3(string $layer, string $scenePlug, float $v1, float $v2, float $v3)
+{
+    catchQuiet(`editRenderLayerAdjustment -layer $layer $scenePlug`);
+    string $plug = getLayerValuePlug($layer, $scenePlug);
+    if ($plug != "") catchQuiet(`setAttr $plug -type "float3" $v1 $v2 $v3`);
+}
+
+global proc renderLayerBuiltinPreset(string $name, string $node)
+{
+    if (!`objExists $node`) { error ("No render layer named " + $node + "."); return; }
+    if ($name == "diffuse" || $name == "specular" || $name == "shadow") {
+        string $renderer = getLayerRenderer($node);
+        if ($renderer != "mayaSoftware") setLayerString($node, "defaultRenderGlobals.currentRenderer", "mayaSoftware");
+        setLayerInt($node, "defaultRenderQuality.enableRaytracing", 0);
+        catchQuiet(`setAttr ($node + ".beauty") 0`);
+        catchQuiet(`setAttr ($node + ".color") 0`);
+        catchQuiet(`setAttr ($node + ".shadow") ($name == "shadow" ? 1 : 0)`);
+        catchQuiet(`setAttr ($node + ".diffuse") ($name == "diffuse" ? 1 : 0)`);
+        catchQuiet(`setAttr ($node + ".specular") ($name == "specular" ? 1 : 0)`);
+    } else if ($name == "matte") {
+        setLayerInt($node, "defaultRenderGlobals.enableDefaultLight", 0);
+        setLayerInt($node, "defaultRenderQuality.edgeAntiAliasing", 0);
+        string $shader = "";
+        catchQuiet($shader = `shadingNode -asShader "surfaceShader"`);
+        if ($shader != "") {
+            catchQuiet(`setAttr ($shader + ".outColor") -type "float3" 1.0 1.0 1.0`);
+            string $group = "";
+            catchQuiet($group = `sets -renderable true -noSurfaceShader true -empty`);
+            if ($group != "") catchQuiet(`connectAttr ($shader + ".outColor") ($group + ".surfaceShader")`);
+        }
+    } else if ($name == "linearDepth" || $name == "logrithmicDepth") {
+        string $renderer = getLayerRenderer($node);
+        if ($renderer != "mayaSoftware") setLayerString($node, "defaultRenderGlobals.currentRenderer", "mayaSoftware");
+        setLayerInt($node, "defaultRenderGlobals.enableDefaultLight", 0);
+        setLayerInt($node, "defaultRenderQuality.edgeAntiAliasing", 0);
+        warning ("The " + $name + " preset needs the depth shader network, which this build does not bundle.");
+    } else {
+        error ("Unknown render layer preset " + $name + ".");
+    }
+}

@@ -1,0 +1,24 @@
+// textureSmudgeUVOptionsPopup: effect, falloff and middle-button entries for the Smudge UV tool.
+global proc textureSmudgeUVOptionsPopup()
+{
+    string $effect = ""; string $falloff = ""; int $middle = 0;
+    catchQuiet($effect = `texSmudgeUVContext -q -effectType texSmudgeUVCtx`);
+    catchQuiet($falloff = `texSmudgeUVContext -q -functionType texSmudgeUVCtx`);
+    catchQuiet($middle = `texSmudgeUVContext -q -smudgeIsMiddle texSmudgeUVCtx`);
+    menuItem -checkBox $middle -label ("Middle Mouse Initiates")
+        -command "texSmudgeUVContext -e -smudgeIsMiddle #1 texSmudgeUVCtx" -radialPosition "N";
+    menuItem -label ("Effect Type") -radialPosition "W" -subMenu 1;
+        menuItem -label ("Fixed") -checkBox ($effect == "fixed")
+            -command "texSmudgeUVContext -e -effectType fixed texSmudgeUVCtx";
+        menuItem -label ("Smudge") -checkBox ($effect == "smudge")
+            -command "texSmudgeUVContext -e -effectType smudge texSmudgeUVCtx";
+    setParent -m ..;
+    menuItem -label ("Falloff Type") -radialPosition "E" -subMenu 1;
+        menuItem -label ("Exponential") -checkBox ($falloff == "exponential")
+            -command "texSmudgeUVContext -e -functionType exponential texSmudgeUVCtx";
+        menuItem -label ("Linear") -checkBox ($falloff == "linear")
+            -command "texSmudgeUVContext -e -functionType linear texSmudgeUVCtx";
+        menuItem -label ("Constant") -checkBox ($falloff == "constant")
+            -command "texSmudgeUVContext -e -functionType constant texSmudgeUVCtx";
+    setParent -m ..;
+}

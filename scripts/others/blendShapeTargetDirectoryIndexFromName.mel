@@ -1,0 +1,10 @@
+// Find a target directory by name.
+
+global proc int blendShapeTargetDirectoryIndexFromName(string $bsdName, string $targetDirectoryName)
+{
+    int $indices[] = `getAttr -multiIndices ($bsdName + ".targetDirectory")`;
+    for ($index in $indices)
+        if (`blendShapeTargetDirectoryNameFromIndex($bsdName, $index)` == $targetDirectoryName)
+            return $index;
+    return -1;
+}

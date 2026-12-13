@@ -1,0 +1,30 @@
+// polyCutUVProperties: the Cut UV tool's brush, display and shortcut settings.
+global proc polyCutUVProperties()
+{
+    string $parent = `toolPropertyWindow -q -location`;
+    if ($parent != "") setParent $parent;
+    if (`uiTemplate -exists OptionsTemplate`) if (`uiTemplate -exists OptionsTemplate`) setUITemplate -pushTemplate OptionsTemplate;
+    if (`columnLayout -exists polyCutUV`) deleteUI polyCutUV;
+    columnLayout -rs 7 polyCutUV;
+        frameLayout -collapsable true -collapse false -label "Brush" polyCutUVToolSetBrushFrame;
+            columnLayout -rs 7 polyCutUVToolSetBrushColumn;
+                checkBoxGrp -label1 "Steady Stroke" -en false -value1 false polyCutUVToolSetSteadyStroke;
+                floatSliderGrp -label "Distance" -en false -field true -min 0 -max 100
+                    -fieldMinValue 0 -fieldMaxValue 500 polyCutUVToolSetSteadyStrokeDistance;
+                optionMenuGrp -label "Symmetry" -en false polyCutUVToolSetSymmetry_OMG;
+                    menuItem -label "Off"; menuItem -label "Object X"; menuItem -label "Object Y";
+                    menuItem -label "Object Z"; menuItem -label "World X"; menuItem -label "World Y";
+                    menuItem -label "World Z"; menuItem -label "Topology";
+                setParent -m ..;
+                intSliderGrp -label "Loop Speed" -field true -min 1 -max 4 polyCutUVToolLoopSpeed;
+            setParent ..;
+        setParent ..;
+        frameLayout -collapsable true -collapse true -label "Display" polyCutUVToolSetDisplayFrame;
+            columnLayout -rs 7 polyCutUVToolSetDisplayColumn;
+                checkBoxGrp -label1 "Show Checker Map" -en false -value1 false polyCutUVToolSetShowCheckerMap;
+                checkBoxGrp -label1 "Show Texture Borders" -en false -value1 true polyCutUVToolSetShowTextureBorders;
+                checkBoxGrp -label1 "Show UV Shell Coloring" -en false -value1 true polyCutUVToolSetShowUVShellColoring;
+            setParent ..;
+        setParent ..;
+    if (`uiTemplate -exists OptionsTemplate`) catchQuiet(`setUITemplate -popTemplate`);
+}

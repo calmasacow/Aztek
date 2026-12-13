@@ -1,0 +1,11 @@
+// AErenderSetupLayerTemplate: Attribute Editor page.
+global proc AErenderSetupLayerTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+string $hidden1[] = {"parentList", "previous", "containerLowest", "containerHighest", "legacyRenderLayer"};
+string $item1;
+for ($item1 in $hidden1)
+    editorTemplate -suppress $item1;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

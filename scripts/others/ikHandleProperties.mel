@@ -1,0 +1,149 @@
+// ikHandleProperties: the IK Handle part of the Tool Settings window. It lists the solvers the IK system knows, and its
+// switches and sliders write straight to the current IK handle context.
+
+proc string ikHandleHDisplayName(string $solver)
+{
+    string $type = `objectType $solver`;
+    if ($type == "ikRPsolver")
+        return "Rotate Plane Solver";
+    if ($type == "ikSCsolver")
+        return "Single Chain Solver";
+    if (`exists ikSolverLocalize`)
+        return `ikSolverLocalize $solver`;
+    return $solver;
+}
+
+// The solver menus carry the display name and the node name, so a callback can find the node again.
+proc string ikHandleHSelectedSolver(string $value)
+{
+    if (`exists ikSolverUnlocalize`)
+        return `ikSolverUnlocalize $value`;
+    int $bar = `index $value "|"`;
+    if ($bar > 0)
+        return `substring $value ($bar + 1) (size($value))`;
+    return $value;
+}
+
+global proc ikHandleHSetCallbacks(string $parent)
+{
+    setParent $parent;
+
+    optionMenuGrp -edit -changeCommand ("ikHandleHCallback \"" + $parent + "\" \"selectedIKSolver\"") ikHandleHOptionMenu;
+    checkBoxGrp -edit
+        -onCommand1 ("ikHandleHCallback \"" + $parent + "\" \"autoPriorityOn\"")
+        -offCommand1 ("ikHandleHCallback \"" + $parent + "\" \"autoPriorityOff\"") autoPriorityGrp;
+    checkBoxGrp -edit
+        -onCommand1 ("ikHandleHCallback \"" + $parent + "\" \"snapHandleHOn\"")
+        -offCommand1 ("ikHandleHCallback \"" + $parent + "\" \"snapHandleHOff\"") snapHandleGrp;
+    checkBoxGrp -edit
+        -onCommand1 ("ikHandleHCallback \"" + $parent + "\" \"forceSolverHOn\"")
+        -offCommand1 ("ikHandleHCallback \"" + $parent + "\" \"forceSolverHOff\"") forceSolverGrp;
+    checkBoxGrp -edit
+        -onCommand1 ("ikHandleHCallback \"" + $parent + "\" \"stickyHOn\"")
+        -offCommand1 ("ikHandleHCallback \"" + $parent + "\" \"stickyHOff\"") stickyGrp;
+    intSliderGrp -edit -changeCommand ("ikHandleHCallback \"" + $parent + "\" \"priorityHValue\"") priority;
+    floatSliderGrp -edit -changeCommand ("ikHandleHCallback \"" + $parent + "\" \"weightHValue\"") handleWeight;
+    floatSliderGrp -edit -changeCommand ("ikHandleHCallback \"" + $parent + "\" \"poWeightHValue\"") handlePOWeight;
+}
+
+global proc ikHandleHOptionLayout(string $parentN, int $cl)
+{
+    setParent $parentN;
+    setUITemplate -pushTemplate OptionsTemplate;
+
+    frameLayout -collapsable true -collapse $cl -label "IK Handle Settings" ikHandleHFrame;
+        columnLayout ikHandleHOptions;
+            separator -style "none";
+            string $parent = `setParent -query`;
+
+            optionMenuGrp -label "Current Solver" ikHandleHOptionMenu;
+            string $solvers[];
+            if (`exists ikSystem`)
+                catchQuiet($solvers = `ikSystem -query -listSolvers`);
+            if (!size($solvers)) {
+                string $rp[] = `ls -type "ikRPsolver"`;
+                string $sc[] = `ls -type "ikSCsolver"`;
+                $solvers = stringArrayCatenate($rp, $sc);
+            }
+            int $item = 0;
+            for ($solver in $solvers) {
+                string $type = `objectType $solver`;
+                if ($type == "ikSplineSolver" || $type == "hikSolver")
+                    continue;
+                menuItem -label (`ikHandleHDisplayName $solver`) ($solver + "|" + $item);
+                $item++;
+            }
+
+            separator -horizontal true sep1;
+
+            checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Auto priority" autoPriorityGrp;
+            checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Solver enable" forceSolverGrp;
+            checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Snap enable" snapHandleGrp;
+            checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Sticky" stickyGrp;
+
+            separator -horizontal true sep2;
+
+            intSliderGrp -field true -label "Priority" -minValue 0 -value 1 priority;
+            floatSliderGrp -field true -label "Weight" -minValue 0.0 -maxValue 100.0 -step 0.1 -value 1.0 handleWeight;
+            floatSliderGrp -field true -label "PO Weight" -minValue 0.0 -maxValue 1.0 -step 0.001 -value 1.0 handlePOWeight;
+        setParent ..;
+    setParent ..;
+
+    setUITemplate -popTemplate;
+    ikHandleHSetCallbacks($parent);
+}
+
+global proc ikHandleProperties()
+{
+    int $template = `uiTemplate -exists DefaultTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate DefaultTemplate;
+    string $parent = `toolPropertyWindow -query -location`;
+    if ($parent == "")
+        $parent = `setParent -query`;
+    if ($parent != "")
+        setParent $parent;
+
+    columnLayout ikHandle;
+        string $inner = `setParent -query`;
+        ikHandleHOptionLayout($inner, false);
+    setParent ..;
+
+    if ($template)
+        setUITemplate -popTemplate;
+}
+
+global proc ikHandleHCallback(string $parent, string $whichCallback)
+{
+    setParent $parent;
+    string $context = `currentCtx`;
+
+    if ($whichCallback == "selectedIKSolver") {
+        string $label = `optionMenuGrp -query -value ikHandleHOptionMenu`;
+        ikHandleCtx -edit -solverTypeH (`ikHandleHSelectedSolver $label`) $context;
+    } else if ($whichCallback == "autoPriorityOn") {
+        intSliderGrp -edit -enable false priority;
+        ikHandleCtx -edit -autoPriorityH true $context;
+    } else if ($whichCallback == "autoPriorityOff") {
+        intSliderGrp -edit -enable true priority;
+        ikHandleCtx -edit -autoPriorityH false $context;
+    } else if ($whichCallback == "snapHandleHOn") {
+        ikHandleCtx -edit -snapHandleH true $context;
+    } else if ($whichCallback == "snapHandleHOff") {
+        ikHandleCtx -edit -snapHandleH false $context;
+    } else if ($whichCallback == "forceSolverHOn") {
+        ikHandleCtx -edit -forceSolverH true $context;
+    } else if ($whichCallback == "forceSolverHOff") {
+        ikHandleCtx -edit -forceSolverH false $context;
+    } else if ($whichCallback == "stickyHOn") {
+        ikHandleCtx -edit -stickyH "sticky" $context;
+    } else if ($whichCallback == "stickyHOff") {
+        ikHandleCtx -edit -stickyH "off" $context;
+    } else if ($whichCallback == "priorityHValue") {
+        ikHandleCtx -edit -priorityH (`intSliderGrp -query -value priority`) $context;
+    } else if ($whichCallback == "weightHValue") {
+        ikHandleCtx -edit -weightH (`floatSliderGrp -query -value handleWeight`) $context;
+    } else if ($whichCallback == "poWeightHValue") {
+        ikHandleCtx -edit -poWeightH (`floatSliderGrp -query -value handlePOWeight`) $context;
+    }
+}

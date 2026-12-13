@@ -1,0 +1,23 @@
+// Export the selected blend-shape targets to a file.
+
+global proc blendShapeExportShapes()
+{
+    string $file = `fileDialog2 -fileMode 0 -caption "Export Blend Shapes"
+        -fileFilter "MEL files (*.mel)"`;
+    if ($file == "")
+        return;
+    string $selected[] = `ls -selection`;
+    string $lines[] = {};
+    for ($node in $selected)
+    {
+        if (`nodeType $node` != "blendShape")
+            continue;
+        int $count = `blendShape -q -weightCount $node`;
+        for ($i = 0; $i < $count; $i++)
+            $lines[size($lines)] = "// target " + $i + " of " + $node;
+    }
+    string $handle = `fopen $file "w"`;
+    for ($line in $lines)
+        fprint $handle ($line + "\n");
+    fclose $handle;
+}

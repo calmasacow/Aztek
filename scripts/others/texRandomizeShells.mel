@@ -1,0 +1,58 @@
+// texRandomizeSingleShell: randomly move, rotate and scale the selected UV shell.
+global proc texRandomizeSingleShell(int $translateU, int $translateV, float $translateValue,
+    int $rotateCW, int $rotateCCW, float $rotateValue, int $scaleUp, int $scaleDown, float $scaleValue)
+{
+    float $pu = 0.0; float $pv = 0.0;
+    catchQuiet($pu = `optionVar -q manipulatorCoordU_NSUV`);
+    catchQuiet($pv = `optionVar -q manipulatorCoordV_NSUV`);
+    if ($translateU) {
+        float $du = rand(-$translateValue, $translateValue);
+        catchQuiet(`polyEditUV -u $du`);
+    }
+    if ($translateV) {
+        float $dv = rand(-$translateValue, $translateValue);
+        catchQuiet(`polyEditUV -v $dv`);
+    }
+    if ($rotateCW || $rotateCCW) {
+        float $angle = 0.0;
+        if ($rotateCW && $rotateCCW) $angle = rand(-$rotateValue, $rotateValue);
+        else if ($rotateCW) $angle = rand(-$rotateValue, 0.0);
+        else $angle = rand(0.0, $rotateValue);
+        catchQuiet(`polyEditUV -angle $angle -pivotU $pu -pivotV $pv`);
+    }
+    if ($scaleUp || $scaleDown) {
+        float $up = 1.0 + $scaleValue / 100.0;
+        float $down = 1.0 - $scaleValue / 100.0;
+        float $scale = 1.0;
+        if ($scaleUp && $scaleDown) $scale = rand($down, $up);
+        else if ($scaleUp) $scale = rand(1.0, $up);
+        else $scale = rand($down, 1.0);
+        catchQuiet(`polyEditUV -pivotU $pu -pivotV $pv -scaleU $scale -scaleV $scale`);
+    }
+}
+
+global proc texRandomizeShells(int $translateU, int $translateV, float $translateValue,
+    int $rotateCW, int $rotateCCW, float $rotateValue, int $scaleUp, int $scaleDown, float $scaleValue)
+{
+    string $selection[] = `ls -selection`;
+    string $uvs[] = `filterExpand -selectionMask 35`;
+    if (size($uvs) == 0) {
+        int $convert = 0;
+        catchQuiet($convert = `optionVar -q polyAutoConvertAction`);
+        if ($convert == 1 && `exists "PolySelectConvert"`) {
+            catchQuiet(`PolySelectConvert 4`);
+            $uvs = `filterExpand -ex false -sm 35`;
+        }
+        if (size($uvs) == 0) { error "Select UVs to randomize."; return; }
+    }
+    catchQuiet(`polySelectBorderShell 0`);
+    string $shells[] = texGetShells();
+    for ($shell in $shells) {
+        string $uvList[] = stringToStringArray($shell, " ");
+        catchQuiet(`select -r $uvList`);
+        texUpdateUvCoords();
+        texRandomizeSingleShell($translateU, $translateV, $translateValue, $rotateCW, $rotateCCW,
+            $rotateValue, $scaleUp, $scaleDown, $scaleValue);
+    }
+    catchQuiet(`select -replace $selection`);
+}

@@ -1,0 +1,5 @@
+// polyMergeFacetProperties: the merge facet tool's settings page.
+global proc polyMergeFacetProperties()
+{
+    if (`exists "polyMergeProperties"`) polyMergeProperties("polyMergeFacet", "polyMergeFacetCtx");
+}

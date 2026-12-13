@@ -1,0 +1,10 @@
+// Activate the insert-joint tool's property sheet.
+
+global proc jointInsertValues(string $toolName)
+{
+    string $parent = `toolPropertyWindow -query -location`;
+    if (`exists toolPropertySetCommon`)
+        toolPropertySetCommon $toolName "kinInsert.png" "";
+    if (`exists toolPropertySelect`)
+        toolPropertySelect "jointInsert";
+}

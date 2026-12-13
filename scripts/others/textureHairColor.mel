@@ -1,0 +1,15 @@
+// textureHairColor: sample a texture at each follicle and use it as that follicle's colour.
+global proc textureHairColor(string $hairSystem, string $textureNode)
+{
+    string $follicles[];
+    if (`exists "hairCurvesFromSystem"`) catchQuiet($follicles = `hairCurvesFromSystem $hairSystem`);
+    if (size($follicles) == 0) { warning "The hair system has no follicles."; return; }
+    for ($follicle in $follicles) {
+        float $u = 0.5; float $v = 0.5;
+        catchQuiet($u = `getAttr ($follicle + ".parameterU")`);
+        catchQuiet($v = `getAttr ($follicle + ".parameterV")`);
+        float $rgb[] = `colorAtPoint -o RGB -u $u -v $v $textureNode`;
+        catchQuiet(`setAttr ($follicle + ".colorBlend") 1.0`);
+        if (size($rgb) >= 3) catchQuiet(`setAttr ($follicle + ".color") -type double3 $rgb[0] $rgb[1] $rgb[2]`);
+    }
+}

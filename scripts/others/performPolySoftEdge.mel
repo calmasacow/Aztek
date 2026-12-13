@@ -64,3 +64,13 @@ global proc string performPolySoftEdge(int $option)
         polyPerformAction($cmd, "e", 0);
     return $cmd;
 }
+
+// Enables the angle slider only while the angle method is the selected radio button.
+global proc performPolySoftEdgeMethodToggle()
+{
+    int $angle = 0;
+    if (`radioButtonGrp -exists polySoftEdgeAngleRadio`)
+        $angle = `radioButtonGrp -q -select polySoftEdgeAngleRadio`;
+    if (`floatSliderGrp -exists polySoftEdgeAngleSlider`)
+        floatSliderGrp -e -enable ($angle == 1) polySoftEdgeAngleSlider;
+}

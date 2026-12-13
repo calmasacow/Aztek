@@ -1,0 +1,13 @@
+// AErotateVectorDLTemplate: Attribute Editor page.
+global proc AErotateVectorDLTemplate(string $nodeName)
+{
+if (`exists AEmathNodeTemplate`) {
+    AEmathNodeTemplate($nodeName, "Rotate Vector", {"input", "rotate", "rotateOrder"});
+} else {
+    editorTemplate -beginLayout "Rotate Vector" -collapse 0;
+    editorTemplate -addControl "input";
+    editorTemplate -addControl "rotate";
+    editorTemplate -addControl "rotateOrder";
+    editorTemplate -endLayout;
+}
+}

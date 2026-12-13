@@ -1,0 +1,13 @@
+// AEquadSwitchTemplate: Attribute Editor page.
+global proc AEquadSwitchTemplate(string $nodeName)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $nodeName;
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Quad Shading Attr" -collapse 0;
+if (`exists AEswitchControlTemplate`) AEswitchControlTemplate $nodeName "input" "inShape" "inQuad";
+editorTemplate -addControl "default";
+editorTemplate -endLayout;
+if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

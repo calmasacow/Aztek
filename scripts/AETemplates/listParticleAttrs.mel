@@ -1,0 +1,26 @@
+// The writable per-particle attributes of the selected particle shape.
+
+proc int isInitialStateAttr(string $attr)
+{
+    return `match("0$", $attr)` != "";
+}
+
+proc int isCachedAttr(string $attr)
+{
+    return `match("Cache$", $attr)` != "";
+}
+
+global proc string[] listParticleAttrs()
+{
+    string $shapes[] = `ls -selection -type particle`;
+    string $attrs[] = {};
+    if (size($shapes) == 0)
+        $shapes = `ls -type particle`;
+    if (size($shapes) == 0)
+        return $attrs;
+    string $all[] = `listAttr -userDefined -keyable ($shapes[0])`;
+    for ($attr in $all)
+        if (!isInitialStateAttr($attr) && !isCachedAttr($attr))
+            $attrs[size($attrs)] = $attr;
+    return $attrs;
+}

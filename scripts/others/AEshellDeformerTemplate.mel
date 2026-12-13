@@ -1,0 +1,30 @@
+// AEshellDeformerTemplate: Attribute Editor page.
+global proc AEshellDeformerTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Transform Lbl" -collapse 1;
+string $controls1[] = {"enableAnimation", "animationPosition", "animationRotation", "animationScale"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+editorTemplate -beginLayout "Step Lbl" -collapse 1;
+string $controls2[] = {"randomDelay", "reverseOrder", "offsetFrames", "randomSeed"};
+string $item2;
+for ($item2 in $controls2)
+    editorTemplate -addControl $item2;
+editorTemplate -endLayout;
+editorTemplate -beginLayout "Pivots Lbl" -collapse 1;
+string $controls3[] = {"xPivotLocation", "yPivotLocation", "zPivotLocation", "localXRotationPivot", "localYRotationPivot", "localZRotationPivot", "localYScalePivot", "localXScalePivot", "localZScalePivot"};
+string $item3;
+for ($item3 in $controls3)
+    editorTemplate -addControl $item3;
+editorTemplate -endLayout;
+editorTemplate -addControl "time";
+editorTemplate -addExtraControls;
+string $hidden4[] = {"caching", "frozen", "input", "nodeState", "weightList", "envelope", "map64BitIndices", "animationMode", "vertsPerChar", "grouping", "translateInPP", "rotationPivotPointsPP", "scalePivotPointsPP", "enablePivotDisplay"};
+string $item4;
+for ($item4 in $hidden4)
+    editorTemplate -suppress $item4;
+editorTemplate -endScrollLayout;
+}

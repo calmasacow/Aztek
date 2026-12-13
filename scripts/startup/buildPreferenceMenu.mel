@@ -1,0 +1,10 @@
+// Preferences menu.
+
+global proc buildPreferenceMenu(string $parent)
+{
+    setParent -menu $parent;
+    menu -edit -deleteAllItems $parent;
+    menuItem -label "Preferences..." -command "PreferencesWindow";
+    menuItem -label "Hotkey Editor" -command "HotkeyEditorWindow";
+    menuItem -label "Color Settings" -command "ColorSettingsWindow";
+}

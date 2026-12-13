@@ -1,0 +1,15 @@
+// textureSmoothOptionsPopup: pin-border and UV/world space entries for the Smooth UV tool.
+global proc textureSmoothOptionsPopup()
+{
+    int $pin = 0; int $space = 0;
+    catchQuiet($pin = `texSmoothContext -q -pinBorder texSmoothCtx`);
+    catchQuiet($space = `texSmoothContext -q -space texSmoothCtx`);
+    menuItem -checkBox $pin -label ("Pin Borders")
+        -command "texSmoothContext -e -pinBorder #1 texSmoothCtx" -radialPosition "W";
+    menuItem -label ("Space") -radialPosition "E" -subMenu 1;
+        menuItem -label ("UV Space") -checkBox ($space == 0)
+            -command "texSmoothContext -e -space 0 texSmoothCtx";
+        menuItem -label ("World Space") -checkBox ($space == 1)
+            -command "texSmoothContext -e -space 1 texSmoothCtx";
+    setParent -m ..;
+}
