@@ -1527,7 +1527,7 @@ fn clip_schedule(s: &mut Session, a: &Args) -> CmdResult {
             return Ok(list.get(i).and_then(|c| c.get("source").cloned()).unwrap_or(Value::Null));
         }
         let Some(c) = list.get(i) else { fail!("clipSchedule: no clip {i}") };
-        for (flag, key) in [("start", "start"), ("sourceStart", "sourceStart"), ("sourceEnd", "sourceEnd"), ("scale", "scale"), ("cycle", "postCycle"), ("postCycle", "postCycle"), ("preCycle", "preCycle"), ("weight", "weight"), ("track", "track"), ("enable", "enabled"), ("mute", "mute"), ("solo", "solo"), ("hold", "hold")] {
+        for (flag, key) in [("start", "start"), ("sourceStart", "sourceStart"), ("sourceEnd", "sourceEnd"), ("scale", "scale"), ("cycle", "postCycle"), ("postCycle", "postCycle"), ("preCycle", "preCycle"), ("weight", "weight"), ("track", "track"), ("enable", "enabled"), ("mute", "mute"), ("solo", "solo"), ("hold", "hold"), ("group", "groupName"), ("groupName", "groupName"), ("groupIndex", "groupIndex")] {
             if queried(a, &[flag]) {
                 return Ok(c.get(key).cloned().unwrap_or(Value::Null));
             }
@@ -1643,6 +1643,42 @@ fn clip_schedule(s: &mut Session, a: &Args) -> CmdResult {
                     c[key] = json!(v);
                 }
             }
+            // Groups are clips' own names and order; an empty name takes the clip out of its group.
+            if let Some(v) = a.get("groupName").and_then(Value::as_str) {
+                if v.is_empty() {
+                    if let Some(o) = c.as_object_mut() {
+                        o.remove("groupName");
+                        o.remove("groupIndex");
+                    }
+                } else {
+                    c["groupName"] = json!(v);
+                }
+            }
+            if let Some(v) = a.get("groupIndex").and_then(Value::as_i64) {
+                c["groupIndex"] = json!(v);
+            }
+            if let Some(v) = a.get("group") {
+                match v {
+                    Value::String(name) => {
+                        c["groupName"] = json!(name);
+                    }
+                    Value::Bool(false) => {
+                        if let Some(o) = c.as_object_mut() {
+                            o.remove("groupName");
+                            o.remove("groupIndex");
+                        }
+                    }
+                    Value::Bool(true) => {
+                        if c.get("groupName").is_none() {
+                            c["groupName"] = json!("group");
+                        }
+                    }
+                    Value::Number(n) => {
+                        c["groupIndex"] = json!(n);
+                    }
+                    _ => {}
+                }
+            }
             if a.bool("allRelative") {
                 c["relative"] = json!(true);
             }
@@ -1694,6 +1730,62 @@ fn pose(s: &mut Session, a: &Args) -> CmdResult {
     }
     set_json(g, lib, LIB_POSES, poses)?;
     Ok(json!(name))
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The Trax Editor's view
+
+/// What the Trax Editor shows: every character with its scheduled clips (source range, timeline range, track, state and
+/// time scale) and the names of its source clips. `current` are the currentCharacters, marked so the panel can pick its
+/// active character.
+pub fn trax(g: &Graph, current: &[NodeId]) -> Value {
+    let mut characters = Vec::new();
+    for c in g.nodes().into_iter().filter(|&n| is_character(g, n)) {
+        let sched = scheduler_of(g, c);
+        let lib = library_of(g, c);
+        let clips = sched.map(|s| node_json(g, s, SCHED_CLIPS)).unwrap_or(json!([]));
+        let sources = lib.map(|l| node_json(g, l, LIB_SOURCES)).unwrap_or(json!({}));
+        let mut list = Vec::new();
+        if let Some(arr) = clips.as_array() {
+            for (i, clip) in arr.iter().enumerate() {
+                let n = |k: &str, d: f64| clip.get(k).and_then(Value::as_f64).unwrap_or(d);
+                let b = |k: &str, d: bool| clip.get(k).and_then(Value::as_bool).unwrap_or(d);
+                let (start, end) = clip_span(clip);
+                list.push(json!({
+                    "name": clip.get("name").and_then(Value::as_str).unwrap_or(""),
+                    "index": i,
+                    "source": clip.get("source").and_then(Value::as_str).unwrap_or(""),
+                    "start": start,
+                    "end": end,
+                    "sourceStart": n("sourceStart", 1.0),
+                    "sourceEnd": n("sourceEnd", 1.0),
+                    "scale": n("scale", 1.0),
+                    "weight": n("weight", 1.0),
+                    "track": n("track", 0.0),
+                    "preCycle": n("preCycle", 0.0),
+                    "postCycle": n("postCycle", 1.0),
+                    "enabled": b("enabled", true),
+                    "mute": b("mute", false),
+                    "solo": b("solo", false),
+                    "lock": b("lock", false),
+                    "relative": b("relative", false),
+                    "groupName": clip.get("groupName").cloned().unwrap_or(json!("")),
+                    "groupIndex": clip.get("groupIndex").cloned().unwrap_or(json!(-1)),
+                    "blends": clip.get("blends").cloned().unwrap_or(json!([])),
+                }));
+            }
+        }
+        let mut source_names: Vec<String> = sources.as_object().map(|o| o.keys().cloned().collect()).unwrap_or_default();
+        source_names.sort();
+        characters.push(json!({
+            "name": g.node(c).map(|n| n.name.clone()).unwrap_or_default(),
+            "path": g.path(c),
+            "current": current.contains(&c),
+            "clips": list,
+            "sources": source_names,
+        }));
+    }
+    json!({"time": crate::anim::frame(g), "fps": crate::anim::fps(), "characters": characters})
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -1772,6 +1864,34 @@ pub fn register(c: &mut Commands<Session>) {
             .flag(f("clipDst", "cd", ArgType::List, "The clip to shift and its frame.").multi(2))
             .flag(f("matchTranslation", "mt", ArgType::Int, "Match translates (on by default)."))
             .flag(f("matchRotation", "mr", ArgType::Int, "Match rotates.")),
+    );
+
+    c.register(
+        Cmd::new(
+            "clipExport",
+            "Write a character's clips to a file: as clip data (the sources, the clips and all their attributes, blends included), with -baked as sampled curves with no clip data, or with -single as one clip of the sampled result. .ma and .mb take all three; .fbx bakes the animation onto the member transforms.",
+            clip_export,
+        )
+        .positional("path")
+        .flag(f("character", "ch", ArgType::String, "The character; the current or selected one by default."))
+        .flag(f("clips", "cls", ArgType::List, "The clips to write; -clip or -clipIndex names one."))
+        .flag(f("clip", "n", ArgType::String, "The clip to write."))
+        .flag(f("clipIndex", "ci", ArgType::Int, "The clip to write, by index."))
+        .flag(f("name", "nm", ArgType::String, "The single baked clip's name."))
+        .flag(f("baked", "b", ArgType::Bool, "Sample the clips frame by frame, with no clip data."))
+        .flag(f("single", "sg", ArgType::Bool, "Sample the clips into one new clip.")),
+    );
+    c.register(
+        Cmd::new(
+            "clipImport",
+            "Read an animation clip file onto a character: clip data (its sources and clips) or curves, mapped by node and attribute name. -toCharacters maps each character in the file to the scene's character of that name.",
+            clip_import,
+        )
+        .positional("path")
+        .flag(f("character", "ch", ArgType::String, "The character to import onto; the current or selected one by default."))
+        .flag(f("toCharacters", "tc", ArgType::Bool, "Map each character in the file to the scene's character of that name."))
+        .flag(f("name", "n", ArgType::String, "The imported clip's name."))
+        .flag(f("at", "at", ArgType::Float, "The frame to schedule it at (the current one by default).")),
     );
 
     c.register(
@@ -1900,6 +2020,9 @@ pub fn register(c: &mut Commands<Session>) {
         .flag(f("mute", "m", ArgType::Bool, "Muted or not."))
         .flag(f("solo", "so", ArgType::Bool, "Soloed or not."))
         .flag(f("lock", "l", ArgType::Bool, "Locked or not."))
+        .flag(f("group", "grp", ArgType::Any, "Its group's name (a string) or order (a number); false takes it out of its group."))
+        .flag(f("groupIndex", "gri", ArgType::Int, "Its group's order among the character's groups."))
+        .flag(f("groupName", "gn", ArgType::String, "Its group's name; an empty name takes it out of its group."))
         .flag(f("remove", "rm", ArgType::Bool, "Take it off the schedule."))
         .flag(f("instance", "ins", ArgType::String, "Schedule this source clip."))
         .flag(f("insertTrack", "it", ArgType::Int, "Open a track here."))
@@ -1996,4 +2119,519 @@ pub(crate) fn restore(g: &mut Graph, name: &str, plugs: &[PlugRef], library: Opt
         wire_channels(g, c, lib, sched)?;
     }
     Ok(c)
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Trax Editor clip files: export and import of animation clips
+
+/// A character's channels: each member's element, its node's name and its attribute's name.
+pub(crate) fn channel_names(g: &Graph, c: NodeId) -> Vec<(i32, String, String)> {
+    member_list(g, c)
+        .into_iter()
+        .filter_map(|m| {
+            let p = member_plug(g, c, &m)?;
+            Some((m.0, g.node(p.node)?.name.clone(), anim::channel_name(g, &p)))
+        })
+        .collect()
+}
+
+/// The character a clip import goes to: the one named, the current one, or the one selected.
+fn clip_target(s: &Session, a: &Args, cmd: &str) -> CmdResult<NodeId> {
+    if let Some(name) = a.get("character").and_then(Value::as_str) {
+        return character_arg(&s.graph, name, cmd);
+    }
+    if let Some(&c) = s.current_characters.first() {
+        return Ok(c);
+    }
+    if let Some(&c) = s.graph.selection().iter().find(|&&n| is_character(&s.graph, n)) {
+        return Ok(c);
+    }
+    fail!("{cmd}: select a character")
+}
+
+/// Adds a source clip and schedules it: the curves are keyed by the target's member elements.
+fn add_source_clip(g: &mut Graph, c: NodeId, lib: NodeId, sched: NodeId, curves: Map<String, Value>, start: f64, end: f64, at: f64, wanted: &str) -> CmdResult<Option<String>> {
+    if curves.is_empty() {
+        return Ok(None);
+    }
+    let mut sources = node_json(g, lib, LIB_SOURCES);
+    let taken: Vec<String> = sources.as_object().map(|o| o.keys().cloned().collect()).unwrap_or_default();
+    let source = unique_in(&taken, &format!("{wanted}Source"));
+    sources.as_object_mut().unwrap().insert(source.clone(), json!({"start": start, "end": end, "curves": Value::Object(curves)}));
+    set_json(g, lib, LIB_SOURCES, sources)?;
+    let mut list = node_json(g, sched, SCHED_CLIPS);
+    let taken: Vec<String> = list.as_array().map(|a| a.iter().filter_map(|x| x.get("name")?.as_str().map(str::to_string)).collect()).unwrap_or_default();
+    let name = unique_in(&taken, wanted);
+    let span = (at, at + (end - start).max(1.0));
+    let track = free_track(list.as_array().map(Vec::as_slice).unwrap_or(&[]), span, 0);
+    list.as_array_mut().unwrap().push(json!({
+        "name": name, "source": source, "start": at, "sourceStart": start, "sourceEnd": end, "scale": 1.0,
+        "preCycle": 0.0, "postCycle": 1.0, "weight": 1.0, "enabled": true, "track": track, "relative": false
+    }));
+    set_json(g, sched, SCHED_CLIPS, list)?;
+    wire_channels(g, c, lib, sched)?;
+    Ok(Some(name))
+}
+
+/// Adds another character's sources and clips (from an imported clip file) to this one, mapping each source curve's
+/// member to the member of the same node and attribute here.
+pub(crate) fn add_imported_clips(
+    g: &mut Graph,
+    c: NodeId,
+    sources: &Map<String, Value>,
+    clips: &[Value],
+    from_channels: &[(i32, String, String)],
+    at: f64,
+    wanted: &str,
+) -> CmdResult<Vec<String>> {
+    let (lib, sched) = ensure_clip_nodes(g, c)?;
+    let here = channel_names(g, c);
+    let target_of = |node: &str, attr: &str| -> Option<String> {
+        here.iter()
+            .find(|h| h.1 == node && h.2 == attr)
+            .or_else(|| here.iter().find(|h| h.2 == attr))
+            .map(|h| h.0.to_string())
+    };
+    let mut taken: Vec<String> = node_json(g, lib, LIB_SOURCES).as_object().map(|o| o.keys().cloned().collect()).unwrap_or_default();
+    let mut renamed: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+    let mut made = Vec::new();
+    for (src, info) in sources {
+        let mut curves = Map::new();
+        for (elem, keys) in info.get("curves").and_then(Value::as_object).into_iter().flatten() {
+            let Some(from) = from_channels.iter().find(|f| f.0.to_string() == *elem) else { continue };
+            let Some(target) = target_of(&from.1, &from.2) else { continue };
+            curves.insert(target, keys.clone());
+        }
+        if curves.is_empty() {
+            continue;
+        }
+        let name = unique_in(&taken, &format!("{wanted}Source"));
+        taken.push(name.clone());
+        let mut lib_sources = node_json(g, lib, LIB_SOURCES);
+        lib_sources.as_object_mut().unwrap().insert(
+            name.clone(),
+            json!({"start": info.get("start").and_then(Value::as_f64).unwrap_or(0.0), "end": info.get("end").and_then(Value::as_f64).unwrap_or(0.0), "curves": Value::Object(curves)}),
+        );
+        set_json(g, lib, LIB_SOURCES, lib_sources)?;
+        made.push(name.clone());
+        renamed.insert(src.clone(), name);
+    }
+    // The file's clips, scheduled at the import's frame: their spacing is kept.
+    let mut list = node_json(g, sched, SCHED_CLIPS);
+    let taken_names: Vec<String> = list.as_array().map(|a| a.iter().filter_map(|x| x.get("name")?.as_str().map(str::to_string)).collect()).unwrap_or_default();
+    let mut taken_names = taken_names;
+    let first = clips
+        .iter()
+        .filter(|one| renamed.contains_key(one.get("source").and_then(Value::as_str).unwrap_or("")))
+        .filter_map(|one| one.get("start").and_then(Value::as_f64))
+        .fold(f64::MAX, f64::min);
+    let shift = if first.is_finite() { at - first } else { 0.0 };
+    for one in clips {
+        let src = one.get("source").and_then(Value::as_str).unwrap_or("");
+        if !renamed.contains_key(src) {
+            continue;
+        }
+        let mut clip = one.clone();
+        let name = unique_in(&taken_names, clip.get("name").and_then(Value::as_str).unwrap_or("clip1"));
+        taken_names.push(name.clone());
+        clip["name"] = json!(name);
+        clip["source"] = json!(renamed[src]);
+        clip["start"] = json!(clip.get("start").and_then(Value::as_f64).unwrap_or(0.0) + shift);
+        clip.as_object_mut().unwrap().remove("blends");
+        let span = clip_span(&clip);
+        clip["track"] = json!(free_track(list.as_array().map(Vec::as_slice).unwrap_or(&[]), span, 0));
+        list.as_array_mut().unwrap().push(clip);
+        made.push(name);
+    }
+    set_json(g, sched, SCHED_CLIPS, list)?;
+    wire_channels(g, c, lib, sched)?;
+    Ok(made)
+}
+
+/// The connection pairs of an animation file: the curve's name and the plug it drives.
+fn connect_pairs(text: &str) -> Vec<(String, String)> {
+    let quoted = |line: &str| -> Vec<String> {
+        let mut out = Vec::new();
+        let mut rest = line;
+        while let Some(a) = rest.find('"') {
+            let after = &rest[a + 1..];
+            let Some(b) = after.find('"') else { break };
+            out.push(after[..b].to_string());
+            rest = &after[b + 1..];
+        }
+        out
+    };
+    text.lines()
+        .filter(|l| l.trim_start().starts_with("connectAttr"))
+        .filter_map(|l| {
+            let q = quoted(l);
+            (q.len() == 2).then(|| (q[0].trim_end_matches(".o").to_string(), q[1].clone()))
+        })
+        .collect()
+}
+
+/// "|a:b|node.translateX" → ("node", "translateX").
+fn split_dest(dest: &str) -> Option<(String, String)> {
+    let (node, attr) = dest.rsplit_once('.')?;
+    let leaf = node.rsplit('|').next()?.rsplit(':').next()?;
+    Some((leaf.to_string(), attr.to_string()))
+}
+
+/// Samples the picked clips' result over their span, frame by frame, for each member of the character.
+fn sample_selection(s: &mut Session, c: NodeId, list: &[Value], picked: &[usize], lo: f64, hi: f64) -> CmdResult<Vec<(i32, String, String, Keys)>> {
+    let members: Vec<(i32, PlugRef)> = member_list(&s.graph, c).into_iter().filter_map(|m| member_plug(&s.graph, c, &m).map(|p| (m.0, p))).collect();
+    let sched = scheduler_of(&s.graph, c);
+    let old = sched.map(|n| node_json(&s.graph, n, SCHED_CLIPS));
+    if let Some(n) = sched {
+        // Only the picked clips play while sampling.
+        let mut only = list.to_vec();
+        for (i, clip) in only.iter_mut().enumerate() {
+            if !picked.contains(&i) {
+                clip["enabled"] = json!(false);
+            }
+        }
+        set_json(&mut s.graph, n, SCHED_CLIPS, Value::Array(only))?;
+    }
+    let now = anim::frame(&s.graph);
+    let rg = anim::range();
+    let mut series: Vec<Keys> = vec![Keys::default(); members.len()];
+    let mut t = lo;
+    while t <= hi + 1e-9 {
+        anim::set_frame(&mut s.graph, t);
+        s.graph.evaluate();
+        for (k, (_, p)) in members.iter().enumerate() {
+            let v = anim::plug_scalar(&mut s.graph, p);
+            series[k].keys.push(anim::Key::new(t, v, rg.default_in, rg.default_out));
+        }
+        t += 1.0;
+    }
+    anim::set_frame(&mut s.graph, now);
+    if let (Some(n), Some(clips)) = (sched, old) {
+        set_json(&mut s.graph, n, SCHED_CLIPS, clips)?;
+    }
+    let names = channel_names(&s.graph, c);
+    let mut out = Vec::new();
+    for (k, (elem, p)) in members.iter().enumerate() {
+        if series[k].keys.is_empty() {
+            continue;
+        }
+        let (node, attr) = names
+            .iter()
+            .find(|n| n.0 == *elem)
+            .map(|n| (n.1.clone(), n.2.clone()))
+            .unwrap_or_else(|| (s.graph.node(p.node).map(|n| n.name.clone()).unwrap_or_default(), anim::channel_name(&s.graph, p)));
+        out.push((*elem, node, attr, series[k].clone()));
+    }
+    Ok(out)
+}
+
+/// The nodes the exported file needs for its channels to map back: the character and its member transforms.
+fn clip_only(s: &Session, c: NodeId) -> Vec<NodeId> {
+    let mut only = vec![c];
+    for p in member_list(&s.graph, c).iter().filter_map(|m| member_plug(&s.graph, c, m)) {
+        let mut n = p.node;
+        while n != NO_NODE && !only.contains(&n) {
+            only.push(n);
+            n = s.graph.parent(n);
+        }
+    }
+    only
+}
+
+fn clip_export(s: &mut Session, a: &Args) -> CmdResult {
+    let Some(path) = a.pos_str(0).map(str::to_string) else { fail!("clipExport: a path is needed") };
+    let name = a
+        .get("character")
+        .and_then(Value::as_str)
+        .map(str::to_string)
+        .or_else(|| s.current_characters.first().map(|&c| s.graph.path(c)))
+        .or_else(|| s.graph.selection().iter().copied().find(|&n| is_character(&s.graph, n)).map(|n| s.graph.path(n)));
+    let Some(name) = name else { fail!("clipExport: select a character") };
+    let c = character_arg(&s.graph, &name, "clipExport")?;
+    let (Some(_), Some(sched)) = (library_of(&s.graph, c), scheduler_of(&s.graph, c)) else { fail!("clipExport: {name} has no clips") };
+    let list = node_json(&s.graph, sched, SCHED_CLIPS).as_array().cloned().unwrap_or_default();
+    let mut wanted: Vec<String> = match a.get("clips") {
+        Some(Value::Array(v)) => v.iter().filter_map(|x| x.as_str().map(str::to_string)).collect(),
+        Some(Value::String(x)) => vec![x.clone()],
+        _ => Vec::new(),
+    };
+    if wanted.is_empty() {
+        if let Some(n) = a.get("clip").and_then(Value::as_str) {
+            wanted.push(n.to_string());
+        } else if let Some(i) = a.get("clipIndex").and_then(Value::as_u64) {
+            if let Some(v) = list.get(i as usize) {
+                wanted.push(v.get("name").and_then(Value::as_str).unwrap_or("").to_string());
+            }
+        }
+    }
+    if wanted.is_empty() {
+        fail!("clipExport: name the clips to export");
+    }
+    let mut picked: Vec<usize> = Vec::new();
+    for n in &wanted {
+        let Some(i) = list.iter().position(|c| c.get("name").and_then(Value::as_str) == Some(n.as_str())) else { fail!("clipExport: no clip named {n}") };
+        if !picked.contains(&i) {
+            picked.push(i);
+        }
+    }
+    // A blend names another clip: it goes along, so the blend still means the same in the file.
+    let mut k = 0;
+    while k < picked.len() {
+        for b in list[picked[k]].get("blends").and_then(Value::as_array).into_iter().flatten() {
+            let other = b.get("clip").and_then(Value::as_str).unwrap_or("");
+            if let Some(j) = list.iter().position(|x| x.get("name").and_then(Value::as_str) == Some(other)) {
+                if !picked.contains(&j) {
+                    picked.push(j);
+                }
+            }
+        }
+        k += 1;
+    }
+    picked.sort_unstable();
+    let single = a.bool("single");
+    let baked = a.bool("baked") || single;
+    let lower = path.to_ascii_lowercase();
+    if lower.ends_with(".fbx") {
+        export_clip_fbx(s, c, &list, &picked, &path)?;
+        return Ok(json!(path));
+    }
+    let format = crate::ma_file::Format::of_path(&path);
+    let bounds = {
+        let mut lo = f64::MAX;
+        let mut hi = f64::MIN;
+        for &i in &picked {
+            let (a, b) = clip_span(&list[i]);
+            lo = lo.min(a);
+            hi = hi.max(b);
+        }
+        (lo, hi)
+    };
+    if baked {
+        let (lo, hi) = bounds;
+        let samples = sample_selection(s, c, &list, &picked, lo, hi)?;
+        if single {
+            // One new source of the sampled result and one clip of it.
+            let base = a
+                .get("name")
+                .and_then(Value::as_str)
+                .map(str::to_string)
+                .or_else(|| list[picked[0]].get("name").and_then(Value::as_str).map(|n| format!("{n}Baked")))
+                .unwrap_or_else(|| "bakedClip".to_string());
+            let (lib, _) = ensure_clip_nodes(&mut s.graph, c)?;
+            let old_sources = node_json(&s.graph, lib, LIB_SOURCES);
+            let old_clips = node_json(&s.graph, sched, SCHED_CLIPS);
+            let mut curves = Map::new();
+            for (elem, _, _, keys) in &samples {
+                curves.insert(elem.to_string(), crate::plug::Data::to_json(keys));
+            }
+            let source = format!("{base}Source");
+            let mut sources = Map::new();
+            sources.insert(source.clone(), json!({"start": lo, "end": hi, "curves": Value::Object(curves)}));
+            set_json(&mut s.graph, lib, LIB_SOURCES, Value::Object(sources))?;
+            set_json(
+                &mut s.graph,
+                sched,
+                SCHED_CLIPS,
+                json!([{
+                    "name": base, "source": source, "start": lo, "sourceStart": lo, "sourceEnd": hi, "scale": 1.0,
+                    "preCycle": 0.0, "postCycle": 1.0, "weight": 1.0, "enabled": true, "track": 0, "relative": false
+                }]),
+            )?;
+            let r = crate::ma_file::write_only(s, &path, format, &clip_only(s, c));
+            set_json(&mut s.graph, lib, LIB_SOURCES, old_sources)?;
+            set_json(&mut s.graph, sched, SCHED_CLIPS, old_clips)?;
+            for w in r.map_err(aztek_ops::CommandError::new)? {
+                log::warn!("{w}");
+            }
+            return Ok(json!(path));
+        }
+        // Curves alone, sampled frame by frame.
+        let mut used: Vec<String> = Vec::new();
+        let mut out = Vec::new();
+        for (_, node, attr, keys) in &samples {
+            let base = format!("{node}_{attr}");
+            let mut cname = base.clone();
+            let mut n = 1;
+            while used.contains(&cname) || s.graph.find(&cname).ok().flatten().is_some() {
+                cname = format!("{base}{n}");
+                n += 1;
+            }
+            used.push(cname.clone());
+            let ty = if attr.starts_with("rotate") || attr.starts_with("rx") || attr.starts_with("ry") || attr.starts_with("rz") { "animCurveTA" } else if attr.starts_with("translate") || attr.starts_with("tx") || attr.starts_with("ty") || attr.starts_with("tz") { "animCurveTL" } else { "animCurveTU" };
+            let dest = format!("{node}.{attr}");
+            out.push(crate::ma_file::CurveOut { ty, name: cname, keys: keys.clone(), dest });
+        }
+        crate::ma_file::write_curve_file(s, &path, format, &out).map_err(aztek_ops::CommandError::new)?;
+        return Ok(json!(path));
+    }
+    // The picked clips as they are, with their sources and all their attributes.
+    let (lib, _) = ensure_clip_nodes(&mut s.graph, c)?;
+    let old_sources = node_json(&s.graph, lib, LIB_SOURCES);
+    let old_clips = node_json(&s.graph, sched, SCHED_CLIPS);
+    let mut sources = Map::new();
+    for &i in &picked {
+        let src = list[i].get("source").and_then(Value::as_str).unwrap_or("");
+        if let Some(v) = old_sources.get(src) {
+            sources.insert(src.to_string(), v.clone());
+        }
+    }
+    let clips: Vec<Value> = picked.iter().map(|&i| list[i].clone()).collect();
+    set_json(&mut s.graph, lib, LIB_SOURCES, Value::Object(sources))?;
+    set_json(&mut s.graph, sched, SCHED_CLIPS, Value::Array(clips))?;
+    let r = crate::ma_file::write_only(s, &path, format, &clip_only(s, c));
+    set_json(&mut s.graph, lib, LIB_SOURCES, old_sources)?;
+    set_json(&mut s.graph, sched, SCHED_CLIPS, old_clips)?;
+    for w in r.map_err(aztek_ops::CommandError::new)? {
+        log::warn!("{w}");
+    }
+    Ok(json!(path))
+}
+
+/// `.fbx`: the picked clips' result sampled by the FBX exporter over their span, with the member transforms selected.
+fn export_clip_fbx(s: &mut Session, c: NodeId, list: &[Value], picked: &[usize], path: &str) -> CmdResult {
+    let names: Vec<String> = {
+        let g = &s.graph;
+        member_list(g, c).into_iter().filter_map(|m| member_plug(g, c, &m).map(|p| g.path(p.node))).collect()
+    };
+    if names.is_empty() {
+        fail!("clipExport: {path}: the character has no members to animate");
+    }
+    let (mut lo, mut hi) = (f64::MAX, f64::MIN);
+    for &i in picked {
+        let (a, b) = clip_span(&list[i]);
+        lo = lo.min(a);
+        hi = hi.max(b);
+    }
+    let kept_selection: Vec<String> = {
+        let g = &s.graph;
+        g.selection().iter().filter_map(|&n| g.node(n).map(|_| g.path(n))).collect()
+    };
+    let old_lo = s.run("playbackOptions", json!({"query": true, "minTime": true}))?.as_f64().unwrap_or(1.0);
+    let old_hi = s.run("playbackOptions", json!({"query": true, "maxTime": true}))?.as_f64().unwrap_or(24.0);
+    let sched = scheduler_of(&s.graph, c);
+    let old_clips = sched.map(|n| node_json(&s.graph, n, SCHED_CLIPS));
+    let result = (|| -> CmdResult {
+        s.run("select", json!({"replace": true, "args": names}))?;
+        s.run("playbackOptions", json!({"minTime": lo, "maxTime": hi}))?;
+        if let Some(n) = sched {
+            let mut only = list.to_vec();
+            for (i, clip) in only.iter_mut().enumerate() {
+                if !picked.contains(&i) {
+                    clip["enabled"] = json!(false);
+                }
+            }
+            set_json(&mut s.graph, n, SCHED_CLIPS, Value::Array(only))?;
+        }
+        s.run("FBXExport", json!({"file": path, "selected": true}))?;
+        Ok(json!(path))
+    })();
+    if let Some(n) = sched {
+        if let Some(clips) = old_clips {
+            let _ = set_json(&mut s.graph, n, SCHED_CLIPS, clips);
+        }
+    }
+    let _ = s.run("playbackOptions", json!({"minTime": old_lo, "maxTime": old_hi}));
+    let _ = s.run("select", json!({"replace": true, "args": kept_selection}));
+    result
+}
+
+fn clip_import(s: &mut Session, a: &Args) -> CmdResult {
+    let Some(path) = a.pos_str(0).map(str::to_string) else { fail!("clipImport: a path is needed") };
+    if path.to_ascii_lowercase().ends_with(".fbx") {
+        fail!("clipImport: FBX animation import is not implemented yet (#2009); use .ma or .mb");
+    }
+    let to_characters = a.bool("toCharacters");
+    let at = a.get("at").and_then(Value::as_f64).unwrap_or_else(|| anim::frame(&s.graph));
+    let wanted = a.get("name").and_then(Value::as_str).unwrap_or("importedClip").to_string();
+    // The file in a session of its own: nothing it holds is left in this scene.
+    let mut temp = Session::new();
+    let _ = crate::ma_file::import_scene(&mut temp, &path).map_err(aztek_ops::CommandError::new)?;
+    let text = crate::ma_file::scene_text(&path).map_err(aztek_ops::CommandError::new)?;
+    let files: Vec<(String, NodeId, Saved)> = temp
+        .graph
+        .nodes()
+        .into_iter()
+        .filter(|&n| is_character(&temp.graph, n))
+        .map(|n| (temp.graph.path(n), n, saved(&temp.graph, n)))
+        .collect();
+    let has_clip_data = files.iter().any(|(_, _, sv)| sv.library.is_some() && sv.scheduler.is_some());
+    let mut made: Vec<String> = Vec::new();
+    if has_clip_data {
+        let target = if to_characters { None } else { Some(clip_target(s, a, "clipImport")?) };
+        for (name, node, sv) in &files {
+            let Some((_, sources)) = &sv.library else { continue };
+            let Some((_, clips)) = &sv.scheduler else { continue };
+            let Some(sources) = sources.as_object() else { continue };
+            let Some(clips) = clips.as_array() else { continue };
+            let dest = match target {
+                Some(t) => t,
+                None => match s.graph.find(name).ok().flatten().filter(|&n| is_character(&s.graph, n)) {
+                    Some(t) => t,
+                    None => continue,
+                },
+            };
+            let from = channel_names(&temp.graph, *node);
+            made.extend(add_imported_clips(&mut s.graph, dest, sources, clips, &from, at, &wanted)?);
+        }
+    } else {
+        // A file of curves alone: each connection names the plug its curve drives.
+        let pairs = connect_pairs(&text);
+        if pairs.is_empty() {
+            fail!("clipImport: {path} holds no animation");
+        }
+        let mut curves: Vec<(String, String, Keys)> = Vec::new();
+        for (curve, dest) in pairs {
+            let Some((node, attr)) = split_dest(&dest) else { continue };
+            let Some(c) = temp.graph.find(&curve).ok().flatten() else { continue };
+            let keys = anim::keys_of(&temp.graph, c);
+            if !keys.keys.is_empty() {
+                curves.push((node, attr, keys));
+            }
+        }
+        if curves.is_empty() {
+            fail!("clipImport: {path} holds no keys");
+        }
+        let targets: Vec<NodeId> = if to_characters {
+            let mut out: Vec<NodeId> = Vec::new();
+            for name in files.iter().map(|(n, _, _)| n) {
+                if let Some(t) = s.graph.find(name).ok().flatten().filter(|&n| is_character(&s.graph, n)) {
+                    out.push(t);
+                }
+            }
+            out
+        } else {
+            vec![clip_target(s, a, "clipImport")?]
+        };
+        for target in targets {
+            let here = channel_names(&s.graph, target);
+            let mut per: Map<String, Value> = Map::new();
+            let mut lo = f64::MAX;
+            let mut hi = f64::MIN;
+            for (node, attr, keys) in &curves {
+                let element = here
+                    .iter()
+                    .find(|h| h.1 == *node && h.2 == *attr)
+                    .or_else(|| here.iter().find(|h| h.2 == *attr))
+                    .map(|h| h.0)
+                    .filter(|_| !to_characters || here.iter().any(|h| h.1 == *node));
+                let Some(element) = element else { continue };
+                per.insert(element.to_string(), crate::plug::Data::to_json(keys));
+                if let (Some(a), Some(b)) = (keys.keys.first().map(|k| k.t), keys.keys.last().map(|k| k.t)) {
+                    lo = lo.min(a);
+                    hi = hi.max(b);
+                }
+            }
+            if per.is_empty() {
+                continue;
+            }
+            let (lib, sched) = ensure_clip_nodes(&mut s.graph, target)?;
+            if let Some(clip) = add_source_clip(&mut s.graph, target, lib, sched, per, lo, hi.max(lo + 1.0), at, &wanted)? {
+                made.push(clip);
+            }
+        }
+    }
+    if made.is_empty() {
+        fail!("clipImport: {path}: no clip could be imported onto the selected character");
+    }
+    Ok(json!(made))
 }

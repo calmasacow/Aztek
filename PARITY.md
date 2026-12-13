@@ -284,7 +284,7 @@ resample, simplify), `simplify`, `bufferCurve`, `keyframeStats`, `mute`, `setAtt
 resample, buffer curves, stacked and normalized views, isolate, copy, paste, snap, retime hotkeys.
 
 Not yet: tangent handles dragged in the Graph Editor; ghosts drawn; `-cp` keys no control points, which have no
-channels of their own; the Trax Editor. Bank amount and the unweighted-to-weighted
+channels of their own; the Trax Editor's blend display and selection (its menus and track controls cover the clip commands Aztek has). Bank amount and the unweighted-to-weighted
 conversion of fixed tangents are our reading, not checked against the reference, as are the tangent formulas beyond what its
 documentation states. Clips play through a `clipChannel` node per channel, which the reference does not have.
 
@@ -596,8 +596,8 @@ Less than the reference does, in these:
   columns) rather than those drawn; `-sortEnabled` and the cell colours are held only.
 - `hudSlider` has no `-sliderIncrement` stepping or frame. `selectionConnection -switch`, `-addScript` and `-removeScript` are
   held; the Outliner is the only editor that reads a connection or filter. `-filter` on the other editors is held only.
-- `poseEditor` and `posePanel` are a list of pose interpolator nodes, as there is no pose system. `clipEditor` warns and opens
-  the Dope Sheet. `keyframeOutliner` lists times and values. `nodeEditor` acts on `-rfs`, `-addNode` and `-rootNode`; the rest are
+- `poseEditor` and `posePanel` are a list of pose interpolator nodes, as there is no pose system. `clipEditor` opens the
+  Trax Editor. `keyframeOutliner` lists times and values. `nodeEditor` acts on `-rfs`, `-addNode` and `-rootNode`; the rest are
   held. `componentEditor` and `spreadSheetEditor` flags are held, and the widgets go by the selection.
 - `walkCtx`: dragging only, no WASD. `snapTogetherCtx` moves the object and does not turn it to match the normals.
   `createPolyCubeCtx` and `createPolyPlaneCtx` take their size from the mouse and ignore their other flags. `curveMoveEPCtx` is

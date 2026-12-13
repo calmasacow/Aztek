@@ -6388,7 +6388,67 @@ pub(crate) fn write_anim_file(s: &mut Session, path: &str, format: Format, curve
     }
 }
 
-/// What export would write for these nodes: what export selected takes with them, or just them when strict.
+/// Writes exactly these nodes and nothing they need: the Trax Editor's clip export, a character and its members
+/// without the meshes under them.
+pub(crate) fn write_only(s: &mut Session, path: &str, format: Format, nodes: &[NodeId]) -> Result<Vec<String>, String> {
+    EXPORT_STRICT.with(|c| c.set(true));
+    let r = write_file(s, path, format, Some(nodes));
+    EXPORT_STRICT.with(|c| c.set(false));
+    r
+}
+
+/// The file's scene text: a `.ma` as it is, a `.mb` decoded to the `.ma` text it was written from.
+pub(crate) fn scene_text(path: &str) -> Result<String, String> {
+    Ok(read_scene_text(path)?.text)
+}
+
+/// A curve for a file of curves alone: its node type, name, keys and the plug it drives, by name.
+pub(crate) struct CurveOut {
+    pub ty: &'static str,
+    pub name: String,
+    pub keys: Keys,
+    pub dest: String,
+}
+
+/// Writes curves and what they drive, without a scene: the Trax Editor's baked clip export. The file names each
+/// driven plug (`node.attr`), so an import connects the curves to the nodes of those names.
+pub(crate) fn write_curve_file(_s: &Session, path: &str, format: Format, curves: &[CurveOut]) -> Result<(), String> {
+    let body = || {
+        let mut text = String::new();
+        for c in curves {
+            text.push_str(&curve_lines(c.ty, &c.name, &c.keys, 0, 0));
+            let _ = writeln!(text, "connectAttr {} {};", quoted(&format!("{}.o", c.name)), quoted(&c.dest));
+        }
+        text
+    };
+    let header = |body: &str| {
+        let mut out = String::new();
+        out.push_str("//Maya ASCII 2024 scene\n");
+        out.push_str("requires maya \"2024\";\n");
+        let _ = writeln!(out, "currentUnit -l {} -a {} -t {};", units::linear_full_name(), units::angle_full_name(), time_unit_name(anim::fps()));
+        out.push_str(body);
+        let _ = writeln!(out, "// End of {path}.");
+        out
+    };
+    match format {
+        Format::Ma => std::fs::write(path, header(&body())).map_err(|e| format!("{path}: {e}")),
+        Format::Mb => {
+            let (lin, ang) = (units::cm_per_unit(), units::rad_per_unit());
+            let (linear, angle) = (units::linear_name().to_string(), units::angle_name().to_string());
+            units::set_linear(1.0);
+            units::set_angle(1.0);
+            let text = header(&body());
+            units::set_linear(lin);
+            units::set_angle(ang);
+            let fps = anim::fps();
+            let hints = crate::mb_write::Hints { linear, angle, time: time_unit_name(fps), fps, dag_roots: Default::default(), transform_types: Default::default() };
+            let (bytes, _) = crate::mb_write::encode(&text, &hints);
+            std::fs::write(path, bytes).map_err(|e| format!("{path}: {e}"))
+        }
+    }
+}
+
+
 pub(crate) fn export_closure(s: &Session, only: &[NodeId], strict: bool) -> Vec<NodeId> {
     let g = &s.graph;
     let keep: HashSet<NodeId> = if strict { only.iter().copied().collect() } else { closure(g, only) };
