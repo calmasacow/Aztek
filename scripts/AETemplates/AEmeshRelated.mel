@@ -1,0 +1,55 @@
+// AEmeshRelated: a mesh, the navigator's neighbours, connected dynamics and shaders, and the preferred node last.
+
+proc int aemIsThere(string $name, string $list[])
+{
+	string $one;
+	for ($one in $list)
+		if ($one == $name)
+			return 1;
+	return 0;
+}
+
+global proc string[] AEmeshRelated(string $node)
+{
+	string $related[];
+	$related[0] = $node;
+	string $navigated[];
+	catchQuiet($navigated = `defaultNavigation -relatedNodes -destination $node`);
+	string $preferred = "";
+	catchQuiet($preferred = `defaultNavigation -down -destination $node`);
+	string $one;
+	for ($one in $navigated)
+		if (!aemIsThere($one, $related))
+			$related[size($related)] = $one;
+
+	string $shapes[] = `listConnections -source false -shapes true -destination true $node`;
+	for ($one in $shapes) {
+		string $type = `nodeType $one`;
+		if ($type == "pfxToon" || $type == "nCloth" || $type == "nRigid" || $type == "nParticle") {
+			if (!aemIsThere($one, $related))
+				$related[size($related)] = $one;
+			$preferred = $one;
+		}
+	}
+
+	string $history[] = `listHistory $node`;
+	for ($one in $history) {
+		string $type = `nodeType $one`;
+		if ($type == "nCloth" || $type == "nRigid" || $type == "nParticle") {
+			if (!aemIsThere($one, $related))
+				$related[size($related)] = $one;
+			$preferred = $one;
+			break;
+		}
+		if ($type == "stroke" || $type == "pfxHair" || $type == "pfxToon" || $type == "fluidShape") {
+			if (!aemIsThere($one, $related))
+				$related[size($related)] = $one;
+		}
+	}
+
+	if ($preferred == "")
+		$preferred = $node;
+	if (!aemIsThere($preferred, $related))
+		$related[size($related)] = $preferred;
+	return $related;
+}

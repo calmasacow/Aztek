@@ -1,0 +1,97 @@
+// axisOfSymmetryOptionsPopup: the joint symmetry axis marking menu.
+
+proc string getSymmetryConstraint(string $bone)
+{
+	string $connections[] = {};
+	catchQuiet($connections = `listConnections ($bone + ".jointOrient")`);
+	for ($node in $connections)
+		if (`nodeType $node` == "symmetryConstraint")
+			return $node;
+	return "";
+}
+
+proc string getFirstSymmetryConstraint(string $item)
+{
+	if ($item != "") {
+		string $constraint = getSymmetryConstraint($item);
+		if ($constraint != "")
+			return $constraint;
+	}
+	string $joints[] = `ls -selection -type "joint"`;
+	for ($joint in $joints) {
+		string $constraint = getSymmetryConstraint($joint);
+		if ($constraint != "")
+			return $constraint;
+	}
+	return "";
+}
+
+proc int isAxisActive(string $axis, string $item)
+{
+	string $context = "";
+	catchQuiet($context = `currentCtx`);
+	if ($context == "jointContext") {
+		int $symmetry = 0;
+		catchQuiet($symmetry = `jointCtx -query -symmetry $context`);
+		if (!$symmetry)
+			return 0;
+		string $active = "";
+		catchQuiet($active = `jointCtx -query -symmetryAxis $context`);
+		return `match $axis $active` == $axis;
+	}
+	string $constraint = getFirstSymmetryConstraint($item);
+	if ($constraint == "")
+		return 0;
+	int $value = 0;
+	catchQuiet($value = `getAttr ($constraint + "." + $axis + "Axis")`);
+	return $value;
+}
+
+global proc InvertJointSymmetryAxis(string $which, string $item)
+{
+	string $context = "";
+	catchQuiet($context = `currentCtx`);
+	if ($context == "jointContext") {
+		string $axis = "";
+		if (($which == "x" || $which == "y" || $which == "z") && !isAxisActive($which, $item))
+			$axis = $which;
+		if ($axis == "")
+			catchQuiet(`jointCtx -edit -symmetry 0 $context`);
+		else
+			catchQuiet(`jointCtx -edit -symmetry 1 -symmetryAxis $axis $context`);
+		return;
+	}
+	string $constraint = getFirstSymmetryConstraint($item);
+	if ($constraint == "")
+		return;
+	int $value = isAxisActive($which, $item);
+	catchQuiet(`setAttr ($constraint + "." + $which + "Axis") (!$value)`);
+}
+
+global proc noSymmetryAxis(string $item)
+{
+	string $context = "";
+	catchQuiet($context = `currentCtx`);
+	if ($context == "jointContext") {
+		catchQuiet(`jointCtx -edit -symmetry 0 -symmetryAxis "none" $context`);
+		return;
+	}
+	string $constraint = getFirstSymmetryConstraint($item);
+	if ($constraint != "")
+		for ($axis in { "x", "y", "z" })
+			catchQuiet(`setAttr ($constraint + "." + $axis + "Axis") 0`);
+}
+
+global proc axisOfSymmetryOptionsPopup(string $item)
+{
+	menuItem -label "Axis of Symmetry" -radialPosition "S" -subMenu true;
+		menuItem -label "X-Axis" -radialPosition "W" -checkBox (isAxisActive("x", $item))
+			-command ("InvertJointSymmetryAxis(\"x\", \"" + $item + "\")");
+		menuItem -label "Y-Axis" -radialPosition "N" -checkBox (isAxisActive("y", $item))
+			-command ("InvertJointSymmetryAxis(\"y\", \"" + $item + "\")");
+		menuItem -label "Z-Axis" -radialPosition "E" -checkBox (isAxisActive("z", $item))
+			-command ("InvertJointSymmetryAxis(\"z\", \"" + $item + "\")");
+		menuItem -label "No Symmetry" -radialPosition "S"
+			-command ("noSymmetryAxis(\"" + $item + "\")");
+		setParent -menu ..;
+}

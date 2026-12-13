@@ -1,0 +1,6 @@
+// Whether the playback range slider is shown.
+
+global proc int isPlaybackRangeVisible()
+{
+    return `isUIComponentVisible "Range Slider"`;
+}

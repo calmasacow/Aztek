@@ -1,0 +1,39 @@
+// Build a curve whose parameterisation follows its chord length.
+
+proc float distProc(float $x, float $y, float $z)
+{
+    return sqrt($x * $x + $y * $y + $z * $z);
+}
+
+proc float[] chordLengthKnots(string $crvName)
+{
+    float $knots[] = {};
+    string $info = `createNode curveInfo`;
+    connectAttr ($crvName + ".worldSpace[0]") ($info + ".inputCurve");
+    int $degree = `getAttr ($crvName + ".degree")`;
+    int $spans = `getAttr ($crvName + ".spans")`;
+    float $total = `getAttr ($info + ".arcLength")`;
+    for ($i = 0; $i <= $spans; $i++)
+        $knots[size($knots)] = ($spans == 0) ? 0.0 : ($total * $i / $spans);
+    delete $info;
+    return $knots;
+}
+
+global proc string makeChordLengthNurbsCurve(string $curve, float $start, float $end, int $samples)
+{
+    if (!`objExists $curve` || $samples < 2)
+        return "";
+    string $points[] = {};
+    for ($i = 0; $i < $samples; $i++)
+    {
+        float $u = $start + ($end - $start) * $i / ($samples - 1.0);
+        float $position[] = `pointOnCurve -parameter $u $curve`;
+        if (size($position) >= 3)
+            $points[size($points)] = $position[0] + " " + $position[1] + " " + $position[2];
+    }
+    if (size($points) < 2)
+        return "";
+    if (`exists curve`)
+        return `curve -degree 3 -ep $points`;
+    return "";
+}

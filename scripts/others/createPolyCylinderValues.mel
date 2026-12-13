@@ -1,0 +1,55 @@
+// createPolyCylinderValues: fills the createPolyCylinderCtx tool property sheet from its context.
+
+global proc createPolyCylinderValues(string $toolName)
+{
+	int $axis = 1;
+	int $createUVs = 1;
+	int $dragEdit = 1;
+	int $dragEditCaps = 1;
+	catchQuiet($axis = `createPolyCylinderCtx -query -axis $toolName`);
+	catchQuiet($createUVs = `createPolyCylinderCtx -query -createUVs $toolName`);
+	catchQuiet($dragEdit = `createPolyCylinderCtx -query -doDragEdit $toolName`);
+	catchQuiet($dragEditCaps = `createPolyCylinderCtx -query -doSubdivisionsCapsEdit $toolName`);
+	if (`optionMenuGrp -exists polyCylinderAxis`)
+		optionMenuGrp -edit -select $axis polyCylinderAxis;
+	if (`optionMenuGrp -exists polyCylinderUVSet`)
+		optionMenuGrp -edit -select $createUVs polyCylinderUVSet;
+	if (`checkBoxGrp -exists polyDragEditCB`)
+		checkBoxGrp -edit -value1 $dragEdit polyDragEditCB;
+	if (`checkBoxGrp -exists polyDragEditCapsCB`)
+		checkBoxGrp -edit -value1 $dragEditCaps polyDragEditCapsCB;
+}
+
+// changeCylinderAxisSetting: sends one createPolyCylinderCtx setting change from the tool sheet to its context.
+
+global proc changeCylinderAxisSetting(string $toolName)
+{
+	if (true) {
+		int $axis = 1;
+		if (`optionMenuGrp -exists polyCylinderAxis`)
+			catchQuiet($axis = `optionMenuGrp -query -select polyCylinderAxis`);
+		catchQuiet(`createPolyCylinderCtx -edit -axis $axis $toolName`);
+	} else {
+		int $uv = 1;
+		if (`optionMenuGrp -exists polyCylinderAxis`)
+			catchQuiet($uv = `optionMenuGrp -query -select polyCylinderAxis`);
+		catchQuiet(`createPolyCylinderCtx -edit -createUVs $uv $toolName`);
+	}
+}
+
+// changeCylinderUVSettings: sends one createPolyCylinderCtx setting change from the tool sheet to its context.
+
+global proc changeCylinderUVSettings(string $toolName)
+{
+	if (false) {
+		int $axis = 1;
+		if (`optionMenuGrp -exists polyCylinderUVSet`)
+			catchQuiet($axis = `optionMenuGrp -query -select polyCylinderUVSet`);
+		catchQuiet(`createPolyCylinderCtx -edit -axis $axis $toolName`);
+	} else {
+		int $uv = 1;
+		if (`optionMenuGrp -exists polyCylinderUVSet`)
+			catchQuiet($uv = `optionMenuGrp -query -select polyCylinderUVSet`);
+		catchQuiet(`createPolyCylinderCtx -edit -createUVs $uv $toolName`);
+	}
+}

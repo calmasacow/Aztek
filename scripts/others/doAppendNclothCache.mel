@@ -1,0 +1,50 @@
+// doAppendNclothCache: appends frames to the cache of the nCloth and nParticle objects the scene simulates. The cache
+// file command is not in the host, so the time range, simulation rate and sample multiplier are kept in option variables
+// and the append runs only when cacheFile is there.
+global proc doAppendNclothCache(int $timeMode, float $startTime, float $endTime, float $simRate, int $sampleMult)
+{
+    int $time = 0;
+    catchQuiet($time = `currentTime -query`);
+    if ($timeMode == 1) {
+        $startTime = $time;
+        $endTime = $time;
+    } else if ($timeMode == 2) {
+        $startTime = $time;
+        catchQuiet($endTime = `playbackOptions -query -maxTime`);
+    } else if ($timeMode == 3) {
+        catchQuiet($startTime = `playbackOptions -query -minTime`);
+        catchQuiet($endTime = `playbackOptions -query -maxTime`);
+    } else if ($timeMode == 4) {
+        catchQuiet($endTime = `playbackOptions -query -maxTime`);
+    } else if ($timeMode == 5 && `exists getCacheEndTime` && `exists getGeometriesToCache`) {
+        string $geometries[] = getGeometriesToCache();
+        catchQuiet($startTime = getCacheEndTime($geometries));
+    }
+    if ($startTime > $endTime) {
+        error "The end time is before the start time.";
+        return;
+    }
+    optionVar -floatValue nClothCacheAppendStart $startTime;
+    optionVar -floatValue nClothCacheAppendEnd $endTime;
+    optionVar -floatValue nClothCacheAppendRate $simRate;
+    optionVar -intValue nClothCacheAppendSamples $sampleMult;
+
+    string $objects[];
+    if (`exists getNclothObjectsToCache`)
+        catchQuiet($objects = getNclothObjectsToCache(1));
+    optionVar -stringValue nClothCacheAppendObjects (stringArrayToString($objects, " "));
+    if (size($objects) == 0) {
+        warning "There are no nCloth objects to cache.";
+        return;
+    }
+    if (!`exists cacheFile`) {
+        warning "The cache file command is not available.";
+        return;
+    }
+    string $command = "cacheFile -refresh -appendFrame";
+    for ($object in $objects)
+        $command += " -cnd " + $object;
+    $command += " -startTime " + $startTime + " -endTime " + $endTime
+        + " -simulationRate " + $simRate + " -sampleMultiplier " + $sampleMult + " -noBackup";
+    catchQuiet(`eval $command`);
+}

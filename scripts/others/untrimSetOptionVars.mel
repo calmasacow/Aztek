@@ -1,0 +1,9 @@
+// untrimSetOptionVars: makes sure the Untrim options exist.
+
+global proc untrimSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Modeling.Surfaces.Untrim"
+		-intValue untrimHistory 1
+		-intValue untrimOriginal 0
+		-intValue untrimChanges 1;
+}

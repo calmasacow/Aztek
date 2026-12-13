@@ -1,0 +1,10 @@
+// removeSharedOutlinerEditor: unparents an outliner and its secondary half, answering the primary's name.
+
+global proc string removeSharedOutlinerEditor(string $outliner)
+{
+	string $primary = "";
+	catchQuiet($primary = `outlinerEditor -edit -unParent $outliner`);
+	if ($primary != "")
+		catchQuiet(`outlinerEditor -edit -unParent ($primary + "Secondary")`);
+	return $primary;
+}

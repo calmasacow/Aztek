@@ -1,0 +1,39 @@
+// AEwaterTemplate: the water texture page.
+
+global proc AEwaterTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Water Attributes") -collapse 0;
+	editorTemplate -addControl "numberOfWaves";
+	editorTemplate -addControl "waveTime";
+	editorTemplate -addControl "waveVelocity";
+	editorTemplate -addControl "waveAmplitude";
+	editorTemplate -addSeparator;
+	editorTemplate -addControl "fast";
+	editorTemplate -addControl "waveFrequency";
+	editorTemplate -addControl "subWaveFrequency";
+	editorTemplate -addControl "smoothness";
+	editorTemplate -addSeparator;
+	editorTemplate -addControl "windUV";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout ("Concentric Ripple Attributes") -collapse 0;
+	editorTemplate -addControl "rippleTime";
+	editorTemplate -addControl "rippleFrequency";
+	editorTemplate -addControl "rippleAmplitude";
+	editorTemplate -addControl "dropSize";
+	editorTemplate -addControl "rippleOrigin";
+	editorTemplate -addSeparator;
+	editorTemplate -addControl "groupVelocity";
+	editorTemplate -addControl "phaseVelocity";
+	editorTemplate -addControl "spreadStart";
+	editorTemplate -addControl "spreadRate";
+	editorTemplate -addSeparator;
+	editorTemplate -addControl "reflectionBox";
+	editorTemplate -addControl "boxMin";
+	editorTemplate -addControl "boxMax";
+	editorTemplate -endLayout;
+	if (`exists AEtexture2dCommon`)
+		AEtexture2dCommon($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

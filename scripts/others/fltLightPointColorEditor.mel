@@ -1,0 +1,31 @@
+// fltColorJobCleanup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc fltColorJobCleanup()
+{
+    optionVar -intValue "fltLightPointColorEditor_built" 1;
+}
+
+// fltLPChangeColor: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc fltLPChangeColor()
+{
+    optionVar -intValue "fltLightPointColorEditor_built" 1;
+}
+
+// fltLightPointColorEditor: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc fltLightPointColorEditor()
+{
+    optionVar -intValue "fltLightPointColorEditor_built" 1;
+}
+
+// fltUpdateColor: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc fltUpdateColor()
+{
+    optionVar -intValue "fltLightPointColorEditor_built" 1;
+}

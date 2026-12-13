@@ -1,0 +1,85 @@
+// AEpolyBevel3Template: the polyBevel3 history, filter and cleanup rows.
+
+global proc checkPolyBevelAutoFit(string $nodeName)
+{
+	if (!`objExists $nodeName`) return;
+	editorTemplate -dimControl $nodeName "roundness" (`getAttr ($nodeName + ".autoFit")` != 0);
+}
+
+global proc checkPolyBevelChamfer(string $nodeName)
+{
+	if (!`objExists $nodeName`) return;
+	editorTemplate -dimControl $nodeName "depth" (`getAttr ($nodeName + ".chamfer")` == 0);
+}
+
+global proc checkPolyBevelMitering(string $nodeName)
+{
+	if (!`objExists $nodeName`) return;
+	editorTemplate -dimControl $nodeName "miterAlong" (`getAttr ($nodeName + ".mitering")` == 4);
+}
+
+global proc checkPolyBevelOffsetAsFraction(string $nodeName)
+{
+	if (!`objExists $nodeName`) return;
+	int $fraction = `getAttr ($nodeName + ".offsetAsFraction")`;
+	editorTemplate -dimControl $nodeName "offset" ($fraction != 0);
+	editorTemplate -dimControl $nodeName "fraction" ($fraction == 0);
+}
+
+global proc aeBevelFilterByAngleChanged(string $nodeName)
+{
+	if (!`objExists $nodeName`) return;
+	editorTemplate -dimControl $nodeName "filterAngle" (`getAttr ($nodeName + ".filterEdgesByAngle")` == 0);
+}
+
+global proc checkPolyBevelMergeVertices(string $nodeName)
+{
+	if (!`objExists $nodeName`) return;
+	editorTemplate -dimControl $nodeName "mergeVertexTolerance" (`getAttr ($nodeName + ".mergeVertices")` == 0);
+}
+
+global proc AEpolyBevel3Template(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	int $comp = `getAttr ($nodeName + ".maya2016SP3")`;
+	editorTemplate -beginLayout("Poly Bevel History") -collapse 0;
+	editorTemplate -addControl "offsetAsFraction" "checkPolyBevelOffsetAsFraction";
+	editorTemplate -addControl "worldSpace";
+	for ($attr in {"offset", "fraction", "segments"}) editorTemplate -addControl $attr;
+	if ($comp) {
+		editorTemplate -addControl "depth";
+		editorTemplate -addControl "mitering" "checkPolyBevelMitering";
+		editorTemplate -addControl "miterAlong";
+		editorTemplate -addControl "chamfer" "checkPolyBevelChamfer";
+		editorTemplate -suppress "autoFit";
+		editorTemplate -suppress "roundness";
+	} else {
+		for ($attr in {"depth", "mitering", "miterAlong", "chamfer"}) editorTemplate -suppress $attr;
+		editorTemplate -addControl "autoFit" "checkPolyBevelAutoFit";
+		editorTemplate -addControl "roundness";
+	}
+	editorTemplate -label "Out Smooth Angle" -addControl "smoothingAngle";
+	editorTemplate -addControl "forceParallel";
+	editorTemplate -addSeparator;
+	for ($attr in {"maya2016SP3", "maya2017Update1", "maya2025"}) editorTemplate -suppress $attr;
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Poly Bevel Filter") -collapse 0;
+	editorTemplate -beginNoOptimize;
+	editorTemplate -label "Input Components" -addControl "useInputComp";
+	editorTemplate -label "Hard Edges" -addControl "filterHardEdges";
+	editorTemplate -label "Filter By Angle" -addControl "filterEdgesByAngle" "aeBevelFilterByAngleChanged";
+	editorTemplate -label "Filter Angle" -addControl "filterAngle";
+	editorTemplate -endNoOptimize;
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Cleanup") -collapse 1;
+	editorTemplate -label "Subdivide Ngons" -addControl "subdivideNgons";
+	editorTemplate -suppress "miteringAngle";
+	editorTemplate -addControl "angleTolerance";
+	editorTemplate -addControl "mergeVertices" "checkPolyBevelMergeVertices";
+	editorTemplate -label "Merge Tolerance" -addControl "mergeVertexTolerance";
+	editorTemplate -endLayout;
+	editorTemplate -suppress "maya2015";
+	if (`exists AEpolyModifierInclude`) AEpolyModifierInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

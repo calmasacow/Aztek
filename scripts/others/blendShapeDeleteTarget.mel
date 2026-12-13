@@ -1,0 +1,19 @@
+// Delete the target shapes the command created.
+
+global proc blendShapeDeleteTarget(string $cmd)
+{
+    string $selected[] = `ls -selection`;
+    if (size($selected) == 0)
+    {
+        error "Select a shape to delete its blend-shape target.";
+        return;
+    }
+    string $result[] = eval($cmd);
+    if (size($selected) > 1 && size($result) > 0 && $result[0] != "")
+    {
+        string $targets[] = `listConnections ($result[0] + ".inputTarget")`;
+        for ($target in $targets)
+            if (`objExists $target`)
+                delete $target;
+    }
+}

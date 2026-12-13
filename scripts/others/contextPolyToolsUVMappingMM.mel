@@ -1,0 +1,21 @@
+// contextPolyToolsUVMappingMM: the UV projection menu: planar, normal based, camera based, cylindrical, best plane,
+// spherical, contour stretch and automatic projections, each with its option box.
+
+global proc contextPolyToolsUVMappingMM()
+{
+	menuItem -label "Planar" -command "UVPlanarProjection" -radialPosition "N" -image "polyPlanProj.png";
+	menuItem -optionBox true -command "UVPlanarProjectionOptions" -image "polyPlanProj.png";
+	menuItem -label "Normal Based" -version "2018" -command "UVNormalBasedProjection" -radialPosition "NE" -image "polyNormalProj.png";
+	menuItem -optionBox true -command "UVNormalBasedProjectionOptions" -image "polyNormalProj.png";
+	menuItem -label "Camera Based" -command "UVCameraBasedProjection" -radialPosition "E" -image "polyCameraProj.png";
+	menuItem -optionBox true -command "UVCameraBasedProjectionOptions" -image "polyCameraProj.png";
+	menuItem -label "Cylindrical" -command "UVCylindricProjection" -radialPosition "SE" -image "polyCylProj.png";
+	menuItem -optionBox true -command "UVCylindricProjectionOptions" -image "polyCylProj.png";
+	menuItem -label "Best Plane Texturing" -version "2018" -command "BestPlaneTexturingTool" -radialPosition "S" -image "BestPlaneTexturingToolItem.png";
+	menuItem -label "Spherical" -command "UVSphericalProjection" -radialPosition "SW" -image "polySphereProj.png";
+	menuItem -optionBox true -command "UVSphericalProjectionOptions" -image "polySphereProj.png";
+	menuItem -label "Contour Stretch" -version "2016" -command "UVContourStretchProjection" -radialPosition "W" -image "polyContourProj.png";
+	menuItem -optionBox true -command "UVContourStretchProjectionOptions" -image "polyContourProj.png";
+	menuItem -label "Automatic" -command "UVAutomaticProjection" -radialPosition "NW" -image "polyAutoProj.png";
+	menuItem -optionBox true -command "UVAutomaticProjectionOptions" -image "polyAutoProj.png";
+}

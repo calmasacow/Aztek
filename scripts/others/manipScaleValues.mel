@@ -1,0 +1,135 @@
+// manipScaleValues: fills the Scale tool's property sheet from its context.
+
+global int $showScaleManipPivotWarning = 1;
+
+proc string manipScaleAxisLabel(int $mode)
+{
+	switch ($mode) {
+	case 0: return "Object";
+	case 1: return "Local";
+	case 2: return "World";
+	case 3: return "Normal";
+	case 4: return "Along Rotation Axis";
+	case 5: return "Along Live Object Axis";
+	case 6: return "Custom Axis Orientation";
+	case 9: case 10: return "Auto Align";
+	}
+	return "";
+}
+
+proc string manipSnapLabel(int $mode)
+{
+	if ($mode == 1) return "Relative";
+	if ($mode == 2) return "Absolute";
+	return "Off";
+}
+
+global proc manipScaleValues(string $toolName)
+{
+	global int $showScaleManipPivotWarning;
+	string $parent = `toolPropertyWindow -query -location` + "|manipScale";
+	catchQuiet(`setParent $parent`);
+
+	int $mode = 0;
+	catchQuiet($mode = `manipScaleContext -query -mode $toolName`);
+	if (`textField -exists axisOrientField`)
+		textField -edit -text (manipScaleAxisLabel($mode)) axisOrientField;
+
+	float $orientation[] = {0.0, 0.0, 0.0};
+	catchQuiet($orientation = `manipScaleContext -query -orientAxes $toolName`);
+	for ($i = 1; $i <= 3; $i++) {
+		string $field = "manipScaleOrientField" + `substring "XYZ" $i $i`;
+		if (`floatField -exists $field`)
+			floatField -edit -value (`rad_to_deg $orientation[$i - 1]`) $field;
+	}
+
+	if (`iconTextButton -exists editPivotButton`) {
+		int $editing = 0;
+		catchQuiet($editing = `manipScaleContext -query -editPivotMode $toolName`);
+		iconTextButton -edit -backgroundColor ($editing ? {0.322, 0.52, 0.65} : {0.37, 0.37, 0.37})
+			-command "ctxEditMode" editPivotButton;
+	}
+	if (`iconTextButton -exists resetPivotButton`)
+		iconTextButton -edit -command "manipPivotReset true true" resetPivotButton;
+
+	if (`radioButtonGrp -exists manipPivotRadio`) {
+		int $pivotMode = 1;
+		if (`manipScaleContext -query -useManipPivot $toolName`) {
+			if ($showScaleManipPivotWarning) {
+				warning "The manipulator pivot is not available while animating; the object pivot is used.";
+				$showScaleManipPivotWarning = 0;
+			}
+			$pivotMode = 3;
+		} else if (`manipScaleContext -query -useObjectPivot $toolName`)
+			$pivotMode = 2;
+		radioButtonGrp -edit -numberOfRadioButtons 3
+			-on1 ("manipScaleContext -edit -useManipPivot 0 -useObjectPivot 0 " + $toolName)
+			-on2 ("manipScaleContext -edit -useManipPivot 0 -useObjectPivot 1 " + $toolName)
+			-on3 ("manipScaleContext -edit -useManipPivot 1 -useObjectPivot 0 " + $toolName)
+			-select $pivotMode manipPivotRadio;
+	}
+
+	if (`exists reflectionValues`)
+		catchQuiet(`reflectionValues`);
+	if (`exists softSelectValues`)
+		catchQuiet(`softSelectValues($parent)`);
+	if (`exists commonSelectValues`)
+		catchQuiet(`commonSelectValues($parent)`);
+	if (`exists smartDupValues`)
+		catchQuiet(`smartDupValues($parent)`);
+
+	int $snapMode = 0;
+	catchQuiet($snapMode = manipScaleGetSnapMode());
+	if (`textField -exists manipScaleSnapModeLabel`)
+		textField -edit -text (manipSnapLabel($snapMode)) manipScaleSnapModeLabel;
+	if (`floatField -exists manipScaleSnapValue`) {
+		float $snap = 0;
+		catchQuiet($snap = `manipScaleContext -query -snapValue Scale`);
+		floatField -edit -enable ($snapMode != 0) -value $snap manipScaleSnapValue;
+	}
+
+	string $scaleWidgets[] = {
+		"preserveChildPosition", "scalePreserveChildCheckBx", "setTRSPreserveChildPosition #1",
+		"preserveUV", "scalePreserveUVCheckBx", "setTRSPreserveUVs #1"
+	};
+	for ($i = 0; $i + 2 < size($scaleWidgets); $i += 3) {
+		if (!`checkBoxGrp -exists $scaleWidgets[$i + 1]`)
+			continue;
+		int $on = 0;
+		catchQuiet($on = eval("manipScaleContext -query -" + $scaleWidgets[$i] + " " + $toolName));
+		checkBoxGrp -edit -value1 $on -changeCommand1 $scaleWidgets[$i + 2] $scaleWidgets[$i + 1];
+	}
+	if (`checkBoxGrp -exists pinComponentPivotCheckBx`) {
+		int $pin = 0;
+		catchQuiet($pin = `manipScaleContext -query -pinPivot $toolName`);
+		checkBoxGrp -edit -value1 $pin pinComponentPivotCheckBx;
+	}
+	if (`checkBoxGrp -exists pivotOriHandleCheckBx`)
+		checkBoxGrp -edit -value1 (`optionVar -query manipShowPivotRotateHandle`) pivotOriHandleCheckBx;
+	if (`radioButtonGrp -exists pivotResetRadioGrp`)
+		radioButtonGrp -edit -select ((`optionVar -query trsManipsResetPivotMode` == 0) ? 1 : 2) pivotResetRadioGrp;
+	string $pivotWidgets[] = { "snapPivotPos", "snapPivotPosCheckBx", "snapPivotOri", "snapPivotOriCheckBx",
+		"bakePivotOri", "bakePivotOriCheckBx" };
+	for ($i = 0; $i + 1 < size($pivotWidgets); $i += 2) {
+		if (!`checkBoxGrp -exists $pivotWidgets[$i + 1]`)
+			continue;
+		int $on = 0;
+		catchQuiet($on = eval("manipScaleContext -query -" + $pivotWidgets[$i] + " " + $toolName));
+		checkBoxGrp -edit -value1 $on $pivotWidgets[$i + 1];
+	}
+	int $tweak = 0;
+	catchQuiet($tweak = `manipScaleContext -query -tweakMode $toolName`);
+	if (`checkBoxGrp -exists tweakModeCheckBox`)
+		checkBoxGrp -edit -changeCommand "strsTweakMode #1" -value1 $tweak tweakModeCheckBox;
+
+	int $prevent = 0;
+	catchQuiet($prevent = `manipScaleContext -query -preventNegativeScale $toolName`);
+	if (`checkBoxGrp -exists preventNegativeScale`)
+		checkBoxGrp -edit -value1 $prevent
+			-changeCommand1 "manipScaleContext -edit -preventNegativeScale #1 Scale" preventNegativeScale;
+
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, "scale_M.png", "ScaleTool");
+	if (`exists toolPropertySelect`)
+		toolPropertySelect("manipScale");
+}

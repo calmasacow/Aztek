@@ -1,0 +1,27 @@
+// texMultiStitch: sew the open UV edges of adjacent shells, keeping the larger shell in place.
+global proc texMultiStitch(int $order)
+{
+    texCheckSelection("edgeUV");
+    string $selection[] = `ls -selection`;
+    string $edges[] = `filterExpand -selectionMask 32`;
+    if (size($edges) == 0) {
+        string $uvs[] = `filterExpand -selectionMask 35`;
+        if (size($uvs) == 0) { error "Select an open UV edge to stitch."; return; }
+        catchQuiet(`ConvertSelectionToUVs`);
+        catchQuiet(`ConvertSelectionToUVBorder`);
+        string $border[] = `ls -selection`;
+        string $verts[] = `polyListComponentConversion -toVertex $border`;
+        catchQuiet(`select (`polyListComponentConversion -toEdge -internal $verts`)`);
+        $edges = `ls -selection -flatten`;
+    }
+    int $open = 0;
+    for ($edge in $edges) {
+        string $uvs[] = `polyListComponentConversion -fromEdge -toUV $edge`;
+        string $flat[] = `ls -flatten $uvs`;
+        if (size($flat) == 4) $open++;
+    }
+    if ($open == 0) { catchQuiet(`select -replace $selection`); return; }
+    // Move each open edge's smaller side onto the larger side, then sew.
+    catchQuiet(`polyMapSewMove`);
+    catchQuiet(`select -replace $selection`);
+}

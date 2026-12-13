@@ -1,0 +1,13 @@
+// AEcharacterOffsetTemplate: the Attribute Editor page of the AEcharacterOffsetTemplate node, built from the shared page helper.
+global proc AEcharacterOffsetTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("Character Offset Attributes", 1);
+	AEtRows({"enable"});
+	editorTemplate -addSeparator;
+	AEtRows({"offsetRootTranslate", "offsetRootRotate", "offsetRootRotateOrder", "offsetRootRotatePivot", "applyControlParentTransform"});
+	AEtPanelClose();
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtEndPage();
+	AEtHide({"rootParentMatrix", "rootParentInverseMatrix", "initialOffsetRootTranslate", "rotateControlScale", "rotateControlParentMatrix", "inRootTranslate", "inRootRotate", "rootRotateOrder", "rootJointOrient", "outRootTranslate", "outRootRotate"});
+}

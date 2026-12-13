@@ -1,0 +1,10 @@
+// AEmakeNurbsSquareTemplate: the Attribute Editor page of the AEmakeNurbsSquareTemplate node, built from the shared page helper.
+global proc AEmakeNurbsSquareTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("Square History", 0);
+	AEtRows({"sideLength1", "sideLength2", "spansPerSide", "degree", "normal", "center"});
+	AEtPanelClose();
+	AEtCall("AEabstractBaseCreateTemplate", $nodeName);
+	AEtEndPage();
+}

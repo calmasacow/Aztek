@@ -1,0 +1,192 @@
+// AEpointEmitterTemplate: the point, omni, surface, curve and volume emitter rows.
+
+global proc dimCycleInterval(string $nodeName)
+{
+	int $cycle = `getAttr ($nodeName + ".cycleEmission")`;
+	editorTemplate -dimControl $nodeName "cycleInterval" ($cycle == 0);
+}
+
+global proc checkInheritOpacity(string $nodeName)
+{
+	int $inherit = `getAttr ($nodeName + ".inheritOpacity")`;
+	editorTemplate -dimControl $nodeName "useLuminance" (!$inherit);
+	editorTemplate -dimControl $nodeName "invertOpacity" (!$inherit);
+}
+
+proc dimTextureInheritanceAttributes(string $nodeName, int $value)
+{
+	editorTemplate -dimControl $nodeName "inheritOpacity" $value;
+	editorTemplate -dimControl $nodeName "useLuminance" $value;
+	editorTemplate -dimControl $nodeName "invertOpacity" $value;
+	editorTemplate -dimControl $nodeName "enableTextureRate" $value;
+	editorTemplate -dimControl $nodeName "emitFromDark" $value;
+	if (`exists uvsDimControl`) uvsDimControl($nodeName, "emit", $value, "emitterUvSet");
+}
+
+global proc dimVolumeAttributesByShape(string $nodeName)
+{
+	int $type = `getAttr ($nodeName + ".emitterType")`;
+	if ($type != 4) return;
+	int $shape = 0;
+	if (`attributeExists "volumeShape" $nodeName`) $shape = `getAttr ($nodeName + ".volumeShape")`;
+	editorTemplate -dimControl $nodeName "sectionRadius" true;
+	editorTemplate -dimControl $nodeName "awayFromCenter" true;
+	editorTemplate -dimControl $nodeName "awayFromAxis" false;
+	editorTemplate -dimControl $nodeName "volumeSweep" false;
+	switch ($shape) {
+	case 0:
+		editorTemplate -dimControl $nodeName "volumeSweep" true;
+		editorTemplate -dimControl $nodeName "awayFromCenter" false;
+		editorTemplate -dimControl $nodeName "awayFromAxis" true;
+		break;
+	case 1:
+		editorTemplate -dimControl $nodeName "awayFromCenter" false;
+		editorTemplate -dimControl $nodeName "awayFromAxis" true;
+		break;
+	case 4:
+		editorTemplate -dimControl $nodeName "sectionRadius" false;
+		break;
+	}
+}
+
+proc dimVolumeAttributes(string $nodeName, int $value)
+{
+	for ($attr in {"volumeShape", "volumeOffset", "volumeSweep", "volumeSectionRadius", "awayFromCenter",
+		"awayFromAxis", "aroundAxis", "alongAxis", "randomDirection", "directionalSpeed",
+		"scaleSpeedBySize", "sectionRadius", "displaySpeed"})
+		editorTemplate -dimControl $nodeName $attr $value;
+	if (!$value) dimVolumeAttributesByShape($nodeName);
+}
+
+global proc setAttributeDimming(string $nodeName)
+{
+	int $type = `getAttr ($nodeName + ".emitterType")`;
+	int $connected = 0;
+	if (`attributeExists "ratePP" $nodeName`) {
+		string $links[] = `listConnections ($nodeName + ".ratePP")`;
+		$connected = size($links) > 0;
+	}
+	editorTemplate -dimControl $nodeName "useRatePP" (!$connected);
+	editorTemplate -dimControl $nodeName "needParentUV" true;
+	for ($attr in {"minDistance", "maxDistance", "spread", "scaleRateByObjectSize",
+		"directionX", "directionY", "directionZ", "speed", "tangentSpeed", "normalSpeed"})
+		editorTemplate -dimControl $nodeName $attr false;
+	dimTextureInheritanceAttributes($nodeName, true);
+	dimVolumeAttributes($nodeName, true);
+	switch ($type) {
+	case 0:
+		for ($attr in {"scaleRateByObjectSize", "tangentSpeed", "normalSpeed"})
+			editorTemplate -dimControl $nodeName $attr true;
+		break;
+	case 1:
+		for ($attr in {"spread", "scaleRateByObjectSize", "directionX", "directionY", "directionZ",
+			"tangentSpeed", "normalSpeed"})
+			editorTemplate -dimControl $nodeName $attr true;
+		break;
+	case 2:
+		editorTemplate -dimControl $nodeName "needParentUV" false;
+		editorTemplate -dimControl $nodeName "useRatePP" true;
+		for ($attr in {"directionX", "directionY", "directionZ", "spread"})
+			editorTemplate -dimControl $nodeName $attr true;
+		dimTextureInheritanceAttributes($nodeName, false);
+		break;
+	case 3:
+		editorTemplate -dimControl $nodeName "useRatePP" true;
+		break;
+	case 4:
+		editorTemplate -dimControl $nodeName "useRatePP" true;
+		for ($attr in {"minDistance", "maxDistance", "spread", "tangentSpeed", "normalSpeed", "speed"})
+			editorTemplate -dimControl $nodeName $attr true;
+		dimVolumeAttributes($nodeName, false);
+		break;
+	}
+}
+
+proc string emitterNodeName(string $attrName)
+{
+	string $parts[];
+	tokenize($attrName, ".", $parts);
+	return $parts[0];
+}
+
+global proc AEemitterAddUvSet(string $attrName)
+{
+	string $emitter = emitterNodeName($attrName);
+	if (`exists uvControlUtils`) uvControlUtils();
+	if (`exists uvsControl`) {
+		string $menu = `uvsControl("create", $emitter, "emit", 0, "emitterUvSet")`;
+		if ($menu == "") return;
+		optionMenuGrp -e -manage (`uvsIsDynPoly($emitter, "emit", -1)`) $menu;
+		return;
+	}
+	optionMenuGrp -label "Emitter UV Set" emitterUvSetMenu;
+	menuItem -label "map1";
+}
+
+global proc AEemitterReplaceUvSet(string $attrName)
+{
+	string $emitter = emitterNodeName($attrName);
+	if (`exists uvControlUtils`) uvControlUtils();
+	if (`exists uvsControl`) {
+		string $menu = `uvsControl("replace", $emitter, "emit", 0, "emitterUvSet")`;
+		if ($menu == "") return;
+		catchQuiet(`optionMenuGrp -e -manage (`uvsIsDynPoly($emitter, "emit", -1)`) $menu`);
+	}
+}
+
+global proc AEpointEmitterTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	if (`exists AEtransformMain`) AEtransformMain($nodeName);
+	editorTemplate -beginLayout("Basic Emitter Attributes") -collapse 0;
+	editorTemplate -addControl "emitterType" "setAttributeDimming";
+	editorTemplate -label "Rate" -addControl "rate";
+	editorTemplate -addControl "scaleRateBySpeed";
+	editorTemplate -beginNoOptimize;
+	editorTemplate -addControl "scaleRateByObjectSize";
+	editorTemplate -label "Per-Particle Rates" -addControl "useRatePP";
+	editorTemplate -label "Need Parent UV" -addControl "needParentUV";
+	editorTemplate -endNoOptimize;
+	editorTemplate -addControl "cycleEmission" "dimCycleInterval";
+	editorTemplate -addControl "cycleInterval";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Distance/Direction Attributes") -collapse 0;
+	for ($attr in {"minDistance", "maxDistance", "directionX", "directionY", "directionZ", "spread"})
+		editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Basic Emission Speed Attributes") -collapse 0;
+	for ($attr in {"speed", "speedRandom", "tangentSpeed", "normalSpeed"}) editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Volume Emitter Attributes") -collapse 0;
+	editorTemplate -addControl "volumeShape" "dimVolumeAttributesByShape";
+	for ($attr in {"volumeOffset", "volumeSweep", "sectionRadius"}) editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Volume Speed Attributes") -collapse 0;
+	for ($attr in {"awayFromCenter", "awayFromAxis", "alongAxis", "aroundAxis", "randomDirection", "directionalSpeed"})
+		editorTemplate -addControl $attr;
+	editorTemplate -beginNoOptimize;
+	for ($attr in {"scaleSpeedBySize", "displaySpeed"}) editorTemplate -addControl $attr;
+	editorTemplate -endNoOptimize;
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Texture Emission Attributes") -collapse 0;
+	editorTemplate -addControl "particleColor";
+	editorTemplate -beginNoOptimize;
+	editorTemplate -addControl "inheritColor";
+	editorTemplate -addControl "inheritOpacity" "checkInheritOpacity";
+	editorTemplate -addControl "useLuminance";
+	editorTemplate -addControl "invertOpacity";
+	editorTemplate -endNoOptimize;
+	editorTemplate -addControl "textureRate";
+	editorTemplate -beginNoOptimize;
+	editorTemplate -addControl "enableTextureRate";
+	editorTemplate -addControl "emitFromDark";
+	editorTemplate -endNoOptimize;
+	editorTemplate -callCustom "AEemitterAddUvSet" "AEemitterReplaceUvSet" "";
+	editorTemplate -endLayout;
+	for ($attr in {"useSceneTime", "randState", "currentTime", "isFull", "output", "direction", "ratePP",
+		"inheritFactor", "outPositions", "outVelocities", "parentId", "deltaTimeCycle", "renderLayerInfo"})
+		editorTemplate -suppress $attr;
+	if (`exists AEdynBaseTemplate`) AEdynBaseTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

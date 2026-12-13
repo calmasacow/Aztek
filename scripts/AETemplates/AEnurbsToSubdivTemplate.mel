@@ -1,0 +1,15 @@
+// AEnurbsToSubdivTemplate: the Attribute Editor page of the AEnurbsToSubdivTemplate node, built from the shared page helper.
+global proc AEnurbsToSubdivTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	string $inputSurface = "Input Surface";
+	AEtPanelOpen("NURBS To Sub Div History", 0);
+	editorTemplate -callCustom ("AEinputNew \""+$inputSurface+"\"") ("AEinputReplace \""+$inputSurface+"\"") "inputSurface";
+	AEtPanelOpen("Options", 1);
+	AEtRow("Max Base Mesh Face", "maxPolyCount");
+	AEtPanelClose();
+	AEtPanelClose();
+	AEtCall("AEabstractBaseCreateTemplate", $nodeName);
+	AEtHide({"outputSubd", "reverseNormal", "matchPeriodic"});
+	AEtEndPage();
+}

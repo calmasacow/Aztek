@@ -1,0 +1,8 @@
+// AEtRows: adds one control per named attribute.
+
+global proc AEtRows(string $attributes[])
+{
+	string $attribute;
+	for ($attribute in $attributes)
+		editorTemplate -addControl $attribute;
+}

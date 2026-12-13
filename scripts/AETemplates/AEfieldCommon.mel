@@ -1,0 +1,7 @@
+// AEfieldCommon: the magnitude and attenuation rows every field has.
+
+global proc AEfieldCommon(string $nodeName)
+{
+	AEtRows({"magnitude", "attenuation"});
+	AEtHide({"mentalRayControls", "renderLayerInfo"});
+}

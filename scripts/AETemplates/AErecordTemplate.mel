@@ -1,0 +1,11 @@
+// AErecordTemplate: Attribute Editor page.
+global proc AErecordTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Record Attributes" -collapse 0;
+editorTemplate -addControl "input";
+editorTemplate -endLayout;
+if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,48 @@
+// AEbulletInitialStateTemplate: the bullet rigid body's initial conditions and collision shape.
+
+global proc callUpdateNeverSleep(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return;
+	int $neverSleeps = `getAttr ($nodeName + ".neverSleeps")`;
+	int $awake = $neverSleeps != 0;
+	editorTemplate -dimControl $nodeName "initiallySleeping" $awake;
+}
+
+global proc AEbulletInitialStateTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout "Rigid Attributes";
+	for ($attr in {"defaultMass", "linearDamping", "angularDamping", "friction", "restitution"})
+		editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout "Initial Conditions" -collapse 1;
+	editorTemplate -addControl "neverSleeps" "callUpdateNeverSleep";
+	editorTemplate -addControl "initiallySleeping";
+	editorTemplate -addControl "initialVelocity";
+	editorTemplate -addControl "initialAngularVelocity";
+	editorTemplate -ann "Glue shapes together" -addControl "glueShapes";
+	editorTemplate -ann "Breaking threshold" -addControl "glueBreakingThreshold";
+	editorTemplate -label "Glue Max Constraints Per Body" -ann "Most glue constraints per body"
+		-addControl "glueMaxConstraintsPerBody";
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout "Collision Attributes";
+	editorTemplate -addControl "collisionShapeType";
+	editorTemplate -addControl "collisionFilterGroup";
+	editorTemplate -addControl "collisionFilterMask";
+	editorTemplate -ann "Collision shape margin" -addControl "collisionShapeMargin";
+	editorTemplate -endLayout;
+
+	if (`exists AEsurfaceShapeTemplate`)
+		AEsurfaceShapeTemplate($nodeName);
+
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+
+	for ($attr in {"solver", "solvedState", "collisionOffsetVelocityIncrement",
+		"collisionDepthVelocityIncrement", "collisionOffsetVelocityMultiplier",
+		"collisionDepthVelocityMultiplier", "bodyType"})
+		editorTemplate -suppress $attr;
+}

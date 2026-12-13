@@ -1,0 +1,67 @@
+// doCloseCurveArgList: closes the selected curves and curves-on-surface with the settings the option box collected.
+proc string _dccAssemble(string $version, string $args[])
+{
+    int $need = ($version == "2") ? 6 : 3;
+    if (size($args) < $need) {
+        error "doCloseCurveArgList has too few settings for its version.";
+        return "";
+    }
+    string $cmd = " -ch " + $args[0] + " -ps " + $args[1] + " -rpo " + $args[2];
+    if ($version == "2")
+        $cmd += " -bb " + $args[3] + " -bki " + $args[4] + " -p " + $args[5];
+    return $cmd;
+}
+
+proc string[] _dccForEach(string $items[], string $template)
+{
+    string $results[];
+    for ($item in $items) {
+        string $line = `substitute "%s" $template $item`;
+        string $made[];
+        catchQuiet($made = `eval($line)`);
+        for ($one in $made)
+            $results[size($results)] = $one;
+    }
+    return $results;
+}
+
+global proc doCloseCurveArgList(string $version, string $args[])
+{
+    global int $gSelectNurbsCurvesBit;
+    global int $gSelectCurvesOnSurfacesBit;
+    string $curves[];
+    string $cos[];
+    if ($gSelectNurbsCurvesBit > 0)
+        catchQuiet($curves = `filterExpand -ex true -sm $gSelectNurbsCurvesBit`);
+    if ($gSelectCurvesOnSurfacesBit > 0)
+        catchQuiet($cos = `filterExpand -ex true -sm $gSelectCurvesOnSurfacesBit`);
+    if (size($curves) == 0) {
+        string $picked[] = `ls -selection`;
+        for ($node in $picked) {
+            string $bits[];
+            if (`tokenize $node "." $bits` >= 2)
+                $curves[size($curves)] = $node;
+            else {
+                string $shapes[] = `listRelatives -shapes $node`;
+                for ($shape in $shapes) {
+                    string $kind = "";
+                    catchQuiet($kind = `nodeType $shape`);
+                    if (`match "[Cc]urve" $kind` != "")
+                        $curves[size($curves)] = $shape;
+                }
+            }
+        }
+    }
+    string $settings = _dccAssemble($version, $args);
+    if ($settings == "")
+        return;
+    string $curveResults[] = _dccForEach($curves, "closeCurve" + $settings + " %s");
+    string $cosResults[] = _dccForEach($cos, "closeCurve" + $settings + " -cos on %s");
+    if (size($curveResults) + size($cosResults) == 0) {
+        error "Select a curve or curve-on-surface to close.";
+        return;
+    }
+    catchQuiet(`select -clear`);
+    string $results[] = stringArrayCatenate($curveResults, $cosResults);
+    catchQuiet(`select -replace $results`);
+}

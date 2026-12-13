@@ -1,0 +1,52 @@
+// performSelectNurbsBorder: the Select NURBS Border option box, its callbacks and its action.
+
+proc selectNurbsBorderSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Select NURBS Border" -intValue selectNurbsBorderAllSelected 1;
+}
+
+proc string selectNurbsBorderOptions()
+{
+	return " -allSelected " + (`optionVar -query selectNurbsBorderAllSelected`);
+}
+
+proc string selectNurbsBorderHelp()
+{
+	return "Select NURBS Border";
+}
+
+proc string selectNurbsBorderAssembleCmd()
+{
+	return "selectNurbsBorder" + selectNurbsBorderOptions();
+}
+
+global proc performSelectNurbsBorderSetup(string $parent, int $forceFactorySettings)
+{
+	selectNurbsBorderSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true selectNurbsBorderLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query selectNurbsBorderAllSelected` selectNurbsBorderAllCB;
+	setParent ..;
+}
+
+global proc performSelectNurbsBorderCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists selectNurbsBorderAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 selectNurbsBorderAllCB`);
+		optionVar -intValue selectNurbsBorderAllSelected $all;
+	}
+}
+
+global proc string performSelectNurbsBorder(int $action)
+{
+	selectNurbsBorderSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = selectNurbsBorderAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return selectNurbsBorderOptions();
+}

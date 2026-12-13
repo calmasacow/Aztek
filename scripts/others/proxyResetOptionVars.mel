@@ -1,0 +1,12 @@
+// proxyResetOptionVars: the proxy file options, at their defaults.
+
+global proc proxyResetOptionVars()
+{
+	optionVar -default -category "Files/Projects"
+		-stringValue proxyOptionsReferenceTag ""
+		-intValue proxyOptionsUseNewReferenceTag 1
+		-stringValue proxyOptionsNewReferenceTag ""
+		-stringValue proxyOptionsProxyTag ""
+		-intValue proxyOptionsUseNewProxyTag 1
+		-stringValue proxyOptionsNewProxyTag "";
+}

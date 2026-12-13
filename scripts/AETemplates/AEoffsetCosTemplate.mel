@@ -1,0 +1,13 @@
+// AEoffsetCosTemplate: the Attribute Editor page of the AEoffsetCosTemplate node, built from the shared page helper.
+global proc AEoffsetCosTemplate(string $nodeName)
+{
+	string $inputCurve = "Input Curve";
+	AEtBeginPage();
+	AEtPanelOpen("Offset Curve On Surface", 0);
+	editorTemplate -callCustom ("AEinputNew \""+$inputCurve+"\"") ("AEinputReplace \""+$inputCurve+"\"") "inputCurve";
+	AEtRows({"distance", "connectBreaks", "cutLoop", "subdivisionDensity", "tolerance"});
+	AEtPanelClose();
+	AEtCall("AEabstractBaseCreateTemplate", $nodeName);
+	AEtEndPage();
+	AEtHide({"stitch", "checkPoints"});
+}

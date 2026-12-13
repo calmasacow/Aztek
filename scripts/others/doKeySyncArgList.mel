@@ -1,0 +1,73 @@
+// doKeySyncArgList: moves the keys of the graph editor's list or the selected curves onto whole frames with the key sync
+// filter.
+global proc int doKeySyncArgList(string $version, string $args[])
+{
+    if (size($args) < 4) {
+        error "doKeySyncArgList has too few settings.";
+        return 0;
+    }
+    int $whichRange = $args[0];
+    string $timeRange = $args[1];
+    string $connection = $args[2];
+    string $options = $args[3];
+    string $cmd = "filterCurve -filter keySync ";
+    string $realConnection = $connection;
+    if (`match "bufferCurve" $options` == "bufferCurve") {
+        catchQuiet($realConnection = `editor -query -mainListConnection $connection`);
+        string $shown = "";
+        catchQuiet($shown = `animCurveEditor -query -showBufferCurves $connection`);
+        if ($shown == "on")
+            $cmd = "bufferCurve -animation \"keys\" -overwrite false; " + $cmd;
+    }
+    if ($whichRange == 4) {
+        $cmd += "-selectedKeys ";
+    } else if ($whichRange > 1) {
+        float $start = 0.0;
+        float $end = 0.0;
+        catchQuiet($start = `playbackOptions -query -minTime`);
+        catchQuiet($end = `playbackOptions -query -maxTime`);
+        if ($whichRange > 2 && $timeRange != "") {
+            string $times[];
+            if (`tokenize $timeRange ":" $times` >= 2) {
+                $start = $times[0];
+                $end = $times[1];
+            }
+        }
+        $cmd += "-startTime " + $start + " -endTime " + $end + " ";
+    }
+    string $members = "";
+    if (`exists expandSelectionConnection`)
+        catchQuiet($members = expandSelectionConnection($realConnection));
+    if ($members == "" || $members == "{}") {
+        string $curves[] = `ls -selection -type "animCurve"`;
+        if (size($curves) == 0) {
+            string $picked[] = `ls -selection`;
+            for ($node in $picked) {
+                string $history[] = `listHistory $node`;
+                for ($item in $history) {
+                    string $kind = "";
+                    catchQuiet($kind = `nodeType $item`);
+                    if (`match "animCurve" $kind` != "")
+                        $curves[size($curves)] = $item;
+                }
+            }
+        }
+        if (size($curves) == 0) {
+            string $types[] = {"animCurveTL", "animCurveTU", "animCurveTA", "animCurveTT"};
+            for ($type in $types) {
+                string $all[] = `ls -type $type`;
+                for ($one in $all)
+                    $curves[size($curves)] = $one;
+            }
+        }
+        if (size($curves) > 0)
+            $members = stringArrayToString($curves, " ");
+    }
+    if ($members == "" || $members == "{}") {
+        warning "There are no animation curves to sync.";
+        return 0;
+    }
+    $cmd += " " + $members;
+    catchQuiet(`eval $cmd`);
+    return 1;
+}

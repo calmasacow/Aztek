@@ -1,0 +1,22 @@
+// setKeyProperties: the Set Key tool property sheet: breakdowns and tangent preservation.
+
+global proc setKeyProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	columnLayout setKey;
+		frameLayout -collapsable true -collapse false -label "Add Key Settings" setKeyFrame;
+			columnLayout setKeyOptions;
+				separator -style "none";
+				checkBoxGrp -label "Add Breakdowns" -numberOfCheckBoxes 1 -value1 false
+					-label1 "" setKeyBreakdown;
+				checkBoxGrp -label "Preserve Tangent Type" -numberOfCheckBoxes 1 -value1 false
+					-label1 "" setKeyPreserveTangent;
+			setParent ..;
+		setParent ..;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+}

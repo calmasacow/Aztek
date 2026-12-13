@@ -1,0 +1,20 @@
+// AEcolorProfileRelated: the node and up to ten connected nodes that share its colour profile page.
+global proc string[] AEcolorProfileRelated(string $node)
+{
+    string $related[];
+    string $links[] = `listConnections $node`;
+    int $limit = size($links);
+    if ($limit > 10) {
+        $limit = 10;
+        warning "Too many connected nodes to show; listing the first ten.";
+    }
+    int $i;
+    for ($i = 0; $i < $limit; $i++) {
+        string $kind = `nodeType -api $links[$i]`;
+        if ($kind != "kRenderPass" && $kind != "kFileTexture" && $kind != "kMentalRayTexture" && $kind != "kPluginDependNode")
+            continue;
+        $related[size($related)] = $links[$i];
+    }
+    $related[size($related)] = $node;
+    return $related;
+}

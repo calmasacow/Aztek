@@ -1,0 +1,153 @@
+// performSmoothProxy: the Smooth Proxy option box. It keeps the smoothing method, proxy display and subdivision
+// settings and builds a polySmoothProxy call.
+
+proc performSmoothProxy_options(int $force)
+{
+    optionVar -init $force -category "Modeling.Mesh.Smooth"
+        -iv polySmoothMethod 1 -iv polySmoothSmoothUVs 1 -iv polySmoothKeepMapBorders 2;
+    optionVar -init $force -category "Modeling.Mesh.Smooth Proxy"
+        -iv polyInheritFromSMP 0 -iv polySmoothBaseMeshDisplay 3 -fv polySmoothTransparency 0.75
+        -iv polySmoothSmoothDisplay 3 -iv polySmoothLoRenderable 1 -iv polySmoothLoInLayer 0
+        -iv polySmoothHiInLayer 0 -iv polySmoothMirror 1 -iv polySmoothMirrorAxis 1
+        -fv polySmoothMirrorMergeVertexTolerance 0.001 -iv polySmoothShareTransform 0
+        -iv polySmoothToggleProxies 1 -iv proxySubdivisionType 2 -iv proxySmoothOsdVertBoundary 1
+        -iv proxySmoothOsdFvarBoundary 3 -iv proxySmoothOsdFvarPropagateCorners 0
+        -iv proxySmoothOsdSmoothTrianglesDeprecated 0 -iv proxySmoothOsdCreaseMethod 0
+        -iv proxyDivisions 1 -iv proxyBoundaryRule 1 -fv proxyContinuity 1
+        -iv proxySmoothKeepBorder 1 -iv proxySmoothKeepHardEdge 0
+        -iv polySmoothProxyPropEHardness 0 -iv proxySmoothNumIter 1
+        -iv proxySmoothEdivisions 1 -fv proxySmoothVolume 0.1 -fv proxySmoothRoundness 1.0;
+}
+
+global proc polySmoothProxyVisibility()
+{
+    int $inherit = 0;
+    if (`optionVar -exists polyInheritFromSMP`)
+        $inherit = `optionVar -query polyInheritFromSMP`;
+    if (`radioButtonGrp -exists polySmoothMethod`)
+        radioButtonGrp -edit -enable (!$inherit) polySmoothMethod;
+    if (`radioButtonGrp -exists proxySubdivisionType`)
+        radioButtonGrp -edit -enable (!$inherit) proxySubdivisionType;
+}
+
+global proc proxySmoothSubdivisionTypeChanged()
+{
+    int $type = 2;
+    if (`optionVar -exists proxySubdivisionType`)
+        $type = `optionVar -query proxySubdivisionType`;
+    if (`radioButtonGrp -exists proxyBoundaryRule`)
+        radioButtonGrp -edit -enable ($type != 1) proxyBoundaryRule;
+}
+
+global proc performSmoothProxySetup(string $parent, int $forceFactorySettings)
+{
+    performSmoothProxy_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    if (`radioButtonGrp -exists polySmoothMethod`)
+        radioButtonGrp -edit -select `optionVar -query polySmoothMethod` polySmoothMethod;
+    if (`checkBoxGrp -exists polySmoothInheritSMP`)
+        checkBoxGrp -edit -value1 `optionVar -query polyInheritFromSMP` polySmoothInheritSMP;
+    if (`checkBoxGrp -exists polySmoothShareTransform`)
+        checkBoxGrp -edit -value1 `optionVar -query polySmoothShareTransform` polySmoothShareTransform;
+    if (`checkBoxGrp -exists polySmoothToggleProxies`)
+        checkBoxGrp -edit -value1 `optionVar -query polySmoothToggleProxies` polySmoothToggleProxies;
+    if (`intSliderGrp -exists proxyDivisions`)
+        intSliderGrp -edit -value `optionVar -query proxyDivisions` proxyDivisions;
+    if (`floatSliderGrp -exists polySmoothTransparency`)
+        floatSliderGrp -edit -value `optionVar -query polySmoothTransparency` polySmoothTransparency;
+    polySmoothProxyVisibility();
+    proxySmoothSubdivisionTypeChanged();
+}
+
+global proc performSmoothProxyCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    optionVar -intValue polySmoothMethod `radioButtonGrp -query -select polySmoothMethod`;
+    optionVar -intValue polyInheritFromSMP `checkBoxGrp -query -value1 polySmoothInheritSMP`;
+    optionVar -intValue polySmoothShareTransform `checkBoxGrp -query -value1 polySmoothShareTransform`;
+    optionVar -intValue polySmoothToggleProxies `checkBoxGrp -query -value1 polySmoothToggleProxies`;
+    optionVar -intValue proxyDivisions `intSliderGrp -query -value proxyDivisions`;
+    optionVar -floatValue polySmoothTransparency `floatSliderGrp -query -value polySmoothTransparency`;
+    if ($doIt)
+        performSmoothProxy 0;
+}
+
+global proc int polySmoothProxySetupNode(int $method, float $divisions, float $continuity, int $keepBorder,
+        int $keepHard, int $smoothUVs, int $mapBorders)
+{
+    optionVar -intValue polySmoothMethod $method;
+    optionVar -intValue proxyDivisions $divisions;
+    optionVar -floatValue proxyContinuity $continuity;
+    optionVar -intValue proxySmoothKeepBorder $keepBorder;
+    optionVar -intValue proxySmoothKeepHardEdge $keepHard;
+    optionVar -intValue polySmoothSmoothUVs $smoothUVs;
+    optionVar -intValue polySmoothKeepMapBorders $mapBorders;
+    return 1;
+}
+
+proc string performSmoothProxy_command()
+{
+    performSmoothProxy_options(0);
+    return "polySmoothProxy"
+        + " -mth " + (`optionVar -query polySmoothMethod` - 1)
+        + " -dv " + `optionVar -query proxyDivisions`
+        + " -c " + `optionVar -query proxyContinuity`
+        + " -kb " + `optionVar -query proxySmoothKeepBorder`
+        + " -khe " + `optionVar -query proxySmoothKeepHardEdge`
+        + " -suv " + `optionVar -query polySmoothSmoothUVs`
+        + " -kmb " + (`optionVar -query polySmoothKeepMapBorders` - 1)
+        + " -sdt " + `optionVar -query proxySubdivisionType`
+        + " -sh " + `optionVar -query polySmoothShareTransform`
+        + " -tp " + `optionVar -query polySmoothToggleProxies`;
+}
+
+proc performSmoothProxy_UI()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("polySmoothProxy");
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true smoothProxyOptions`;
+    radioButtonGrp -numberOfRadioButtons 3 -label "Method" -labelArray3 "Exponential" "Linear" "Inherit" polySmoothMethod;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Inherit from smooth mesh preview" polySmoothInheritSMP;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Share transform" polySmoothShareTransform;
+    checkBoxGrp -numberOfCheckBoxes 1 -label1 "Toggle proxies" polySmoothToggleProxies;
+    intSliderGrp -label "Divisions" -field true -minValue 1 -maxValue 4 proxyDivisions;
+    floatSliderGrp -label "Transparency" -field true -minValue 0 -maxValue 1 polySmoothTransparency;
+    radioButtonGrp -numberOfRadioButtons 3 -label "Subdivision type" -labelArray3 "None" "OpenSubdiv" "Maya"
+        -changeCommand "proxySmoothSubdivisionTypeChanged" proxySubdivisionType;
+    radioButtonGrp -numberOfRadioButtons 3 -label "Boundary rule" -labelArray3 "Legacy" "Edge only" "Edge and corner"
+        proxyBoundaryRule;
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Smooth Proxy" -command ("performSmoothProxyCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performSmoothProxyCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performSmoothProxySetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Smooth Proxy Options");
+    setOptionBoxHelpTag("SmoothProxy");
+    eval("performSmoothProxySetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// 0 smooths, 1 opens the option box, 2 only returns the command.
+global proc string performSmoothProxy(int $option)
+{
+    string $cmd = "";
+    switch ($option) {
+        case 0:
+            $cmd = `performSmoothProxy_command`;
+            evalEcho($cmd);
+            break;
+        case 1:
+            performSmoothProxy_UI();
+            break;
+        default:
+            $cmd = `performSmoothProxy_command`;
+            break;
+    }
+    return $cmd;
+}

@@ -1,0 +1,10 @@
+// AEmakeNurbCubeTemplate: the Attribute Editor page of the AEmakeNurbCubeTemplate node, built from the shared page helper.
+global proc AEmakeNurbCubeTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("Cube History", 0);
+	AEtRows({"degree", "patchesU", "patchesV", "width", "lengthRatio", "heightRatio"});
+	AEtPanelClose();
+	AEtCall("AEprimitiveTemplate", $nodeName);
+	AEtEndPage();
+}

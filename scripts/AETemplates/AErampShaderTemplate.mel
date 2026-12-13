@@ -1,0 +1,62 @@
+// AErampShaderTemplate: the ramped material, specular, shadow and raytrace rows.
+
+global proc AErampShaderBumpNew(string $attrName)
+{
+	attrNavigationControlGrp -label "Bump Mapping" -at $attrName bumpControl;
+}
+
+global proc AErampShaderBumpReplace(string $attrName)
+{
+	attrNavigationControlGrp -edit -at $attrName bumpControl;
+}
+
+global proc AErampShaderCheckShadowMode(string $node)
+{
+	int $mode = `getAttr ($node + ".shadowMode")`;
+	editorTemplate -dimControl $node "shadowColor" ($mode == 0);
+	editorTemplate -dimControl $node "shadowThreshold" ($mode == 0);
+}
+
+global proc AErampShaderTemplate(string $nodeName)
+{
+	if (`exists AEswatchDisplay`) AEswatchDisplay($nodeName);
+	editorTemplate -beginScrollLayout;
+	if (`exists AEshaderTypeNew`) editorTemplate -callCustom "AEshaderTypeNew" "AEshaderTypeReplace" "message";
+	editorTemplate -beginLayout("Common Material Attributes") -collapse 0;
+	for ($ramp in {"color", "transparency", "incandescence"}) if (`exists AEaddRampControl`) AEaddRampControl($nodeName + "." + $ramp);
+	editorTemplate -addControl "ambientColor";
+	editorTemplate -callCustom "AErampShaderBumpNew" "AErampShaderBumpReplace" "normalCamera";
+	for ($attr in {"diffuse", "forwardScatter"}) editorTemplate -addControl $attr;
+	editorTemplate -addSeparator;
+	for ($attr in {"translucence", "translucenceFocus", "translucenceDepth"}) editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Specular Shading") -collapse 0;
+	for ($attr in {"specularity", "eccentricity"}) editorTemplate -addControl $attr;
+	for ($ramp in {"specularColor", "specularRollOff"}) if (`exists AEaddRampControl`) AEaddRampControl($nodeName + "." + $ramp);
+	editorTemplate -addSeparator;
+	for ($ramp in {"reflectivity", "environment"}) if (`exists AEaddRampControl`) AEaddRampControl($nodeName + "." + $ramp);
+	for ($attr in {"reflectedColor", "reflectedAlpha"}) editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Shadow Control") -collapse 1;
+	editorTemplate -addControl "shadowMode" "AErampShaderCheckShadowMode";
+	editorTemplate -addControl "shadowColor";
+	editorTemplate -addControl "shadowThreshold";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Special Effects");
+	editorTemplate -addControl "hideSource";
+	editorTemplate -addControl "glowIntensity";
+	editorTemplate -addControl "specularGlow";
+	editorTemplate -endLayout;
+	if (`exists AEblackHoleControl`) AEblackHoleControl($nodeName);
+	editorTemplate -suppress "pointCamera";
+	editorTemplate -suppress "rayDirection";
+	editorTemplate -beginLayout("Raytrace Options");
+	for ($attr in {"refractions", "refractiveIndex", "refractionLimit", "lightAbsorbance", "surfaceThickness",
+		"shadowAttenuation", "chromaticAberration"}) editorTemplate -addControl $attr;
+	editorTemplate -addSeparator;
+	for ($attr in {"reflectionLimit", "reflectionSpecularity"}) editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`) AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

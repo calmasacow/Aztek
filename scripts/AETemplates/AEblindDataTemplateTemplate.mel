@@ -1,0 +1,21 @@
+// AEblindDataTemplateTemplate: the blind data template page. The type id is fixed by the template, so it is
+// shown dimmed.
+
+global proc checkblindDataTemplateEnable(string $nodeName)
+{
+	editorTemplate -dimControl $nodeName "typeId" true;
+}
+
+global proc AEblindDataTemplateTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout "Blind Data Attributes" -collapse 0;
+	editorTemplate -addControl "typeId" "checkblindDataTemplateEnable";
+	editorTemplate -endLayout;
+	if (`exists AEpolyBaseTemplate`)
+		AEpolyBaseTemplate($nodeName);
+	editorTemplate -suppress "blindDataPresets";
+	editorTemplate -suppress "bdUserInfo";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

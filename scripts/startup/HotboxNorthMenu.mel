@@ -1,0 +1,16 @@
+// HotboxNorthMenu: the panel layouts and outliner entries on the north side of the hotbox.
+
+global proc HotboxNorthMenu(string $parent)
+{
+	setParent -m $parent;
+	if (`menu -q -ni $parent` != 0)
+		return;
+	menuItem -rp "N" -label "Single Perspective" -command "setNamedPanelLayout \"Single Perspective View\";";
+	menuItem -rp "NE" -label "Hypershade/Render/Persp" -command "setNamedPanelLayout \"Hypershade/Render/Persp\";";
+	menuItem -rp "SE" -label "Hypershade/Outliner/Persp" -command "setNamedPanelLayout \"Hypershade/Outliner/Persp\";";
+	menuItem -rp "E" -label "Hypershade/Persp" -command "setNamedPanelLayout \"Hypershade/Persp\";";
+	menuItem -rp "S" -label "Toggle Outliner" -command "if (`exists ToggleOutliner`) ToggleOutliner;";
+	menuItem -rp "SW" -label "Persp/Graph/Outliner" -command "setNamedPanelLayout \"Persp/Graph/Outliner\";";
+	menuItem -rp "W" -label "Persp/Graph" -command "setNamedPanelLayout \"Persp/Graph\";";
+	menuItem -rp "NW" -label "Persp/Relationship Editor" -command "setNamedPanelLayout \"Persp/Relationship Editor\";";
+}

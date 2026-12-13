@@ -1,0 +1,116 @@
+// PolygonsBuildMenu: the Polygons > Edit Mesh menu. Its items run the Edit Mesh commands, their option boxes, and the
+// crease set and vertex-reorder entries that depend on what is loaded.
+
+global proc createSelectCreaseSetsMenu(string $parent)
+{
+    setParent -menu $parent;
+    menu -edit -deleteAllItems $parent;
+    polygonMenuRun("Create Crease Set", "CreateCreaseSet", "");
+    menuItem -optionBox true -label "Create Crease Set Options"
+        -annotation "Options for creating a crease set"
+        -image "polyCreateCreaseSet.png" -command "CreateCreaseSetOptions";
+    menuItem -divider true;
+
+    string $sets[];
+    if (`objExists defaultCreaseDataSet`) {
+        string $raw[] = `sets -query defaultCreaseDataSet`;
+        $sets = `sort $raw`;
+    }
+    for ($set in $sets)
+        menuItem -label $set -command ("select -r " + $set);
+    if (!size($sets))
+        menuItem -label "No crease sets to select" -enable false;
+}
+
+global proc modelingToolkitLoadCallbackProc(string $pluginName)
+{
+    if ($pluginName == "modelingToolkit" && `exists MTsetToggleMenuItem`)
+        catchQuiet(`MTsetToggleMenuItem`);
+}
+
+global proc reorderVertexToggleMenuItem()
+{
+    int $loaded = 0;
+    catchQuiet($loaded = `pluginInfo -query -loaded "meshReorder"`);
+    if (`menuItem -exists reorderVertexMenuItem`)
+        menuItem -edit -enable $loaded reorderVertexMenuItem;
+}
+
+proc polygonMenuRun(string $command, string $options, string $drag)
+{
+    string $label = $command;
+    if (`runTimeCommand -exists $command`) {
+        string $name = "";
+        catchQuiet($name = `runTimeCommand -query -label $command`);
+        if ($name != "")
+            $label = $name;
+    }
+    if (`runTimeCommand -exists $command`)
+        menuItem -label $label -runTimeCommand $command -dragMenuCommand $drag;
+    else
+        menuItem -label $label -command $command -dragMenuCommand $drag;
+    if ($options != "")
+        menuItem -optionBox true -label "" -command $options
+            -annotation ("Options for " + $command);
+}
+
+global proc PolygonsBuildMenu(string $parent)
+{
+    setParent -menu $parent;
+    if (`menu -query -numberOfItems $parent` != 0) {
+        if (`exists MTsetToggleMenuItem`)
+            catchQuiet(`MTsetToggleMenuItem`);
+        reorderVertexToggleMenuItem();
+        return;
+    }
+
+    menuItem -divider true -dividerLabel "Components";
+    polygonMenuRun("SubdividePolygon", "SubdividePolygonOptions", "performPolySubdivide \"\" 2");
+    polygonMenuRun("BevelPolygon", "BevelPolygonOptions", "performPolyBevel 2");
+    polygonMenuRun("BridgeOrFill", "BridgeEdgeOptions", "performPolyBridgeEdge 2");
+    polygonMenuRun("PolyCircularize", "PolyCircularizeOptions", "performPolyCircularize 2");
+    polygonMenuRun("Collapse", "PolygonCollapse", "performPolyCollapse 1");
+    polygonMenuRun("Connect Components", "ConnectComponents", "");
+    menuItem -optionBox true -command "ConnectComponentsOptions" -annotation "Connect Components options";
+    polygonMenuRun("Detach Component", "DetachComponent", "");
+    polygonMenuRun("PolyExtrude", "performPolyExtrude 1", "performPolyExtrude 2");
+    polygonMenuRun("Smart Extrude", "SmartExtrude", "performPolySmartExtrude 2");
+    polygonMenuRun("PolyMerge", "PolyMergeOptions", "performPolyMerge 2");
+    polygonMenuRun("Merge To Center", "MergeToCenter", "");
+    polygonMenuRun("MovePolygonComponent", "MovePolygonComponentOptions", "performPolyMove \"\" 2");
+    menuItem -divider true -dividerLabel false;
+    polygonMenuRun("Flip Mesh", "FlipMesh", "");
+    polygonMenuRun("Symmetrize", "Symmetrize", "");
+
+    menuItem -divider true -dividerLabel "Vertex";
+    polygonMenuRun("Average Vertex", "AverageVertex", "");
+    menuItem -optionBox true -command "performPolyAverageVertex 1" -annotation "Average Vertex options"
+        -enableCommandRepeat false;
+    polygonMenuRun("ChamferVertex", "ChamferVertexOptions", "performPolyChamferVertex 2");
+    menuItem -label "Reorder Vertex" -command "ReorderVertex" reorderVertexMenuItem;
+    reorderVertexToggleMenuItem();
+
+    menuItem -divider true -dividerLabel "Edge";
+    polygonMenuRun("Delete Edge", "DeletePolyElements", "");
+    polygonMenuRun("PolyEditEdgeFlow", "PolyEditEdgeFlowOptions", "performPolyEditEdgeFlow 2");
+    polygonMenuRun("Flip Triangle Edge", "FlipTriangleEdge", "");
+    polygonMenuRun("Spin Edge Backward", "PolySpinEdgeBackward", "");
+    polygonMenuRun("Spin Edge Forward", "PolySpinEdgeForward", "");
+
+    menuItem -divider true -dividerLabel "Face";
+    polygonMenuRun("Assign Subdiv Hole", "PolyAssignSubdivHole", "");
+    menuItem -optionBox true -command "PolyAssignSubdivHoleOptions" -enableCommandRepeat false;
+    polygonMenuRun("DuplicateFace", "DuplicateFaceOptions", "performPolyChipOff 2 1");
+    polygonMenuRun("ExtractFace", "ExtractFaceOptions", "performPolyChipOff 2 0");
+    polygonMenuRun("PokePolygon", "PokePolygonOptions", "");
+    polygonMenuRun("WedgePolygon", "WedgePolygonOptions", "");
+
+    menuItem -divider true -dividerLabel "Curves";
+    polygonMenuRun("ProjectCurveOnMesh", "ProjectCurveOnMeshOptions", "");
+    polygonMenuRun("SplitMeshWithProjectedCurve", "SplitMeshWithProjectedCurveOptions", "");
+
+    menuItem -divider true;
+    menuItem -label "Select Crease Sets" -subMenu true creaseSetsItem;
+        createSelectCreaseSetsMenu creaseSetsItem;
+    setParent -menu ..;
+}

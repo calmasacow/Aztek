@@ -1,0 +1,91 @@
+// AEbulletRigidBodyShapeTemplate: the bullet rigid body, collider and solver rows.
+
+proc updateConnectionUI(string $connections[], string $input)
+{
+	if ($input == "") {
+		symbolButton -e -en 0 goToConnectedInput;
+		text -e -en 0 inputName;
+	} else {
+		text -e -en 1 inputName;
+		symbolButton -e -en 1 -c ("showEditor " + $input) goToConnectedInput;
+	}
+}
+
+global proc AEbulletInputMeshNew(string $uiName, string $input)
+{
+	string $links[] = `listConnections -p true $input`;
+	string $parts[];
+	if (size($links) > 0) tokenize($links[0], ".", $parts);
+	rowLayout -nc 3;
+	text -l $uiName inputName;
+	textField -ed 0 -tx (size($parts) ? $parts[0] : "") inputConnected;
+	symbolButton -i "inArrow.png" -c ("showEditor " + (size($parts) ? $parts[0] : "")) goToConnectedInput;
+	popupMenu -b 3 goToConnectedMenu;
+	menuItem -l (size($links) ? $links[0] : "") -c ("showEditor " + (size($parts) ? $parts[0] : "")) goToConnectedMenuItem;
+	setParent -m ..;
+	updateConnectionUI($links, (size($parts) ? $parts[0] : ""));
+}
+
+global proc AEbulletInputMeshReplace(string $uiName, string $input)
+{
+	string $links[] = `listConnections -p true $input`;
+	string $parts[];
+	if (size($links) > 0) tokenize($links[0], ".", $parts);
+	text -e -l $uiName inputName;
+	textField -e -tx (size($parts) ? $parts[0] : "") inputConnected;
+	updateConnectionUI($links, (size($parts) ? $parts[0] : ""));
+}
+
+global proc int refitCollisionShape(string $nodeName)
+{
+	return 1;
+}
+
+global proc AErefitButtonNew(string $extra)
+{
+	string $node = substring($extra, 1, size($extra) - 1);
+	rowLayout -numberOfColumns 1 -columnAttach1 "left" -columnOffset1 144 -columnAlign1 "center";
+	button -label "Refit Collision Shape" -width 76 -command ("refitCollisionShape \"" + $node + "\"") refitCollisionShapeButton;
+	setParent ..;
+}
+
+global proc AErefitButtonReplace(string $extra)
+{
+	string $node = substring($extra, 1, size($extra) - 1);
+	button -e -command ("refitCollisionShape \"" + $node + "\"") refitCollisionShapeButton;
+}
+
+global proc callUpdateColliderUI(string $nodeName)
+{
+}
+
+global proc AEbulletRigidBodyShapeTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Rigid Body Properties") -collapse 0;
+	for ($attr in {"bodyType", "neverSleeps", "mass", "centerOfMass", "linearDamping", "angularDamping", "friction", "restitution"})
+		editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Initial Conditions") -collapse 1;
+	for ($attr in {"initiallySleeping", "initialVelocity", "initialAngularVelocity", "inWorldMatrix"}) editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Forces/Impulses") -collapse 1;
+	for ($attr in {"impulse", "impulsePosition", "torqueImpulse"}) editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Collider Properties") -collapse 0;
+	editorTemplate -addControl "colliderShapeType";
+	editorTemplate -callCustom "AEbulletInputMeshNew \"Input Mesh\"" "AEbulletInputMeshReplace \"Input Mesh\"" "inMesh";
+	for ($attr in {"colliderShapeOffset", "colliderShapeMargin", "axis", "length", "radius", "extents", "autoFit"})
+		editorTemplate -addControl $attr;
+	editorTemplate -callCustom "AErefitButtonNew" "AErefitButtonReplace" "";
+	editorTemplate -endLayout;
+	editorTemplate -beginLayout("Dynamics System") -collapse 1;
+	editorTemplate -callCustom "AEinputNew \"Solved Translate\"" "AEinputReplace \"Solved Translate\"" "outSolvedWorldTranslate";
+	editorTemplate -callCustom "AEinputNew \"Solver\"" "AEinputReplace \"Solver\"" "solverInitialized";
+	editorTemplate -endLayout;
+	if (`exists AEshapeTemplate`) AEshapeTemplate($nodeName);
+	editorTemplate -suppress "collisionFilterGroup";
+	editorTemplate -suppress "collisionFilterMask";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

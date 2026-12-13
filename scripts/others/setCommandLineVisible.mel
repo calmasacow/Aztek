@@ -1,0 +1,11 @@
+// setCommandLineVisible: shows or hides the command line.
+
+global proc setCommandLineVisible(int $visible)
+{
+	if (`exists isUIComponentVisible` && `exists toggleUIComponentVisibility`) {
+		int $shown = 1;
+		catchQuiet($shown = isUIComponentVisible("Command Line"));
+		if ($visible != $shown)
+			catchQuiet(`toggleUIComponentVisibility "Command Line"`);
+	}
+}

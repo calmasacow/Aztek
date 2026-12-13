@@ -1,0 +1,26 @@
+// removePanelCategory: removes a category from the Panels pull-down menus, answering whether it was there.
+
+global string $gCategoryName[] = {};
+global string $gCategoryInsertAfter[] = {};
+global string $gCategoryCmd[] = {};
+
+global proc int removePanelCategory(string $name)
+{
+	global string $gCategoryName[];
+	global string $gCategoryInsertAfter[];
+	global string $gCategoryCmd[];
+	int $index = -1;
+	for ($i = 0; $i < size($gCategoryName); $i++)
+		if ($gCategoryName[$i] == $name) {
+			$index = $i;
+			break;
+		}
+	if ($index < 0) {
+		error ("The panel category " + $name + " is not defined.");
+		return 0;
+	}
+	$gCategoryName = stringArrayRemoveAtIndex($index, $gCategoryName);
+	$gCategoryInsertAfter = stringArrayRemoveAtIndex($index, $gCategoryInsertAfter);
+	$gCategoryCmd = stringArrayRemoveAtIndex($index, $gCategoryCmd);
+	return 1;
+}

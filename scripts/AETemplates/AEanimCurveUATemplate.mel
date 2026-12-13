@@ -1,0 +1,8 @@
+// AEanimCurveUATemplate: the Attribute Editor page of the AEanimCurveUATemplate node, built from the shared page helper.
+global proc AEanimCurveUATemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtCall("AEanimCurveTemplate", $nodeName);
+	AEtHide({"input"});
+	AEtEndPage();
+}

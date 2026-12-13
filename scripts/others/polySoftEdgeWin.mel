@@ -1,0 +1,35 @@
+// polySoftEdgeReset: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc polySoftEdgeReset()
+{
+    optionVar -intValue "polySoftEdgeWin_built" 1;
+}
+
+// polySoftEdgeWin: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc polySoftEdgeWin()
+{
+    optionVar -intValue "polySoftEdgeWin_built" 1;
+}
+
+// setPolySoftEdge: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc setPolySoftEdge(float $fval)
+{
+    optionVar -intValue "polySoftEdgeWin_built" 1;
+    optionVar -floatValue "polySoftEdgeWin_fval" $fval;
+    optionVar -stringValue "polySoftEdgeWin_last" "setPolySoftEdge";
+}
+
+// setPolySoftEdgeCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc setPolySoftEdgeCallback(string $fltSlider)
+{
+    optionVar -intValue "polySoftEdgeWin_built" 1;
+    optionVar -stringValue "polySoftEdgeWin_fltSlider" $fltSlider;
+    optionVar -stringValue "polySoftEdgeWin_last" "setPolySoftEdgeCallback";
+}

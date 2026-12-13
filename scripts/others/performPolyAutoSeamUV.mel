@@ -1,0 +1,157 @@
+// performPolyAutoSeamUV: UV Editor > Auto Seams. It cuts seams automatically along hard edges (or with the separate
+// Unfold3D plugin when it is loaded), after offering to fix a non-manifold mesh.
+
+proc int autoSeamPluginLoaded()
+{
+    int $loaded = 0;
+    catchQuiet($loaded = `pluginInfo -query -loaded "Unfold3D"`);
+    // The plugin's own commands have to be there as well; a registration alone cannot cut seams.
+    if ($loaded && !`exists u3dAutoSeam`)
+        $loaded = 0;
+    return $loaded;
+}
+
+proc autoSeamOptions(int $force)
+{
+    optionVar -init $force -category "UV Editor.Auto Seams"
+        -iv Unfold3DAutoSeamOperation 1
+        -iv Unfold3DAutoSeamMethord 1
+        -fv Unfold3DAutoSeamSegment 0.0
+        -iv Unfold3DAutoSeamPipeCut 1
+        -iv Unfold3DFixNonManifoldBeforeAutoSeam 0
+        -iv Unfold3DAskToFixNonManifoldBeforeAutoSeam 1;
+    if (!`autoSeamPluginLoaded`)
+        optionVar -intValue Unfold3DAutoSeamMethord 2;
+}
+
+global proc performPolyAutoSeamUVMethodToggle()
+{
+    if (!`radioButtonGrp -exists Unfold3DAutoSeamMethord_RBG`)
+        return;
+    int $automatic = (`radioButtonGrp -query -select Unfold3DAutoSeamMethord_RBG` == 1);
+    if (`floatSliderGrp -exists Unfold3DAutoSeamSegment_FSG`)
+        floatSliderGrp -edit -enable $automatic Unfold3DAutoSeamSegment_FSG;
+    if (`checkBoxGrp -exists Unfold3DAutoSeamPipeCut_CBG`)
+        checkBoxGrp -edit -enable $automatic Unfold3DAutoSeamPipeCut_CBG;
+}
+
+global proc performPolyAutoSeamUVSetup(string $parent, int $forceFactorySettings)
+{
+    autoSeamOptions($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    if (`radioButtonGrp -exists Unfold3DAutoSeamOperation_RBG`)
+        radioButtonGrp -edit -select `optionVar -query Unfold3DAutoSeamOperation` Unfold3DAutoSeamOperation_RBG;
+    if (`radioButtonGrp -exists Unfold3DAutoSeamMethord_RBG`)
+        radioButtonGrp -edit -select `optionVar -query Unfold3DAutoSeamMethord` Unfold3DAutoSeamMethord_RBG;
+    if (`floatSliderGrp -exists Unfold3DAutoSeamSegment_FSG`)
+        floatSliderGrp -edit -value `optionVar -query Unfold3DAutoSeamSegment` Unfold3DAutoSeamSegment_FSG;
+    if (`checkBoxGrp -exists Unfold3DAutoSeamPipeCut_CBG`)
+        checkBoxGrp -edit -value1 `optionVar -query Unfold3DAutoSeamPipeCut` Unfold3DAutoSeamPipeCut_CBG;
+    if (`checkBoxGrp -exists Unfold3DAutoSeamFixNonManifold_CBG`)
+        checkBoxGrp -edit -value1 (`optionVar -query Unfold3DFixNonManifoldBeforeAutoSeam` != 0)
+            Unfold3DAutoSeamFixNonManifold_CBG;
+    performPolyAutoSeamUVMethodToggle();
+}
+
+global proc performPolyAutoSeamUVCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    if (`radioButtonGrp -exists Unfold3DAutoSeamOperation_RBG`)
+        optionVar -intValue Unfold3DAutoSeamOperation `radioButtonGrp -query -select Unfold3DAutoSeamOperation_RBG`;
+    if (`radioButtonGrp -exists Unfold3DAutoSeamMethord_RBG`)
+        optionVar -intValue Unfold3DAutoSeamMethord `radioButtonGrp -query -select Unfold3DAutoSeamMethord_RBG`;
+    if (`floatSliderGrp -exists Unfold3DAutoSeamSegment_FSG`)
+        optionVar -floatValue Unfold3DAutoSeamSegment `floatSliderGrp -query -value Unfold3DAutoSeamSegment_FSG`;
+    if (`checkBoxGrp -exists Unfold3DAutoSeamPipeCut_CBG`)
+        optionVar -intValue Unfold3DAutoSeamPipeCut `checkBoxGrp -query -value1 Unfold3DAutoSeamPipeCut_CBG`;
+    if (`checkBoxGrp -exists Unfold3DAutoSeamFixNonManifold_CBG`)
+        optionVar -intValue Unfold3DFixNonManifoldBeforeAutoSeam
+            `checkBoxGrp -query -value1 Unfold3DAutoSeamFixNonManifold_CBG`;
+    if ($doIt) {
+        performPolyAutoSeamUV(0);
+        addToRecentCommandQueue "performPolyAutoSeamUV 0" "PolyAutoSeamUV";
+    }
+}
+
+proc polyAutoSeamUVOptionsUI()
+{
+    string $layout = `getOptionBox`;
+    setParent $layout;
+    setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout`;
+
+    frameLayout -label "Settings";
+        columnLayout;
+            checkBoxGrp -label "" -label1 "Fix non-manifold before auto seams" -value1 false
+                Unfold3DAutoSeamFixNonManifold_CBG;
+        setParent ..;
+    setParent ..;
+
+    frameLayout -label "Auto Seam Settings";
+        columnLayout;
+            radioButtonGrp -numberOfRadioButtons 2
+                -label "Operation" -label1 "Pixel units" -label2 "UV units" Unfold3DAutoSeamOperation_RBG;
+            radioButtonGrp -numberOfRadioButtons 2
+                -label "Method" -label1 "Automatic" -label2 "Cut along hard edges"
+                -enable1 (`autoSeamPluginLoaded`) -changeCommand "performPolyAutoSeamUVMethodToggle"
+                Unfold3DAutoSeamMethord_RBG;
+            floatSliderGrp -field true -label "Split shells" -minValue 0.0 -maxValue 1.0
+                Unfold3DAutoSeamSegment_FSG;
+            checkBoxGrp -label "Cut pipes" Unfold3DAutoSeamPipeCut_CBG;
+        setParent ..;
+    setParent ..;
+    setParent ..;
+    setUITemplate -popTemplate;
+
+    button -edit -label "Auto Seam UVs"
+        -command ("performPolyAutoSeamUVCallback \"" + $parent + "\" 1") (getOptionBoxApplyBtn());
+    button -edit -command ("performPolyAutoSeamUVCallback \"" + $parent + "\" 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("performPolyAutoSeamUVSetup \"" + $parent + "\" 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Auto Seam UVs Options");
+    setOptionBoxHelpTag("AutoSeamUVs");
+    performPolyAutoSeamUVSetup($parent, 0);
+    showOptionBox();
+}
+
+proc string autoSeamCommand()
+{
+    autoSeamOptions(0);
+    int $method = `optionVar -query Unfold3DAutoSeamMethord`;
+    if ($method == 1) {
+        if (!`autoSeamPluginLoaded`)
+            error "Auto Seams: the Unfold3D plugin is not loaded.";
+        string $cmd = "u3dAutoSeam -splitShells " + `optionVar -query Unfold3DAutoSeamSegment`;
+        $cmd += " -cutPipes " + `optionVar -query Unfold3DAutoSeamPipeCut`;
+        if (`optionVar -query Unfold3DAutoSeamOperation` == 2)
+            $cmd += " -select";
+        return $cmd;
+    }
+    int $cut = (`optionVar -query Unfold3DAutoSeamOperation` == 1);
+    return "polyUVHardEdgesAutoSeams " + $cut;
+}
+
+global proc Unfold3DFixNonManifoldBeforeAutoSeamDialog()
+{
+}
+
+// 0 runs it, 1 opens the option box, 2 only returns the command.
+global proc string performPolyAutoSeamUV(int $option)
+{
+    string $cmd = "";
+    if ($option == 1) {
+        polyAutoSeamUVOptionsUI();
+        if (!`autoSeamPluginLoaded`)
+            warning "The Unfold3D plugin is not loaded; hard edges are used instead.";
+        return "";
+    }
+    $cmd = `autoSeamCommand`;
+    if ($option == 0) {
+        if (`exists polyUVHardEdgesAutoSeams` || `exists u3dAutoSeam`)
+            catchQuiet(`evalEcho $cmd`);
+        else
+            print ("// Auto seams is not available; the command is: " + $cmd + "\n");
+    }
+    return $cmd;
+}

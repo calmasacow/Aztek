@@ -1,0 +1,28 @@
+// initNurbsUI: the two menu toggles that decide how a NURBS primitive is made: as a tool or at once, and whether the
+// tool leaves after one primitive.
+
+global proc toggleCreateNurbsPrimitiveAsTool()
+{
+    setCreateNurbsPrimitiveAsTool(!`optionVar -query createNurbsPrimitiveAsTool`);
+}
+
+global proc setCreateNurbsPrimitiveAsTool(int $state)
+{
+    optionVar -intValue createNurbsPrimitiveAsTool $state;
+    if (`menuItem -exists toggleCreateNurbsPrimitivesAsToolItem`)
+        menuItem -edit -checkBox $state toggleCreateNurbsPrimitivesAsToolItem;
+    if (`menuItem -exists toggleNurbsPrimitivesAsToolItemExitOnComplete`)
+        menuItem -edit -enable $state toggleNurbsPrimitivesAsToolItemExitOnComplete;
+}
+
+global proc toggleNurbsPrimitiveAsToolExitOnComplete()
+{
+    setNurbsPrimitiveAsToolExitOnComplete(!`optionVar -query nurbsPrimitiveAsToolExitOnComplete`);
+}
+
+global proc setNurbsPrimitiveAsToolExitOnComplete(int $state)
+{
+    optionVar -intValue nurbsPrimitiveAsToolExitOnComplete $state;
+    if (`menuItem -exists toggleNurbsPrimitivesAsToolItemExitOnComplete`)
+        menuItem -edit -checkBox $state toggleNurbsPrimitivesAsToolItemExitOnComplete;
+}

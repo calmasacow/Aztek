@@ -1,0 +1,140 @@
+// manipRotateValues: fills the Rotate tool's property sheet from its context.
+
+global int $showRotateManipPivotWarning = 1;
+
+proc string manipRotateAxisLabel(int $mode)
+{
+	switch ($mode) {
+	case 0: return "Object";
+	case 1: return "World";
+	case 2: return "Gimbal";
+	case 3: return "Custom Axis Orientation";
+	case 9: case 10: return "Auto Align";
+	}
+	return "";
+}
+
+proc string manipSnapLabel(int $mode)
+{
+	if ($mode == 1) return "Relative";
+	if ($mode == 2) return "Absolute";
+	return "Off";
+}
+
+global proc manipRotateValues(string $toolName)
+{
+	global int $showRotateManipPivotWarning;
+	string $parent = `toolPropertyWindow -query -location` + "|manipRotate";
+	catchQuiet(`setParent $parent`);
+
+	int $mode = 0;
+	catchQuiet($mode = `manipRotateContext -query -mode $toolName`);
+	if (`textField -exists axisOrientField`)
+		textField -edit -text (manipRotateAxisLabel($mode)) axisOrientField;
+
+	float $orientation[] = {0.0, 0.0, 0.0};
+	catchQuiet($orientation = `manipRotateContext -query -orientAxes $toolName`);
+	for ($i = 1; $i <= 3; $i++) {
+		string $field = "manipRotateOrientField" + `substring "XYZ" $i $i`;
+		if (`floatField -exists $field`)
+			floatField -edit -value (`rad_to_deg $orientation[$i - 1]`) $field;
+	}
+
+	if (`iconTextButton -exists editPivotButton`) {
+		int $editing = 0;
+		catchQuiet($editing = `manipRotateContext -query -editPivotMode $toolName`);
+		iconTextButton -edit -backgroundColor ($editing ? {0.322, 0.52, 0.65} : {0.37, 0.37, 0.37})
+			-command "ctxEditMode" editPivotButton;
+	}
+	if (`iconTextButton -exists resetPivotButton`)
+		iconTextButton -edit -command "manipPivotReset true true" resetPivotButton;
+
+	if (`radioButtonGrp -exists manipPivotRadio`) {
+		int $pivotMode = 1;
+		if (`manipRotateContext -query -useCenterPivot $toolName`)
+			$pivotMode = 4;
+		else if (`manipRotateContext -query -useManipPivot $toolName`) {
+			$pivotMode = 3;
+			if ($showRotateManipPivotWarning) {
+				warning "The manipulator pivot is not available while animating; the object pivot is used.";
+				$showRotateManipPivotWarning = 0;
+			}
+		} else if (`manipRotateContext -query -useObjectPivot $toolName`)
+			$pivotMode = 2;
+		radioButtonGrp -edit -numberOfRadioButtons 4
+			-on1 ("manipRotateContext -edit -useManipPivot 0 -useObjectPivot 0 -useCenterPivot 0 " + $toolName)
+			-on2 ("manipRotateContext -edit -useManipPivot 0 -useObjectPivot 1 -useCenterPivot 0 " + $toolName)
+			-on3 ("manipRotateContext -edit -useManipPivot 1 -useObjectPivot 0 -useCenterPivot 0 " + $toolName)
+			-on4 ("manipRotateContext -edit -useManipPivot 0 -useObjectPivot 0 -useCenterPivot 1 " + $toolName)
+			-select $pivotMode manipPivotRadio;
+	}
+
+	if (`exists reflectionValues`)
+		catchQuiet(`reflectionValues`);
+	if (`exists softSelectValues`)
+		catchQuiet(`softSelectValues($parent)`);
+	if (`exists commonSelectValues`)
+		catchQuiet(`commonSelectValues($parent)`);
+	if (`exists smartDupValues`)
+		catchQuiet(`smartDupValues($parent)`);
+
+	int $trackball = 0;
+	catchQuiet($trackball = `manipRotateContext -query -centerTrackball $toolName`);
+	if (`checkBoxGrp -exists manipCenterTrackball`)
+		checkBoxGrp -edit -value1 $trackball -changeCommand1 ("manipRotateContext -edit -centerTrackball #1 " + $toolName) manipCenterTrackball;
+
+	int $snapMode = 0;
+	catchQuiet($snapMode = manipRotateGetSnapMode());
+	if (`textField -exists manipRotateSnapModeLabel`)
+		textField -edit -text (manipSnapLabel($snapMode)) manipRotateSnapModeLabel;
+	if (`floatField -exists manipRotateSnapValue`) {
+		float $snap = 0;
+		catchQuiet($snap = `manipRotateContext -query -snapValue Rotate`);
+		floatField -edit -enable ($snapMode != 0) -value $snap manipRotateSnapValue;
+	}
+
+	string $rotateWidgets[] = {
+		"preserveChildPosition", "rotatePreserveChildCheckBx", "setTRSPreserveChildPosition #1",
+		"preserveUV", "rotatePreserveUVCheckBx", "setTRSPreserveUVs #1",
+		"modifyTranslation", "rotateModifyTranslationCheckBx", ""
+	};
+	for ($i = 0; $i + 2 < size($rotateWidgets); $i += 3) {
+		if (!`checkBoxGrp -exists $rotateWidgets[$i + 1]`)
+			continue;
+		int $on = 0;
+		catchQuiet($on = eval("manipRotateContext -query -" + $rotateWidgets[$i] + " " + $toolName));
+		checkBoxGrp -edit -value1 $on $rotateWidgets[$i + 1];
+		if ($rotateWidgets[$i + 2] != "")
+			checkBoxGrp -edit -changeCommand1 $rotateWidgets[$i + 2] $rotateWidgets[$i + 1];
+	}
+	if (`checkBoxGrp -exists rotateModifyTranslationCheckBx`)
+		checkBoxGrp -edit -changeCommand1 ("manipRotateContext -edit -modifyTranslation #1 " + $toolName)
+			rotateModifyTranslationCheckBx;
+	if (`checkBoxGrp -exists pinComponentPivotCheckBx`) {
+		int $pin = 0;
+		catchQuiet($pin = `manipRotateContext -query -pinPivot $toolName`);
+		checkBoxGrp -edit -value1 $pin pinComponentPivotCheckBx;
+	}
+	if (`checkBoxGrp -exists pivotOriHandleCheckBx`)
+		checkBoxGrp -edit -value1 (`optionVar -query manipShowPivotRotateHandle`) pivotOriHandleCheckBx;
+	if (`radioButtonGrp -exists pivotResetRadioGrp`)
+		radioButtonGrp -edit -select ((`optionVar -query trsManipsResetPivotMode` == 0) ? 1 : 2) pivotResetRadioGrp;
+	string $pivotWidgets[] = { "snapPivotPos", "snapPivotPosCheckBx", "snapPivotOri", "snapPivotOriCheckBx",
+		"bakePivotOri", "bakePivotOriCheckBx" };
+	for ($i = 0; $i + 1 < size($pivotWidgets); $i += 2) {
+		if (!`checkBoxGrp -exists $pivotWidgets[$i + 1]`)
+			continue;
+		int $on = 0;
+		catchQuiet($on = eval("manipRotateContext -query -" + $pivotWidgets[$i] + " " + $toolName));
+		checkBoxGrp -edit -value1 $on $pivotWidgets[$i + 1];
+	}
+	int $tweak = 0;
+	catchQuiet($tweak = `manipRotateContext -query -tweakMode $toolName`);
+	if (`checkBoxGrp -exists tweakModeCheckBox`)
+		checkBoxGrp -edit -changeCommand "strsTweakMode #1" -value1 $tweak tweakModeCheckBox;
+
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, "rotate_M.png", "RotateTool");
+	if (`exists toolPropertySelect`)
+		toolPropertySelect("manipRotate");
+}

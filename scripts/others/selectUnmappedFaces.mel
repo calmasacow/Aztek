@@ -1,0 +1,21 @@
+// selectUnmappedFaces: selects the faces of the highlighted meshes that have no UVs.
+
+global proc selectUnmappedFaces()
+{
+	if (size(`ls -selection`) == 0 && size(`ls -hilite`) == 0)
+		return;
+	if (`exists changeSelectMode`)
+		catchQuiet(`changeSelectMode -component`);
+	if (`exists setComponentMask`)
+		catchQuiet(`setComponentMask("facet")`);
+	else
+		catchQuiet(`selectType -facet true`);
+	select -clear;
+	string $hilited[] = `ls -hilite`;
+	catchQuiet(`polyCleanupArgList 3 {"0","2","0","0","0","0","0","0","0","1e-005","0","1e-005","1","1e-006","0","-1","0"}`);
+	if (size($hilited) > 0)
+		catchQuiet(`hilite $hilited`);
+	string $chosen[] = `ls -selection`;
+	if (size($chosen) == 0)
+		warning "There are no unmapped faces.";
+}

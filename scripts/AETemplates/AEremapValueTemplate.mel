@@ -1,0 +1,20 @@
+// AEremapValueTemplate: Attribute Editor page.
+global proc AEremapValueTemplate(string $nodeName)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $nodeName;
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Remap Value Attr" -collapse 0;
+editorTemplate -addControl "inputValue";
+if (`exists AEaddRampControl`) AEaddRampControl ($nodeName+".value");
+if (`exists AEaddRampControl`) AEaddRampControl ($nodeName+".color");
+editorTemplate -endLayout;
+editorTemplate -beginLayout "Inputand Output Ranges" -collapse 1;
+string $controls1[] = {"inputMin", "inputMax", "outputMin", "outputMax"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

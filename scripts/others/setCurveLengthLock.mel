@@ -1,0 +1,19 @@
+// setCurveLengthLock: locks or unlocks the length of the selected NURBS curves.
+
+global proc setCurveLengthLock(int $doLock)
+{
+	if (`exists warnIfOutputCurvesSelected` && warnIfOutputCurvesSelected(true))
+		return;
+	string $curves[] = `ls -selection -objectsOnly -dag -type nurbsCurve`;
+	for ($curve in $curves) {
+		int $exists = 0;
+		catchQuiet($exists = `attributeQuery -exists -node $curve "lockLength"`);
+		if ($exists) {
+			catchQuiet(`setAttr ($curve + ".lockLength") $doLock`);
+		} else if ($doLock) {
+			catchQuiet(`addAttr -longName "lockLength" -shortName "ll" -attributeType bool
+				-keyable true $curve`);
+			catchQuiet(`setAttr ($curve + ".lockLength") true`);
+		}
+	}
+}

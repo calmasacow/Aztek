@@ -1,0 +1,87 @@
+// AEfltLightPointShapeTemplate: the FLT light point shape page.
+proc fltDim(string $node, string $attr, int $dim) { catchQuiet(`editorTemplate -dimControl $node $attr $dim`); }
+
+global proc checkFLTDirectionalType(string $nodeName)
+{
+    int $type = 0;
+    catchQuiet($type = `getAttr ($nodeName + ".DirectionalType")`);
+    if ($type == 0) {
+        for ($a in {"DecayRateBox", "DirectionalFalloffExponent", "DirectionalAmbientIntensity", "BackIntensity",
+            "BackColor", "DisplayLobe", "HorizontalLobeAngle", "VerticalLobeAngle", "LobeRollAngle"}) fltDim($nodeName, $a, 1);
+    } else if ($type == 1 || $type == 2) {
+        fltDim($nodeName, "DecayRateBox", 0);
+        checkFLTDecayRateBox($nodeName);
+        fltDim($nodeName, "DirectionalAmbientIntensity", 0);
+        fltDim($nodeName, "BackIntensity", ($type == 1));
+        fltDim($nodeName, "BackColor", ($type == 1));
+        for ($a in {"DisplayLobe", "HorizontalLobeAngle", "VerticalLobeAngle", "LobeRollAngle"}) fltDim($nodeName, $a, 0);
+    } else error "FLT directional type is undefined.";
+}
+
+global proc checkFLTDecayRateBox(string $nodeName)
+{
+    int $rate = 0;
+    catchQuiet($rate = `getAttr ($nodeName + ".DecayRateBox")`);
+    if ($rate >= 0 && $rate <= 3) {
+        catchQuiet(`setAttr ($nodeName + ".DirectionalFalloffExponent") $rate`);
+        fltDim($nodeName, "DirectionalFalloffExponent", 1);
+    } else if ($rate == 4) fltDim($nodeName, "DirectionalFalloffExponent", 0);
+    else error "FLT decay rate is undefined.";
+}
+
+global proc checkFLTFadingMode(string $nodeName)
+{
+    int $on = 0; catchQuiet($on = `getAttr ($nodeName + ".FadingMode")`);
+    fltDim($nodeName, "RangeMode", !$on);
+}
+
+global proc checkFLTFogPunchMode(string $nodeName)
+{
+    int $on = 0; catchQuiet($on = `getAttr ($nodeName + ".FogPunchMode")`);
+    fltDim($nodeName, "FogScalar", !$on);
+}
+
+global proc checkFLTDisplayMode(string $nodeName)
+{
+    int $mode = 0; catchQuiet($mode = `getAttr ($nodeName + ".DisplayMode")`);
+    int $dim = ($mode == 0);
+    for ($a in {"MinimumDefocus", "MaximumDefocus", "Calligraphic"}) fltDim($nodeName, $a, $dim);
+}
+
+global proc AEfltLightPointShapeTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+        editorTemplate -beginLayout "Light Directionality";
+            editorTemplate -addControl "DirectionalType" "checkFLTDirectionalType";
+            editorTemplate -addControl "DecayRateBox" "checkFLTDecayRateBox";
+            editorTemplate -addControl "DirectionalFalloffExponent";
+            editorTemplate -addControl "Intensity";
+            editorTemplate -addControl "DirectionalAmbientIntensity";
+            editorTemplate -addControl "BackIntensity";
+            editorTemplate -addControl "BackColor";
+        editorTemplate -endLayout;
+        editorTemplate -beginLayout "Visibility";
+            editorTemplate -addControl "FadingMode" "checkFLTFadingMode";
+            editorTemplate -addControl "RangeMode";
+            editorTemplate -addControl "FogPunchMode" "checkFLTFogPunchMode";
+            editorTemplate -addControl "FogScalar";
+        editorTemplate -endLayout;
+        editorTemplate -beginLayout "Lobe";
+            for ($a in {"HorizontalLobeAngle", "VerticalLobeAngle", "LobeRollAngle"}) editorTemplate -addControl $a;
+        editorTemplate -endLayout;
+        editorTemplate -beginLayout "Size";
+            for ($a in {"MinimumPixelSize", "MaximumPixelSize", "SizeDifferenceThreshold", "ActualSize"}) editorTemplate -addControl $a;
+        editorTemplate -endLayout;
+        editorTemplate -beginLayout "Display";
+            editorTemplate -addControl "DisplayMode" "checkFLTDisplayMode";
+            for ($a in {"MinimumDefocus", "MaximumDefocus", "Calligraphic", "Significance", "SurfaceMaterialCode", "FeatureId"})
+                editorTemplate -addControl $a;
+        editorTemplate -endLayout;
+        editorTemplate -beginLayout "Animation";
+            for ($a in {"AnimRotateAxis", "AnimationPeriod", "AnimationPhaseDelay", "AnimationEnabledPeriod"}) editorTemplate -addControl $a;
+        editorTemplate -endLayout;
+        editorTemplate -suppress "inputLightPoints";
+        editorTemplate -suppress "cachedLightPoints";
+        editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

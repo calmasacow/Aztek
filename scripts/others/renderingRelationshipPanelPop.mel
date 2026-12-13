@@ -1,0 +1,23 @@
+// renderingRelationshipPanelPop: shows the rendering relationship panel, making one when there is none.
+
+global proc renderingRelationshipPanelPop()
+{
+	string $panels[] = `getPanel -type scriptedPanel`;
+	string $found = "";
+	for ($panel in $panels) {
+		string $type = "";
+		catchQuiet($type = `scriptedPanel -query -type $panel`);
+		if ($type == "rendRelPanel") {
+			$found = $panel;
+			break;
+		}
+	}
+	if ($found == "") {
+		if (`exists RenderPassSetEditor`)
+			catchQuiet(`RenderPassSetEditor`);
+		else
+			warning "The rendering relationship panel is not in this build.";
+		return;
+	}
+	catchQuiet(`showWindow ($found + "Window")`);
+}

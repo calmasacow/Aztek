@@ -1,0 +1,16 @@
+// texAddShellToShell: combine two tagged shells, keeping the larger, the smaller or the sum of their areas.
+global proc string texAddShellToShell(string $shellA, string $shellB, int $order)
+{
+    string $a[] = stringToStringArray($shellA, "%");
+    string $b[] = stringToStringArray($shellB, "%");
+    float $areaA = (size($a) > 0 && $a[0] != "") ? (float)$a[0] : 0.0;
+    float $areaB = (size($b) > 0 && $b[0] != "") ? (float)$b[0] : 0.0;
+    float $area = 0.0;
+    if ($order == 0) $area = ($areaA > $areaB) ? $areaA : $areaB;
+    else if ($order == 1) $area = ($areaA > $areaB) ? $areaB : $areaA;
+    else $area = $areaA + $areaB;
+    string $list = "";
+    if (size($a) > 1) $list += $a[1];
+    if (size($b) > 1) $list += (($list == "") ? "" : " ") + $b[1];
+    return ((string)$area + "%" + $list);
+}

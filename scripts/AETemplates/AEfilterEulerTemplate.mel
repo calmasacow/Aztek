@@ -1,0 +1,38 @@
+// AEfilterEulerTemplate: the Euler filter's initial rotation and smoothing rows.
+
+global proc checkFilterEulerEnableInitialRotation(string $nodeName)
+{
+	int $on = `getAttr ($nodeName + ".enableInitialRotation")`;
+	editorTemplate -dimControl $nodeName "initialRotation" ($on == 0);
+}
+
+global proc checkFilterEulerSmooth(string $nodeName)
+{
+	int $smooth = `getAttr ($nodeName + ".smooth")`;
+	if ($smooth == 3) {
+		editorTemplate -dimControl $nodeName "nearestTo" false;
+		editorTemplate -dimControl $nodeName "weight" false;
+	} else if ($smooth == 2) {
+		editorTemplate -dimControl $nodeName "nearestTo" false;
+		editorTemplate -dimControl $nodeName "weight" true;
+	} else {
+		editorTemplate -dimControl $nodeName "nearestTo" true;
+		editorTemplate -dimControl $nodeName "weight" true;
+	}
+}
+
+global proc AEfilterEulerTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Filter Euler Attributes") -collapse 0;
+	editorTemplate -addControl "enableInitialRotation" "checkFilterEulerEnableInitialRotation";
+	editorTemplate -addControl "initialRotation";
+	editorTemplate -addControl "smooth" "checkFilterEulerSmooth";
+	editorTemplate -addControl "nearestTo";
+	editorTemplate -addControl "weight";
+	if (`exists AEfilterCommon`) AEfilterCommon($nodeName);
+	editorTemplate -endLayout;
+	if (`exists AEfilterInclude`) AEfilterInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

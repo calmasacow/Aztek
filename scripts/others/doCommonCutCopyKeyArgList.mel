@@ -1,0 +1,72 @@
+// doCommonCutCopyKeyArgList: cuts or copies keys for the graph editor's list, the channel box or the selected keys. Both
+// the cut and the copy option boxes share it and name their command in the first argument.
+global proc int doCommonCutCopyKeyArgList(string $cmdName, string $areaOption, string $nothingSelectedError, string $version, string $args[])
+{
+    if (size($args) < 8) {
+        error "doCommonCutCopyKeyArgList has too few settings.";
+        return 0;
+    }
+    int $whichRange = $args[0];
+    string $timeRange = $args[1];
+    string $option = $args[2];
+    string $hierarchy = $args[3];
+    int $controlPoints = $args[4];
+    int $shapes = $args[5];
+    int $useChannelBox = $args[6];
+    string $connection = $args[7];
+    string $options = ($version >= 2 && size($args) > 8) ? $args[8] : "noOptions";
+    int $fromGraphEditor = ($version >= 3 && size($args) > 9) ? $args[9] : 1;
+    int $doDriven = ($version >= 3 && size($args) > 10) ? $args[10] : 1;
+    int $useSelection = ($version >= 4 && size($args) > 11) ? $args[11] : 1;
+
+    string $cmd = $cmdName + " ";
+    string $realConnection = $connection;
+    if (`match "bufferCurve" $options` == "bufferCurve") {
+        catchQuiet($realConnection = `editor -query -mainListConnection $connection`);
+        string $shown = "";
+        catchQuiet($shown = `animCurveEditor -query -showBufferCurves $connection`);
+        if ($shown == "on")
+            $cmd = "bufferCurve -animation \"keys\" -overwrite false; " + $cmd;
+    }
+    string $members = "";
+    if (`exists expandSelectionConnection`)
+        catchQuiet($members = expandSelectionConnection($realConnection));
+    int $needOption = 1;
+    if ($whichRange == 1) {
+        $timeRange = ":";
+        $needOption = 0;
+    } else if ($whichRange == 2) {
+        float $start = 0.0;
+        float $end = 0.0;
+        catchQuiet($start = `playbackOptions -query -minTime`);
+        catchQuiet($end = `playbackOptions -query -maxTime`);
+        $timeRange = $start + ":" + $end;
+    }
+    int $keys = 0;
+    if ($useSelection)
+        catchQuiet($keys = `keyframe -query -selection -keyCount`);
+    else if ($members == "{}" && `exists expandSelectionConnectionFallback`)
+        catchQuiet($members = expandSelectionConnectionFallback($realConnection));
+    if (!$fromGraphEditor || $keys == 0 || $option != "keys") {
+        $cmd += "-time \"" + $timeRange + "\" ";
+        if ($fromGraphEditor || $doDriven)
+            $cmd += "-float \"" + $timeRange + "\" ";
+        if ($needOption)
+            $cmd += "-option " + $option + " ";
+    }
+    if (!$fromGraphEditor && $useChannelBox == 1 && `exists keySetOptionBoxCommon`) {
+        string $syntax[] = keySetOptionBoxCommon({$cmdName, "unknown", "channelBoxSyntax"});
+        if (size($syntax[0]) == 0) {
+            warning $nothingSelectedError;
+            return 0;
+        }
+        $cmd += "-hierarchy " + $hierarchy + " " + $syntax[0];
+    } else if ($members != "" && $members != "{}") {
+        $cmd += "-hierarchy " + $hierarchy + " -controlPoints " + $controlPoints + " -shape " + $shapes + " " + $members;
+    } else if ($members == "{}") {
+        warning $nothingSelectedError;
+        return 0;
+    }
+    catchQuiet(`eval $cmd`);
+    return 1;
+}

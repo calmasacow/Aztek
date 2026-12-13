@@ -1,0 +1,16 @@
+// Display name of a hotbox menu entry.
+
+global proc string localizedHotboxMenuItem(string $menuItemEN)
+{
+    switch ($menuItemEN)
+    {
+        case "Hotbox Style": return "Hotbox Style";
+        case "Zones and Menu Rows": return "Zones and Menu Rows";
+        case "Zones Only": return "Zones Only";
+        case "Center Zone Only": return "Center Zone Only";
+        case "NURBS Mask": return "NURBS Mask";
+        case "Polygon Mask": return "Polygon Mask";
+        case "Subdiv Mask": return "Subdiv Mask";
+    }
+    return $menuItemEN;
+}

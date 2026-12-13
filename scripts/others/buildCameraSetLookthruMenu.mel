@@ -1,0 +1,39 @@
+// buildCameraSetLookthruMenu: the camera set look-through menu and its camera set switching.
+
+proc string[] getCameraSetCameras(string $cameraSet)
+{
+	string $cameras[] = {};
+	catchQuiet($cameras = `listConnections -type camera ($cameraSet + ".camera")`);
+	return $cameras;
+}
+
+global proc stereoCameraSetSwitchToCameraSet(string $cameraSet, string $panel)
+{
+	if ($panel != "" && `exists modelPanel`)
+		catchQuiet(`modelPanel -edit -camera $cameraSet $panel`);
+	if (`exists optionVar`)
+		optionVar -stringValue stereoCameraSetCurrent $cameraSet;
+}
+
+global proc buildCameraSetChooseCameraSet(string $cameraSet, string $panel)
+{
+	string $oldParent = `setParent -query`;
+	string $cameras[] = getCameraSetCameras($cameraSet);
+	for ($camera in $cameras)
+		menuItem -label $camera -command ("stereoCameraSetSwitchToCameraSet \"" + $camera + "\", \"" + $panel + "\")");
+	catchQuiet(`setParent $oldParent`);
+}
+
+global proc buildCameraSetLookthruMenu(string $parent, string $panel)
+{
+	setParent -menu $parent;
+	menu -edit -deleteAllItems $parent;
+	string $sets[] = {};
+	catchQuiet($sets = `ls -type cameraSet`);
+	for ($set in $sets) {
+		menuItem -label $set -subMenu true;
+			buildCameraSetChooseCameraSet($set, $panel);
+		setParent -menu ..;
+	}
+	setParent -menu ..;
+}

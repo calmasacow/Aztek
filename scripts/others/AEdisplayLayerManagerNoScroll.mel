@@ -1,0 +1,54 @@
+// AEdisplayLayerManagerNoScroll: a compact current-display-layer menu for the layer manager page.
+global proc changeCurrentDisplayLayer(string $current)
+{
+    if (!`optionMenuGrp -exists displayLayerCurrentMenu`) return;
+    string $chosen = `optionMenuGrp -q -value displayLayerCurrentMenu`;
+    int $id = 0;
+    if (`objExists $chosen`) catchQuiet($id = `getAttr ($chosen + ".id")`);
+    catchQuiet(`setAttr $current $id`);
+}
+
+global proc rebuildDisplayLayerList(string $parent, string $attr)
+{
+    if (`optionMenuGrp -exists displayLayerCurrentMenu`) deleteUI displayLayerCurrentMenu;
+    if ($parent != "") setParent $parent;
+    optionMenuGrp -label "Current Layer" displayLayerCurrentMenu;
+    string $plug = `substitute "currentDisplayLayer" $attr "displayLayerId"`;
+    string $layers[] = `listConnections $plug`;
+    for ($layer in $layers) menuItem -label $layer;
+    catchQuiet(`setUITemplate -popTemplate`);
+}
+
+global proc updateCurrentDisplayLayer(string $current)
+{
+    if (!`optionMenuGrp -exists displayLayerCurrentMenu`) return;
+    int $value = `getAttr $current`;
+    string $attr = `substitute "currentDisplayLayer" $current "displayLayerId"`;
+    string $layers[] = `listConnections -plugs true -source false $attr`;
+    for ($layer in $layers) {
+        int $id = `getAttr $layer`;
+        if ($id == $value) {
+            string $name = `substitute "\.identification" $layer ""`;
+            optionMenuGrp -e -value $name displayLayerCurrentMenu;
+        }
+    }
+}
+
+global proc dlManagerCurrentNew(string $current) { dlManagerCurrentReplace($current); }
+
+global proc dlManagerCurrentReplace(string $current)
+{
+    string $parent = `setParent -q`;
+    rebuildDisplayLayerList($parent, $current);
+    string $id = `substitute "currentDisplayLayer" $current "displayLayerId"`;
+    catchQuiet(`optionMenuGrp -e -cc ("changeCurrentDisplayLayer " + $current) displayLayerCurrentMenu`);
+    catchQuiet(`scriptJob -p $parent -rp -attributeChange $current ("updateCurrentDisplayLayer " + $current)`);
+    updateCurrentDisplayLayer($current);
+}
+
+global proc AEdisplayLayerManagerNoScroll(string $nodeName)
+{
+    editorTemplate -callCustom "dlManagerCurrentNew" "dlManagerCurrentReplace" "currentDisplayLayer";
+    editorTemplate -suppress "displayLayerId";
+    if (`exists "AEdependNodeTemplate"`) AEdependNodeTemplate($nodeName);
+}

@@ -1,0 +1,12 @@
+// Fill the blend history property sheet.
+
+global proc blendHistoryAttributes(string $parent, string $node)
+{
+    setParent $parent;
+    if (`attrFieldSliderGrp -exists blendPosition`)
+        attrFieldSliderGrp -edit -attribute ($node + ".position") blendPosition;
+    if (`checkBoxGrp -exists blendAutoDirection`)
+        checkBoxGrp -edit -value1 (`getAttr ($node + ".autoDirection")`) blendAutoDirection;
+    if (`checkBoxGrp -exists blendFlipNormal`)
+        checkBoxGrp -edit -value1 (`getAttr ($node + ".flipNormal")`) blendFlipNormal;
+}

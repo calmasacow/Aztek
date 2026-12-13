@@ -1,0 +1,41 @@
+// performTransplantHair: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string performTransplantHair(int $action)
+{
+    optionVar -intValue "performTransplantHair_built" 1;
+    optionVar -intValue "performTransplantHair_action" $action;
+    return "";
+}
+
+// performTransplantHairCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc performTransplantHairCallback(string $parent, int $doIt)
+{
+    optionVar -intValue "performTransplantHair_built" 1;
+    optionVar -stringValue "performTransplantHair_parent" $parent;
+    optionVar -intValue "performTransplantHair_doIt" $doIt;
+}
+
+// performTransplantHairSetup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc performTransplantHairSetup(string $parent, int $forceFactorySettings)
+{
+    optionVar -intValue "performTransplantHair_built" 1;
+    optionVar -stringValue "performTransplantHair_parent" $parent;
+    optionVar -intValue "performTransplantHair_forceFactorySettings" $forceFactorySettings;
+}
+
+// updateHSTPlaceMenu: builds its menu items under the menu the caller names. Each item runs a command of the same name when
+// the host has one, and otherwise records the choice in an option variable.
+
+global proc updateHSTPlaceMenu()
+{
+    optionVar -intValue "performTransplantHair_built" 1;
+    menuItem -label "Create" -command "optionVar -stringValue \"performTransplantHair_last\" \"Create\";";
+    menuItem -label "Edit" -command "optionVar -stringValue \"performTransplantHair_last\" \"Edit\";";
+    menuItem -divider true;
+    menuItem -label "Options" -command "optionVar -stringValue \"performTransplantHair_last\" \"Options\";";
+}

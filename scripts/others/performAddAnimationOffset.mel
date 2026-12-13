@@ -1,0 +1,107 @@
+// performAddAnimationOffset: Animation > Key > Add Animation Offset. A character redirection chooses whether the
+// offset follows rotation and translation, rotation only or translation only; the choice is an optionVar.
+
+proc addAnimOffsetOptions(int $force)
+{
+    optionVar -init $force -category "Animation.Key.Redirect" -iv animationOffsetMode 0;
+}
+
+global proc makeRedirectableSetup(string $parent, int $forceFactorySettings)
+{
+    addAnimOffsetOptions($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+
+    int $mode = `optionVar -query animationOffsetMode`;
+    radioButtonGrp -edit -select 1 redirectRotationTranslationRB;
+    radioButtonGrp -edit -select 0 redirectRotationRB;
+    radioButtonGrp -edit -select 0 redirectTranslationRB;
+    if ($mode == 1)
+        radioButtonGrp -edit -select 1 redirectRotationRB;
+    else if ($mode == 2)
+        radioButtonGrp -edit -select 1 redirectTranslationRB;
+}
+
+global proc makeRedirectableCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+
+    if (`radioButtonGrp -query -select redirectRotationRB`)
+        optionVar -intValue animationOffsetMode 1;
+    else if (`radioButtonGrp -query -select redirectTranslationRB`)
+        optionVar -intValue animationOffsetMode 2;
+    else
+        optionVar -intValue animationOffsetMode 0;
+
+    if ($doIt) {
+        performAddAnimationOffset(0);
+        addToRecentCommandQueue "performAddAnimationOffset 0" "AddAnimationOffset";
+    }
+}
+
+proc addAnimOffsetWidgets(string $parent)
+{
+    if ($parent != "")
+        setParent $parent;
+    columnLayout -adjustableColumn true;
+        frameLayout -label "Redirection type" -collapsable false;
+            columnLayout;
+                radioButtonGrp -numberOfRadioButtons 1 -label "" -label1 "Rotation and translation"
+                    redirectRotationTranslationRB;
+                radioButtonGrp -numberOfRadioButtons 1 -label "" -label1 "Rotation only"
+                    -shareCollection redirectRotationTranslationRB redirectRotationRB;
+                radioButtonGrp -numberOfRadioButtons 1 -label "" -label1 "Translation only"
+                    -shareCollection redirectRotationTranslationRB redirectTranslationRB;
+            setParent ..;
+        setParent ..;
+    setParent ..;
+}
+
+global proc makeRedirectableOptions()
+{
+    string $layout = `getOptionBox`;
+    setParent $layout;
+    setOptionBoxCommandName("redirect");
+    setUITemplate -pushTemplate DefaultTemplate;
+    tabLayout -scrollable true -tabsVisible false;
+
+    string $parent = `columnLayout -adjustableColumn true`;
+    addAnimOffsetWidgets($parent);
+    string $callback = "makeRedirectableCallback " + $parent;
+    string $setup = "makeRedirectableSetup " + $parent;
+
+    button -edit -label "Redirect" -command ($callback + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ($callback + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ($setup + " 1") (getOptionBoxResetBtn());
+    setUITemplate -popTemplate;
+
+    setOptionBoxTitle("Character Redirection Options");
+    setOptionBoxHelpTag("Redirect");
+    makeRedirectableSetup($parent, 0);
+    showOptionBox();
+}
+
+proc string addAnimOffsetCommand()
+{
+    addAnimOffsetOptions(0);
+    int $mode = `optionVar -query animationOffsetMode`;
+    string $selection[] = `ls -selection`;
+    if (!size($selection))
+        error "performAddAnimationOffset: select the object to offset first.";
+    return "doAddAnimationOffsetArgList 1 { \"" + $selection[0] + "\", \"" + $mode + "\" };";
+}
+
+global proc string performAddAnimationOffset(int $action)
+{
+    string $cmd = "";
+    if ($action == 1) {
+        makeRedirectableOptions();
+    } else {
+        addAnimOffsetOptions(0);
+        $cmd = `addAnimOffsetCommand`;
+        if ($action == 0)
+            evalEcho $cmd;
+    }
+    return $cmd;
+}

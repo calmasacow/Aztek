@@ -1,0 +1,9 @@
+// showLayerEditor: retired; the Display Layer editor opens its own tabs now.
+
+global proc showLayerEditor(string $tab)
+{
+	if (`exists obsoleteProc`)
+		obsoleteProc("showLayerEditor", "showLayerEditor.mel");
+	else
+		warning "showLayerEditor is obsolete.";
+}

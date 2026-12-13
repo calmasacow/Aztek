@@ -1,0 +1,115 @@
+// doCreateGeometryCache: creates the geometry cache for the selected shapes, with the time range, distribution, file
+// name, action, simulation rate, format and world-space settings the option box collected. The host has no cache file
+// command, so the settings are kept and the shapes reported when the caching command is absent.
+global proc string[] doCreateGeometryCache(int $version, string $args[])
+{
+    string $cacheFiles[];
+    if ($version > 6 || size($args) > 17) {
+        error "doCreateGeometryCache has too many arguments.";
+        return $cacheFiles;
+    }
+    string $directory = "";
+    string $fileName = "";
+    int $useAsPrefix = 0;
+    int $perGeometry = 0;
+    string $action = "replace";
+    int $force = 0;
+    int $inherit = 0;
+    int $toFloat = 0;
+    string $distribution = "OneFilePerFrame";
+    int $rangeMode = $args[0];
+    float $start = $args[1];
+    float $end = $args[2];
+    float $simRate = 1.0;
+    int $sampleMult = 1;
+    string $format = "mcx";
+    int $worldSpace = 0;
+    if ($rangeMode == 1) {
+        catchQuiet($start = `getAttr defaultRenderGlobals.startFrame`);
+        catchQuiet($end = `getAttr defaultRenderGlobals.endFrame`);
+    } else if ($rangeMode == 2) {
+        catchQuiet($start = `playbackOptions -query -minTime`);
+        catchQuiet($end = `playbackOptions -query -maxTime`);
+    }
+    if ($version > 1) {
+        $distribution = $args[3];
+        $directory = $args[5];
+        $perGeometry = $args[6];
+        $fileName = $args[7];
+        $useAsPrefix = $args[8];
+    }
+    if ($version > 2) {
+        $action = $args[9];
+        $force = $args[10];
+        if (size($args) > 11) $simRate = $args[11];
+        if (size($args) > 12) $sampleMult = $args[12];
+    }
+    if ($version > 3) {
+        $inherit = $args[13];
+        $toFloat = $args[14];
+    }
+    if ($version > 4) $format = $args[15];
+    if ($version > 5) $worldSpace = $args[16];
+
+    if ($action == "merge" || $action == "mergeDelete") {
+        if (`exists doMergeCache`) {
+            string $mergeArgs[] = {"1", $start, $end, $args[3], $directory, $fileName, $useAsPrefix, $force,
+                                   $simRate, $sampleMult, $action, "geom", $format};
+            catchQuiet($cacheFiles = doMergeCache("2", $mergeArgs));
+        }
+        return $cacheFiles;
+    }
+
+    string $cacheNodes[] = `ls -selection -type "cacheFile"`;
+    for ($cacheNode in $cacheNodes)
+        catchQuiet(`select -deselect $cacheNode`);
+    string $shapes[];
+    if (`exists getGeometriesToCache`)
+        catchQuiet($shapes = getGeometriesToCache());
+    if (size($shapes) == 0) {
+        string $picked[] = `ls -selection`;
+        for ($node in $picked) {
+            string $leaves[] = `listRelatives -shapes $node`;
+            if (size($leaves) == 0)
+                $leaves[0] = $node;
+            for ($leaf in $leaves)
+                $shapes[size($shapes)] = $leaf;
+        }
+    }
+    if (size($shapes) == 0) {
+        error "Select the geometry to cache.";
+        return $cacheFiles;
+    }
+
+    optionVar -stringValue geomCacheArgDirectory $directory;
+    optionVar -stringValue geomCacheArgName $fileName;
+    optionVar -stringValue geomCacheArgDistribution $distribution;
+    optionVar -stringValue geomCacheArgAction $action;
+    optionVar -stringValue geomCacheArgFormat $format;
+    optionVar -floatValue geomCacheArgStart $start;
+    optionVar -floatValue geomCacheArgEnd $end;
+    optionVar -floatValue geomCacheArgRate $simRate;
+    optionVar -intValue geomCacheArgSamples $sampleMult;
+    optionVar -intValue geomCacheArgPerGeometry $perGeometry;
+    optionVar -intValue geomCacheArgPrefix $useAsPrefix;
+    optionVar -intValue geomCacheArgWorldSpace $worldSpace;
+    optionVar -stringValue geomCacheArgShapes (stringArrayToString($shapes, " "));
+    if (!`exists cacheFile`) {
+        warning "The cache file command is not available; the settings are kept.";
+        return $cacheFiles;
+    }
+    for ($shape in $shapes) {
+        string $file = $fileName;
+        if ($useAsPrefix)
+            $file += "_" + $shape;
+        string $cmd = "cacheFile -createCacheNode -fileName \"" + $file + "\"";
+        if ($directory != "")
+            $cmd += " -directory \"" + $directory + "\"";
+        $cmd += " -cacheFormat \"" + $format + "\" -cacheDistr " + $distribution + " -cnm \"" + $shape + "\"";
+        string $made = "";
+        catchQuiet($made = `eval($cmd)`);
+        if ($made != "")
+            $cacheFiles[size($cacheFiles)] = $made;
+    }
+    return $cacheFiles;
+}

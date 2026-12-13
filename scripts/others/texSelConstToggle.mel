@@ -1,0 +1,13 @@
+// texSelConstToggle: turn the UV selection constraint off, or back to its last kind.
+global proc texSelConstToggle()
+{
+    global string $gPrevTexSelConsType;
+    int $face[] = `polySelectConstraint -q -ufo`;
+    int $border = `polySelectConstraint -q -bo`;
+    int $texture = `polySelectConstraint -q -ubs`;
+    int $loop = `polySelectConstraint -q -ulp`;
+    int $ring = `polySelectConstraint -q -urp`;
+    int $uv = `polySelectConstraint -q -uv`;
+    int $enabled = (size($face) > 0 ? $face[0] : 0) || $border || $texture || $loop || $ring || $uv;
+    texSelConstSet($enabled ? "off" : $gPrevTexSelConsType);
+}

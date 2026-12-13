@@ -1,0 +1,118 @@
+// texturePanelCreatePopupContextMenu: the UV editor's right-click menu, tailored to the selected component type.
+proc tpccMenuItem(string $label, string $command, string $position, int $option)
+{
+    if ($option) menuItem -label $label -optionBox true -radialPosition $position -command $command;
+    else menuItem -label $label -radialPosition $position -command $command;
+}
+
+proc tpccLayout()
+{
+    menuItem -label ("Layout") -sm 1 -radialPosition "SW";
+        menuItem -label ("Layout UV") -command "LayoutUV";
+        menuItem -optionBox true -command "LayoutUVOptions";
+        menuItem -label ("Layout Along U") -command "texLayoutAlong(0)";
+        menuItem -label ("Layout Along V") -command "texLayoutAlong(1)";
+    setParent -menu ..;
+}
+
+proc tpccUnfold()
+{
+    menuItem -label ("Unfold") -sm 1 -radialPosition "W";
+        menuItem -label ("Unfold") -command "UnfoldUV";
+        menuItem -optionBox true -command "UnfoldUVOptions";
+        menuItem -label ("Unfold Along U") -command "uvTkDoUnfoldAlong(2)";
+        menuItem -label ("Unfold Along V") -command "uvTkDoUnfoldAlong(1)";
+    setParent -menu ..;
+}
+
+proc tpccMapping()
+{
+    menuItem -label ("Mapping") -sm 1 -radialPosition "N";
+        menuItem -label ("Planar Mapping") -command "UVPlanarProjection";
+        menuItem -optionBox true -command "UVPlanarProjectionOptions";
+        menuItem -label ("Normal Based Mapping") -command "UVNormalBasedProjection";
+        menuItem -optionBox true -command "UVNormalBasedProjectionOptions";
+        menuItem -label ("Automatic Mapping") -command "UVAutomaticProjection";
+        menuItem -optionBox true -command "UVAutomaticProjectionOptions";
+    setParent -menu ..;
+}
+
+global proc texturePanelCreatePopupContextMenu(string $parent)
+{
+    if (!`popupMenu -query -exists $parent`) return;
+    popupMenu -edit -deleteAllItems $parent;
+    setParent -menu $parent;
+    string $mask = "";
+    catchQuiet($mask = `getComponentMask`);
+    if ($mask == "polymeshUV") {
+        menuItem -label ("Snap") -sm 1 -radialPosition "N";
+            tpccMenuItem ("Snap Together") "UVSnapTogether" "NE" 0;
+            tpccMenuItem "" "UVSnapTogetherOptions" "NE" 1;
+            tpccMenuItem ("Match Grid") "GridUV" "SW" 0;
+            tpccMenuItem "" "GridUVOptions" "SW" 1;
+        setParent -menu ..;
+        menuItem -label ("Optimize") -radialPosition "E" -command "OptimzeUVs";
+        menuItem -optionBox true -radialPosition "E" -command "OptimzeUVsOptions";
+        tpccLayout();
+        tpccUnfold();
+        tpccMenuItem ("Normalize") "NormalizeUVs" "NW" 0;
+        tpccMenuItem "" "NormalizeUVsOptions" "NW" 1;
+        menuItem -label ("Flip") -command "FlipUVs";
+        menuItem -optionBox true -command "FlipUVsOptions";
+        menuItem -label ("Unitize") -command "UnitizeUVs";
+        menuItem -optionBox true -command "UnitizeUVsOptions";
+        menuItem -divider true;
+        menuItem -label ("Cut U Vs") -command "CutUVs";
+        menuItem -label ("Delete U Vs") -command "DeleteUVs";
+        menuItem -label ("Merge U Vs") -command "MergeUV";
+        menuItem -optionBox true -command "MergeUVOptions";
+        menuItem -label ("Sew U Vs") -command "SewUVs";
+        menuItem -divider true;
+        menuItem -label ("Measure Pixel Distance")
+            -command "texCalculatePixelDistance";
+    } else if ($mask == "meshUVShell") {
+        tpccMapping();
+        menuItem -label ("Optimize") -radialPosition "E" -command "OptimzeUVs";
+        menuItem -optionBox true -radialPosition "E" -command "OptimzeUVsOptions";
+        tpccLayout();
+        tpccUnfold();
+        menuItem -label ("Normalize") -command "NormalizeUVs";
+        menuItem -optionBox true -command "NormalizeUVsOptions";
+        menuItem -label ("Unitize") -command "UnitizeUVs";
+        menuItem -optionBox true -command "UnitizeUVsOptions";
+        menuItem -divider true;
+        menuItem -label ("Gather Shells") -command "UVGatherShells";
+        menuItem -label ("Orient Shells") -command "UVOrientShells";
+        menuItem -label ("Randomize Shells") -command "RandomizeShells";
+        menuItem -optionBox true -command "RandomizeShellsOptions";
+        menuItem -label ("Stack Similar") -command "UVStackSimilarShells";
+        menuItem -optionBox true -command "UVStackSimilarShellsOptions";
+    } else if ($mask == "facet") {
+        tpccMapping();
+        menuItem -label ("Create UV Shell") -command "CreateUVShellAlongBorder";
+        tpccLayout();
+        tpccUnfold();
+        menuItem -label ("Normalize") -command "NormalizeUVs";
+        menuItem -optionBox true -command "NormalizeUVsOptions";
+        menuItem -label ("Flip") -command "FlipUVs";
+        menuItem -optionBox true -command "FlipUVsOptions";
+        menuItem -label ("Match Grid") -command "GridUV";
+        menuItem -optionBox true -command "GridUVOptions";
+    } else if ($mask == "edge") {
+        menuItem -label ("Move And Sew Edges") -command "performPolyMapSewMove 0";
+        menuItem -optionBox true -command "performPolyMapSewMove 1";
+        menuItem -label ("Optimize") -command "OptimzeUVs";
+        menuItem -optionBox true -command "OptimzeUVsOptions";
+        menuItem -label ("Sew") -command "SewUVs";
+        menuItem -label ("Cut") -command "CutUVs";
+        tpccUnfold();
+    } else {
+        menuItem -label ("Optimize") -command "OptimzeUVs";
+        menuItem -optionBox true -command "OptimzeUVsOptions";
+        menuItem -label ("Create UV Shell") -command "CreateUVShellAlongBorder";
+        tpccLayout();
+        tpccUnfold();
+    }
+    menuItem -divider true;
+    menuItem -label ("Toggle Shell Borders") -command "ToggleUVShellBorder";
+}

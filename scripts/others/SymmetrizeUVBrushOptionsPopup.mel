@@ -1,0 +1,69 @@
+// SymmetrizeUVBrushOptionsPopup: the symmetrize UV brush options. The axis, offset, increment, flood-shells and brush
+// size values live in option variables and are pushed to the context when one is current.
+
+global string $gSymmetrizeUVWin = "symmetrizeUVBrushOptionsWin";
+
+proc int symmetrizeUVValue(string $key, int $fallback)
+{
+    if (`optionVar -exists $key`)
+        return `optionVar -query $key`;
+    return $fallback;
+}
+
+proc float symmetrizeUVFloat(string $key, float $fallback)
+{
+    if (`optionVar -exists $key`)
+        return `optionVar -query $key`;
+    return $fallback;
+}
+
+global proc symmetrizeUVOptionChanged()
+{
+    int $axis = 0;
+    catchQuiet($axis = `optionMenuGrp -query -select symUVAxisMenu` - 1);
+    optionVar -intValue polySymmetrizeUVAxis $axis;
+    float $offset = 0.5;
+    catchQuiet($offset = `floatFieldGrp -query -value1 symUVOffsetField`);
+    optionVar -floatValue polySymmetrizeUVAxisOffset $offset;
+    float $increment = 0.1;
+    catchQuiet($increment = `floatFieldGrp -query -value1 symUVIncrementField`);
+    optionVar -floatValue polySymmetrizeUVAxisIncrement $increment;
+    int $flood = 0;
+    catchQuiet($flood = `checkBoxGrp -query -value1 symUVFloodCheck`);
+    optionVar -intValue polySymmetrizeUVFloodShells $flood;
+    float $size = 0.1;
+    catchQuiet($size = `floatFieldGrp -query -value1 symUVSizeField`);
+    string $ctx = `currentCtx`;
+    if (`exists SymmetrizeUVContext` && $ctx != "") {
+        catchQuiet(`SymmetrizeUVContext -edit -a $axis $ctx`);
+        catchQuiet(`SymmetrizeUVContext -edit -ap $offset $ctx`);
+        catchQuiet(`SymmetrizeUVContext -edit -ai $increment $ctx`);
+        catchQuiet(`SymmetrizeUVContext -edit -fs $flood $ctx`);
+        catchQuiet(`SymmetrizeUVContext -edit -sizeuv $size $ctx`);
+    }
+}
+
+global proc SymmetrizeUVBrushOptionsPopup()
+{
+    global string $gSymmetrizeUVWin;
+    if (`window -exists $gSymmetrizeUVWin`) {
+        showWindow $gSymmetrizeUVWin;
+        return;
+    }
+    string $win = `window -title "Symmetrize UV Options" -widthHeight 320 190 $gSymmetrizeUVWin`;
+    columnLayout -adjustableColumn true;
+    optionMenuGrp -label "Axis" -changeCommand "symmetrizeUVOptionChanged" -width 200 symUVAxisMenu;
+    menuItem -label "U";
+    menuItem -label "V";
+    optionMenuGrp -edit -select ((symmetrizeUVValue("polySymmetrizeUVAxis", 0)) + 1) symUVAxisMenu;
+    floatFieldGrp -label "Axis Offset" -value1 (symmetrizeUVFloat("polySymmetrizeUVAxisOffset", 0.5))
+        -changeCommand "symmetrizeUVOptionChanged" symUVOffsetField;
+    floatFieldGrp -label "Increment" -value1 (symmetrizeUVFloat("polySymmetrizeUVAxisIncrement", 0.1))
+        -changeCommand "symmetrizeUVOptionChanged" symUVIncrementField;
+    checkBoxGrp -label "Flood Shells" -value1 (symmetrizeUVValue("polySymmetrizeUVFloodShells", 0))
+        -changeCommand "symmetrizeUVOptionChanged" symUVFloodCheck;
+    floatFieldGrp -label "Brush Size" -value1 (symmetrizeUVFloat("polySymmetrizeUVSize", 0.1))
+        -changeCommand "symmetrizeUVOptionChanged" symUVSizeField;
+    button -label "Apply" -command "symmetrizeUVOptionChanged";
+    showWindow $win;
+}

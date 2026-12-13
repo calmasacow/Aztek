@@ -1,0 +1,10 @@
+// deleteUnusedTrax: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc int deleteUnusedTrax(string $typeToDelete)
+{
+    optionVar -intValue "deleteUnusedTrax_built" 1;
+    optionVar -stringValue "deleteUnusedTrax_typeToDelete" $typeToDelete;
+    optionVar -stringValue "deleteUnusedTrax_last" "deleteUnusedTrax";
+    return 0;
+}

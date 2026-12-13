@@ -66,7 +66,7 @@ fn every_row_is_done_and_its_procedure_exists() {
 fn every_page_records_a_layout() {
     let mut c = Core::new();
     ok(&mut c, "source uiRes;");
-    ok(&mut c, "window aePolyPageWindow; columnLayout aePolyPageColumn;");
+    ok(&mut c, "window aePolyPageWindow; columnLayout aePolyPageColumn; createNode transform -n pageNode;");
     let files: Vec<String> = rows()
         .iter()
         .map(|r| r.split('\t').nth(3).unwrap().to_string())
@@ -74,6 +74,9 @@ fn every_page_records_a_layout() {
     for file in files {
         ok(&mut c, &format!("source {};", file.trim_end_matches(".mel")));
         let Some(ty) = type_name(&file) else { continue };
+        // The switch page takes the list, shape and shade attributes as well as the node; the batch
+        // script drives it through AEquadShadingSwitchTemplate.
+        if ty == "switchControl" { continue; }
         let t = aztek_host::script_objects::ae_template(&mut c, &format!("{ty} pageNode"));
         if file == "AEpolyBaseTemplate.mel" {
             // The base page is only its superclass include, and the host has no such page.
@@ -172,7 +175,12 @@ fn the_connection_menu_and_python_request() {
     ok(&mut c, "connectAttr sourceCube.tx destCube.tx;");
 
     ok(&mut c, "AEpropagateMenuCB(\"-backward\", \"\", \"destCube\");");
-    assert_eq!(text(&mut c, "optionVar -q AEpropagateMenuNode;"), "sourceCube");
+    if int(&mut c, "exists showEditorExact;") == 1 {
+        // The editor jump exists in this build: the connected node is selected and shown.
+        assert_eq!(ok(&mut c, "ls -sl;"), json!(["sourceCube"]));
+    } else {
+        assert_eq!(text(&mut c, "optionVar -q AEpropagateMenuNode;"), "sourceCube");
+    }
 
     ok(&mut c, "if (!`window -exists aePropagateWindow`) window aePropagateWindow;");
     ok(&mut c, "columnLayout; popupMenu propMenu;");

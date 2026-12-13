@@ -1,0 +1,5 @@
+// polyCreateFacetProperties: the create facet tool's settings page.
+global proc polyCreateFacetProperties()
+{
+    if (`exists "polyEditFacetProperties"`) polyEditFacetProperties("polyCreateFacet", "polyCreateFacetCtx");
+}

@@ -1,0 +1,140 @@
+// artPuttyProperties: the Sculpt (Putty) paint tool's settings. The operation row picks push, pull, smooth, relax, pinch,
+// slide or erase; the rest hold brush strength, auto smooth, the reference vector and the limits.
+
+global proc artPuttyCreateOperationFrame(string $parent, string $currTool)
+{
+    setUITemplate -pushTemplate OptionsTemplate;
+    setParent $parent;
+    columnLayout artPuttyOperationLayout;
+        separator -style "none" -height 5;
+        rowColumnLayout -numberOfColumns 8 -columnWidth 1 100
+            -columnWidth 2 35 -columnWidth 3 35 -columnWidth 4 35 -columnWidth 5 35
+            -columnWidth 6 35 -columnWidth 7 35 -columnWidth 8 35;
+            text -align "right" -label "Sculpt operation";
+            symbolCheckBox -height 36 -image "sculptPush.png" -annotation "Push" artPuttyPushIcon;
+            symbolCheckBox -height 36 -image "sculptPull.png" -annotation "Pull" artPuttyPullIcon;
+            symbolCheckBox -height 36 -image "sculptSmooth.png" -annotation "Smooth" artPuttySmoothIcon;
+            symbolCheckBox -height 36 -image "sculptRelax.png" -annotation "Relax" artPuttyRelaxIcon;
+            symbolCheckBox -height 36 -image "sculptPinch.png" -annotation "Pinch" artPuttyPinchIcon;
+            symbolCheckBox -height 36 -image "sculptSlide.png" -annotation "Slide" artPuttySlideIcon;
+            symbolCheckBox -height 36 -image "sculptErase.png" -annotation "Erase" artPuttyEraseIcon;
+        setParent ..;
+        separator -style "none" -height 5;
+        floatSliderGrp -field true -label "Brush strength" -columnAlign3 "left" "left" "left"
+            -columnWidth3 60 35 120 -minValue 1 -maxValue 100 artPuttyBrushStrength;
+        separator -style "none" -height 10;
+        checkBoxGrp -label "" -label1 "Auto smooth" -columnAlign1 "right" autoSmooth;
+        intSliderGrp -field true -label "Smooth strength" -columnAlign3 "left" "left" "left"
+            -columnWidth3 60 35 120 -minValue 1 -maxValue 10 smoothStrength;
+        separator -style "none" -height 10;
+        radioButtonGrp -label "Reference vector" -numberOfRadioButtons 3
+            -columnWidth4 130 75 95 80
+            -label1 "Normal" -label2 "First normal" -label3 "View" rv0Radio;
+        radioButtonGrp -label "" -shareCollection rv0Radio -numberOfRadioButtons 3
+            -columnWidth4 130 75 95 80 -label1 "X axis" -label2 "Y axis" -label3 "Z axis" rv1Radio;
+        radioButtonGrp -label "" -shareCollection rv0Radio -numberOfRadioButtons 3
+            -columnWidth4 130 75 95 80 -label1 "U axis" -label2 "V axis" -label3 "UV axis" rv2Radio;
+        rowColumnLayout -numberOfColumns 2 -columnWidth 1 133 -columnWidth 2 183 -columnAlign 2 "center" rvUVLayout;
+            button -recomputeSize false -width 133 -visible false -command "" ;
+            checkBox -label "Enable UV axis" -value 0 -width 183
+                -onCommand "enableAdjustUVVector()" -offCommand "disableAdjustUVVector()" rvUVVect;
+        setParent ..;
+        separator -style "none" -height 10;
+        rowColumnLayout -numberOfColumns 2 -columnWidth 1 330 -columnWidth 2 20;
+            floatSliderGrp -field true -label "Max displacement" -precision 4 -step 0.05
+                -minValue 0.0 -fieldMinValue 0.0 -maxValue 5.0 -fieldMaxValue 100000000.0 maxDisp;
+        setParent ..;
+        rowColumnLayout -numberOfColumns 2 -columnWidth 1 330 -columnWidth 2 20;
+            floatSliderGrp -field true -label "Seam pole tolerance" -precision 4
+                -minValue 0.0001 -maxValue 1.0 -value 0.05 collapseCVTol;
+        setParent ..;
+        rowColumnLayout -numberOfColumns 1 -columnSpacing 1 133 -columnWidth 1 183;
+            button -label "Flood" -annotation "Flood the whole surface" artPuttyFloodButton;
+        setParent ..;
+        separator -style "none" -height 5;
+        separator -style "single" -height 5;
+        rowColumnLayout -numberOfColumns 3 -columnWidth 1 133 -columnWidth 2 155 -columnWidth 3 70;
+            text -align "right" -label "Reference surface";
+            checkBox -label "Update on stroke" refSurfaceChk;
+            button -label "Update" updateButton;
+            text -align "right" -label "Erase surface";
+            checkBox -label "Update on stroke" eraseSurfaceChk;
+            button -label "Update" eraseSurfaceButton;
+        setParent ..;
+        separator -style "none" -height 5;
+    setParent ..;
+    setUITemplate -popTemplate;
+}
+
+global proc enableAdjustUVVector()
+{
+    string $ctx = `currentCtx`;
+    int $none = 1;
+    if (`exists artBaseCtx`)
+        catchQuiet($none = (`artBaseCtx -query -dragSlider $ctx` == "none"));
+    if ($none && `exists artActivateScreenSlider`)
+        catchQuiet(`artActivateScreenSlider "uv_vector"`);
+    if (`checkBox -exists rvUVVect` && !`checkBox -query -value rvUVVect`)
+        checkBox -edit -value true rvUVVect;
+}
+
+global proc disableAdjustUVVector()
+{
+    string $ctx = `currentCtx`;
+    int $active = 0;
+    if (`exists artBaseCtx`)
+        catchQuiet($active = (`artBaseCtx -query -dragSlider $ctx` == "uvvector"));
+    if ($active && `exists artDeactivateScreenSlider`)
+        catchQuiet(`artDeactivateScreenSlider`);
+    if (`checkBox -exists rvUVVect` && `checkBox -query -value rvUVVect`)
+        checkBox -edit -value false rvUVVect;
+}
+
+global proc artPuttyProperties()
+{
+    string $context = `currentCtx`;
+    string $tool = `contextInfo -class $context`;
+
+    setUITemplate -pushTemplate DefaultTemplate;
+    string $parent = `toolPropertyWindow -query -location`;
+    if ($parent == "")
+        $parent = `setParent -query`;
+    if ($parent != "")
+        setParent $parent;
+    columnLayout -adjustableColumn true artPutty;
+
+        frameLayout -label "Brush" -collapsable true -collapse false artPuttyBrushFrame;
+            if (`exists artisanCreateBrushFrame`)
+                catchQuiet(`artisanCreateBrushFrame "artPuttyBrushFrame" $tool`);
+        setParent ..;
+
+        frameLayout -label "Sculpt parameters" -collapsable true -collapse false artPuttyOperationFrame;
+            artPuttyCreateOperationFrame("artPuttyOperationFrame", $tool);
+        setParent ..;
+
+        frameLayout -label "Stroke" -collapsable true -collapse true artPuttyStrokeFrame;
+            if (`exists artisanCreateStrokeFrame`)
+                catchQuiet(`artisanCreateStrokeFrame "artPuttyStrokeFrame" $tool`);
+        setParent ..;
+
+        frameLayout -label "Stylus pressure" -collapsable true -collapse true artPuttyPressureFrame;
+            if (`exists artisanCreatePressureFrame`)
+                catchQuiet(`artisanCreatePressureFrame "artPuttyPressureFrame" $tool`);
+        setParent ..;
+
+        frameLayout -label "Attribute maps" -collapsable true -collapse true artAttrAttrMapFrame;
+            if (`exists artisanCreateAttrMapFrame`)
+                catchQuiet(`artisanCreateAttrMapFrame "artAttrAttrMapFrame" $tool`);
+        setParent ..;
+
+        frameLayout -label "Display" -collapsable true -collapse true artPuttyDisplayFrame;
+            if (`exists artisanCreateDisplayFrame`)
+                catchQuiet(`artisanCreateDisplayFrame "artPuttyDisplayFrame" $tool`);
+        setParent ..;
+
+    setParent ..;
+    setUITemplate -popTemplate;
+
+    if (`exists artPuttyCallback`)
+        catchQuiet(`artPuttyCallback "artPuttyCtx"`);
+}

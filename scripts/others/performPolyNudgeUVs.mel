@@ -1,0 +1,30 @@
+// performPolyNudgeUVs: nudge the selected UVs by the saved amount in a direction.
+proc pnuvOptions(int $force)
+{
+    optionVar -init $force -category "UV Editor.Nudge UVs"
+        -fv polyNudgeUVFactor 0.1
+        -iv polyNudgeUVAbsolute 0;
+}
+
+global proc performPolyNudgeUVs(string $dir)
+{
+    pnuvOptions(0);
+    float $step = `optionVar -q polyNudgeUVFactor`;
+    int $absolute = `optionVar -q polyNudgeUVAbsolute`;
+    float $du = 0.0; float $dv = 0.0;
+    if (stringArrayContains("upLeft", $dir) || $dir == "left" || $dir == "downLeft") $du = -$step;
+    if ($dir == "upRight" || $dir == "right" || $dir == "downRight") $du = $step;
+    if ($dir == "upLeft" || $dir == "up" || $dir == "upRight") $dv = $step;
+    if ($dir == "downLeft" || $dir == "down" || $dir == "downRight") $dv = -$step;
+    int $relative = 1;
+    if (`exists "texMoveContext"`) catchQuiet($relative = `texMoveContext -q -snapComponentsRelative texMoveContext`);
+    if ($absolute && !$relative) {
+        string $objs[] = `ls -dag -objectsOnly -selection`;
+        for ($o in $objs) {
+            if ($du != 0.0) catchQuiet(`setAttr ($o + ".uvPivotU") $step`);
+            if ($dv != 0.0) catchQuiet(`setAttr ($o + ".uvPivotV") $step`);
+        }
+        return;
+    }
+    catchQuiet(`polyEditUV -u $du -v $dv -r $relative`);
+}

@@ -1,0 +1,32 @@
+// texNormalProjection: project each group of selected faces along the average of their normals.
+global proc texNormalProjection(int $keepRatio, int $beforeDeformers, string $newUVSetName)
+{
+    texCheckSelection("any");
+    string $selection[] = `ls -selection`;
+    catchQuiet(`ConvertSelectionToFaces`);
+    string $groups[] = texGetMeshCompGroups("face");
+    for ($group in $groups) {
+        string $faces[] = stringToStringArray($group, " ");
+        string $normals[] = eval("polyInfo -faceNormals " + $group);
+        float $nx = 0.0; float $ny = 0.0; float $nz = 0.0;
+        for ($line in $normals) {
+            vector $n = texGetPolyInfoNormalVector($line);
+            $nx += $n.x; $ny += $n.y; $nz += $n.z;
+        }
+        if (size($normals) > 0) { $nx /= size($normals); $ny /= size($normals); $nz /= size($normals); }
+        string $axis = "z";
+        if (abs($nx) >= abs($ny) && abs($nx) >= abs($nz)) $axis = "x";
+        else if (abs($ny) >= abs($nx) && abs($ny) >= abs($nz)) $axis = "y";
+        catchQuiet(`select $faces`);
+        string $cmd = "polyProjection -ch 1 -type planar -md " + $axis;
+        if ($keepRatio) $cmd += " -kir";
+        $cmd += (" -ibd " + ($beforeDeformers ? 1 : 0));
+        if ($newUVSetName != "") {
+            string $created[] = `polyUVSet -create -uvSet $newUVSetName`;
+            if (size($created) > 0) $cmd += (" -uvSetName \"" + $created[0] + "\"");
+        }
+        catchQuiet(eval($cmd));
+    }
+    catchQuiet(`select $selection`);
+    if (`exists "texOrientShells"`) catchQuiet(`texOrientShells`);
+}

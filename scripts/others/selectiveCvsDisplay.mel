@@ -1,0 +1,34 @@
+// selectiveCvsDisplay: shows only the selected CVs of the selected NURBS surfaces, or all of them.
+
+global proc selectiveCvsDisplay(int $hide)
+{
+	string $surfaces[] = `filterExpand -expand false -selectionMask 28`;
+	if (size($surfaces) == 0) {
+		warning "No CVs on a NURBS surface are selected.";
+		return;
+	}
+	string $objects[] = {};
+	for ($item in $surfaces) {
+		string $parts[];
+		tokenize $item "." $parts;
+		$objects[size($objects)] = $parts[0];
+	}
+	$objects = stringArrayRemoveDuplicates($objects);
+	string $filtered[] = `filterExpand -expand false -selectionMask 10 $objects`;
+	if (size($filtered) == 0) {
+		warning "No CVs on a NURBS surface are selected.";
+		return;
+	}
+	for ($surface in $filtered) {
+		int $already = 0;
+		catchQuiet($already = `getAttr ($surface + ".selectiveCvDisplay")`);
+		if ($hide == $already) {
+			if ($hide)
+				warning ("Selective CV display is already on for " + $surface + ".");
+			else
+				warning ("Selective CV display is already off for " + $surface + ".");
+			continue;
+		}
+		catchQuiet(`setAttr ($surface + ".selectiveCvDisplay") $hide`);
+	}
+}

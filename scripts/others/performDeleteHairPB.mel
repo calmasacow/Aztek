@@ -1,0 +1,7 @@
+// performDeleteHairPB: run the delete-hair-PB command and return it.
+global proc string performDeleteHairPB(int $action)
+{
+    string $cmd = "doDeleteHairPB";
+    if ($action == 0 && `exists "doDeleteHairPB"`) catchQuiet(eval($cmd));
+    return $cmd;
+}

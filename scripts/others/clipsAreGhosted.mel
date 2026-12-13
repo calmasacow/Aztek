@@ -1,0 +1,28 @@
+// clipsAreGhosted: 0 when no clip is ghosted, 1 when every clip is, 2 when only some are. A clip is ghosted when its
+// clip data node is visible.
+
+proc int clipHasGhost(string $clip)
+{
+	string $plugs[] = `listConnections -plugs true -source true -destination false ($clip + ".clipData")`;
+	if (size($plugs) == 0)
+		return 0;
+	string $parts[];
+	tokenize $plugs[0] "." $parts;
+	if (size($parts) == 0)
+		return 0;
+	int $visible = 0;
+	catchQuiet($visible = `getAttr ($parts[0] + ".visibility")`);
+	return $visible;
+}
+
+global proc int clipsAreGhosted(string $clips[])
+{
+	int $sum = 0;
+	for ($clip in $clips)
+		$sum += clipHasGhost($clip);
+	if ($sum == 0)
+		return 0;
+	if ($sum == size($clips))
+		return 1;
+	return 2;
+}

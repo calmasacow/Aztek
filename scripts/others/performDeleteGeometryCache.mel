@@ -1,0 +1,52 @@
+// performDeleteGeometryCache: the Delete Geometry Cache option box, its callbacks and its action.
+
+proc deleteGeomCacheSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Delete Geometry Cache" -intValue deleteGeometryCacheAllSelected 1;
+}
+
+proc string deleteGeometryCacheOptions()
+{
+	return " -allSelected " + (`optionVar -query deleteGeometryCacheAllSelected`);
+}
+
+proc string deleteGeometryCacheHelp()
+{
+	return "Delete Geometry Cache";
+}
+
+proc string deleteGeometryCacheAssembleCmd()
+{
+	return "deleteGeometryCache" + deleteGeometryCacheOptions();
+}
+
+global proc deleteGeomCacheSetup(string $parent, int $forceFactorySettings)
+{
+	deleteGeomCacheSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true deleteGeometryCacheLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query deleteGeometryCacheAllSelected` deleteGeometryCacheAllCB;
+	setParent ..;
+}
+
+global proc deleteGeomCacheCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists deleteGeometryCacheAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 deleteGeometryCacheAllCB`);
+		optionVar -intValue deleteGeometryCacheAllSelected $all;
+	}
+}
+
+global proc string performDeleteGeometryCache(int $action)
+{
+	deleteGeomCacheSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = deleteGeometryCacheAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return deleteGeometryCacheOptions();
+}

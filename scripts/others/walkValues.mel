@@ -1,0 +1,38 @@
+// walkValues: fills the Walk tool sheet from its context.
+
+global proc walkValues(string $toolName)
+{
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, "walk.png", "WalkTool");
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		catchQuiet(`setParent ($parent + "|walk")`);
+	int $hud = 0;
+	float $speed = 1.0;
+	float $height = 3.0;
+	float $sensitivity = 1.0;
+	float $crouch = 1.0;
+	catchQuiet($hud = `walkCtx -query -walkToolHud $toolName`);
+	catchQuiet($speed = `walkCtx -query -walkSpeed $toolName`);
+	catchQuiet($height = `walkCtx -query -walkHeight $toolName`);
+	catchQuiet($sensitivity = `walkCtx -query -walkSensitivity $toolName`);
+	catchQuiet($crouch = `walkCtx -query -crouchCount $toolName`);
+	if (`checkBoxGrp -exists walkToolHudCheckBoxItem`)
+		checkBoxGrp -edit -value1 $hud -changeCommand1 ("walkCtx -edit -walkToolHud #1 " + $toolName)
+			walkToolHudCheckBoxItem;
+	if (`floatSliderGrp -exists walkSpeed`)
+		floatSliderGrp -edit -changeCommand ("walkCtx -edit -walkSpeed #1 " + $toolName)
+			-value $speed walkSpeed;
+	if (`floatFieldGrp -exists walkHeight`)
+		floatFieldGrp -edit -changeCommand ("walkCtx -edit -walkHeight #1 " + $toolName)
+			-value1 $height walkHeight;
+	if (`floatSliderGrp -exists walkSensitivity`)
+		floatSliderGrp -edit -changeCommand ("walkCtx -edit -walkSensitivity #1 " + $toolName)
+			-value $sensitivity walkSensitivity;
+	if (`floatSliderGrp -exists crouchCount`)
+		floatSliderGrp -edit -changeCommand ("walkCtx -edit -crouchCount #1 " + $toolName)
+			-value $crouch crouchCount;
+	if (`exists toolPropertySelect`)
+		toolPropertySelect("walk");
+}

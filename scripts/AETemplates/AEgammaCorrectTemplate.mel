@@ -1,0 +1,17 @@
+// AEgammaCorrectTemplate: the gamma correction page.
+
+global proc AEgammaCorrectTemplate(string $nodeName)
+{
+	if (`exists AEswatchDisplay`)
+		AEswatchDisplay($nodeName);
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Gamma Correction Attributes") -collapse 0;
+	editorTemplate -addControl "value";
+	editorTemplate -addControl "gamma";
+	editorTemplate -addControl "renderPassMode";
+	editorTemplate -endLayout;
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

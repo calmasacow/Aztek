@@ -1,0 +1,32 @@
+// randomizeFollicles: moves each selected follicle by up to the given range in UV space, keeping the move
+// only when the new spot is valid.
+
+global proc randomizeFollicles(float $range)
+{
+	string $follicles[] = `ls -selection -dag -type follicle`;
+	if (size($follicles) == 0) {
+		warning "Select follicles to randomize.";
+		return;
+	}
+	for ($follicle in $follicles) {
+		float $oldU = `getAttr ($follicle + ".parameterU")`;
+		float $oldV = `getAttr ($follicle + ".parameterV")`;
+		int $valid = 0;
+		int $tries = 8;
+		while ($tries > 0) {
+			float $u = $oldU + `rand $range` - $range * 0.5;
+			float $v = $oldV + `rand $range` - $range * 0.5;
+			setAttr ($follicle + ".parameterU") $u;
+			setAttr ($follicle + ".parameterV") $v;
+			if (`getAttr ($follicle + ".validUv")`) {
+				$valid = 1;
+				break;
+			}
+			$tries--;
+		}
+		if (!$valid) {
+			setAttr ($follicle + ".parameterU") $oldU;
+			setAttr ($follicle + ".parameterV") $oldV;
+		}
+	}
+}

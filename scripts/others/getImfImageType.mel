@@ -1,0 +1,28 @@
+// getImfImageType: the image type key of the current image format, by the same table as the extension:
+// the renderer's numbers (32 png, 3 tif, 8 jpg, 19 tga, 51 exr) first, then the other reference formats.
+
+global proc string getImfImageType()
+{
+	int $format = 0;
+	catchQuiet($format = `getAttr "defaultRenderGlobals.imageFormat"`);
+	string $type = "iff";
+	switch ($format) {
+	case 1: case 2: case 3: $type = "tif"; break;
+	case 4: case 8: $type = "jpg"; break;
+	case 5: case 7: $type = "sgi"; break;
+	case 12: $type = "psd"; break;
+	case 19: case 20: $type = "tga"; break;
+	case 21: case 22: $type = "rpf"; break;
+	case 25: case 26: $type = "dds"; break;
+	case 32: $type = "png"; break;
+	case 35: case 36: $type = "exr"; break;
+	case 38: $type = "dpx"; break;
+	case 39: $type = "cin"; break;
+	case 51: $type = "exr"; break;
+	case 60: $type = "swf"; break;
+	case 61: $type = "ai"; break;
+	case 62: $type = "svg"; break;
+	case 63: $type = "swft"; break;
+	}
+	return $type;
+}

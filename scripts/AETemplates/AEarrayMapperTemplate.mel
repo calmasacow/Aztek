@@ -1,0 +1,11 @@
+// AEarrayMapperTemplate: the Attribute Editor page of the AEarrayMapperTemplate node, built from the shared page helper.
+global proc AEarrayMapperTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("Array Mapper", 0);
+	AEtRows({"minValue", "maxValue", "computeNode"});
+	AEtPanelClose();
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtHide({"uCoordPP", "vCoordPP", "doTime"});
+	AEtEndPage();
+}

@@ -1,0 +1,19 @@
+// AEtrimTemplate: the trim history page.
+
+global proc AEtrimTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout ("Trim History") -collapse 0;
+	editorTemplate -callCustom "AEinputNew \"Input Surface\"" "AEinputReplace \"Input Surface\"" "inputSurface";
+	editorTemplate -addControl "selected";
+	editorTemplate -addControl "shrink";
+	editorTemplate -addControl "tolerance";
+	editorTemplate -addControl "locatorU";
+	editorTemplate -addControl "locatorV";
+	editorTemplate -endLayout;
+	editorTemplate -suppress "inputCurve";
+	if (`exists AEabstractBaseCreateTemplate`)
+		AEabstractBaseCreateTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

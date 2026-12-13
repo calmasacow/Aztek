@@ -1,0 +1,28 @@
+// contextPolyToolsUVMM: the UV marking menu: the mapping menu, the UV tools and the UV editor entries.
+
+global proc contextPolyToolsUVMM()
+{
+	menuItem -label "Mapping" -subMenu true -radialPosition "N" -allowOptionBoxes true;
+		if (`exists contextPolyToolsUVMappingMM`)
+			contextPolyToolsUVMappingMM();
+		setParent -menu ..;
+	menuItem -label "UV Editor" -version "2018" -command "TextureViewWindow" -image "textureEditor.png";
+	menuItem -label "UV Set Editor" -command "UVSetEditor" -image "polyUVSetEditor.png";
+	menuItem -label "Layout UVs" -command "LayoutUV" -radialPosition "NE" -allowOptionBoxes true -image "polyLayoutUV.png";
+	menuItem -optionBox true -command "LayoutUVOptions" -image "polyLayoutUV.png";
+	menuItem -label "Unfold UVs" -command "UnfoldUV" -radialPosition "E" -image "polyUnfoldUV.png";
+	menuItem -optionBox true -command "UnfoldUVOptions" -image "polyUnfoldUV.png";
+	menuItem -label "Optimize UVs" -command "OptimzeUVs" -radialPosition "SE" -allowOptionBoxes true -image "polyOptimizeUV.png";
+	menuItem -optionBox true -command "OptimzeUVsOptions" -image "polyOptimizeUV.png";
+	menuItem -label "Flip UVs" -command "FlipUVs" -radialPosition "S" -image "polyFlipUV.png";
+	menuItem -label "Auto Seams" -version "2018" -command "performPolyAutoSeamUV 0" -radialPosition "SW" -allowOptionBoxes true -image "polyAutoSeams.png";
+	menuItem -optionBox true -command "performPolyAutoSeamUV 1" -image "polyAutoSeams.png";
+	menuItem -label "Cut Sew UVs" -version "2018" -command "SetCutSewUVTool" -radialPosition "W" -image "CutSewUVTool.png";
+	menuItem -optionBox true -command "SetCutSewUVTool; toolPropertyWindow;" -image "CutSewUVTool.png";
+	menuItem -label "Grab UV Tool" -version "2016" -command "SetMeshGrabUVTool" -radialPosition "NW" -allowOptionBoxes true -image "UV_3D_Grab_Brush.png";
+	menuItem -optionBox true -command "ShowMeshGrabUVToolOptions" -image "UV_3D_Grab_Brush.png";
+	int $textureBorders = 0;
+	catchQuiet($textureBorders = `polyOptions -query -displayMapBorders`);
+	menuItem -divider true;
+	menuItem -label "Texture Borders" -checkBox ($textureBorders != 0) -command "ToggleTextureBorderEdges";
+}

@@ -1,0 +1,21 @@
+// trimToolScript: makes the Trim context if missing and enters it; 3 also opens its property sheet.
+
+proc createTrimContext(string $tool)
+{
+	if (`exists trimCtx` && !`trimCtx -exists $tool`) {
+		if (`exists rememberCtxSettings`)
+			catchQuiet(`rememberCtxSettings `trimCtx -rpo true -i1 "trim.png" $tool``);
+	}
+}
+
+global proc string trimToolScript(int $setToTool)
+{
+	string $tool = "trimContext";
+	createTrimContext($tool);
+	catchQuiet(`setToolTo $tool`);
+	if ($setToTool == 3)
+		catchQuiet(`toolPropertyWindow`);
+	else if ($setToTool != 4)
+		warning "The Trim tool takes 3 or 4.";
+	return $tool;
+}

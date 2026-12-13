@@ -1,0 +1,30 @@
+// textureEditorIsolateSelect: add, remove or clear the UV editor's isolate-select set.
+proc teisRemove(string $objects[])
+{
+    string $there[] = `ls "texIsolateSet"`;
+    if (size($there) == 0) return;
+    for ($object in $objects) {
+        string $faces[] = `polyListComponentConversion -fv -fe -fuv -fvf -tf $object`;
+        if (size($faces) > 0) catchQuiet(`sets -e -remove texIsolateSet $faces`);
+    }
+}
+
+global proc textureEditorIsolateSelect(int $mode)
+{
+    string $mask = "";
+    catchQuiet($mask = `getComponentMask`);
+    string $objects[] = `ls -hl -dag -shapes -noIntermediate`;
+    if (size($objects) == 0) $objects = `ls -sl -dag -shapes -noIntermediate`;
+    if ($mode == 0) { teisRemove($objects); return; }
+    if ($mask == "none") return;
+    string $components[] = `ls -sl`;
+    string $faces[] = `polyListComponentConversion -ff -fv -fe -fuv -fvf -tf $components`;
+    if (size($faces) == 0) return;
+    string $there[] = `ls "texIsolateSet"`;
+    if ($mode == 1) {
+        if (size($there) == 0) catchQuiet(`sets -name "texIsolateSet" -facets true $faces`);
+        else catchQuiet(`sets -e -addElement texIsolateSet $faces`);
+    } else if ($mode == 2 && size($there) > 0) {
+        catchQuiet(`sets -e -remove texIsolateSet $faces`);
+    }
+}

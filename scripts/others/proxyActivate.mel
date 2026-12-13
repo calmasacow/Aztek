@@ -1,0 +1,38 @@
+// proxyActivate: makes a reference the active proxy of its set, loading it and unloading the old one when
+// asked.
+
+global proc proxyActivate(string $newRefNode, int $doFileIO)
+{
+	if (!`exists isValidReference`)
+		catchQuiet(`source "proxyUtils"`);
+	if (`exists isValidReference` && !isValidReference($newRefNode)) {
+		error ("The node " + $newRefNode + " is not a reference.");
+		return;
+	}
+	string $managerPlug = `connectionInfo -sourceFromDestination ($newRefNode + ".proxyMsg")`;
+	if ($managerPlug == "") {
+		error ("The reference " + $newRefNode + " does not belong to a proxy set.");
+		return;
+	}
+	string $manager = `plugNode $managerPlug`;
+	string $active[] = `connectionInfo -destinationFromSource ($manager + ".activeProxy")`;
+	if (size($active) > 1) {
+		error ("The proxy set of " + $newRefNode + " has more than one active proxy.");
+		return;
+	}
+	string $old = "";
+	if (size($active) == 1) {
+		string $behind[] = `connectionInfo -destinationFromSource $active[0]`;
+		if (size($behind) == 1)
+			$old = `plugNode $behind[0]`;
+		disconnectAttr ($manager + ".activeProxy") $active[0];
+	}
+	connectAttr ($manager + ".activeProxy") $managerPlug;
+	if ($doFileIO && $old != "" && `objExists ($old + ".fileName")`) {
+		string $file = `getAttr ($old + ".fileName")`;
+		if ($file != "")
+			catchQuiet(`file -unloadReference $old $file`);
+	}
+	if ($doFileIO)
+		catchQuiet(`file -loadReference $newRefNode`);
+}

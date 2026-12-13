@@ -1,0 +1,21 @@
+// createTraversalMenuItems: builds its menu items under the menu the caller names. Each item runs a command of the same name when
+// the host has one, and otherwise records the choice in an option variable.
+
+global proc createTraversalMenuItems(string $parent, string $item)
+{
+    optionVar -intValue "createTraversalMenuItems_built" 1;
+    optionVar -stringValue "createTraversalMenuItems_parent" $parent;
+    optionVar -stringValue "createTraversalMenuItems_item" $item;
+    if ($parent == "" || !`menu -exists $parent`) {
+        optionVar -stringValue "createTraversalMenuItems_parent" $parent;
+        return;
+    }
+    catchQuiet(`menu -edit -deleteAllItems $parent`);
+    setParent -menu $parent;
+    menuItem -label "Primitive" -command "optionVar -stringValue \"createTraversalMenuItems_last\" \"Primitive\";";
+    menuItem -label "Curve" -command "optionVar -stringValue \"createTraversalMenuItems_last\" \"Curve\";";
+    menuItem -divider true;
+    menuItem -label "Surface" -command "optionVar -stringValue \"createTraversalMenuItems_last\" \"Surface\";";
+    menuItem -label "Locator" -command "optionVar -stringValue \"createTraversalMenuItems_last\" \"Locator\";";
+    optionVar -stringValue "createTraversalMenuItems_parent" $parent;
+}

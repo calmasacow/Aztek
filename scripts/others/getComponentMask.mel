@@ -1,0 +1,16 @@
+// getComponentMask: which component type selection is masked to, or "none".
+
+global proc string getComponentMask()
+{
+	if (`selectType -q -vertex`)
+		return "vertex";
+	if (`selectType -q -edge`)
+		return "edge";
+	if (`selectType -q -facet`)
+		return "facet";
+	if (`selectType -q -polymeshUV`)
+		return "polymeshUV";
+	if (`selectType -q -meshUVShell`)
+		return "meshUVShell";
+	return "none";
+}

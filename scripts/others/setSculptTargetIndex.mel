@@ -1,0 +1,49 @@
+// setSculptTargetIndex: sets the target a blend shape sculpts, returning to no target when it matches.
+
+global proc setSculptTargetIndex(string $blendShape, int $idx, int $ivm, float $ibWeight)
+{
+	string $inputTarget = $blendShape + ".inputTarget";
+	int $count = 0;
+	catchQuiet($count = `getAttr -size $inputTarget`);
+	int $indices[] = {};
+	catchQuiet($indices = `getAttr -multiIndices $inputTarget`);
+	if ($count == 0)
+		return;
+	for ($i = 0; $i < $count; $i++) {
+		int $index = $indices[$i];
+		string $target = $blendShape + ".inputTarget[" + $index + "].sculptTargetIndex";
+		int $oldIndex = 0;
+		catchQuiet($oldIndex = `getAttr $target`);
+		string $weightAttr = $blendShape + ".inputTarget[" + $index + "].sculptInbetweenWeight";
+		float $oldWeight = 0.0;
+		catchQuiet($oldWeight = `getAttr $weightAttr`);
+		if ($oldIndex == -1 && $idx == -1)
+			return;
+		if ($oldIndex == $idx && abs($oldWeight - $ibWeight) < 1e-5)
+			$idx = -1;
+		catchQuiet(`setAttr $weightAttr $ibWeight`);
+		catchQuiet(`setAttr $target $idx`);
+	}
+	if ($ivm != 1)
+		return;
+	string $message = "";
+	if ($idx > -1) {
+		string $name = "";
+		if (abs($ibWeight - 1.0) < 1e-5) {
+			string $plug = $blendShape + ".weight[" + $idx + "]";
+			catchQuiet($name = `aliasAttr -query $plug`);
+			$message = "Sculpting the blend shape target " + $name;
+		} else {
+			int $inbetween = 5000 + $ibWeight * 1000;
+			string $plug = $blendShape + ".inbetweenInfoGroup[" + $idx + "].inbetweenInfo[" + $inbetween + "].inbetweenTargetName";
+			catchQuiet($name = `getAttr $plug`);
+			$message = "Sculpting the inbetween blend shape target " + $name;
+		}
+	} else {
+		if (`exists inViewMessage`)
+			catchQuiet(`inViewMessage -clear "botCenter"`);
+		$message = "Sculpting is turned off for " + $blendShape + ".";
+	}
+	if (`exists inViewMessage`)
+		catchQuiet(`inViewMessage -smallMessage $message -position "botCenter" -fade`);
+}

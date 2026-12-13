@@ -1,0 +1,66 @@
+// stitchSrfProperties: the Stitch Surface tool property sheet: blending, edge weights, samples and cascading.
+
+proc stitchSrfOtherCallbacks(string $parent)
+{
+	if ($parent != "")
+		setParent $parent;
+	if (`checkBoxGrp -exists stitchSrfContinuityOptions`)
+		checkBoxGrp -edit
+			-changeCommand1 "stitchSurfaceCtx -edit -keepG0 #1 `currentCtx`"
+			-changeCommand2 "stitchSurfaceCtx -edit -keepG1 #1 `currentCtx`" stitchSrfContinuityOptions;
+	if (`checkBoxGrp -exists stitchNodeOptions`)
+		checkBoxGrp -edit -changeCommand1 "stitchSurfaceCtx -edit -cascade #1 `currentCtx`" stitchNodeOptions;
+	if (`floatSliderGrp -exists weight1Slider`)
+		floatSliderGrp -edit -changeCommand "stitchSurfaceCtx -edit -weight0 #1 `currentCtx`" weight1Slider;
+	if (`floatSliderGrp -exists weight2Slider`)
+		floatSliderGrp -edit -changeCommand "stitchSurfaceCtx -edit -weight1 #1 `currentCtx`" weight2Slider;
+	if (`intSliderGrp -exists sampleCountField`)
+		intSliderGrp -edit -changeCommand "stitchSurfaceCtx -edit -samples #1 `currentCtx`" sampleCountField;
+}
+
+proc optionalStitchSurfaceProperties(string $parent, string $context)
+{
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	if ($parent != "")
+		setParent $parent;
+	frameLayout -label "Stitch Settings" -borderVisible true -collapse false -collapsable true;
+		columnLayout;
+			checkBoxGrp -numberOfCheckBoxes 2 -label "Blending" -label1 "Position" -label2 "Tangent"
+				stitchSrfContinuityOptions;
+			floatSliderGrp -field true -fieldMinValue 0.0 -fieldMaxValue 1.0 -step 0.1
+				-min 0 -max 1 -label "Weighting on Edge 1" weight1Slider;
+			floatSliderGrp -field true -fieldMinValue 0.0 -fieldMaxValue 1.0 -step 0.1
+				-min 0 -max 1 -label "Weighting on Edge 2" weight2Slider;
+			intSliderGrp -label "Samples" -min 20 -max 400 -fieldMinValue 0 -fieldMaxValue 1000
+				sampleCountField;
+			checkBoxGrp -numberOfCheckBoxes 1 -label1 "Cascade" stitchNodeOptions;
+		setParent ..;
+	setParent ..;
+	stitchSrfOtherCallbacks($parent);
+	catchQuiet(`setUITemplate -popTemplate`);
+}
+
+global proc stitchSrfProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	string $context = "";
+	catchQuiet($context = `currentCtx`);
+	string $node = "";
+	catchQuiet($node = `stitchSurfaceCtx -query -toolNode $context`);
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true stitchSrf;
+		separator -style "none";
+		string $inner = `setParent -query`;
+		optionalStitchSurfaceProperties($inner, "stitchSurfaceCtx");
+		if (`exists stitchSrfHistoryAttributes`)
+			stitchSrfHistoryAttributes($inner, $node, "none");
+		if (`exists stitchSrfHistoryLink`)
+			stitchSrfHistoryLink($inner, $node);
+		if (`exists commonModellingProperties`)
+			catchQuiet(`commonModellingProperties($inner, "stitchSurfaceCtx")`);
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+}

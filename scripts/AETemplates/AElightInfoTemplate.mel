@@ -1,0 +1,12 @@
+// AElightInfoTemplate: the Attribute Editor page of the AElightInfoTemplate node, built from the shared page helper.
+global proc AElightInfoTemplate(string $nodeName)
+{
+	AEtCall("AEswatchDisplay", $nodeName);
+	AEtBeginPage();
+	AEtPanelOpen("Light Info Attributes", 0);
+	AEtRows({"lightDirectionOnly"});
+	AEtPanelClose();
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtHide({"worldMatrix"});
+	AEtEndPage();
+}

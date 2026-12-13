@@ -1,0 +1,9 @@
+// AEenvironmentFogTemplate: Attribute Editor page.
+global proc AEenvironmentFogTemplate(string $nodeName)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $nodeName;
+editorTemplate -beginScrollLayout;
+if (`exists AEimplicitShapeTemplate`) AEimplicitShapeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

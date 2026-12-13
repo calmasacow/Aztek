@@ -1,0 +1,16 @@
+// hyperGraphWindowList: fills the two lists of hypergraph panels by the view they show.
+
+global proc hyperGraphWindowList(string $hierarchyPanels[], string $connectionPanels[])
+{
+	$hierarchyPanels = {};
+	$connectionPanels = {};
+	string $panels[] = `getPanel -scriptType hyperGraphPanel`;
+	for ($panel in $panels) {
+		string $graphType = "";
+		catchQuiet($graphType = `hyperGraph -query -graphType ($panel + "HyperGraphEd")`);
+		if ($graphType == "DAG")
+			$hierarchyPanels[size($hierarchyPanels)] = $panel;
+		else if ($graphType == "DG")
+			$connectionPanels[size($connectionPanels)] = $panel;
+	}
+}

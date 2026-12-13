@@ -1,0 +1,144 @@
+// performAppendHairCache: the Append to Hair Cache option box. The settings are optionVars, and the box turns them into
+// a doAppendHairCache call, which the command runs against the active classic hair cache.
+
+proc performAppendHairCache_options(int $force)
+{
+    optionVar -init $force -category "Dynamics.nHair.Classic Hair.Append to Hair Cache"
+        -iv appendHairCacheTimeRange 2
+        -fv appendHairCacheStartTime 1.0
+        -fv appendHairCacheEndTime 10.0
+        -iv appendHairCacheSampling 1
+        -iv appendHairCacheSamplingRate 1;
+}
+
+global proc appendHairCacheEnabling()
+{
+    int $startEnd = (`radioButtonGrp -query -select appendHairCacheTimeRange4` == 1);
+    floatFieldGrp -edit -enable $startEnd appendHairCacheStartEndTime;
+}
+
+global proc appendHairCacheSetup(string $parent, int $forceFactorySettings)
+{
+    performAppendHairCache_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+
+    int $range = `optionVar -query appendHairCacheTimeRange`;
+    eval("radioButtonGrp -edit -select 1 appendHairCacheTimeRange" + $range);
+
+    float $start = `optionVar -query appendHairCacheStartTime`;
+    float $end = `optionVar -query appendHairCacheEndTime`;
+    floatFieldGrp -edit -value1 $start -value2 $end appendHairCacheStartEndTime;
+
+    radioButtonGrp -edit -select `optionVar -query appendHairCacheSampling` appendHairCacheSampling;
+    intSliderGrp -edit -value `optionVar -query appendHairCacheSamplingRate` appendHairCacheSamplingRate;
+
+    appendHairCacheEnabling();
+}
+
+global proc appendHairCacheCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+
+    int $range = 2;
+    if (`radioButtonGrp -query -select appendHairCacheTimeRange1`)
+        $range = 1;
+    else if (`radioButtonGrp -query -select appendHairCacheTimeRange2`)
+        $range = 2;
+    else if (`radioButtonGrp -query -select appendHairCacheTimeRange3`)
+        $range = 3;
+    else if (`radioButtonGrp -query -select appendHairCacheTimeRange4`)
+        $range = 4;
+    optionVar -intValue appendHairCacheTimeRange $range;
+
+    optionVar -floatValue appendHairCacheStartTime `floatFieldGrp -query -value1 appendHairCacheStartEndTime`;
+    optionVar -floatValue appendHairCacheEndTime `floatFieldGrp -query -value2 appendHairCacheStartEndTime`;
+    optionVar -intValue appendHairCacheSampling `radioButtonGrp -query -select appendHairCacheSampling`;
+    optionVar -intValue appendHairCacheSamplingRate `intSliderGrp -query -value appendHairCacheSamplingRate`;
+
+    if ($doIt)
+        performAppendHairCache 0;
+}
+
+proc string performAppendHairCache_command()
+{
+    performAppendHairCache_options(0);
+    return "doAppendHairCache 1 { "
+        + "\"" + `optionVar -query appendHairCacheTimeRange` + "\""
+        + ",\"" + `optionVar -query appendHairCacheStartTime` + "\""
+        + ",\"" + `optionVar -query appendHairCacheEndTime` + "\""
+        + ",\"" + `optionVar -query appendHairCacheSampling` + "\""
+        + ",\"" + `optionVar -query appendHairCacheSamplingRate` + "\""
+        + " };";
+}
+
+proc performAppendHairCache_optionBox()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("appendHairCache");
+
+    int $template = `uiTemplate -exists DefaultTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate DefaultTemplate;
+    tabLayout -tabsVisible 0 -scrollable 1;
+
+    string $parent = `columnLayout -adjustableColumn 1`;
+
+    radioButtonGrp -numberOfRadioButtons 1 -label ("Append Time Range")
+        -label1 ("Current Time")
+        -changeCommand "appendHairCacheEnabling" appendHairCacheTimeRange1;
+    radioButtonGrp -numberOfRadioButtons 1 -shareCollection appendHairCacheTimeRange1 -label ""
+        -label1 ("Current Time Slider")
+        -changeCommand "appendHairCacheEnabling" appendHairCacheTimeRange2;
+    radioButtonGrp -numberOfRadioButtons 1 -shareCollection appendHairCacheTimeRange1 -label ""
+        -label1 (localizedUIComponentLabel("Time Slider"))
+        -changeCommand "appendHairCacheEnabling" appendHairCacheTimeRange3;
+    radioButtonGrp -numberOfRadioButtons 1 -shareCollection appendHairCacheTimeRange1 -label ""
+        -label1 ("Start End")
+        -changeCommand "appendHairCacheEnabling" appendHairCacheTimeRange4;
+
+    floatFieldGrp -numberOfFields 2 -label ("Start End Label") appendHairCacheStartEndTime;
+    separator -height 5 -style "none";
+
+    radioButtonGrp -numberOfRadioButtons 2 -label ("Sampling")
+        -label1 ("Over") -label2 ("Under")
+        appendHairCacheSampling;
+    intSliderGrp -label ("Rate") -min 1 -max 5 -fieldMinValue 1 -fieldMaxValue 100
+        -value 1 appendHairCacheSamplingRate;
+
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label ("Append")
+        -command ("appendHairCacheCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("appendHairCacheCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("appendHairCacheSetup " + $parent + " 1") (getOptionBoxResetBtn());
+
+    setOptionBoxTitle("Append Hair Cache Options");
+    setOptionBoxHelpTag("AppendToHairCache");
+
+    eval("appendHairCacheSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// 0 runs the command, 1 opens the option box, 2 only returns the command.
+global proc string performAppendHairCache(int $action)
+{
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            performAppendHairCache_options(0);
+            $cmd = `performAppendHairCache_command`;
+            eval($cmd);
+            break;
+        case 1:
+            performAppendHairCache_optionBox();
+            break;
+        case 2:
+            $cmd = `performAppendHairCache_command`;
+            break;
+    }
+    return $cmd;
+}

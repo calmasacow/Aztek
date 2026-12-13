@@ -1,0 +1,41 @@
+// shelfStyle: gives one shelf tab a style and an icon size.
+
+global proc shelfStyle(string $style, string $size, string $shelfLayout)
+{
+	int $width = 34;
+	int $height = 34;
+	int $rowHeight = 40;
+	if ($style == "nochange")
+		catchQuiet($style = `optionVar -query shelfItemStyle`);
+	if ($size == "nochange")
+		catchQuiet($size = `optionVar -query shelfItemSize`);
+	if ($size == "small")
+		$size = "Small";
+	else if ($size == "medium")
+		$size = "Medium";
+	else if ($size == "large")
+		$size = "Large";
+	if ($size != "Small" && $size != "Medium" && $size != "Large")
+		$size = "Small";
+	int $medium = $size == "Medium";
+	int $large = $size == "Large";
+	if ($style == "textOnly") {
+		$width = 120;
+		$height = 20;
+		$rowHeight = 26;
+	} else if ($style == "iconAndTextHorizontal") {
+		$width = $large ? 144 : ($medium ? 128 : 150);
+		$height = $large ? 64 : ($medium ? 48 : 34);
+		$rowHeight = $height + 6;
+	} else if ($style == "iconAndTextVertical") {
+		$width = $large ? 80 : ($medium ? 80 : 122);
+		$height = $large ? 84 : ($medium ? 68 : 54);
+		$rowHeight = $height + 6;
+	} else {
+		$style = "iconOnly";
+		$width = $large ? 64 : ($medium ? 48 : 34);
+		$height = $large ? 64 : ($medium ? 48 : 34);
+		$rowHeight = $height + 6;
+	}
+	catchQuiet(`shelfLayout -edit -style $style -cellWidthHeight $width $height -height $rowHeight $shelfLayout`);
+}

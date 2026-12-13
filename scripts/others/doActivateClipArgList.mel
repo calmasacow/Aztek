@@ -1,0 +1,64 @@
+// doActivateClipArgList: activates, deactivates or toggles the selected clips, or a named clip, on their characters.
+// Version 1 takes the operation only; version 2 takes the operation, the work-on-selection flag and an optional clip.
+proc string[] _dacSelectedClips()
+{
+    string $clips[] = `ls -type "clip" -selection`;
+    return $clips;
+}
+
+proc string _dacCharacter(string $clip)
+{
+    string $characters[] = `listConnections -type "character" $clip`;
+    if (size($characters) > 0)
+        return $characters[0];
+    string $schedulers[] = `listConnections -type "clipScheduler" $clip`;
+    if (size($schedulers) > 0)
+        catchQuiet($characters = `listConnections -type "character" $schedulers[0]`);
+    return (size($characters) > 0) ? $characters[0] : "";
+}
+
+global proc doActivateClipArgList(string $version, string $args[])
+{
+    int $versionNum = $version;
+    int $op = 0;
+    int $workOnSelection = 1;
+    string $clip = "";
+    if ($versionNum == 1) {
+        $op = $args[1];
+    } else {
+        $op = $args[0];
+        $workOnSelection = $args[1];
+        if (size($args) > 2)
+            $clip = $args[2];
+    }
+    string $clips[];
+    if ($workOnSelection)
+        $clips = _dacSelectedClips();
+    if ($clip != "" && !stringArrayContains($clip, $clips))
+        $clips[size($clips)] = $clip;
+    if (size($clips) == 0) {
+        error "Select an animation clip first.";
+        return;
+    }
+    int $changed = 0;
+    for ($one in $clips) {
+        string $character = _dacCharacter($one);
+        if ($character == "") {
+            warning ("The clip " + $one + " is not on a character.");
+            continue;
+        }
+        string $source = "";
+        catchQuiet($source = `getAttr ($one + ".clipSource")`);
+        string $active = "";
+        catchQuiet($active = `clip -query -active $character`);
+        string $wanted = $source;
+        if ($op == 0)
+            $wanted = "default";
+        else if ($op == 2)
+            $wanted = ($active == $source) ? "default" : $source;
+        catchQuiet(`clip -edit -active $wanted $character`);
+        $changed++;
+    }
+    string $word = ($op == 0) ? "deactivated" : (($op == 1) ? "activated" : "toggled");
+    print (" " + $changed + " clips " + $word + ".\n");
+}

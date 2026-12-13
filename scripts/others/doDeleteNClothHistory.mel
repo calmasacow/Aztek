@@ -1,0 +1,33 @@
+// doDeleteNClothHistory: removes the construction history above or below the cache on the selected simulation objects.
+global proc doDeleteNClothHistory(string $version, string $args[])
+{
+    string $objects[];
+    if (`exists getNclothObjectsToCache`)
+        catchQuiet($objects = getNclothObjectsToCache(0));
+    if (size($objects) == 0) {
+        string $picked[] = `ls -selection`;
+        for ($node in $picked) {
+            string $kind = "";
+            catchQuiet($kind = `nodeType $node`);
+            if ($kind == "cloth" || $kind == "nCloth" || $kind == "collider" || $kind == "nRigid" ||
+                $kind == "hairSystem" || $kind == "nParticle")
+                $objects[size($objects)] = $node;
+        }
+    }
+    if (size($objects) == 0) {
+        error "Select a simulation object first.";
+        return;
+    }
+    string $mode = $args[0];
+    for ($object in $objects) {
+        string $meshes[] = `listConnections -type "mesh" -shapes true ($object + ".inputMesh")`;
+        if (size($meshes) == 0)
+            continue;
+        string $cmd = "bakePartialHistory";
+        if ($mode == "preCache")
+            $cmd += " -preCache " + $meshes[0];
+        else
+            $cmd += " -pre " + $meshes[0];
+        catchQuiet(`eval $cmd`);
+    }
+}

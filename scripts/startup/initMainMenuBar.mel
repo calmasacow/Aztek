@@ -1,0 +1,95 @@
+// initMainMenuBar: the main menu bar's menu sets, deferred menus and the menu-mode switch.
+
+global proc updateDropDownMenu(string $dropDown, int $isOptionMenuGrp)
+{
+    updateDropDownMenu2($dropDown, $isOptionMenuGrp, 1);
+}
+
+global proc updateDropDownMenu2(string $dropDown, int $isOptionMenuGrp, int $addCustomize)
+{
+    int $exists = 0;
+    if ($isOptionMenuGrp)
+        $exists = `optionMenuGrp -exists $dropDown`;
+    else
+        $exists = `optionMenu -exists $dropDown`;
+    if (!$exists)
+        return;
+    string $sets[];
+    catchQuiet($sets = `menuSet -query -allMenuSets`);
+    string $labels[];
+    for ($set in $sets)
+        $labels[size($labels)] = $set;
+    if ($addCustomize)
+        $labels[size($labels)] = "Customize...";
+    if ($isOptionMenuGrp) {
+        int $select = `optionMenuGrp -query -select $dropDown`;
+        optionMenuGrp -edit -deleteAllItems $dropDown;
+        setParent -menu $dropDown;
+        for ($label in $labels)
+            menuItem -label $label;
+        if ($select > 0 && $select <= size($labels))
+            optionMenuGrp -edit -select $select $dropDown;
+    } else {
+        optionMenu -edit -deleteAllItems $dropDown;
+        setParent -menu $dropDown;
+        for ($label in $labels)
+            menuItem -label $label;
+    }
+}
+
+global proc updateMenuModeUI()
+{
+    string $mode = "Maya";
+    if (`optionVar -exists menuMode`)
+        $mode = `optionVar -query menuMode`;
+    if (`optionMenuGrp -exists menuModeOption`)
+        optionMenuGrp -edit -value $mode menuModeOption;
+    else if (`optionMenu -exists menuModeOption`)
+        optionMenu -edit -value $mode menuModeOption;
+    optionVar -stringValue menuMode $mode;
+}
+
+global proc buildDefaultMenuSets(string $menuSet)
+{
+    string $sets[] = {"commonMenuSet", "animationMenuSet", "dynamicsMenuSet", "renderingMenuSet",
+        "modelingMenuSet", "riggingMenuSet"};
+    for ($set in $sets) {
+        int $there = 0;
+        catchQuiet($there = `menuSet -exists $set`);
+        if (!$there)
+            catchQuiet(`menuSet -addMenuSet $set`);
+        catchQuiet(`menuSet -addMenu $set "File" "Edit" "Create" "Modify" "Display" "Window" "Help"`);
+    }
+    if ($menuSet != "")
+        catchQuiet(`menuSet -selectMenuSet $menuSet`);
+    optionVar -stringValue menuBarLastMenuSet $menuSet;
+}
+
+global proc buildSoundPopupMenu(string $parent)
+{
+    if ($parent == "" || !`popupMenu -exists $parent`)
+        return;
+    setParent -menu $parent;
+    menuItem -label "Import Sound..." -command "performSound";
+    menuItem -label "Remove Sound" -command "sound -remove";
+    optionVar -stringValue soundPopupMenuParent $parent;
+}
+
+global proc buildDeferredMenus()
+{
+    if (`exists buildFileMenu`)
+        catchQuiet(eval("buildFileMenu"));
+    if (`exists buildEditMenu`)
+        catchQuiet(eval("buildEditMenu"));
+    if (`exists buildCreateMenu`)
+        catchQuiet(eval("buildCreateMenu"));
+    if (`exists buildModifyMenu`)
+        catchQuiet(eval("buildModifyMenu"));
+    if (`exists buildDisplayMenu`)
+        catchQuiet(eval("buildDisplayMenu"));
+    if (`exists buildWindowMenu`)
+        catchQuiet(eval("buildWindowMenu"));
+    if (`exists buildHelpMenu`)
+        catchQuiet(eval("buildHelpMenu"));
+    optionVar -intValue deferredMenusBuilt 1;
+}

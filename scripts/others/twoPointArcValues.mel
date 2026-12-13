@@ -1,0 +1,7 @@
+// twoPointArcValues: fills the Two Point Arc sheet from its context.
+
+global proc twoPointArcValues(string $toolName)
+{
+	if (`exists arcValues`)
+		catchQuiet(`arcValues($toolName, "twoPointArc", "twoPointArcCtx")`);
+}

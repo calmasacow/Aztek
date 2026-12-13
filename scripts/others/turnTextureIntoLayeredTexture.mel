@@ -1,0 +1,28 @@
+// turnTextureIntoLayeredTexture: puts a layered texture between a texture's colour and alpha and what they
+// drive.
+
+global proc turnTextureIntoLayeredTexture(string $texture)
+{
+	string $colourDestinations[] = {};
+	string $alphaDestinations[] = {};
+	catchQuiet($colourDestinations = `listConnections -destination true -plugs true ($texture + ".outColor")`);
+	catchQuiet($alphaDestinations = `listConnections -destination true -plugs true ($texture + ".outAlpha")`);
+	for ($destination in $colourDestinations) {
+		string $layered = "";
+		catchQuiet($layered = `shadingNode -asTexture layeredTexture`);
+		if ($layered == "")
+			continue;
+		catchQuiet(`disconnectAttr ($texture + ".outColor") $destination`);
+		catchQuiet(`connectAttr ($texture + ".outColor") ($layered + ".inputs[0].color")`);
+		catchQuiet(`connectAttr ($layered + ".outColor") $destination`);
+	}
+	for ($destination in $alphaDestinations) {
+		string $layered = "";
+		catchQuiet($layered = `shadingNode -asTexture layeredTexture`);
+		if ($layered == "")
+			continue;
+		catchQuiet(`disconnectAttr ($texture + ".outAlpha") $destination`);
+		catchQuiet(`connectAttr ($texture + ".outAlpha") ($layered + ".inputs[0].alpha")`);
+		catchQuiet(`connectAttr ($layered + ".outAlpha") $destination`);
+	}
+}

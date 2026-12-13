@@ -1,0 +1,14 @@
+// Node menu items for the hypergraph editor.
+
+global proc buildHypergraphNodePopupMenuItems(string $hypershade, string $node)
+{
+    string $menu = $hypershade + "NodePopup";
+    if (!`popupMenu -exists $menu`)
+        popupMenu $menu;
+    setParent -menu $menu;
+    popupMenu -edit -deleteAllItems $menu;
+    menuItem -label "Show Upstream" -command ("hyperGraph -edit -upstream " + $node);
+    menuItem -label "Show Downstream" -command ("hyperGraph -edit -downstream " + $node);
+    menuItem -divider true;
+    menuItem -label "Delete" -command ("delete " + $node);
+}

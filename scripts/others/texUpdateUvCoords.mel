@@ -1,0 +1,19 @@
+// texUpdateUvCoords: remember the UV manipulator position of the current transform tool.
+global proc texUpdateUvCoords()
+{
+    string $tool = `currentCtx`;
+    float $coords[] = {0.0, 0.0};
+    if ($tool == "moveSuperContext") catchQuiet($coords = `texMoveContext -q -position texMoveContext`);
+    else if ($tool == "RotateSuperContext") catchQuiet($coords = `texRotateContext -q -position texRotateContext`);
+    else if ($tool == "scaleSuperContext") catchQuiet($coords = `texScaleContext -q -position texScaleContext`);
+    else if ($tool == "ModelingToolkitSuperCtx") catchQuiet($coords = `ModelingToolkitSuperCtx -q -position ModelingToolkitSuperCtx`);
+    else {
+        catchQuiet(`setToolTo "moveSuperContext"`);
+        catchQuiet($coords = `texMoveContext -q -position texMoveContext`);
+        catchQuiet(`setToolTo $tool`);
+    }
+    if (size($coords) >= 2) {
+        optionVar -floatValue manipulatorCoordU_NSUV $coords[0];
+        optionVar -floatValue manipulatorCoordV_NSUV $coords[1];
+    }
+}

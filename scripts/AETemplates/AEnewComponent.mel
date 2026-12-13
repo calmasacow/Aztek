@@ -1,0 +1,26 @@
+// AEnewComponent: adds a channel box to the Attribute Editor page for a node.
+
+global int $gTextColumnWidthIndex = 1;
+global int $gChannelBoxWidgetWidthIndex = 1;
+global int $gChannelBoxWidgetHeightIndex = 1;
+
+global proc AEnewComponent(string $node)
+{
+	if (!`exists columnLayout` || !`exists channelBox`)
+		return;
+	if (`exists setUITemplate`)
+		catchQuiet(eval("setUITemplate -pushTemplate attributeEditorTemplate"));
+	string $layout = `columnLayout -adjustableColumn true -visible false`;
+	string $connection = "";
+	if (`exists selectionConnection`)
+		catchQuiet($connection = `selectionConnection -parent $layout -active`);
+	if ($connection != "")
+		channelBox -minimumWidth $gChannelBoxWidgetWidthIndex -longNameWidth $gTextColumnWidthIndex
+			-minimumHeight $gChannelBoxWidgetHeightIndex -parent $layout -mainListConnection $connection -attributeEditorMode true;
+	else
+		channelBox -parent $layout;
+	catchQuiet(eval("setParent .."));
+	catchQuiet(eval("columnLayout -edit -visible true " + $layout));
+	if (`exists setUITemplate`)
+		catchQuiet(eval("setUITemplate -popTemplate"));
+}

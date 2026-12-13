@@ -1,0 +1,42 @@
+// makeUniformEndKnotsSurface: rebuilds each selected NURBS surface so its end knots are evenly spaced,
+// keeping the shape it had.
+
+proc int getNurbsSurfaceKnots(string $srfName, float $uKnots[], float $vKnots[])
+{
+	string $info = "";
+	if (catch($info = `createNode surfaceInfo`))
+		return 1;
+	connectAttr ($srfName + ".local") ($info + ".is");
+	catchQuiet($uKnots = `getAttr ($info + ".knotsU")`);
+	catchQuiet($vKnots = `getAttr ($info + ".knotsV")`);
+	delete $info;
+	return 0;
+}
+
+global proc int makeUniformEndKnotsSurface()
+{
+	string $surfaces[] = `filterExpand -expand true -selectionMask 34`;
+	if (size($surfaces) == 0) {
+		print "Select a NURBS surface to even its end knots.\n";
+		return 1;
+	}
+	string $done = "";
+	for ($surface in $surfaces) {
+		string $copies[] = `duplicate $surface`;
+		if (size($copies) == 0)
+			continue;
+		string $flat = $copies[0];
+		catchQuiet(`delete -constructionHistory $flat`);
+		catchQuiet(`delete -constructionHistory $surface`);
+		if (catch(`rebuildSurface -ch 0 -rpo 1 -rt 2 -kr 1 -kcp 0 -kc 0 -tol 0.01 -fr 1 -dir 2 $surface $flat`)) {
+			print "Could not rebuild the surface with even end knots.\n";
+			return 1;
+		}
+		catchQuiet(`delete -constructionHistory $surface`);
+		delete $flat;
+		$done += " " + $surface;
+	}
+	if ($done != "")
+		eval("select -replace " + $done);
+	return 0;
+}

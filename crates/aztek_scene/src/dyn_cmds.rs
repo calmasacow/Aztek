@@ -585,6 +585,7 @@ pub fn register(c: &mut Commands<Session>) {
             .positional("meshes")
             .flag(f("solver", "sv", ArgType::String, "The solver to join (the newest, or a new one)."))
             .flag(f("preset", "p", ArgType::String, "The material it starts as: silk, cotton (the default), leather, heavyDenim or rubber.").choices(&["silk", "cotton", "leather", "heavyDenim", "rubber"]))
+            .flag(f("allSelected", "all", ArgType::Bool, "The Create nCloth option box passes it; the selected (or named) meshes become cloth either way."))
     };
     c.register(cloth("createCloth"));
     c.register(cloth("nCloth"));

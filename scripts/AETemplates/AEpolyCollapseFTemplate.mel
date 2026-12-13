@@ -1,0 +1,26 @@
+// Poly collapse face page: an optional area threshold.
+
+proc int aePolyCollapseAttr(string $nodeName, string $attr)
+{
+    if (!`objExists $nodeName` || !`attributeQuery -exists -node $nodeName $attr`)
+        return 0;
+    return `getAttr ($nodeName + "." + $attr)`;
+}
+
+global proc polyCollapseFControls(string $nodeName)
+{
+    int $enabled = `aePolyCollapseAttr($nodeName, "useAreaThreshold")`;
+    editorTemplate -dimControl $nodeName "areaThreshold" ($enabled == 0);
+}
+
+global proc AEpolyCollapseFTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Poly Collapse Face History" -collapse 0;
+    editorTemplate -addControl "useAreaThreshold" "polyCollapseFControls";
+    editorTemplate -addControl "areaThreshold";
+    editorTemplate -endLayout;
+    AEpolyModifierInclude $nodeName;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

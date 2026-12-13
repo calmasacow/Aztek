@@ -1,0 +1,57 @@
+// studioTransOptions: the Studio file translator's option box: up axis and what to include.
+
+global proc int studioTransOptions(string $parent, string $action, string $initialOptions,
+	string $resultCallback)
+{
+	string $options = "";
+	if ($action == "post") {
+		catchQuiet(`setUITemplate -pushTemplate DefaultTemplate`);
+		if ($parent != "")
+			setParent $parent;
+		radioButtonGrp -label "Up Axis" -numberOfRadioButtons 3
+			-labelArray3 "Y" "Z" "From File" -select 1 spfAxisGrpBox;
+		checkBoxGrp -label "Raytrace" -numberOfCheckBoxes 1 spfRaytraceChkBox;
+		checkBoxGrp -label "Include Cameras" -numberOfCheckBoxes 1 spfUseCamerasChkBox;
+		checkBoxGrp -label "Include Lights" -numberOfCheckBoxes 1 spfUseLightsChkBox;
+		if ($initialOptions != "") {
+			string $entries[];
+			tokenize $initialOptions ";" $entries;
+			for ($entry in $entries) {
+				string $parts[];
+				tokenize $entry "=" $parts;
+				if (size($parts) < 2)
+					continue;
+				if ($parts[0] == "Axis" && `radioButtonGrp -exists spfAxisGrpBox`) {
+					int $axisValue = $parts[1];
+					radioButtonGrp -edit -select ($axisValue + 1) spfAxisGrpBox;
+				}
+				else if ($parts[0] == "Raytrace" && $parts[1] == "1" && `checkBoxGrp -exists spfRaytraceChkBox`)
+					checkBoxGrp -edit -value1 1 spfRaytraceChkBox;
+				else if ($parts[0] == "useCameras" && $parts[1] == "1" && `checkBoxGrp -exists spfUseCamerasChkBox`)
+					checkBoxGrp -edit -value1 1 spfUseCamerasChkBox;
+				else if ($parts[0] == "useLights" && $parts[1] == "1" && `checkBoxGrp -exists spfUseLightsChkBox`)
+					checkBoxGrp -edit -value1 1 spfUseLightsChkBox;
+			}
+		}
+		catchQuiet(`setUITemplate -popTemplate`);
+		return 1;
+	}
+	if ($action == "query") {
+		int $axis = 0;
+		if (`radioButtonGrp -exists spfAxisGrpBox`)
+			catchQuiet($axis = `radioButtonGrp -query -select spfAxisGrpBox` - 1);
+		int $raytrace = 0;
+		int $cameras = 0;
+		int $lights = 0;
+		if (`checkBoxGrp -exists spfRaytraceChkBox`)
+			catchQuiet($raytrace = `checkBoxGrp -query -value1 spfRaytraceChkBox`);
+		if (`checkBoxGrp -exists spfUseCamerasChkBox`)
+			catchQuiet($cameras = `checkBoxGrp -query -value1 spfUseCamerasChkBox`);
+		if (`checkBoxGrp -exists spfUseLightsChkBox`)
+			catchQuiet($lights = `checkBoxGrp -query -value1 spfUseLightsChkBox`);
+		$options = "Axis=" + $axis + ";Raytrace=" + $raytrace + ";useCameras=" + $cameras + ";useLights=" + $lights;
+		catchQuiet(`eval($resultCallback + " \"" + $options + "\"")`);
+		return 1;
+	}
+	return 0;
+}

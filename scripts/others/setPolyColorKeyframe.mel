@@ -1,0 +1,16 @@
+// setPolyColorKeyframe: keys the colour of the selected polygon vertices or their faces' points.
+
+global proc setPolyColorKeyframe()
+{
+	string $selection[] = `ls -selection`;
+	if (size($selection) == 0)
+		return;
+	string $converted[] = {};
+	catchQuiet($converted = `polyListComponentConversion -fromVertex -fromEdge -fromUV -fromFace -toVertexFace`);
+	if (size($converted) > 0) {
+		select -replace $converted;
+		if (`exists performSetKeyframeArgList`)
+			catchQuiet(`performSetKeyframeArgList 1 {"0", "animationList"}`);
+		select -replace $selection;
+	}
+}

@@ -1,0 +1,28 @@
+// getRelatedProxies: every reference the proxy manager of a reference node manages.
+
+global proc string[] getRelatedProxies(string $refNode)
+{
+	string $proxies[];
+	if (!`exists isValidReference` || !isValidReference($refNode))
+		error ("The node " + $refNode + " is not a reference.");
+	if (!`exists proxyManager`)
+		return $proxies;
+	string $manager = proxyManager($refNode);
+	if ($manager == "")
+		return $proxies;
+	string $references[] = `listConnections -type reference ($manager + ".proxyList")`;
+	for ($i = 0; $i < size($references); $i++) {
+		string $plugs[] = `connectionInfo -dfs ($manager + ".proxyList[" + $i + "]")`;
+		if (size($plugs) != 1) {
+			warning ("The proxy manager " + $manager + " has a broken proxy connection.");
+			continue;
+		}
+		string $node = `plugNode $plugs[0]`;
+		if (`nodeType $node` != "reference") {
+			warning ("The proxy manager " + $manager + " does not point at a reference.");
+			continue;
+		}
+		$proxies[size($proxies)] = $node;
+	}
+	return $proxies;
+}

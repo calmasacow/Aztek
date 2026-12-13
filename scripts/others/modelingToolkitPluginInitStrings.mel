@@ -1,0 +1,45 @@
+// modelingToolkitPluginInitStrings: registers the Modeling Toolkit's script strings and loads its locale
+// file. The long string table lives in the plug-in's own resource file, which the host loads here.
+
+global proc modelingToolkitPluginInitStrings()
+{
+	if (`exists registerPluginResource`) {
+		string $pairs[] = {
+			"kCustomShelf", "Custom Shelf",
+			"kCancel", "Cancel",
+			"kClose", "Close",
+			"kOff", "Off",
+			"kOn", "On",
+			"kAuto", "Auto",
+			"kOptions", "Options",
+			"kHelp", "Help",
+			"kOff", "Off",
+			"kSoftSelection", "Soft Selection",
+			"kSymmetry", "Symmetry",
+			"kWorld", "World",
+			"kLocal", "Local",
+			"kCustom", "Custom",
+			"kObject", "Object",
+			"kVertex", "Vertex",
+			"kEdge", "Edge",
+			"kFace", "Face",
+			"kUV", "UV",
+			"kRelaxAffectsLabel", "Relax:",
+			"kExtendLabel", "Extend:",
+			"kSlide", "Slide",
+			"kPinch", "Pinch",
+			"kSegments", "Segments",
+			"kDivisions", "Divisions"
+		};
+		for ($i = 0; $i + 1 < size($pairs); $i += 2)
+			registerPluginResource("modelingToolkit", $pairs[$i], $pairs[$i + 1]);
+	} else {
+		string $pairs[] = { "kCancel", "Cancel", "kClose", "Close", "kOff", "Off", "kOn", "On",
+			"kAuto", "Auto", "kOptions", "Options", "kHelp", "Help", "kVertex", "Vertex", "kEdge", "Edge",
+			"kFace", "Face", "kObject", "Object" };
+		for ($i = 0; $i + 1 < size($pairs); $i += 2)
+			displayString -value $pairs[$i + 1] ("p_modelingToolkit." + $pairs[$i]);
+	}
+	if (`exists loadPluginLanguageResources`)
+		catchQuiet(`loadPluginLanguageResources("modelingToolkit", "modelingToolkit.pres.mel")`);
+}

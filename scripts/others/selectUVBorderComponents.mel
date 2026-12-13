@@ -1,0 +1,54 @@
+// selectUVBorderComponents: selects the components on the border of the UV shells.
+
+proc string uvBorderMask()
+{
+	string $mask = "";
+	if (`exists getComponentMask`)
+		catchQuiet($mask = getComponentMask());
+	return $mask;
+}
+
+global proc string[] selectUVBorderComponents(string $polys[], string $type, int $doSelect)
+{
+	if ($type == "")
+		$type = uvBorderMask();
+	int $mask = 0;
+	string $suffix = "";
+	if ($type == "polymeshUV") {
+		$mask = 35;
+		$suffix = ".map[*]";
+	} else if ($type == "vertex") {
+		$mask = 31;
+		$suffix = ".vtx[*]";
+	} else if ($type == "edge") {
+		$mask = 32;
+		$suffix = ".e[*]";
+	} else if ($type == "facet") {
+		$mask = 34;
+		$suffix = ".f[*]";
+	} else {
+		return {};
+	}
+	if (size($polys) == 0)
+		catchQuiet($polys = `ls -hilite -dag -shapes -noIntermediate`);
+	string $components = "";
+	for ($poly in $polys) {
+		if (`nodeType $poly` != "mesh")
+			continue;
+		$components += "\"" + $poly + $suffix + "\" ";
+	}
+	if ($components == "")
+		return {};
+	string $old[] = `ls -selection`;
+	catchQuiet(`eval("select -replace " + $components)`);
+	int $uv[] = { 0 };
+	int $border[] = { 0 };
+	catchQuiet($uv = `polySelectConstraint -uvc 1 -query -ufo`);
+	catchQuiet($border = `polySelectConstraint -uvc 1 -query -bo`);
+	catchQuiet(`polySelectConstraint -uvc 1 -type $mask -unfold 0 -border 1 -shell 0 -uv 0 -mode 2`);
+	catchQuiet(`polySelectConstraint -uvc 1 -type 0 -unfold $uv[0] -border $border[0] -mode 1`);
+	string $result[] = `ls -selection`;
+	if (!$doSelect)
+		select -replace $old;
+	return $result;
+}

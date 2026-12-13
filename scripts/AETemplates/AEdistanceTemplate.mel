@@ -1,0 +1,12 @@
+// AEdistanceTemplate: Attribute Editor page.
+global proc AEdistanceTemplate(string $nodeName)
+{
+if (`exists AEmathNodeTemplate`) {
+    AEmathNodeTemplate($nodeName, "Distance", {"input1", "input2"});
+} else {
+    editorTemplate -beginLayout "Distance" -collapse 0;
+    editorTemplate -addControl "input1";
+    editorTemplate -addControl "input2";
+    editorTemplate -endLayout;
+}
+}

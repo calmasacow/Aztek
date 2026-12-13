@@ -1,0 +1,14 @@
+// Remove symmetry constraints from the given joints.
+
+global proc breakSymmetry(string $bones[])
+{
+    for ($bone in $bones)
+    {
+        if (!`objExists $bone`)
+            continue;
+        string $connected[] = `listConnections ($bone + ".jointOrient")`;
+        for ($node in $connected)
+            if (`nodeType $node` == "symmetryConstraint")
+                delete $node;
+    }
+}

@@ -1,0 +1,14 @@
+// surfaceFlowsDrivingParticle: the surface flows connected to a particle object.
+proc string[] sfdFlowNodes(string $particle)
+{
+    string $out[];
+    if (!`objExists $particle`) return $out;
+    string $links[] = `listConnections -type "surfaceFlow" -d 1 -s 0 $particle`;
+    for ($l in $links) $out[size($out)] = $l;
+    return $out;
+}
+
+global proc string[] surfaceFlowsDrivingParticle(string $particle)
+{
+    return `sfdFlowNodes $particle`;
+}

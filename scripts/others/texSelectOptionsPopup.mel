@@ -1,0 +1,18 @@
+// texSelectOptionsPopup: the Select UV tool's marking-menu settings.
+global proc texSelectOptionsPopup()
+{
+    if (`exists "commonTexReflectionOptionsPopup"`) catchQuiet(`commonTexReflectionOptionsPopup`);
+    int $back = 0;
+    catchQuiet($back = `selectPref -q -preSelectBackfacing`);
+    menuItem -label ("Drag Marquee") -radialPosition "NE"
+        -command "selectPref -paintSelect 1; texTweakMode 0;";
+    menuItem -label ("Highlight Backfaces") -ecr true -radialPosition "E"
+        -checkBox $back -command "selectPref -preSelectBackfacing #1";
+    if (`exists "commonTexSoftSelectOptionsPopup"`) catchQuiet(`commonTexSoftSelectOptionsPopup`);
+    menuItem -label ("Pick Marquee") -radialPosition "NW"
+        -command "selectPref -paintSelect 0; texTweakMode 0;";
+    if (`exists "commonTexSelectionConstraintsOptionsPopup"`) catchQuiet(`commonTexSelectionConstraintsOptionsPopup`);
+    if (`exists "commonTexTransformConstraintsOptionsPopup"`) catchQuiet(`commonTexTransformConstraintsOptionsPopup`);
+    menuItem -divider 1;
+    menuItem -label ("Select Options") -command "SelectTool; toolPropertyWindow;";
+}

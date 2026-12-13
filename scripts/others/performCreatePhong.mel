@@ -1,0 +1,135 @@
+// performCreatePhong: the Phong and Phong E option box and the shading node it makes.
+
+proc phongDefaults(int $force)
+{
+	optionVar -init $force -category "Rendering.Lighting/Shading.Phong"
+		-fv phongRed 0.5 -fv phongGreen 0.5 -fv phongBlue 0.5
+		-fv phongTransRed 0 -fv phongTransGreen 0 -fv phongTransBlue 0
+		-fv phongAmbientRed 0 -fv phongAmbientGreen 0 -fv phongAmbientBlue 0
+		-fv phongIncandRed 0 -fv phongIncandGreen 0 -fv phongIncandBlue 0
+		-fv phongSpecularRed 0 -fv phongSpecularGreen 0 -fv phongSpecularBlue 0
+		-fv phongCosinePower 20 -fv phongRoughness 0.5 -fv phongHighlightSize 0.5
+		-fv phongWhitenessRed 0.5 -fv phongWhitenessGreen 0.5 -fv phongWhitenessBlue 0.5
+		-fv phongReflectivity 0.5 -sv phongType "regularPhong";
+}
+
+global proc createPhongSetup(string $parent, int $forceFactorySettings)
+{
+	phongDefaults($forceFactorySettings);
+	setParent $parent;
+	float $red = `optionVar -query phongRed`;
+	float $green = `optionVar -query phongGreen`;
+	float $blue = `optionVar -query phongBlue`;
+	colorSliderGrp -e -rgb $red $green $blue phongRGB;
+	$red = `optionVar -query phongTransRed`;
+	$green = `optionVar -query phongTransGreen`;
+	$blue = `optionVar -query phongTransBlue`;
+	colorSliderGrp -e -rgb $red $green $blue phongTransRGB;
+	$red = `optionVar -query phongAmbientRed`;
+	$green = `optionVar -query phongAmbientGreen`;
+	$blue = `optionVar -query phongAmbientBlue`;
+	colorSliderGrp -e -rgb $red $green $blue phongAmbientRGB;
+	$red = `optionVar -query phongIncandRed`;
+	$green = `optionVar -query phongIncandGreen`;
+	$blue = `optionVar -query phongIncandBlue`;
+	colorSliderGrp -e -rgb $red $green $blue phongIncandRGB;
+	$red = `optionVar -query phongSpecularRed`;
+	$green = `optionVar -query phongSpecularGreen`;
+	$blue = `optionVar -query phongSpecularBlue`;
+	colorSliderGrp -e -rgb $red $green $blue phongSpecularRGB;
+	floatSliderGrp -e -v `optionVar -q phongCosinePower` phongCosinePower;
+	floatSliderGrp -e -v `optionVar -q phongRoughness` phongRoughness;
+	floatSliderGrp -e -v `optionVar -q phongHighlightSize` phongHighlightSize;
+	$red = `optionVar -query phongWhitenessRed`;
+	$green = `optionVar -query phongWhitenessGreen`;
+	$blue = `optionVar -query phongWhitenessBlue`;
+	colorSliderGrp -e -rgb $red $green $blue phongWhitenessRGB;
+	floatSliderGrp -e -v `optionVar -q phongReflectivity` phongReflectivity;
+	string $type = `optionVar -query phongType`;
+	radioButtonGrp -e -sl ($type == "regularPhong" ? 1 : 2) phongType;
+	floatSliderGrp -e -enable ($type != "regularPhong") phongRoughness;
+	floatSliderGrp -e -enable ($type != "regularPhong") phongHighlightSize;
+	colorSliderGrp -e -enable ($type != "regularPhong") phongWhitenessRGB;
+	floatSliderGrp -e -enable ($type == "regularPhong") phongCosinePower;
+}
+
+global proc createPhongCallback(string $parent, int $doIt)
+{
+	setParent $parent;
+	float $c[] = `colorSliderGrp -q -rgb phongRGB`;
+	optionVar -fv phongRed $c[0]; optionVar -fv phongGreen $c[1]; optionVar -fv phongBlue $c[2];
+	$c = `colorSliderGrp -q -rgb phongTransRGB`;
+	optionVar -fv phongTransRed $c[0]; optionVar -fv phongTransGreen $c[1]; optionVar -fv phongTransBlue $c[2];
+	$c = `colorSliderGrp -q -rgb phongAmbientRGB`;
+	optionVar -fv phongAmbientRed $c[0]; optionVar -fv phongAmbientGreen $c[1]; optionVar -fv phongAmbientBlue $c[2];
+	$c = `colorSliderGrp -q -rgb phongSpecularRGB`;
+	optionVar -fv phongSpecularRed $c[0]; optionVar -fv phongSpecularGreen $c[1]; optionVar -fv phongSpecularBlue $c[2];
+	$c = `colorSliderGrp -q -rgb phongIncandRGB`;
+	optionVar -fv phongIncandRed $c[0]; optionVar -fv phongIncandGreen $c[1]; optionVar -fv phongIncandBlue $c[2];
+	optionVar -fv phongCosinePower `floatSliderGrp -q -v phongCosinePower`;
+	optionVar -fv phongRoughness `floatSliderGrp -q -v phongRoughness`;
+	optionVar -fv phongHighlightSize `floatSliderGrp -q -v phongHighlightSize`;
+	$c = `colorSliderGrp -q -rgb phongWhitenessRGB`;
+	optionVar -fv phongWhitenessRed $c[0]; optionVar -fv phongWhitenessGreen $c[1]; optionVar -fv phongWhitenessBlue $c[2];
+	optionVar -fv phongReflectivity `floatSliderGrp -q -v phongReflectivity`;
+	optionVar -sv phongType (`radioButtonGrp -q -sl phongType` == 1 ? "regularPhong" : "explorePhong");
+	if ($doIt)
+		performCreatePhong 0;
+}
+
+global proc createPhongOptions()
+{
+	phongDefaults(0);
+	string $layout = getOptionBox();
+	setParent $layout;
+	setOptionBoxCommandName("createPhong");
+	setUITemplate -pushTemplate DefaultTemplate;
+	tabLayout -scrollable true -tabsVisible false;
+	string $parent = `columnLayout -adjustableColumn 1`;
+	radioButtonGrp -label "Phong Type" -numberOfRadioButtons 2 -select 1 -la2 "Regular" "Phong E" phongType;
+	colorSliderGrp -label "Color" -rgb 0.5 0.5 0.5 phongRGB;
+	colorSliderGrp -label "Transparency" -rgb 0 0 0 phongTransRGB;
+	colorSliderGrp -label "Ambient Color" -rgb 0 0 0 phongAmbientRGB;
+	colorSliderGrp -label "Incandescence" -rgb 0 0 0 phongIncandRGB;
+	colorSliderGrp -label "Specular Color" -rgb 0.5 0.5 0.5 phongSpecularRGB;
+	floatSliderGrp -label "Reflectivity" -field true -value 0.5 -min 0 -max 1 -pre 4 phongReflectivity;
+	floatSliderGrp -label "Cosine Power" -field true -value 20 -min 2 -max 100 -pre 4 phongCosinePower;
+	floatSliderGrp -label "Roughness" -field true -value 0.5 -min 0 -max 1 -pre 4 phongRoughness;
+	floatSliderGrp -label "Highlight Size" -field true -value 0.5 -min 0 -max 1 -pre 4 phongHighlightSize;
+	colorSliderGrp -label "Whiteness" -rgb 0.5 0.5 0.5 phongWhitenessRGB;
+	setUITemplate -popTemplate;
+	button -edit -label "Create" -command ("createPhongCallback " + $parent + " 1") `getOptionBoxApplyBtn`;
+	button -edit -command ("createPhongCallback " + $parent + " 0; hideOptionBox") `getOptionBoxSaveBtn`;
+	button -edit -command ("createPhongSetup " + $parent + " 1") `getOptionBoxResetBtn`;
+	setOptionBoxTitle("Phong Options");
+	createPhongSetup($parent, 0);
+	showOptionBox();
+}
+
+global proc string performCreatePhong(int $showOptionBox)
+{
+	if ($showOptionBox == 1) {
+		createPhongOptions();
+		return "";
+	}
+	phongDefaults(0);
+	string $type = `optionVar -q phongType`;
+	string $shader = $type == "regularPhong" ? `shadingNode -asShader phong` : `shadingNode -asShader phongE`;
+	string $group = `sets -renderable true -name ($shader + "Grp") -empty`;
+	connectAttr -f ($shader + ".outColor") ($group + ".surfaceShader");
+	string $channels[] = {"colorR", "colorG", "colorB", "transparencyR", "transparencyG", "transparencyB",
+		"ambientColorR", "ambientColorG", "ambientColorB", "incandescenceR", "incandescenceG", "incandescenceB",
+		"specularColorR", "specularColorG", "specularColorB", "reflectivity"};
+	string $keys[] = {"phongRed", "phongGreen", "phongBlue", "phongTransRed", "phongTransGreen", "phongTransBlue",
+		"phongAmbientRed", "phongAmbientGreen", "phongAmbientBlue", "phongIncandRed", "phongIncandGreen",
+		"phongIncandBlue", "phongSpecularRed", "phongSpecularGreen", "phongSpecularBlue", "phongReflectivity"};
+	for ($i = 0; $i < size($channels); $i++)
+		setAttr ($shader + "." + $channels[$i]) (`optionVar -q $keys[$i]`);
+	if ($type == "regularPhong") {
+		setAttr ($shader + ".cosinePower") (`optionVar -q phongCosinePower`);
+	} else {
+		setAttr ($shader + ".roughness") (`optionVar -q phongRoughness`);
+		setAttr ($shader + ".highlightSize") (`optionVar -q phongHighlightSize`);
+	}
+	return ($shader + ";" + $group);
+}

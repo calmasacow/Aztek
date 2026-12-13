@@ -25,7 +25,7 @@ MColor	present	present	16	5	1
 MColorArray	present	present	20	16	4
 MCommandMessage	missing class	missing class	5	0	0
 MCommandResult	missing class	present	6	0	0
-MCommonSystemUtils	missing class	missing class	4	0	0
+MCommonSystemUtils	present	present	4	0	0
 MComputation	missing class	missing class	12	0	0
 MConditionMessage	missing class	missing class	4	0	0
 MConnectDisconnectAttrEdit	missing class	missing class	7	0	0
@@ -34,7 +34,7 @@ MCurveAttribute	missing class	missing class	19	0	0
 MCustomEvaluatorClusterNode	missing class	missing class	7	0	0
 MDAGDrawOverrideInfo	missing class	missing class	0	0	0
 MDGContext	present	present	9	3	3
-MDGContextGuard	missing class	missing class	2	0	0
+MDGContextGuard	present	present	2	0	0
 MDGMessage	present	present	9	0	0
 MDGModifier	present	present	36	9	11
 MDagMessage	present	present	21	0	0
@@ -101,7 +101,7 @@ MFnMatrixArrayData	missing class	missing class	10	0	0
 MFnMatrixAttribute	present	present	7	1	1
 MFnMatrixData	present	present	9	0	1
 MFnMesh	present	present	214	182	153
-MFnMeshData	present	missing class	5	0	0
+MFnMeshData	present	present	5	0	0
 MFnMessageAttribute	present	present	5	0	0
 MFnNonAmbientLight	missing class	missing class	6	0	0
 MFnNonExtendedLight	missing class	missing class	22	0	0
@@ -117,7 +117,7 @@ MFnPhongShader	missing class	missing class	7	0	0
 MFnPlugin	present	present	70	42	50
 MFnPluginData	present	present	8	0	1
 MFnPointArrayData	present	missing class	10	1	0
-MFnPointLight	missing class	missing class	5	0	0
+MFnPointLight	present	present	5	0	0
 MFnReference	missing class	missing class	18	0	0
 MFnReflectShader	missing class	missing class	12	0	0
 MFnSet	missing class	present	19	0	5
@@ -194,7 +194,7 @@ MPointArray	present	present	20	16	4
 MPointOnMesh	present	missing class	6	0	0
 MPolyMessage	missing class	missing class	6	0	0
 MProfiler	missing class	missing class	33	0	0
-MProfilingScope	missing class	missing class	3	0	0
+MProfilingScope	present	present	3	0	0
 MPxAnimCurveInterpolator	missing class	missing class	4	0	0
 MPxAssembly	missing class	missing class	52	0	0
 MPxAttributePatternFactory	missing class	missing class	6	0	0
@@ -243,7 +243,7 @@ MStreamUtils	missing class	missing class	12	0	0
 MString	present	present	40	2	25
 MStringArray	present	present	20	16	5
 MStringResource	missing class	missing class	4	0	0
-MStringResourceId	missing class	missing class	5	0	0
+MStringResourceId	present	present	5	0	0
 MSyntax	present	present	18	0	4
 MTemplateAction< ActionClass, CommandName, CommandSyntax >	missing class	missing class	5	0	0
 MTemplateCommand< CommandClass, CommandName, CommandSyntax >	missing class	missing class	1	0	0
@@ -264,7 +264,7 @@ MURI	missing class	missing class	44	0	0
 MUint64Array	missing class	missing class	20	0	0
 MUintArray	missing class	present	20	0	4
 MUniqueString	missing class	missing class	12	0	0
-MUserEventMessage	missing class	missing class	6	0	0
+MUserEventMessage	present	present	6	0	0
 MUuid	present	present	12	1	1
 MVector	present	present	26	0	0
 MVectorArray	present	present	20	16	4

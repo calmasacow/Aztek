@@ -1,0 +1,32 @@
+// illegalNameDialog: warns that a name is not allowed and lets the user continue.
+
+global string $gIllegalNameNoMore = "0";
+
+global proc illegalNameDialogDismiss(int $noMore)
+{
+	optionVar -intValue illegalNameNoMore $noMore;
+	if (`window -exists illegalNameDialogWin`)
+		catchQuiet(`deleteUI illegalNameDialogWin`);
+}
+
+global proc createIllegalNameDialog()
+{
+	if (`window -exists illegalNameDialogWin`)
+		return;
+	window -title "Illegal Name" -widthHeight 320 130 illegalNameDialogWin;
+	columnLayout -adjustableColumn true;
+		text -label "The name is not valid for this node.";
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "Do not show again" illegalNameNoMoreCheck;
+		button -label "OK" -command "illegalNameDialogDismiss `checkBoxGrp -query -value1 illegalNameNoMoreCheck`" illegalNameOk;
+	setParent ..;
+}
+
+global proc illegalNameDialog()
+{
+	int $noMore = 0;
+	catchQuiet($noMore = `optionVar -query illegalNameNoMore`);
+	if ($noMore)
+		return;
+	createIllegalNameDialog();
+	showWindow illegalNameDialogWin;
+}

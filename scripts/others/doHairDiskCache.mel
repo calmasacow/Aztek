@@ -1,0 +1,29 @@
+// doHairDiskCache: creates the disk caches of the selected hair systems.
+
+global proc setupHairPBCache(string $hair)
+{
+	if (!`objExists $hair`)
+		return;
+	string $cache = "";
+	catchQuiet($cache = `createNode hairSystemCache`);
+	if ($cache != "")
+		catchQuiet(`connectAttr ($hair + ".outHair") ($cache + ".inHair")`);
+}
+
+global proc setupActiveHairPBCaches()
+{
+	string $hairSystems[] = `ls -selection -type hairSystem`;
+	for ($hair in $hairSystems)
+		setupHairPBCache($hair);
+}
+
+global proc doHairDiskCache(int $version, string $args[])
+{
+	string $hairSystems[] = `ls -selection -type hairSystem`;
+	if (size($hairSystems) == 0) {
+		warning "Select a hair system to cache.";
+		return;
+	}
+	for ($hair in $hairSystems)
+		setupHairPBCache($hair);
+}

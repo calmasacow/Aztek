@@ -1,0 +1,30 @@
+// polyMergeProperties: the shared settings page of the merge edge and merge facet tools.
+global proc polyMergeProperties(string $type, string $ctxCmd)
+{
+    string $parent = `toolPropertyWindow -q -location`;
+    if ($parent != "") setParent $parent;
+    if (`uiTemplate -exists ToolOptionBoxTemplate`) if (`uiTemplate -exists ToolOptionBoxTemplate`) setUITemplate -pushTemplate ToolOptionBoxTemplate;
+    if (`formLayout -exists $type`) deleteUI $type;
+    formLayout $type;
+        frameLayout -label "Description" -collapsable true -collapse false;
+            columnLayout;
+                if ($type == "polyMergeFacet") text -label "Merge the selected faces into one.";
+                else text -label "Merge the two selected edges.";
+            setParent ..;
+        setParent ..;
+        frameLayout -label "Settings" -collapsable true -collapse false;
+            columnLayout;
+                if ($type == "polyMergeFacet") {
+                    optionMenuGrp -label "Merge mode" mergeFacetMode;
+                        menuItem -label "First"; menuItem -label "Middle"; menuItem -label "Second";
+                        menuItem -label "First with previous"; menuItem -label "Middle with previous";
+                        menuItem -label "Second with previous"; menuItem -label "None";
+                    setParent -m ..;
+                } else {
+                    radioButtonGrp -label "Merge mode" -numberOfRadioButtons 3
+                        -label1 "First" -label2 "Middle" -label3 "Second" mergeModeRadio;
+                }
+            setParent ..;
+        setParent ..;
+    if (`uiTemplate -exists ToolOptionBoxTemplate`) catchQuiet(`setUITemplate -popTemplate`);
+}

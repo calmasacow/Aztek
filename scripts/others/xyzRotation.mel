@@ -1,0 +1,56 @@
+// xyzRotation: the XYZ Euler rotations for a rotation about an axis.
+
+global proc xyzRotation(float $theta, float $axis[], float $rotation[])
+{
+	$theta *= 0.5;
+	float $w = cos($theta);
+	float $factor = sin($theta);
+	float $axisLength = `dotProduct $axis $axis 0`;
+	if ($axisLength != 1.0 && $axisLength != 0.0)
+		$factor /= sqrt($axisLength);
+	float $x = $factor * $axis[0];
+	float $y = $factor * $axis[1];
+	float $z = $factor * $axis[2];
+	float $ww = $w * $w;
+	float $xx = $x * $x;
+	float $yy = $y * $y;
+	float $zz = $z * $z;
+	float $s = 2.0 / ($ww + $xx + $yy + $zz);
+	float $xy = $x * $y;
+	float $xz = $x * $z;
+	float $yz = $y * $z;
+	float $wx = $w * $x;
+	float $wy = $w * $y;
+	float $wz = $w * $z;
+	float $matrix[16];
+	$matrix[0] = 1.0 - $s * ($yy + $zz);
+	$matrix[1] = $s * ($xy + $wz);
+	$matrix[2] = $s * ($xz - $wy);
+	$matrix[5] = 1.0 - $s * ($xx + $zz);
+	$matrix[6] = $s * ($yz + $wx);
+	$matrix[9] = $s * ($yz - $wx);
+	$matrix[10] = 1.0 - $s * ($xx + $yy);
+	float $cosB = sqrt($matrix[0] * $matrix[0] + $matrix[1] * $matrix[1]);
+	if ($cosB > 1.0e-10) {
+		float $a = atan2($matrix[6], $matrix[10]);
+		float $b = atan2(-$matrix[2], $cosB);
+		float $c = atan2($matrix[1], $matrix[0]);
+		float $pi = 3.14159265;
+		float $secondA = $a + (($a < $pi) ? $pi : -$pi);
+		float $secondB = (($b > -$pi) ? $pi : -$pi) - $b;
+		float $secondC = $c + (($c < $pi) ? $pi : -$pi);
+		if (abs($secondA) + abs($secondB) + abs($secondC) < abs($a) + abs($b) + abs($c)) {
+			$rotation[0] = $secondA;
+			$rotation[1] = $secondB;
+			$rotation[2] = $secondC;
+		} else {
+			$rotation[0] = $a;
+			$rotation[1] = $b;
+			$rotation[2] = $c;
+		}
+	} else {
+		$rotation[0] = atan2(-$matrix[9], $matrix[5]);
+		$rotation[1] = atan2(-$matrix[2], $cosB);
+		$rotation[2] = 0.0;
+	}
+}

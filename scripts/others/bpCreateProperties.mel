@@ -1,0 +1,35 @@
+// Build the paint-effect pencil and brush option groups.
+
+proc _bpBuildPencilOptions()
+{
+    frameLayout -collapsable true -collapse false -label "Pencil Options" bpPencilFrame;
+        columnLayout bpPencilOptions;
+            checkBoxGrp -numberOfCheckBoxes 2 -label1 "Screen Space" -label2 "Draw On Surface"
+                bpPencilChecks;
+        setParent ..;
+    setParent ..;
+}
+
+proc _bpBuildBrushOptions()
+{
+    frameLayout -collapsable true -collapse false -label "Brush Options" bpBrushFrame;
+        columnLayout bpBrushOptions;
+            checkBoxGrp -numberOfCheckBoxes 2 -label1 "Reflection" -label2 "Smooth"
+                bpBrushChecks;
+        setParent ..;
+    setParent ..;
+}
+
+global proc bpCreateProperties(string $layoutName)
+{
+    string $parent = `toolPropertyWindow -query -location`;
+    setParent $parent;
+    setUITemplate -pushTemplate OptionsTemplate;
+    if (`columnLayout -exists $layoutName`)
+        deleteUI $layoutName;
+    columnLayout $layoutName;
+        _bpBuildPencilOptions();
+        _bpBuildBrushOptions();
+    setParent ..;
+    setUITemplate -popTemplate;
+}

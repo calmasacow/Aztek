@@ -1,0 +1,17 @@
+// polyColorShareInstances: make the selected instances share one colour set.
+global proc polyColorShareInstances()
+{
+    string $sel[] = `ls -sl`;
+    if (size($sel) == 0) { error "Select the instances whose colour set should be shared."; return; }
+    int $shared = 0;
+    for ($obj in $sel) {
+        string $current[] = `polyColorSet -q -currentPerInstanceSet $obj`;
+        if (size($current) > 0) {
+            catchQuiet(`polyColorSet -colorSet $current[0] -shareInstances`);
+            $shared = 1;
+            break;
+        }
+    }
+    if ($shared) select -r $sel;
+    else warning "None of the selected meshes has a per-instance colour set.";
+}

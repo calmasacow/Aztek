@@ -1,0 +1,52 @@
+// performDeleteNClothHistory: the Delete nCloth History option box, its callbacks and its action.
+
+proc deleteNclothHistorySetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Delete nCloth History" -intValue deleteNClothHistoryAllSelected 1;
+}
+
+proc string deleteNClothHistoryOptions()
+{
+	return " -allSelected " + (`optionVar -query deleteNClothHistoryAllSelected`);
+}
+
+proc string deleteNClothHistoryHelp()
+{
+	return "Delete nCloth History";
+}
+
+proc string deleteNClothHistoryAssembleCmd()
+{
+	return "deleteNClothHistory" + deleteNClothHistoryOptions();
+}
+
+global proc deleteNclothHistorySetup(string $parent, int $forceFactorySettings)
+{
+	deleteNclothHistorySetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true deleteNClothHistoryLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query deleteNClothHistoryAllSelected` deleteNClothHistoryAllCB;
+	setParent ..;
+}
+
+global proc deleteNclothHistoryCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists deleteNClothHistoryAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 deleteNClothHistoryAllCB`);
+		optionVar -intValue deleteNClothHistoryAllSelected $all;
+	}
+}
+
+global proc string performDeleteNClothHistory(int $action)
+{
+	deleteNclothHistorySetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = deleteNClothHistoryAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return deleteNClothHistoryOptions();
+}

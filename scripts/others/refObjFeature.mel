@@ -1,0 +1,11 @@
+// refObjFeature: builds the texture reference object menu items once per session.
+
+global proc refObjFeature()
+{
+	if (!`menuItem -exists makeRefObjItem`)
+		catchQuiet(`menuItem -runTimeCommand "CreateTextureReferenceObject" makeRefObjItem`);
+	if (!`menuItem -exists deleteRefObjItem`)
+		catchQuiet(`menuItem -runTimeCommand "DeleteTextureReferenceObject" deleteRefObjItem`);
+	if (!`menuItem -exists selectRefObjItem`)
+		catchQuiet(`menuItem -runTimeCommand "SelectTextureReferenceObject" selectRefObjItem`);
+}

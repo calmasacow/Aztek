@@ -1,13 +1,102 @@
-// setProject: makes a folder the current project, as File > Set Project does, and remembers it in the recent
-// projects.
+// setProject: sets the current project from a path or a file browser. The project folder holds workspace.mel; a folder
+// without one can be turned into a default project.
+
+global proc int sp_workspaceExists(string $projectLocation)
+{
+    if (!`filetest -d $projectLocation`)
+        return 0;
+    return `filetest -e ($projectLocation + "/workspace.mel")`;
+}
+
+global proc sp_createChooseFolderRightPanel(string $parent)
+{
+    setParent $parent;
+    string $form = `formLayout`;
+    string $text = `text -wordWrap true -height 40 -label "Choose the project folder."`;
+    formLayout -edit
+        -attachForm $text "top" 0 -attachForm $text "left" 0
+        -attachForm $text "bottom" 0 -attachForm $text "right" 0 $form;
+}
+
+global proc string sp_getProjectLocation(string $startingDirectory)
+{
+    string $dir[] = `fileDialog2 -caption "Set Project" -fileMode 3 -startingDirectory $startingDirectory
+        -okCaption "Set" -optionsUICreate "sp_createChooseFolderRightPanel" -optionsUITitle ""`;
+    if (size($dir) == 0 || $dir[0] == "")
+        return "";
+    string $path = `fromNativePath $dir[0]`;
+    if (!`endsWith $path "/"`)
+        $path += "/";
+    return $path;
+}
+
+global proc sp_workAfterOpeningProject(string $projectLocation)
+{
+    workspace -dir $projectLocation;
+    if (`window -exists projectViewerWindow`)
+        catchQuiet(eval("pv_resetWorkspace"));
+    if (`exists np_resetBrowserPrefs`)
+        catchQuiet(eval("np_resetBrowserPrefs"));
+}
+
+global proc int sp_createAndSetDefaultProject(string $projectLocation, int $createDirectories)
+{
+    if (!`filetest -d $projectLocation`) {
+        warning ("The project location is not a directory: " + $projectLocation);
+        return 0;
+    }
+    if (sp_workspaceExists($projectLocation)) {
+        warning ("A project already exists at " + $projectLocation + ".");
+        return 0;
+    }
+    if ($createDirectories) {
+        string $folders[] = {"scenes", "assets", "sourceimages", "cache", "data", "clips"};
+        for ($folder in $folders)
+            catchQuiet(`workspace -create ($projectLocation + "/" + $folder)`);
+    }
+    catchQuiet(`workspace -openWorkspace $projectLocation`);
+    catchQuiet(`workspace -openWorkspace $projectLocation`);
+    return 1;
+}
+
+global proc int sp_setLocalWorkspaceCallback(string $path)
+{
+    if (!`filetest -d $path`) {
+        confirmDialog -message ("Not a directory: " + $path) -button "OK" -defaultButton "OK";
+        return 0;
+    }
+    if (!sp_workspaceExists($path))
+        sp_createAndSetDefaultProject($path, 1);
+    catchQuiet(`workspace -openWorkspace $path`);
+    sp_workAfterOpeningProject($path);
+    return 1;
+}
+
+global proc int sp_setLocalWorkspaceWithoutPopupDialog(string $path)
+{
+    if (!`filetest -d $path`) {
+        warning ("The project location is not a directory: " + $path);
+        return 0;
+    }
+    if (!sp_workspaceExists($path)) {
+        warning ("That folder has no workspace.mel; a default project was created: " + $path);
+        sp_createAndSetDefaultProject($path, 1);
+    }
+    catchQuiet(`workspace -openWorkspace $path`);
+    sp_workAfterOpeningProject($path);
+    return 1;
+}
 
 global proc setProject(string $newProject)
 {
-    if (!`filetest -d $newProject`) {
-        warning ("Project folder not found: " + $newProject);
-        return;
+    if (size($newProject) == 0) {
+        string $oldDir = `workspace -query -dir`;
+        string $root = `workspace -query -fn`;
+        string $path = sp_getProjectLocation(`dirname $root`);
+        if ($path != "")
+            sp_setLocalWorkspaceCallback($path);
+        workspace -dir $oldDir;
+    } else {
+        sp_setLocalWorkspaceWithoutPopupDialog($newProject);
     }
-    workspace -openWorkspace $newProject;
-    if (`exists addRecentProject`)
-        catch (`addRecentProject $newProject`);
 }

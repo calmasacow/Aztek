@@ -1,0 +1,10 @@
+// trimHistoryReset: retired; the trim history sheet is gone.
+
+global proc string trimHistoryReset(string $parent, string $node, string $widget)
+{
+	if (`exists obsoleteProc`)
+		obsoleteProc("trimHistoryReset", "trimHistoryReset.mel");
+	else
+		warning "trimHistoryReset is obsolete.";
+	return "";
+}

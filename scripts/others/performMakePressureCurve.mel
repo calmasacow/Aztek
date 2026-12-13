@@ -1,0 +1,52 @@
+// performMakePressureCurve: the Make Pressure Curve option box, its callbacks and its action.
+
+proc makePressureCurveSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Make Pressure Curve" -intValue makePressureCurveAllSelected 1;
+}
+
+proc string makePressureCurveOptions()
+{
+	return " -allSelected " + (`optionVar -query makePressureCurveAllSelected`);
+}
+
+proc string makePressureCurveHelp()
+{
+	return "Make Pressure Curve";
+}
+
+proc string makePressureCurveAssembleCmd()
+{
+	return "makePressureCurve" + makePressureCurveOptions();
+}
+
+global proc makePressureCurveSetup(string $parent, int $forceFactorySettings)
+{
+	makePressureCurveSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true makePressureCurveLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query makePressureCurveAllSelected` makePressureCurveAllCB;
+	setParent ..;
+}
+
+global proc makePressureCurveCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists makePressureCurveAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 makePressureCurveAllCB`);
+		optionVar -intValue makePressureCurveAllSelected $all;
+	}
+}
+
+global proc string performMakePressureCurve(int $action)
+{
+	makePressureCurveSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = makePressureCurveAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return makePressureCurveOptions();
+}

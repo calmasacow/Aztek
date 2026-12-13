@@ -1,0 +1,67 @@
+// artSelectCallback: the Paint Selection tool page callbacks. The operation procedures set the context flag they are
+// given and remember the last choice, so the page works when the context command is not registered.
+
+global proc artSelectPaintOperation(string $artCommand, string $operation)
+{
+	string $word = "";
+	if ($operation == "Select")
+		$word = "select";
+	else if ($operation == "Unselect")
+		$word = "unselect";
+	else if ($operation == "Toggle")
+		$word = "toggle";
+	else
+		error("artSelectPaintOperation: the operation is Select, Unselect or Toggle, not \"" + $operation + "\".");
+
+	optionVar -stringValue "artSelect_paintOperation" $word;
+	optionVar -stringValue "artSelect_paintCommand" $artCommand;
+	string $context = "";
+	catchQuiet($context = `currentCtx`);
+	catchQuiet(`eval($artCommand + " -edit -selectop \"" + $word + "\" " + $context)`);
+}
+
+proc artSelectOperCallback(string $artCommand, string $currTool)
+{
+	if (`radioButtonGrp -exists artSelectOperRadioButton0`)
+		radioButtonGrp -edit
+			-onCommand1 ("artSelectPaintOperation " + $artCommand + " Select")
+			-onCommand2 ("artSelectPaintOperation " + $artCommand + " Unselect")
+			artSelectOperRadioButton0;
+	if (`radioButtonGrp -exists artSelectOperRadioButton1`)
+		radioButtonGrp -edit -onCommand1 ("artSelectPaintOperation " + $artCommand + " Toggle")
+			artSelectOperRadioButton1;
+	if (`checkBoxGrp -exists artSelectAddToCurrentChk`)
+		checkBoxGrp -edit -changeCommand1 ($artCommand + " -edit -addselection #1 " + `currentCtx`)
+			artSelectAddToCurrentChk;
+
+	string $context = "";
+	catchQuiet($context = `currentCtx`);
+	if (`button -exists artSelectAllButton`)
+		button -edit -command ($artCommand + " -edit -selectall " + $context) artSelectAllButton;
+	if (`button -exists artUnSelectAllButton`)
+		button -edit -command ($artCommand + " -edit -unselectall " + $context) artUnSelectAllButton;
+	if (`button -exists artToggleAllButton`)
+		button -edit -command ($artCommand + " -edit -toggleall " + $context) artToggleAllButton;
+}
+
+global proc artSelectCallback(string $artCommand)
+{
+	source "artisanCallback.mel";
+
+	string $currContext = "";
+	catchQuiet($currContext = `currentCtx`);
+	string $currTool = "";
+	catchQuiet($currTool = `contextInfo -c $currContext`);
+
+	if (`exists artisanBrushCallback`)
+		catchQuiet(`artisanBrushCallback $artCommand $currTool`);
+	artSelectOperCallback($artCommand, $currTool);
+	if (`exists artisanStrokeCallback`)
+		catchQuiet(`artisanStrokeCallback $artCommand $currTool`);
+	if (`exists artisanPressureCallback`)
+		catchQuiet(`artisanPressureCallback $artCommand $currTool`);
+	if (`exists artisanAttrMapCallback`)
+		catchQuiet(`artisanAttrMapCallback $artCommand $currTool`);
+	if (`exists artisanDisplayCallback`)
+		catchQuiet(`artisanDisplayCallback $artCommand $currTool`);
+}

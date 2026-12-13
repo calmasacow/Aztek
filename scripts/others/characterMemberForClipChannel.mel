@@ -1,0 +1,42 @@
+// Resolve the character member that drives a clip-library channel.
+
+proc int _characterIndexFromPlug(string $text)
+{
+    string $parts[];
+    if (`tokenize $text "[" $parts` != 2)
+        return -1;
+    string $rest[];
+    if (`tokenize $parts[1] "]" $rest` != 2)
+        return -1;
+    return $rest[0];
+}
+
+global proc string characterMemberForClipChannel(string $channel)
+{
+    string $plug = $channel;
+    string $curves[] = `ls -type animCurve $channel`;
+    if (size($curves) > 0)
+    {
+        string $libraries[] = `listConnections -type clipLibrary -plugs true $channel`;
+        if (size($libraries) > 0)
+            $plug = $libraries[0];
+    }
+    string $parts[];
+    if (`tokenize $plug "." $parts` != 4)
+        return "";
+    int $clipIndex = _characterIndexFromPlug($parts[1]);
+    int $charIndex = _characterIndexFromPlug($parts[2]);
+    if ($clipIndex < 0 || $charIndex < 0)
+        return "";
+    string $clips[] = `listConnections -type animClip ($parts[0] + ".start[" + $clipIndex + "]")`;
+    if (size($clips) == 0)
+        return "";
+    string $characters[] = `clip -query -character $clips[0]`;
+    if (size($characters) == 0)
+        return "";
+    string $member = `character -mindex $charIndex -query $characters[0]`;
+    if ($member == "")
+        return "";
+    string $driven[] = `listConnections -plugs true -source false -destination true $member`;
+    return (size($driven) > 0) ? $driven[0] : "";
+}

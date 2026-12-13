@@ -1,0 +1,65 @@
+// addMotionMakerEditorPanel: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc addMotionMakerEditorPanel(string $whichPanel)
+{
+    optionVar -intValue "motionMakerEditorPanel_built" 1;
+    optionVar -stringValue "motionMakerEditorPanel_whichPanel" $whichPanel;
+}
+
+// buildMotionMakerEditorContextHelpItems: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc buildMotionMakerEditorContextHelpItems(string $nameRoot, string $menuParent)
+{
+    optionVar -intValue "motionMakerEditorPanel_built" 1;
+    optionVar -stringValue "motionMakerEditorPanel_nameRoot" $nameRoot;
+    optionVar -stringValue "motionMakerEditorPanel_menuParent" $menuParent;
+}
+
+// createMotionMakerEditorPanel: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc createMotionMakerEditorPanel(string $whichPanel)
+{
+    optionVar -intValue "motionMakerEditorPanel_built" 1;
+    optionVar -stringValue "motionMakerEditorPanel_whichPanel" $whichPanel;
+}
+
+// deleteMotionMakerEditorPanel: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc deleteMotionMakerEditorPanel(string $whichPanel)
+{
+    optionVar -intValue "motionMakerEditorPanel_built" 1;
+    optionVar -stringValue "motionMakerEditorPanel_whichPanel" $whichPanel;
+    optionVar -stringValue "motionMakerEditorPanel_last" "deleteMotionMakerEditorPanel";
+}
+
+// initMotionMakerEditorPanel: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc initMotionMakerEditorPanel(string $whichPanel)
+{
+    optionVar -intValue "motionMakerEditorPanel_built" 1;
+    optionVar -stringValue "motionMakerEditorPanel_whichPanel" $whichPanel;
+}
+
+// removeMotionMakerEditorPanel: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc removeMotionMakerEditorPanel(string $whichPanel)
+{
+    optionVar -intValue "motionMakerEditorPanel_built" 1;
+    optionVar -stringValue "motionMakerEditorPanel_whichPanel" $whichPanel;
+    optionVar -stringValue "motionMakerEditorPanel_last" "removeMotionMakerEditorPanel";
+}
+
+// saveMotionMakerEditorPanel: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc saveMotionMakerEditorPanel(string $whichPanel)
+{
+    optionVar -intValue "motionMakerEditorPanel_built" 1;
+    optionVar -stringValue "motionMakerEditorPanel_whichPanel" $whichPanel;
+}

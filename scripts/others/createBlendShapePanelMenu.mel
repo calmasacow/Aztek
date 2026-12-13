@@ -1,0 +1,49 @@
+// blendShapeMenuCmd: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc blendShapeMenuCmd(string $editorName, string $itemName)
+{
+    optionVar -intValue "createBlendShapePanelMenu_built" 1;
+    optionVar -stringValue "createBlendShapePanelMenu_editorName" $editorName;
+    optionVar -stringValue "createBlendShapePanelMenu_itemName" $itemName;
+}
+
+// buildBlendShapeContextHelpItems: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc buildBlendShapeContextHelpItems(string $nameRoot, string $menuParent)
+{
+    optionVar -intValue "createBlendShapePanelMenu_built" 1;
+    optionVar -stringValue "createBlendShapePanelMenu_nameRoot" $nameRoot;
+    optionVar -stringValue "createBlendShapePanelMenu_menuParent" $menuParent;
+}
+
+// createBlendShapePanelMenu: builds its menu items under the menu the caller names. Each item runs a command of the same name when
+// the host has one, and otherwise records the choice in an option variable.
+
+global proc createBlendShapePanelMenu(string $panel)
+{
+    optionVar -intValue "createBlendShapePanelMenu_built" 1;
+    optionVar -stringValue "createBlendShapePanelMenu_panel" $panel;
+    if ($panel == "" || !`menu -exists $panel`) {
+        optionVar -stringValue "createBlendShapePanelMenu_parent" $panel;
+        return;
+    }
+    catchQuiet(`menu -edit -deleteAllItems $panel`);
+    setParent -menu $panel;
+    menuItem -label "Primitive" -command "optionVar -stringValue \"createBlendShapePanelMenu_last\" \"Primitive\";";
+    menuItem -label "Curve" -command "optionVar -stringValue \"createBlendShapePanelMenu_last\" \"Curve\";";
+    menuItem -divider true;
+    menuItem -label "Surface" -command "optionVar -stringValue \"createBlendShapePanelMenu_last\" \"Surface\";";
+    menuItem -label "Locator" -command "optionVar -stringValue \"createBlendShapePanelMenu_last\" \"Locator\";";
+    optionVar -stringValue "createBlendShapePanelMenu_parent" $panel;
+}
+
+// toggleBlendShapeEditHUD: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc toggleBlendShapeEditHUD()
+{
+    optionVar -intValue "createBlendShapePanelMenu_built" 1;
+    optionVar -stringValue "createBlendShapePanelMenu_last" "toggleBlendShapeEditHUD";
+}

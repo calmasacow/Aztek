@@ -1,0 +1,30 @@
+// artSelectValues: fills the paint selection tool's rows from its context and brings its page forward.
+global proc artSelectValues(string $toolName)
+{
+    string $parent = "";
+    catchQuiet($parent = `toolPropertyWindow -query -location`);
+    string $page = $parent + "|artSelect";
+    if (`columnLayout -exists $page`)
+        setParent $page;
+    if (`exists toolPropertySetCommon`)
+        toolPropertySetCommon($toolName, "artSelect.png", "PaintSelectionTool");
+
+    string $context = "";
+    catchQuiet($context = `currentCtx`);
+    string $tool = "";
+    catchQuiet($tool = `contextInfo -c $context`);
+    if (`exists artisanBrushValues`)
+        catchQuiet(`artisanBrushValues "artSelectCtx" $tool`);
+    if (`exists artSelectOperValues`)
+        catchQuiet(`artSelectOperValues "artSelectCtx" $tool`);
+    if (`exists artisanStrokeValues`)
+        catchQuiet(`artisanStrokeValues "artSelectCtx" $tool`);
+    if (`exists artisanPressureValues`)
+        catchQuiet(`artisanPressureValues "artSelectCtx" $tool`);
+    if (`exists artisanAttrMapValues`)
+        catchQuiet(`artisanAttrMapValues "artSelectCtx" $tool`);
+    if (`exists artisanDisplayValues`)
+        catchQuiet(`artisanDisplayValues "artSelectCtx" $tool`);
+    if (`exists toolPropertySelect`)
+        toolPropertySelect("artSelect");
+}

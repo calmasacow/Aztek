@@ -1,0 +1,16 @@
+// polyMergeFacetValues: drive the merge facet page from the tool context.
+global proc polyMergeFacetValues(string $toolName)
+{
+    if (`exists "toolPropertySetCommon"`)
+        catchQuiet(`toolPropertySetCommon($toolName, "polyMergeFacet.xpm", "MakeHoleTool")`);
+    string $parent = `toolPropertyWindow -q -location`;
+    if (`formLayout -exists polyMergeFacet`) {
+        setParent ($parent + "|polyMergeFacet");
+        int $mode = 1;
+        catchQuiet($mode = `polyMergeFacetCtx -q -mm $toolName`);
+        if (`optionMenuGrp -exists mergeFacetMode`)
+            optionMenuGrp -e -select ($mode + 1)
+                -cc ("polyMergeFacetCtx -e -mm (`optionMenuGrp -q -sl mergeFacetMode`-1) " + $toolName) mergeFacetMode;
+    }
+    if (`exists "toolPropertySelect"`) catchQuiet(`toolPropertySelect("polyMergeFacet")`);
+}

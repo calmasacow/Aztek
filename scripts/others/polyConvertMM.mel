@@ -1,0 +1,22 @@
+// polyConvertMM: the marking menu that converts a selection between mesh components.
+global proc polyConvertMM(string $parent)
+{
+    if (!`popupMenu -query -exists $parent`) return;
+    popupMenu -edit -deleteAllItems $parent;
+    setParent -menu $parent;
+    menuItem -label "To Edges" -subMenu 1 -radialPosition "N";
+        menuItem -label "To Edges" -radialPosition "N" -command "polyConvertSelectionTo(\"edge\")";
+        menuItem -label "To Contained Edges" -radialPosition "S" -command "polyConvertSelectionTo(\"containedEdge\")";
+    setParent -m ..;
+    menuItem -label "To Faces" -subMenu 1 -radialPosition "S";
+        menuItem -label "To Faces" -radialPosition "S" -command "polyConvertSelectionTo(\"facet\")";
+        menuItem -label "To Contained Faces" -radialPosition "N" -command "polyConvertSelectionTo(\"containedFace\")";
+    setParent -m ..;
+    menuItem -label "To UVs" -subMenu 1 -radialPosition "E";
+        menuItem -label "To UVs" -radialPosition "E" -command "polyConvertSelectionTo(\"map\")";
+    setParent -m ..;
+    menuItem -label "To Vertices" -subMenu 1 -radialPosition "W";
+        menuItem -label "To Vertices" -radialPosition "W" -command "polyConvertSelectionTo(\"vertex\")";
+    setParent -m ..;
+    setParent -menu ..;
+}

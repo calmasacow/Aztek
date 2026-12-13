@@ -1,0 +1,17 @@
+// performPoseDelete: delete the selected pose after the artist confirms it.
+global proc int performPoseDelete()
+{
+    string $poses[];
+    if (`exists "getPoseEditorTreeviewSelection"`)
+        catchQuiet($poses = `getPoseEditorTreeviewSelection 2`);
+    if (size($poses) == 0) { error "Select a pose to delete."; return 0; }
+    string $answer = `confirmDialog -message "Delete the selected pose?" -button "Delete" -button "Cancel" -defaultButton "Delete"`;
+    if ($answer != "Delete") return 0;
+    for ($pose in $poses) {
+        string $parts[]; tokenize($pose, ".", $parts);
+        if (size($parts) < 2) continue;
+        if (`exists "poseInterpolatorDeletePose"`)
+            catchQuiet(`poseInterpolatorDeletePose($parts[0], $parts[1])`);
+    }
+    return 1;
+}

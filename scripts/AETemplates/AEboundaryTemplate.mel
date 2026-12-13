@@ -1,0 +1,40 @@
+// AEboundaryTemplate: the boundary surface history page and the endpoint tolerance only an open boundary
+// uses.
+
+global proc AEcheckEndPoint(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return;
+	int $endPointValue = `getAttr ($nodeName + ".endPoint")`;
+	int $endPoint = $endPointValue != 0;
+	editorTemplate -dimControl $nodeName "endPointTolerance" (!$endPoint);
+}
+
+// One input curve row: the connected curve and a way to jump to it.
+proc AEboundaryInput(string $label, string $attr)
+{
+	if (`exists AEinputNew`) {
+		editorTemplate -callCustom ("AEinputNew \"" + $label + "\"")
+			("AEinputReplace \"" + $label + "\"") $attr;
+		return;
+	}
+	editorTemplate -label $label -addControl $attr;
+}
+
+global proc AEboundaryTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout "Boundary History" -collapse 0;
+	for ($i in {1, 2, 3, 4}) {
+		string $attr = "inputCurve" + $i;
+		AEboundaryInput(("Input Curve " + $i), $attr);
+	}
+	editorTemplate -addControl "order";
+	editorTemplate -addControl "endPoint" "AEcheckEndPoint";
+	editorTemplate -addControl "endPointTolerance";
+	editorTemplate -endLayout;
+	if (`exists AEabstractBaseCreateTemplate`)
+		AEabstractBaseCreateTemplate($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

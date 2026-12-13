@@ -1,0 +1,7 @@
+// hypergraphInputsMenu: the menu of the inputs a node can connect from.
+
+global proc hypergraphInputsMenu(string $editor, string $menu, string $node)
+{
+	if (`exists attributeMenu`)
+		attributeMenu -inputs 1 -beginMenu -editor $editor $node;
+}

@@ -1,0 +1,9 @@
+// Fill the blend tool's property sheet.
+
+global proc blendValues(string $toolName)
+{
+    if (`exists performBlend`)
+        performBlend 3 $toolName;
+    if (`exists scriptCtxCommonValues`)
+        scriptCtxCommonValues($toolName);
+}

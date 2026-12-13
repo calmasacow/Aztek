@@ -1,0 +1,81 @@
+// initLayers: the docked Layer Editor area and its show/raise/visibility helpers.
+
+global string $gLayerEditorForm;
+global string $gLayersForm;
+
+global proc createLayers(string $parent)
+{
+    global string $gLayerEditorForm;
+    global int $gLayersWidth;
+    if (`objectTypeUI $parent` != "formLayout") {
+        error "createLayers needs a form layout as its parent.";
+        return;
+    }
+    if (`optionVar -exists workspacesNarrowPanelInitialWidth`)
+        $gLayersWidth = `optionVar -query workspacesNarrowPanelInitialWidth`;
+    else
+        $gLayersWidth = 230;
+    $gLayerEditorForm = "LayerEditorForm";
+    formLayout -parent $parent $gLayerEditorForm;
+    eval("source layerEditor");
+    formLayout -edit
+        -attachForm $gLayerEditorForm "top" 0
+        -attachForm $gLayerEditorForm "left" 0
+        -attachForm $gLayerEditorForm "bottom" 0
+        -attachForm $gLayerEditorForm "right" 0 $parent;
+}
+
+global proc updateLayers()
+{
+    if (`exists updateLayerEditorColorType`)
+        catchQuiet(`updateLayerEditorColorType "index" "" "" ""`);
+}
+
+global proc showLayers(int $visible)
+{
+    global string $gLayersForm;
+    global string $gLayerEditorForm;
+    if ($gLayersForm != "")
+        setParent $gLayersForm;
+    if (`formLayout -exists $gLayerEditorForm`) {
+        formLayout -edit -parent $gLayersForm $gLayerEditorForm;
+        formLayout -edit
+            -attachForm $gLayerEditorForm "top" 0
+            -attachForm $gLayerEditorForm "left" 0
+            -attachForm $gLayerEditorForm "bottom" 0
+            -attachForm $gLayerEditorForm "right" 0 $gLayersForm;
+    }
+    setLayersVisible($visible);
+}
+
+global proc setLayersVisible(int $visible)
+{
+    if (`exists isUIComponentVisible` && `exists toggleUIComponentVisibility`) {
+        int $now = `isUIComponentVisible "Layer Editor"`;
+        if (($visible && !$now) || (!$visible && $now))
+            catchQuiet(`toggleUIComponentVisibility "Layer Editor"`);
+    }
+    optionVar -intValue layersVisible $visible;
+}
+
+global proc raiseLayers()
+{
+    if (`exists getUIComponentDockControl`) {
+        string $component = `getUIComponentDockControl "Layer Editor" false`;
+        catchQuiet(`workspaceControl -edit -restore $component`);
+    }
+    optionVar -intValue layersRaised 1;
+}
+
+global proc int isLayersRaised()
+{
+    if (`exists getUIComponentDockControl`) {
+        string $component = `getUIComponentDockControl "Layer Editor" false`;
+        int $raised = 0;
+        catchQuiet($raised = `workspaceControl -query -raise $component`);
+        return $raised;
+    }
+    if (`optionVar -exists layersRaised`)
+        return `optionVar -query layersRaised`;
+    return 0;
+}

@@ -1,0 +1,82 @@
+// AEbulletRigidBodyConstraintShapeTemplate: the bullet rigid body constraint page: the frame, the bodies, the
+// limits, the motors and the springs.
+
+global proc callUpdateConstraintUI(string $nodeName)
+{
+	// The bullet Python UI updater is not bundled; the rows the page builds are the interface.
+}
+
+global proc AEbulletRigidBodyConstraintShapeTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -addControl "constraintType" "callUpdateConstraintUI";
+	editorTemplate -addControl "useReferenceFrame";
+	if (`exists AEinputNew`) {
+		editorTemplate -callCustom ("AEinputNew \"RigidBodyA\"") ("AEinputReplace \"RigidBodyA\"") "rigidBodyA";
+		editorTemplate -callCustom ("AEinputNew \"RigidBodyB\"") ("AEinputReplace \"RigidBodyB\"") "rigidBodyB";
+	} else {
+		editorTemplate -addControl "rigidBodyA";
+		editorTemplate -addControl "rigidBodyB";
+	}
+
+	editorTemplate -beginLayout "Constraint Properties" -collapse 1;
+	editorTemplate -ann "Breakable" -addControl "breakable";
+	editorTemplate -ann "Breaking threshold" -addControl "breakingThreshold";
+	for ($attr in {"linearDamping", "linearSoftness", "linearRestitution", "angularDamping",
+		"angularSoftness", "angularRestitution"})
+		editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout "Limits" -collapse 1;
+	for ($attr in {"linearConstraintX", "linearConstraintY", "linearConstraintZ", "linearConstraintMin",
+		"linearConstraintMax", "angularConstraintX", "angularConstraintY", "angularConstraintZ",
+		"angularConstraintMin", "angularConstraintMax"})
+		editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout "Limit Properties" -collapse 1;
+	for ($attr in {"linearLimitSoftness", "linearLimitBias", "linearLimitRelaxation", "angularLimitSoftness",
+		"angularLimitBias", "angularLimitRelaxation"})
+		editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout "Motors" -collapse 1;
+	editorTemplate -addControl "linearMotorEnabled" "callUpdateConstraintUI";
+	editorTemplate -addControl "linearMotorTargetSpeed";
+	editorTemplate -addControl "linearMotorMaxForce";
+	editorTemplate -addControl "angularMotorEnabled" "callUpdateConstraintUI";
+	editorTemplate -addControl "angularMotorTargetSpeed";
+	editorTemplate -addControl "angularMotorMaxForce";
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout "Springs" -collapse 1;
+	editorTemplate -beginNoOptimize;
+	editorTemplate -label "Linear Spring Enabled X" -addControl "linearSpringEnabledX";
+	editorTemplate -label "Linear Spring Enabled Y" -addControl "linearSpringEnabledY";
+	editorTemplate -label "Linear Spring Enabled Z" -addControl "linearSpringEnabledZ";
+	editorTemplate -endNoOptimize;
+	editorTemplate -label "Linear Spring Stiffness" -addControl "linearSpringStiffness";
+	editorTemplate -label "Linear Spring Damping" -addControl "linearSpringDamping";
+	editorTemplate -beginNoOptimize;
+	editorTemplate -label "Angular Spring Enabled X" -addControl "angularSpringEnabledX";
+	editorTemplate -label "Angular Spring Enabled Y" -addControl "angularSpringEnabledY";
+	editorTemplate -label "Angular Spring Enabled Z" -addControl "angularSpringEnabledZ";
+	editorTemplate -endNoOptimize;
+	editorTemplate -label "Angular Spring Stiffness" -addControl "angularSpringStiffness";
+	editorTemplate -label "Angular Spring Damping" -addControl "angularSpringDamping";
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout "Dynamics System" -collapse 1;
+	if (`exists AEinputNew`) {
+		editorTemplate -callCustom ("AEinputNew \"Solver\"") ("AEinputReplace \"Solver\"") "solverInitialized";
+	} else {
+		editorTemplate -addControl "solverInitialized";
+	}
+	editorTemplate -endLayout;
+
+	if (`exists AEshapeTemplate`)
+		AEshapeTemplate($nodeName);
+
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

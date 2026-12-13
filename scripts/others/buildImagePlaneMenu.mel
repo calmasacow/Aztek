@@ -1,0 +1,99 @@
+// buildImagePlaneMenu: the view menu's image plane commands and the list of image planes attached to the panel's
+// cameras.
+
+proc string[] bipImagesForCamera(string $cameraShape)
+{
+	string $result[];
+	if ($cameraShape == "")
+		return $result;
+
+	string $direct[];
+	catchQuiet($direct = `listConnections -shapes true ($cameraShape + ".imagePlane")`);
+	if (size($direct) > 0)
+		return $direct;
+
+	string $cameraTrans[];
+	catchQuiet($cameraTrans = `listRelatives -type "transform" -parent $cameraShape`);
+	if (size($cameraTrans) != 1)
+		return $result;
+
+	string $constraints[];
+	catchQuiet($constraints = `listConnections -source false -destination true -type "orientConstraint" ($cameraTrans[0] + ".rotate")`);
+	for ($constraint in $constraints) {
+		string $planeTrans[];
+		catchQuiet($planeTrans = `listConnections -source false -destination true -type "transform" ($constraint + ".constraintRotateX")`);
+		if (size($planeTrans) == 1) {
+			string $planes[];
+			catchQuiet($planes = `listRelatives -type "imagePlane" $planeTrans[0]`);
+			if (size($planes) == 1)
+				$result[size($result)] = $planes[0];
+		}
+	}
+	return $result;
+}
+
+proc string[] bipCameraList(string $modelPanel)
+{
+	string $cameras[];
+	catchQuiet($cameras = `getPanelCamera $modelPanel`);
+	if (size($cameras) == 0) {
+		string $camera = "";
+		catchQuiet($camera = `modelPanel -query -camera $modelPanel`);
+		if ($camera != "")
+			$cameras[0] = $camera;
+	}
+	return $cameras;
+}
+
+proc string bipCameraListString(string $cameras[])
+{
+	string $joined = stringArrayToString($cameras, "\",\"");
+	return "{ \"" + $joined + "\" }";
+}
+
+global proc buildImagePlaneList(string $parent, string $cameraList[])
+{
+	setParent -menu $parent;
+	menu -edit -deleteAllItems $parent;
+
+	string $allImagePlanes[];
+	for ($camera in $cameraList) {
+		string $planes[] = bipImagesForCamera($camera);
+		appendStringArray($allImagePlanes, $planes, size($planes));
+	}
+	$allImagePlanes = stringArrayRemoveDuplicates($allImagePlanes);
+
+	for ($imagePlane in $allImagePlanes) {
+		menuItem -tearOff false -label $imagePlane
+			-command ("select " + $imagePlane + "; showEditor " + $imagePlane);
+	}
+}
+
+global proc buildImagePlaneMenu(string $parent, string $modelPanel)
+{
+	string $cameraList[] = bipCameraList($modelPanel);
+
+	int $anyImagePlanes = 0;
+	for ($camera in $cameraList) {
+		string $planes[] = bipImagesForCamera($camera);
+		if (size($planes) > 0) {
+			$anyImagePlanes = 1;
+			break;
+		}
+	}
+
+	setParent -menu $parent;
+	menu -edit -deleteAllItems $parent;
+
+	string $cameraListString = bipCameraListString($cameraList);
+
+	menuItem -label "Import image" -command ("importImagePlane " + $cameraListString) importImageMenuItem;
+	menuItem -label "Import movie" -command ("importMovieImagePlane " + $cameraListString) importMovieMenuItem;
+
+	string $imagePlaneMenu = `menuItem -label "Image Plane Attributes" -enable $anyImagePlanes
+		-subMenu true -tearOff false imagePlaneEditSubMenu`;
+	string $postCommand = ("buildImagePlaneList " + $imagePlaneMenu + " " + $cameraListString);
+	menuItem -edit -postMenuCommand $postCommand $imagePlaneMenu;
+
+	setParent -menu ..;
+}

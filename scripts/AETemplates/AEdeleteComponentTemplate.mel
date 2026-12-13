@@ -1,0 +1,11 @@
+// AEdeleteComponentTemplate: Attribute Editor page.
+global proc AEdeleteComponentTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+string $input = "Input Geom";
+editorTemplate -callCustom ( "AEinputNew \"" + $input + "\"" ) ( "AEinputReplace \"" + $input + "\"" ) "inputGeometry";
+editorTemplate -suppress "deleteComponents";
+if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

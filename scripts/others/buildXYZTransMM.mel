@@ -1,0 +1,9 @@
+// Component marking menu for translate.
+
+global proc buildXYZTransMM()
+{
+    menuItem -label "Translate" -command "setToolTo moveContext" -radialPosition "N";
+    menuItem -label "X" -command "manipMoveContext -e -mode 0" -radialPosition "E";
+    menuItem -label "Y" -command "manipMoveContext -e -mode 1" -radialPosition "S";
+    menuItem -label "Z" -command "manipMoveContext -e -mode 2" -radialPosition "W";
+}

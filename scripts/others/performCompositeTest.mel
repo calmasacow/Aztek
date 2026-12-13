@@ -1,0 +1,52 @@
+// performCompositeTest: the Composite Test option box, its callbacks and its action.
+
+proc compositeTestSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Composite Test" -intValue compositeTestAllSelected 1;
+}
+
+proc string compositeTestOptions()
+{
+	return " -allSelected " + (`optionVar -query compositeTestAllSelected`);
+}
+
+proc string compositeTestHelp()
+{
+	return "Composite Test";
+}
+
+proc string compositeTestAssembleCmd()
+{
+	return "compositeTest" + compositeTestOptions();
+}
+
+global proc compositeTestSetup(string $parent, int $forceFactorySettings)
+{
+	compositeTestSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true compositeTestLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query compositeTestAllSelected` compositeTestAllCB;
+	setParent ..;
+}
+
+global proc compositeTestCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists compositeTestAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 compositeTestAllCB`);
+		optionVar -intValue compositeTestAllSelected $all;
+	}
+}
+
+global proc string performCompositeTest(int $action)
+{
+	compositeTestSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = compositeTestAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return compositeTestOptions();
+}

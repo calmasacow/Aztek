@@ -1,0 +1,52 @@
+// performTextureViewRandomizeShellsOptions: the Randomize UV Shells option box, its callbacks and its action.
+
+proc tvRandomizeShellsSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Randomize UV Shells" -intValue tvRandomizeShellsAllSelected 1;
+}
+
+proc string tvRandomizeShellsOptions()
+{
+	return " -allSelected " + (`optionVar -query tvRandomizeShellsAllSelected`);
+}
+
+proc string tvRandomizeShellsHelp()
+{
+	return "Randomize UV Shells";
+}
+
+proc string tvRandomizeShellsAssembleCmd()
+{
+	return "tvRandomizeShells" + tvRandomizeShellsOptions();
+}
+
+global proc tvRandomizeShellsSetup(string $parent, int $forceFactorySettings)
+{
+	tvRandomizeShellsSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true tvRandomizeShellsLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query tvRandomizeShellsAllSelected` tvRandomizeShellsAllCB;
+	setParent ..;
+}
+
+global proc tvRandomizeShellsCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists tvRandomizeShellsAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 tvRandomizeShellsAllCB`);
+		optionVar -intValue tvRandomizeShellsAllSelected $all;
+	}
+}
+
+global proc string performTextureViewRandomizeShellsOptions(int $action)
+{
+	tvRandomizeShellsSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = tvRandomizeShellsAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return tvRandomizeShellsOptions();
+}

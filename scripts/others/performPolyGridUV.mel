@@ -1,0 +1,102 @@
+// performPolyGridUV: the Match Grid option box. It keeps the U/V grid size and whether UVs snap by border or centre,
+// and builds the polyGridUV call.
+
+proc performPolyGridUV_options(int $force)
+{
+    optionVar -init $force -category "UV Editor.Match Grid"
+        -iv polyGridUVValueU 256 -iv polyGridUVValueV 256 -iv polyGridUVValuePixel 1;
+}
+
+global proc polyGridUVSetup(string $parent, int $forceFactorySettings)
+{
+    performPolyGridUV_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+    intSliderGrp -edit -value `optionVar -query polyGridUVValueU` ugrid;
+    intSliderGrp -edit -value `optionVar -query polyGridUVValueV` vgrid;
+    radioButtonGrp -edit -select `optionVar -query polyGridUVValuePixel` snap;
+}
+
+global proc polyGridUVCallback(string $parent, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    optionVar -intValue polyGridUVValueU `intSliderGrp -query -value ugrid`;
+    optionVar -intValue polyGridUVValueV `intSliderGrp -query -value vgrid`;
+    optionVar -intValue polyGridUVValuePixel (`radioButtonGrp -query -select snap` - 1);
+    if ($doIt) {
+        performPolyGridUV 0;
+        addToRecentCommandQueue "performPolyGridUV 0" "PolyGridUV";
+    }
+}
+
+global proc performPolyGridUV_changePreset()
+{
+    int $presets[] = {0, 0, 1024, 512, 256, 128, 64, 32, 16};
+    int $item = `optionMenuGrp -query -select mapSizePreset`;
+    intSliderGrp -edit -value $presets[$item] ugrid;
+    intSliderGrp -edit -value $presets[$item] vgrid;
+}
+
+proc string performPolyGridUV_command()
+{
+    performPolyGridUV_options(0);
+    return "polyGridUV " + `optionVar -query polyGridUVValueU` + " "
+        + `optionVar -query polyGridUVValueV` + " " + `optionVar -query polyGridUVValuePixel`;
+}
+
+proc performPolyGridUV_optionsUI()
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("polyGridUV");
+    int $template = `uiTemplate -exists OptionBoxTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate OptionBoxTemplate;
+    string $parent = `columnLayout -adjustableColumn true polyGridUVOptions`;
+
+    optionMenuGrp -label "Map size presets" -changeCommand "performPolyGridUV_changePreset" mapSizePreset;
+    menuItem -label "Custom";
+    menuItem -label "1024";
+    menuItem -label "512";
+    menuItem -label "256";
+    menuItem -label "128";
+    menuItem -label "64";
+    menuItem -label "32";
+    menuItem -label "16";
+    intSliderGrp -label "Grid U" -minValue 1 -maxValue 1024 -field 1 -fieldMinValue 1 -fieldMaxValue 1024
+        -changeCommand "optionMenuGrp -edit -select 1 mapSizePreset;" ugrid;
+    intSliderGrp -label "Grid V" -minValue 1 -maxValue 1024 -field 1 -fieldMinValue 1 -fieldMaxValue 1024
+        -changeCommand "optionMenuGrp -edit -select 1 mapSizePreset;" vgrid;
+    radioButtonGrp -numberOfRadioButtons 2 -vertical -label "Move UVs"
+        -labelArray2 "Pixel border" "Pixel centre" snap;
+
+    if ($template)
+        setUITemplate -popTemplate;
+    button -edit -label "Apply and Close" -command ("polyGridUVCallback " + $parent + " 1") (getOptionBoxApplyBtn());
+    button -edit -command ("polyGridUVCallback " + $parent + " 0; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("polyGridUVSetup " + $parent + " 1") (getOptionBoxResetBtn());
+    setOptionBoxTitle("Grid UVs Options");
+    setOptionBoxHelpTag("PolyGridUV");
+    eval("polyGridUVSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// 0 runs the command, 1 opens the option box, 2 only returns the command.
+global proc string performPolyGridUV(int $action)
+{
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performPolyGridUV_command`;
+            evalEcho($cmd);
+            break;
+        case 1:
+            performPolyGridUV_optionsUI();
+            break;
+        case 2:
+            $cmd = `performPolyGridUV_command`;
+            break;
+    }
+    return $cmd;
+}

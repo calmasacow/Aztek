@@ -1,0 +1,12 @@
+// doBrowserHelp: the two entry points that opened the help browser in an earlier release. Both are retired; help is
+// reached through showHelp and the help menu now.
+
+global proc findBrowserWin()
+{
+	obsoleteProc("findBrowserWin", "doBrowserHelp.mel");
+}
+
+global proc doBrowserHelp(string $args[])
+{
+	obsoleteProc("doBrowserHelp", "doBrowserHelp.mel");
+}

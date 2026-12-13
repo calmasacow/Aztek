@@ -1,0 +1,52 @@
+// performPolyConform: the Polygon Conform option box, its callbacks and its action.
+
+proc polyConformSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Polygon Conform" -intValue polyConformAllSelected 1;
+}
+
+proc string polyConformOptions()
+{
+	return " -allSelected " + (`optionVar -query polyConformAllSelected`);
+}
+
+proc string polyConformHelp()
+{
+	return "Polygon Conform";
+}
+
+proc string polyConformAssembleCmd()
+{
+	return "polyConform" + polyConformOptions();
+}
+
+global proc performPolyConformSetup(string $parent, int $forceFactorySettings)
+{
+	polyConformSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true polyConformLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query polyConformAllSelected` polyConformAllCB;
+	setParent ..;
+}
+
+global proc performPolyConformCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists polyConformAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 polyConformAllCB`);
+		optionVar -intValue polyConformAllSelected $all;
+	}
+}
+
+global proc string performPolyConform(int $action)
+{
+	polyConformSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = polyConformAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return polyConformOptions();
+}

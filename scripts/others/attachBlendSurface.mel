@@ -1,0 +1,96 @@
+// attachBlendSurface: closes a surface across the selected isoparm with a blended seam: the surface is closed, rebuilt
+// to the same span counts and degrees, the original interior CVs are copied over, and the seam row is put halfway
+// between the two end rows.
+global proc string attachBlendSurface()
+{
+    global int $gSelectIsoparmsBit;
+    string $isoparms[];
+    if ($gSelectIsoparmsBit > 0)
+        $isoparms = `filterExpand -ex true -sm $gSelectIsoparmsBit`;
+    if (size($isoparms) == 0) {
+        string $pickedComponents[] = `ls -selection`;
+        for ($node in $pickedComponents) {
+            string $bits[];
+            if (`tokenize $node "." $bits` >= 2)
+                $isoparms[size($isoparms)] = $node;
+        }
+    }
+    if (size($isoparms) == 0) {
+        error "Select a surface isoparm.";
+        return "";
+    }
+    if (size($isoparms) > 1)
+        warning "Only the last selected isoparm is used.";
+    string $parts[];
+    tokenize $isoparms[size($isoparms) - 1] "." $parts;
+    string $surface = $parts[0];
+    if (size($parts) < 2 || $parts[1] == "") {
+        error "Select a surface isoparm, not the surface alone.";
+        return "";
+    }
+    string $first = `substring $parts[1] 1 1`;
+    int $direction = ($first == "u") ? 0 : (($first == "v") ? 1 : -1);
+    if ($direction < 0) {
+        error "The isoparm must be a U or a V isoparm.";
+        return "";
+    }
+    int $degreeU = `getAttr ($surface + ".degreeU")`;
+    int $spansU = `getAttr ($surface + ".spansU")`;
+    int $degreeV = `getAttr ($surface + ".degreeV")`;
+    int $spansV = `getAttr ($surface + ".spansV")`;
+    int $degree = ($direction == 0) ? $degreeU : $degreeV;
+    int $spans = ($direction == 0) ? $spansU : $spansV;
+    int $minSpans = ($degree == 1) ? 3 : (($degree == 2) ? 4 : 2 * ($degree - 1));
+    if ($spans < $minSpans) {
+        warning "The surface has too few spans for its degree.";
+        return "";
+    }
+    string $closed[];
+    catchQuiet($closed = `closeSurface -constructionHistory false -replaceOriginal false -preserveShape false $surface`);
+    if (size($closed) == 0) {
+        warning "The surface could not be closed.";
+        return "";
+    }
+    string $rebuilt[] = `rebuildSurface -constructionHistory false -replaceOriginal true -rebuildType 0
+        -keepRange false -keepControlPoints false -keepCorners true
+        -spansU $spansU -spansV $spansV -degreeU $degreeU -degreeV $degreeV $closed[0]`;
+    if (size($rebuilt) == 0) {
+        error "The surface could not be rebuilt.";
+        return "";
+    }
+    int $cvsU = $spansU + $degreeU - 1;
+    int $cvsV = $spansV + $degreeV - 1;
+    if ($direction == 0) {
+        for ($j = 1; $j < $spans; $j++) {
+            for ($i = 0; $i < $cvsV; $i++) {
+                float $cv[] = `getAttr ($surface + ".controlPoints[" + ($j + 1) + "][" + $i + "]")`;
+                catchQuiet(`setAttr ($rebuilt[0] + ".controlPoints[" + $j + "][" + $i + "]") -type "double3" $cv[0] $cv[1] $cv[2]`);
+            }
+        }
+        for ($i = 0; $i < $cvsV; $i++) {
+            float $start[] = `getAttr ($surface + ".controlPoints[0][" + $i + "]")`;
+            float $end[] = `getAttr ($surface + ".controlPoints[" + ($cvsU - 1) + "][" + $i + "]")`;
+            float $seam[3];
+            for ($k = 0; $k < 3; $k++)
+                $seam[$k] = ($start[$k] + $end[$k]) * 0.5;
+            catchQuiet(`setAttr ($rebuilt[0] + ".controlPoints[0][" + $i + "]") -type "double3" $seam[0] $seam[1] $seam[2]`);
+        }
+    } else {
+        for ($i = 1; $i < $spans; $i++) {
+            for ($j = 0; $j < $cvsU; $j++) {
+                float $cv[] = `getAttr ($surface + ".controlPoints[" + $j + "][" + ($i + 1) + "]")`;
+                catchQuiet(`setAttr ($rebuilt[0] + ".controlPoints[" + $j + "][" + $i + "]") -type "double3" $cv[0] $cv[1] $cv[2]`);
+            }
+        }
+        for ($j = 0; $j < $cvsU; $j++) {
+            float $start[] = `getAttr ($surface + ".controlPoints[" + $j + "][0]")`;
+            float $end[] = `getAttr ($surface + ".controlPoints[" + $j + "][" + ($cvsV - 1) + "]")`;
+            float $seam[3];
+            for ($k = 0; $k < 3; $k++)
+                $seam[$k] = ($start[$k] + $end[$k]) * 0.5;
+            catchQuiet(`setAttr ($rebuilt[0] + ".controlPoints[" + $j + "][0]") -type "double3" $seam[0] $seam[1] $seam[2]`);
+        }
+    }
+    select -replace $rebuilt[0];
+    return $rebuilt[0];
+}

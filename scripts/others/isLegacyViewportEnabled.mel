@@ -1,0 +1,10 @@
+// isLegacyViewportEnabled: whether the viewport is running the older renderer without OGS.
+
+global proc int isLegacyViewportEnabled()
+{
+	if (!`exists ogs`)
+		return 0;
+	int $legacy = 0;
+	catchQuiet($legacy = `ogs -lve`);
+	return $legacy == 1;
+}

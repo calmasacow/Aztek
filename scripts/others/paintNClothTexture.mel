@@ -1,0 +1,33 @@
+// paintNClothTexture: paint an nCloth or nComponent attribute on the mesh the cloth simulates.
+global proc paintNClothTexture(string $attr, string $attrName, int $attrType, int $optionBox,
+    string $useThisMesh)
+{
+    global string $g3dPaintAttrName;
+    string $mesh = ""; string $cloth = "";
+    string $pair[];
+    if (`exists "getNMeshToPaint"`) catchQuiet($pair = `getNMeshToPaint $useThisMesh 0`);
+    if (size($pair) > 1) { $mesh = $pair[0]; $cloth = $pair[1]; }
+    if ($mesh == "") {
+        warning "Select an nCloth whose mesh can be painted.";
+        return;
+    }
+    if ($cloth == "") {
+        warning "The selected mesh is not simulated by an nCloth.";
+        return;
+    }
+    if ($attrType != 1 && `nodeType $cloth` == "nRigid") {
+        warning "That attribute cannot be painted on an nRigid.";
+        return;
+    }
+    if ($attrType == 2) {
+        string $comp = "";
+        if (`exists "getNComponentToEdit"`) catchQuiet($comp = `getNComponentToEdit 0`);
+        if ($comp == "") { error "Select an nComponent to paint."; return; }
+        if (`exists "paintAttributeOnObject"`)
+            catchQuiet(`paintAttributeOnObject($comp + "." + $attr) $mesh 0.6`);
+    } else if (`exists "paintAttributeOnObject"`) {
+        catchQuiet(`paintAttributeOnObject($cloth + "." + $attr) $mesh 0.6`);
+    }
+    $g3dPaintAttrName = $attrName;
+    if ($optionBox && `exists "toolPropertyWindow"`) catchQuiet(`toolPropertyWindow -inMainWindow true`);
+}

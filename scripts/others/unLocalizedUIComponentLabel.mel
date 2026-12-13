@@ -1,0 +1,17 @@
+// unLocalizedUIComponentLabel: the English name of a localized interface component label.
+
+global proc string unLocalizedUIComponentLabel(string $localizedLabel)
+{
+	if (!`exists localizedUIComponentLabels`)
+		catchQuiet(`source "localizedUIComponentLabel"`);
+	if (!`exists localizedUIComponentLabels`)
+		return $localizedLabel;
+	string $labels[] = {};
+	catchQuiet($labels = localizedUIComponentLabels());
+	for ($i = 1; $i < size($labels); $i += 2)
+		if ($localizedLabel == $labels[$i])
+			return $labels[$i - 1];
+	if (`exists uiToMelMsg`)
+		catchQuiet(`uiToMelMsg("UIComponents_uiToMel", $localizedLabel, 0)`);
+	return $localizedLabel;
+}

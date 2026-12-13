@@ -1,0 +1,13 @@
+// registerPluginResource: registers a plug-in string with its default value; a second registration warns and
+// replaces the value.
+
+global proc registerPluginResource(string $pluginId, string $stringId, string $value)
+{
+	string $fullId = "p_" + $pluginId + "." + $stringId;
+	if (`displayString -exists $fullId`) {
+		warning ("The resource " + $pluginId + "." + $stringId + " is already registered; replacing it.");
+		displayString -replace -value $value $fullId;
+	} else {
+		displayString -value $value $fullId;
+	}
+}

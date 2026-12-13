@@ -1,0 +1,132 @@
+// polyCutUVOptionsPopup: the Cut/Sew tool marking menu and its selection commands.
+source dagMenuProc;
+
+global proc commonSelectionConstraintsPopupMenus()
+{
+	if (`exists menuItem`) {
+		menuItem -label "Selection Constraints" -subMenu 1;
+		radioMenuItemCollection;
+		int $bp = 0; int $sh = 0; int $ap = 0; int $el = 0; int $er = 0; int $ulp = 0;
+		catchQuiet($bp = `polySelectConstraint -q -bp`);
+		catchQuiet($sh = `polySelectConstraint -q -sh`);
+		catchQuiet($ap = `polySelectConstraint -q -ap`);
+		catchQuiet($el = `polySelectConstraint -q -lp`);
+		catchQuiet($er = `polySelectConstraint -q -rp`);
+		catchQuiet($ulp = `polySelectConstraint -q -ulp`);
+		menuItem -label "Off" -radioButton (!$bp && !$sh && !$ap) -c "dR_selConstraintOff";
+		menuItem -label "Angle" -radioButton $ap -c "dR_selConstraintAngle";
+		menuItem -label "Border" -radioButton $bp -c "dR_selConstraintBorder";
+		menuItem -label "Edge Loop" -radioButton $el -c "dR_selConstraintEdgeLoop";
+		menuItem -label "Edge Ring" -radioButton $er -c "dR_selConstraintEdgeRing";
+		menuItem -label "Shell" -radioButton $sh -c "dR_selConstraintElement";
+		menuItem -label "UV Edge Loop" -radioButton $ulp -c "dR_selConstraintUVEdgeLoop";
+		setParent -menu ..;
+	}
+}
+
+global proc polyCutUVMirrorTopoPopup()
+{
+	if (`exists pickTopoSymmetryEdge`) {
+		string $cmd = "polyCutUVRestoreTool( \"" + `currentCtx` + "\")";
+		pickTopoSymmetryEdge($cmd, 0);
+	}
+}
+
+global proc cutUVToolDoCutUVs()
+{
+	int $component = `selectMode -q -component`;
+	int $edge = $component ? `selectType -q -edge` : `selectType -q -ocm -edge`;
+	int $facet = $component ? `selectType -q -facet` : `selectType -q -ocm -facet`;
+	if (!$edge && !$facet) return;
+	string $list[] = `ls -sl`;
+	if (size($list) == 0) $list = `ls -hl`;
+	if (size($list) == 0) return;
+	if ($edge && `exists CutUVs`) CutUVs;
+	else if ($facet && `exists CreateUVShellAlongBorder`) CreateUVShellAlongBorder;
+	else if ($edge) catchQuiet(`runTimeCommand CutUVs`);
+}
+
+global proc cutUVToolDoSewUVs()
+{
+	int $component = `selectMode -q -component`;
+	int $edge = $component ? `selectType -q -edge` : `selectType -q -ocm -edge`;
+	int $shell = $component ? `selectType -q -meshUVShell` : `selectType -q -ocm -meshUVShell`;
+	if (!$edge && !$shell) return;
+	string $list[] = `ls -sl`;
+	if (size($list) == 0) $list = `ls -hl`;
+	if (size($list) == 0) return;
+	if (`exists SewUVs`) SewUVs;
+}
+
+global proc cutUVToolDoUnfoldLayoutUVs()
+{
+	int $component = `selectMode -q -component`;
+	int $shell = $component ? `selectType -q -meshUVShell` : `selectType -q -ocm -meshUVShell`;
+	if (!$shell) return;
+	string $list[] = `ls -sl`;
+	if (size($list) == 0) $list = `ls -hl`;
+	if (size($list) == 0) return;
+	if (`exists UnfoldUV`) UnfoldUV;
+	if (`exists LayoutUV`) LayoutUV;
+}
+
+proc updateCutUVToolMM()
+{
+	int $component = `selectMode -q -component`;
+	int $edge = $component ? `selectType -q -edge` : `selectType -q -ocm -edge`;
+	int $facet = $component ? `selectType -q -facet` : `selectType -q -ocm -facet`;
+	int $shell = $component ? `selectType -q -meshUVShell` : `selectType -q -ocm -meshUVShell`;
+	if (`menuItem -exists cutUVToolCutUVMMItem`) menuItem -e -en ($edge || $facet) cutUVToolCutUVMMItem;
+	if (`menuItem -exists cutUVToolSewUVMMItem`) menuItem -e -en ($edge || $shell) cutUVToolSewUVMMItem;
+	if (`menuItem -exists cutUVToolUnfoldLayoutMMItem`) menuItem -e -en $shell cutUVToolUnfoldLayoutMMItem;
+}
+
+global proc polyCutUVOptionsPopup()
+{
+	global string $gSelect;
+	string $tool = `currentCtx`;
+	if ($tool == "superCutUVContext") $tool = "PolyCutUVCtx";
+	int $ss = 0; int $sym = 0; int $scm = 0; int $stb = 0; int $ssc = 0;
+	if (`exists polyCutUVCtx`) {
+		catchQuiet($ss = `polyCutUVCtx -query -steadyStroke $tool`);
+		catchQuiet($sym = `polyCutUVCtx -query -symmetry $tool`);
+		catchQuiet($scm = `polyCutUVCtx -query -showCheckerMap $tool`);
+		catchQuiet($stb = `polyCutUVCtx -query -showTextureBorders $tool`);
+		catchQuiet($ssc = `polyCutUVCtx -query -showUVShellColoring $tool`);
+	}
+	string $updateTexEditor = "if (`exists txtWndUpdateEditor`) { string $texWinName[] = `getPanel -sty polyTexturePlacementPanel`; if (size($texWinName) > 0) txtWndUpdateEditor($texWinName[0], \"textureWindow\", \"null\", 101); }";
+	string $obj[] = `ls -hl -tail 1 -typ transform -typ shape`;
+	string $node = (size($obj) > 0) ? $obj[0] : "";
+	menuItem -rp "N" -l "Component" -subMenu 1;
+		if ($node != "") {
+			menuItem -rp "N" -l "Edge" -c ("doMenuComponentSelection( \"" + $node + "\", \"edge\")");
+			menuItem -rp "S" -l "Face" -c ("doMenuComponentSelection( \"" + $node + "\", \"facet\")");
+			menuItem -rp "E" -l "UV Shell" -c ("doMenuComponentSelection( \"" + $node + "\", \"meshUVShell\")");
+		}
+	setParent -m ..;
+	menuItem -rp "NE" -l "Unfold/Layout" -en true -c "cutUVToolDoUnfoldLayoutUVs" cutUVToolUnfoldLayoutMMItem;
+	menuItem -rp "E" -l "Cut UVs" -en true -c "cutUVToolDoCutUVs" cutUVToolCutUVMMItem;
+	menuItem -rp "S" -l "Exit Tool" -en true -c "if (`exists gSelect`) setToolTo $gSelect;";
+	menuItem -rp "SW" -l "Steady Stroke" -en true -checkBox $ss
+		-c ("if (`exists polyCutUVCtx`) polyCutUVCtx -edit -steadyStroke " + !$ss + " " + $tool + "; optionVar -iv polyCutSteadyStroke " + !$ss);
+	menuItem -rp "W" -l "Sew UVs" -en true -c "cutUVToolDoSewUVs" cutUVToolSewUVMMItem;
+	menuItem -rp "NW" -l "Symmetry" -subMenu 1;
+		menuItem -rp "N" -l "Mirror Off" -c "if (`exists reflectionSetMode`) reflectionSetMode(\"none\");";
+		menuItem -rp "NE" -l "Object X" -c "if (`exists reflectionSetMode`) reflectionSetMode(\"objectx\");";
+		menuItem -rp "E" -l "Object Y" -c "if (`exists reflectionSetMode`) reflectionSetMode(\"objecty\");";
+		menuItem -rp "SE" -l "Object Z" -c "if (`exists reflectionSetMode`) reflectionSetMode(\"objectz\");";
+		menuItem -rp "S" -l "Topology" -c "polyCutUVMirrorTopoPopup";
+		menuItem -rp "SW" -l "World X" -c "if (`exists reflectionSetMode`) reflectionSetMode(\"worldx\");";
+		menuItem -rp "W" -l "World Y" -c "if (`exists reflectionSetMode`) reflectionSetMode(\"worldy\");";
+		menuItem -rp "NW" -l "World Z" -c "if (`exists reflectionSetMode`) reflectionSetMode(\"worldz\");";
+	setParent -m ..;
+	menuItem -l "Show Checker Map" -en true -checkBox $scm
+		-c ("if (`exists polyCutUVCtx`) polyCutUVCtx -e -showCheckerMap " + !$scm + " " + $tool + "; " + $updateTexEditor);
+	menuItem -l "Show Texture Borders" -en true -checkBox $stb
+		-c ("if (`exists polyCutUVCtx`) polyCutUVCtx -e -showTextureBorders " + !$stb + " " + $tool);
+	menuItem -l "Show UV Shell Coloring" -en true -checkBox $ssc
+		-c ("if (`exists polyCutUVCtx`) polyCutUVCtx -e -showUVShellColoring " + !$ssc + " " + $tool + "; " + $updateTexEditor);
+	menuItem -divider true;
+	commonSelectionConstraintsPopupMenus();
+	updateCutUVToolMM();
+}

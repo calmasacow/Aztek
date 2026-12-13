@@ -1,0 +1,25 @@
+// AEdefaultLightListTemplate: the default light list and its light-link tool button.
+
+global proc AEmakeLightLinkTool()
+{
+	rowLayout -nc 2;
+	text -label "";
+	button -label "Light Link Tool" -c "setToolTo shadingLightRelContext" lightLinkButton;
+	setParent ..;
+}
+
+global proc AEreplaceLightLinkTool()
+{
+	button -e -c "setToolTo shadingLightRelContext" lightLinkButton;
+}
+
+global proc AEdefaultLightListTemplate(string $nodeName)
+{
+	if (`exists AEswatchDisplay`) AEswatchDisplay($nodeName);
+	editorTemplate -beginScrollLayout;
+	editorTemplate -callCustom "AEmakeLightLinkTool" "AEreplaceLightLinkTool";
+	if (`exists AEdependNodeTemplate`) AEdependNodeTemplate($nodeName);
+	editorTemplate -suppress "lightDataArray";
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

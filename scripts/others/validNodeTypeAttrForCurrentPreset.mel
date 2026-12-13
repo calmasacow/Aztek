@@ -1,0 +1,36 @@
+// validNodeTypeAttrForCurrentPreset: whether a node type and attribute pair belongs in an attribute preset.
+
+global string $gAEAttrPresetExcludeAttrs[] = {
+	"doubleSided", "rotateQuaternionX", "rotateQuaternionY", "rotateQuaternionZ",
+	"rotateQuaternionW", "outStippleThreshold", "face", "boundary", "currentDisplayLayer",
+	"useComponentPivot", "currentRenderLayer", "springStiffness", "springDamping",
+	"springRestLength", "caching", "overridePlayback", "overrideEnabled", "playFromCache",
+	"nodeState"
+};
+
+global string $gAEAttrPresetExcludeNodeAttrs[] = {
+	"timeToUnitConversion.output", "unitToTimeConversion.output", "oceanShader.outFoam",
+	"joint.rotatePivotX", "joint.rotatePivotY", "joint.rotatePivotZ",
+	"samplerInfo.normalCameraX", "samplerInfo.normalCameraY", "samplerInfo.normalCameraZ",
+	"samplerInfo.rayDirectionX", "samplerInfo.rayDirectionY", "samplerInfo.rayDirectionZ",
+	"globalStitch.updateSampling", "fluidShape.controlPoints.xValue",
+	"fluidShape.controlPoints.yValue", "fluidShape.controlPoints.zValue",
+	"fluidShape.weights", "fluidShape.seed", "cpStitcher.outputPropertyChangeNotify",
+	"cpStitcher.outputCreaseAngleChangeNotify"
+};
+
+global proc int validNodeTypeAttrForCurrentPreset(string $type, string $attr)
+{
+	global string $gAEAttrPresetExcludeAttrs[];
+	global string $gAEAttrPresetExcludeNodeAttrs[];
+	string $previous = "";
+	for ($i = 0; $previous != $attr && $i < 10; $i++) {
+		$previous = $attr;
+		$attr = substitute("\\[[0-9]*\\]", $attr, "");
+	}
+	if (stringArrayContains($attr, $gAEAttrPresetExcludeAttrs))
+		return 0;
+	if (stringArrayContains($type + "." + $attr, $gAEAttrPresetExcludeNodeAttrs))
+		return 0;
+	return 1;
+}

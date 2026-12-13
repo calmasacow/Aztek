@@ -1,0 +1,6 @@
+// AErevolvedPrimitiveInclude: the primitive page below the revolved history rows.
+
+global proc AErevolvedPrimitiveInclude(string $nodeName)
+{
+	AEtCall("AEprimitiveTemplate", $nodeName);
+}

@@ -403,6 +403,13 @@ pub fn register(c: &mut Commands<Session>) {
         )
         .positional("image plane")
         .flag(FlagDef::new("camera", "c", ArgType::String, Value::Null, "The camera it goes on."))
+        .flag(FlagDef::new(
+            "allSelected",
+            "all",
+            ArgType::Bool,
+            Value::Null,
+            "The Create Image Plane option box passes it; a free plane is made either way.",
+        ))
         .flag(FlagDef::new("name", "n", ArgType::String, Value::Null, "Its name."))
         .flag(FlagDef::new("fileName", "fn", ArgType::String, Value::Null, "The picture."))
         .flag(FlagDef::new("width", "w", ArgType::Float, Value::Null, "Width of a free plane."))

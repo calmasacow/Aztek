@@ -1,0 +1,37 @@
+// Float-math page: the operation picker plus the two input layers.
+
+global proc AEfloatMathOperationNew(string $attr)
+{
+    columnLayout;
+    attrEnumOptionMenuGrp -label "Operation"
+        -enumeratedItem 0 "Add" -enumeratedItem 1 "Subtract"
+        -enumeratedItem 2 "Multiply" -enumeratedItem 3 "Divide"
+        -enumeratedItem 4 "Minimum" -enumeratedItem 5 "Maximum"
+        -enumeratedItem 6 "Power"
+        operation;
+    setParent ..;
+    AEfloatMathOperationReplace($attr);
+}
+
+global proc AEfloatMathOperationReplace(string $attr)
+{
+    if (`attrEnumOptionMenuGrp -exists operation`)
+        attrEnumOptionMenuGrp -edit -attribute $attr operation;
+}
+
+global proc AEfloatMathTemplate(string $node)
+{
+    AEswatchDisplay $node;
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Inputs" -collapse 0;
+        editorTemplate -label "Input A" -addControl "floatA";
+        editorTemplate -label "Input B" -addControl "floatB";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Operation" -collapse 0;
+        editorTemplate -ccu "AEfloatMathOperationNew" "AEfloatMathOperationReplace" "operation";
+    editorTemplate -endLayout;
+    for ($attr in {"operation", "caching", "nodeState"})
+        editorTemplate -suppress $attr;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

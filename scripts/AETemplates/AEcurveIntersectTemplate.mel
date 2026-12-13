@@ -1,0 +1,40 @@
+// AEcurveIntersectTemplate: the curve intersect history page. Direction is only usable once its row is on.
+
+global proc useDirectionControls(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return;
+	int $on = `getAttr ($nodeName + ".useDirection")`;
+	editorTemplate -dimControl $nodeName "direction" ($on == 0);
+}
+
+// One input curve row: the connected curve and a way to jump to it.
+proc AEcurveIntersectInput(string $label, string $attr)
+{
+	if (`exists AEinputNew`) {
+		editorTemplate -callCustom ("AEinputNew \"" + $label + "\"")
+			("AEinputReplace \"" + $label + "\"") $attr;
+		return;
+	}
+	editorTemplate -label $label -addControl $attr;
+}
+
+global proc AEcurveIntersectTemplate(string $nodeName)
+{
+	string $inputCurve1 = "Input Curve 1";
+	string $inputCurve2 = "Input Curve 2";
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout "Curve Intersect History" -collapse 0;
+	AEcurveIntersectInput($inputCurve1, "inputCurve1");
+	AEcurveIntersectInput($inputCurve2, "inputCurve2");
+	editorTemplate -addControl "tolerance";
+	editorTemplate -addControl "useDirection" "useDirectionControls";
+	editorTemplate -addControl "direction";
+	editorTemplate -endLayout;
+
+	if (`exists AEabstractBaseCreateTemplate`)
+		AEabstractBaseCreateTemplate($nodeName);
+
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

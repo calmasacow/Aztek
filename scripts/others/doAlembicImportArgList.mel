@@ -1,0 +1,52 @@
+// doAlembicImportArgList: imports an Alembic file with the settings the option box collected. Mode 2 picks the file with
+// the import options page; modes 0 and 1 reparent or merge onto the selected transforms.
+global proc doAlembicImportArgList(string $version, string $args[])
+{
+    if (size($args) < 1) {
+        error "doAlembicImportArgList takes the import mode first.";
+        return;
+    }
+    if (!`exists captureAlembicImportOptionVars`)
+        catchQuiet(`source performAlembicImport`);
+    int $mode = $args[0];
+    string $backup[];
+    if (`exists captureAlembicImportOptionVars`)
+        catchQuiet($backup = captureAlembicImportOptionVars($version, $mode));
+    if (`exists syncOptionVars`)
+        catchQuiet(`syncOptionVars $version $args`);
+    else
+        optionVar -stringValue Alembic_importArgList (stringArrayToString($args, " "));
+
+    string $result[];
+    catchQuiet($result = `fileDialog2 -returnFilter 1 -fileFilter "Alembic (*.abc);;All Files (*.*)"
+        -caption "Import Alembic" -fileMode 1 -okCaption "Import"`);
+    if (size($result) == 0 || $result[0] == "")
+        return;
+    global string $gAlembicImportLastDirectory;
+    $gAlembicImportLastDirectory = `dirname $result[0]`;
+
+    string $command = "AbcImport ";
+    int $addMergeSelection = 0;
+    catchQuiet($addMergeSelection = `optionVar -query Alembic_importAddMergeSelection`);
+    if ($mode == 0) {
+        string $selection[] = `ls -selection -transforms`;
+        if (size($selection) > 0)
+            $command += "-connect \"" + stringArrayToString($selection, " ") + "\" ";
+        else
+            $command += "-connect \"/\" ";
+    } else if ($mode == 1 && $addMergeSelection == 1) {
+        string $selection[] = `ls -selection -transforms -long`;
+        if (size($selection) == 1)
+            $command += "-reparent \"" + $selection[0] + "\" ";
+        else {
+            error "Reparenting takes one selected transform.";
+            return;
+        }
+    }
+    $command += "\"" + $result[0] + "\"";
+    if (!`pluginInfo -query -loaded AbcImport`) {
+        warning "The Alembic import plug-in is not loaded.";
+        return;
+    }
+    catchQuiet(`eval $command`);
+}

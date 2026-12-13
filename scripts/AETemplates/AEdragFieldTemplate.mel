@@ -1,0 +1,30 @@
+// AEdragFieldTemplate: the drag field speed, direction and inheritance rows.
+
+global proc checkUseDirection(string $nodeName)
+{
+	int $on = `getAttr ($nodeName + ".useDirection")`;
+	editorTemplate -dimControl $nodeName "direction" ($on != 1);
+}
+
+global proc AEdragCheckInheritVelocity(string $nodeName)
+{
+	float $value = `getAttr ($nodeName + ".inheritVelocity")`;
+	editorTemplate -dimControl $nodeName "motionAttenuation" ($value == 0);
+}
+
+global proc AEdragFieldTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	if (`exists AEtransformMain`) AEtransformMain($nodeName);
+	editorTemplate -beginLayout("Drag Field Attributes") -collapse 0;
+	if (`exists AEfieldCommon`) AEfieldCommon($nodeName);
+	editorTemplate -addControl "speedAttenuation";
+	editorTemplate -addControl "useDirection" "checkUseDirection";
+	editorTemplate -addControl "direction";
+	editorTemplate -addControl "inheritVelocity" "AEdragCheckInheritVelocity";
+	editorTemplate -addControl "motionAttenuation";
+	editorTemplate -endLayout;
+	if (`exists AEfieldNoScroll`) AEfieldNoScroll($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

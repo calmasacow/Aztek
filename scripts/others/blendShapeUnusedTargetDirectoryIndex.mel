@@ -1,0 +1,14 @@
+// First free target-directory index.
+
+global proc int blendShapeUnusedTargetDirectoryIndex(string $bsdName)
+{
+    int $result = 0;
+    int $indices[] = `getAttr -multiIndices ($bsdName + ".targetDirectory")`;
+    for ($index in $indices)
+    {
+        if ($index > $result)
+            return $result;
+        $result = $index + 1;
+    }
+    return $result;
+}

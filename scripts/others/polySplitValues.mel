@@ -1,0 +1,49 @@
+// polySplitValues: fills the Split Polygon property sheet from its context.
+
+global proc polySplitValues(string $toolName)
+{
+	string $parent = `toolPropertyWindow -query -location` + "|polySplit";
+	catchQuiet(`setParent $parent`);
+	if (`intFieldGrp -exists subdSld`) {
+		int $subdivisions = 0;
+		catchQuiet($subdivisions = `polySplitCtx -query -subdivisions $toolName`);
+		intFieldGrp -edit -value1 $subdivisions
+			-changeCommand ("polySplitCtx -edit -subdivisions #1 " + $toolName) subdSld;
+	}
+	if (`floatSliderGrp -exists smoothingAngleSld`) {
+		float $smooth = 180.0;
+		catchQuiet($smooth = `polySplitCtx -query -smoothingAngle $toolName`);
+		floatSliderGrp -edit -value $smooth
+			-changeCommand ("polySplitCtx -edit -smoothingAngle #1 " + $toolName) smoothingAngleSld;
+	}
+	if (`checkBoxGrp -exists snapEdgeBox`) {
+		int $snap = 0;
+		catchQuiet($snap = `polySplitCtx -query -snapToEdge $toolName`);
+		checkBoxGrp -edit -value1 $snap
+			-onCommand1 ("polySplitCtx -edit -snapToEdge true " + $toolName)
+			-offCommand1 ("polySplitCtx -edit -snapToEdge false " + $toolName) snapEdgeBox;
+	}
+	if (`intFieldGrp -exists magnetSld`) {
+		int $magnets = 0;
+		catchQuiet($magnets = `polySplitCtx -query -magnetSnapping $toolName`);
+		intFieldGrp -edit -value1 $magnets
+			-changeCommand ("polySplitCtx -edit -magnetSnapping #1 " + $toolName) magnetSld;
+	}
+	if (`floatSliderGrp -exists snapSld`) {
+		float $snap = 0.0;
+		catchQuiet($snap = `polySplitCtx -query -pointSnapping $toolName`);
+		floatSliderGrp -edit -value $snap
+			-changeCommand ("polySplitCtx -edit -pointSnapping #1 " + $toolName) snapSld;
+	}
+	if (`checkBoxGrp -exists snapMagnetBox`) {
+		int $on = 0;
+		catchQuiet($on = `polySplitCtx -query -edgeSnapping $toolName`);
+		checkBoxGrp -edit -value1 $on
+			-onCommand1 ("polySplitCtx -edit -edgeSnapping true " + $toolName)
+			-offCommand1 ("polySplitCtx -edit -edgeSnapping false " + $toolName) snapMagnetBox;
+	}
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, "polySplitFacet.png", "SplitPolygonTool");
+	if (`exists toolPropertySelect`)
+		toolPropertySelect("polySplit");
+}

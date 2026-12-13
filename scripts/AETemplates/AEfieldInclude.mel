@@ -1,0 +1,8 @@
+// AEfieldInclude: hands the field page to the dynamics base page. The base page is
+// only called when this build bundles it; the gap is listed in docs/SCRIPT_GAPS.md.
+
+global proc AEfieldInclude(string $nodeName)
+{
+	if (`exists AEdynBaseTemplate`)
+		AEdynBaseTemplate($nodeName);
+}

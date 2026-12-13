@@ -1,0 +1,50 @@
+// performUpdatePoseShape: replace a pose's blend shape target with the selected meshes while the pose is current.
+global proc performUpdatePoseShape(string $tpl, string $poseName, string $blendShape)
+{
+    if (!`objExists $blendShape`) { error ("No blend shape named " + $blendShape + "."); return; }
+    int $havePose = 0;
+    if (`exists "poseInterpolatorGoToPose"` && `exists "poseInterpolatorPoseIndex"`) {
+        catchQuiet(`poseInterpolatorGoToPose($tpl, $poseName)`);
+        int $index = -1;
+        catchQuiet($index = `poseInterpolatorPoseIndex($tpl, $poseName)`);
+        if ($index < 0) return;
+        $havePose = 1;
+        string $source = $tpl + ".output[" + $index + "]";
+        string $targets[] = `listConnections -plugs on -source off -type "blendShape" $source`;
+        int $targetIndex = -1;
+        for ($target in $targets) {
+            string $parts[]; tokenize($target, ".", $parts);
+            if ($parts[0] == $blendShape) {
+                string $indices[] = `getAttr -multiIndices ($blendShape + ".weight")`;
+                for ($i in $indices) {
+                    string $alias = `aliasAttr -q ($blendShape + ".weight[" + $i + "]")`;
+                    if ($alias == $parts[1]) $targetIndex = (int)$i;
+                }
+            }
+        }
+        if ($targetIndex >= 0) catchQuiet(`disconnectAttr $source ($blendShape + ".weight[" + $targetIndex + "]")`);
+    }
+    string $selected[] = `ls -dag -sl`;
+    string $meshes[];
+    for ($s in $selected) {
+        if (`exists "blendShapeCanAddAsTarget"`) {
+            int $can = 0;
+            catchQuiet($can = `blendShapeCanAddAsTarget $s`);
+            if ($can) $meshes[size($meshes)] = $s;
+        } else $meshes[size($meshes)] = $s;
+    }
+    if (size($meshes) == 0) { error "Select a mesh to use as the pose shape."; return; }
+    string $bases[] = `blendShape -q -g $blendShape`;
+    string $baseIndices[] = `blendShape -q -gi $blendShape`;
+    if (size($bases) == 0) return;
+    for ($i = 0; $i < size($meshes) && $i < size($bases); $i++) {
+        int $baseIndex = (size($baseIndices) > $i) ? (int)$baseIndices[$i] : $i;
+        string $plug = $blendShape + ".inputTarget[" + $baseIndex + "].inputTargetGroup[0].inputTargetItem[6000].inputGeomTarget";
+        catchQuiet(`connectAttr -f ($meshes[$i] + ".outMesh") $plug`);
+        catchQuiet(`disconnectAttr ($meshes[$i] + ".outMesh") $plug`);
+    }
+    if ($havePose) {
+        string $source = $tpl + ".output[0]";
+        catchQuiet(`connectAttr $source ($blendShape + ".weight[0]")`);
+    }
+}

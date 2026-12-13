@@ -1,0 +1,11 @@
+// AEweightGeometryFilterTemplate: the weight geometry filter page.
+
+global proc AEweightGeometryFilterTemplate(string $nodeName)
+{
+	editorTemplate -suppress "weightList";
+	if (`exists AEgeometryFilterCommon`)
+		AEgeometryFilterCommon($nodeName);
+	if (`exists AEgeometryFilterInclude`)
+		AEgeometryFilterInclude($nodeName);
+	editorTemplate -addExtraControls;
+}

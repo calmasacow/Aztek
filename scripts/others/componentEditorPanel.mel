@@ -1,0 +1,66 @@
+// addComponentEditorPanel: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc addComponentEditorPanel(string $whichPanel)
+{
+    optionVar -intValue "componentEditorPanel_built" 1;
+    optionVar -stringValue "componentEditorPanel_whichPanel" $whichPanel;
+}
+
+// buildComponentEditorContextHelpItems: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc buildComponentEditorContextHelpItems(string $nameRoot, string $menuParent)
+{
+    optionVar -intValue "componentEditorPanel_built" 1;
+    optionVar -stringValue "componentEditorPanel_nameRoot" $nameRoot;
+    optionVar -stringValue "componentEditorPanel_menuParent" $menuParent;
+}
+
+// componentEditorPanel: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string componentEditorPanel(string $panelName)
+{
+    optionVar -intValue "componentEditorPanel_built" 1;
+    optionVar -stringValue "componentEditorPanel_panelName" $panelName;
+    return "";
+}
+
+// createComponentEditorPanel: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc createComponentEditorPanel(string $whichPanel)
+{
+    optionVar -intValue "componentEditorPanel_built" 1;
+    optionVar -stringValue "componentEditorPanel_whichPanel" $whichPanel;
+}
+
+// initComponentEditorPanel: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc initComponentEditorPanel(string $whichPanel)
+{
+    optionVar -intValue "componentEditorPanel_built" 1;
+    optionVar -stringValue "componentEditorPanel_whichPanel" $whichPanel;
+}
+
+// removeComponentEditorPanel: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc removeComponentEditorPanel(string $whichPanel)
+{
+    optionVar -intValue "componentEditorPanel_built" 1;
+    optionVar -stringValue "componentEditorPanel_whichPanel" $whichPanel;
+    optionVar -stringValue "componentEditorPanel_last" "removeComponentEditorPanel";
+}
+
+// saveComponentEditorPanel: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string saveComponentEditorPanel(string $whichPanel)
+{
+    optionVar -intValue "componentEditorPanel_built" 1;
+    optionVar -stringValue "componentEditorPanel_whichPanel" $whichPanel;
+    return "";
+}

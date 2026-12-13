@@ -1,0 +1,68 @@
+// AEaddDynRampStaticEPControl: a ramp control that exists only while its dynamic attribute does, and hides itself
+// when the attribute is removed.
+
+proc int dynRampAttrExists(string $nodeAttr)
+{
+    if (`objExists $nodeAttr`)
+        return 1;
+    string $parts[];
+    if (tokenize($nodeAttr, ".", $parts) != 2)
+        return 0;
+    int $has = 0;
+    catchQuiet($has = `attributeExists $parts[1] $parts[0]`);
+    return $has;
+}
+
+proc string dynRampName(string $nodeAttr)
+{
+    string $parts[];
+    tokenize($nodeAttr, ".", $parts);
+    return $parts[1] + "Ramp";
+}
+
+global proc AEmakeDynRampStaticEPControlInteractiveNew(string $nodeAttr)
+{
+    if (!dynRampAttrExists($nodeAttr))
+        return;
+    string $parts[];
+    tokenize($nodeAttr, ".", $parts);
+    string $node = $parts[0];
+
+    string $ramp = dynRampName($nodeAttr);
+    catchQuiet(`setUITemplate -pushTemplate attributeEditorTemplate`);
+    if (!`frameLayout -exists ($ramp + "Frame")`)
+        frameLayout -label $parts[1] -collapse false -visible true ($ramp + "Frame");
+    if (!`formLayout -exists ($ramp + "Form")`)
+        formLayout ($ramp + "Form");
+    if (!`gradientControl -exists $ramp`)
+        catchQuiet(`gradientControl -attribute $nodeAttr $ramp`);
+    if (`exists AEmakeLargeRamp`)
+        catchQuiet(`eval("AEmakeLargeRamp(\"" + $nodeAttr + "\",1,1,0,0,false)")`);
+    catchQuiet(`setUITemplate -popTemplate`);
+}
+
+global proc AEmakeDynRampStaticEPControlInteractiveReplace(string $nodeAttr)
+{
+    string $parts[];
+    tokenize($nodeAttr, ".", $parts);
+    string $ramp = dynRampName($nodeAttr);
+    int $hasAttr = dynRampAttrExists($nodeAttr);
+    int $hasUi = `formLayout -query -exists ($ramp + "Form")`;
+    if ($hasUi) {
+        formLayout -edit -visible $hasAttr ($ramp + "Form");
+        if (`frameLayout -exists ($ramp + "Frame")`)
+            frameLayout -edit -visible $hasAttr ($ramp + "Frame");
+        if ($hasAttr && `gradientControl -exists $ramp`)
+            gradientControl -edit -attribute $nodeAttr $ramp;
+    } else if ($hasAttr) {
+        AEmakeDynRampStaticEPControlInteractiveNew($nodeAttr);
+    }
+}
+
+global proc AEaddDynRampStaticEPControl(string $rampName)
+{
+    editorTemplate -callCustom "AEmakeDynRampStaticEPControlInteractiveNew" "AEmakeDynRampStaticEPControlInteractiveReplace" $rampName;
+    editorTemplate -suppress ($rampName + "Input");
+    editorTemplate -suppress ($rampName + "InputBias");
+    editorTemplate -suppress ($rampName + "InputScale");
+}

@@ -1,0 +1,28 @@
+// getNameForCacheSubDir: the directory name for a cache, from the scene name or the name given, made
+// unique when asked.
+
+global proc string getNameForCacheSubDir(int $unique, string $mainDir, string $subDirName)
+{
+	string $base = $mainDir;
+	if ($subDirName == "") {
+		string $scene = "";
+		catchQuiet($scene = `file -shortName -query -sceneName`);
+		if ($scene != "") {
+			string $parts[];
+			tokenize $scene "." $parts;
+			$subDirName = $parts[0];
+		} else {
+			$subDirName = "untitled";
+		}
+		$base += $subDirName;
+	}
+	if (!$unique)
+		return $subDirName;
+	int $counter = 0;
+	string $candidate = $base;
+	while (`file -query -exists $candidate`) {
+		$counter++;
+		$candidate = $base + $subDirName + $counter;
+	}
+	return $subDirName + string($counter);
+}

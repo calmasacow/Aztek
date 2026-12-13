@@ -1,0 +1,10 @@
+// hypergraphUserFolderMenu: the right-click menu on a user folder in the Visor.
+
+global proc hypergraphUserFolderMenu(string $editor, string $menu, string $node)
+{
+	setParent -menu $menu;
+	menuItem -label "User Folder" DirectoryMenuTitleItem;
+	menuItem -divider true;
+	menuItem -label "Rename" DirectoryRenameItem;
+	menuItem -edit -command ("hyperGraph -edit -rename -useFeedbackList " + $editor) DirectoryRenameItem;
+}

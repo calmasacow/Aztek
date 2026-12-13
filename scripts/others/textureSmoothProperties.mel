@@ -1,0 +1,18 @@
+// textureSmoothProperties: the Smooth UV tool settings page.
+global proc textureSmoothProperties()
+{
+    string $parent = `toolPropertyWindow -q -location`;
+    if ($parent != "") setParent $parent;
+    if (`uiTemplate -exists OptionsTemplate`) if (`uiTemplate -exists OptionsTemplate`) setUITemplate -pushTemplate OptionsTemplate;
+    if (`columnLayout -exists textureSmooth`) deleteUI textureSmooth;
+    columnLayout textureSmooth;
+        frameLayout -collapsable true -collapse false -label ("Smooth Settings") textureSmoothFrame;
+            columnLayout texSmoothOptions;
+                checkBoxGrp -ncb 1 -label ("Smooth Pin") -label1 "" texSmoothPinBorderCheck;
+                radioButtonGrp -nrb 2 -label ("Space")
+                    -label1 ("UV Space")
+                    -label2 ("World") texSmoothSpaceRadio;
+            setParent ..;
+        setParent ..;
+    if (`uiTemplate -exists OptionsTemplate`) catchQuiet(`setUITemplate -popTemplate`);
+}

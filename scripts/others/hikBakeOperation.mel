@@ -1,0 +1,79 @@
+// hikBakeOperation: bake a HumanIK character's solver output to its skeleton, live character or control rig.
+
+proc string hikBakeCharacterName()
+{
+    if (`exists hikGetCurrentCharacter`) {
+        string $current = `hikGetCurrentCharacter`;
+        if ($current != "")
+            return $current;
+    }
+    if (`optionVar -exists hikCurrentCharacter`)
+        return `optionVar -query hikCurrentCharacter`;
+    string $characters[] = `ls -type HIKCharacterNode`;
+    if (size($characters) > 0)
+        return $characters[0];
+    return "";
+}
+
+global proc hikBakeCharacter(int $displayOptions)
+{
+    string $character = hikBakeCharacterName();
+    if ($character == "") {
+        warning "Select a HumanIK character to bake.";
+        return;
+    }
+    optionVar -stringValue hikBakeLastCharacter $character;
+    optionVar -intValue hikBakeLastDisplayOptions $displayOptions;
+    if (`exists performBakeSimulationArgList`) {
+        eval("performBakeSimulationArgList 2 { " + $displayOptions + ", \"animationList\", \"hikBakeCharacterPre(\\\""
+            + $character + "\\\")\", \"hikBakeCharacterPost(\\\"" + $character + "\\\")\" }");
+    } else {
+        optionVar -stringValue hikBakePendingCommand ("bake " + $character);
+        warning "Baking a HumanIK character needs the simulation baker, which is not in this build.";
+    }
+}
+
+global proc hikBakeCharacterPre(string $character)
+{
+    optionVar -stringValue hikBakePreCharacter $character;
+}
+
+global proc hikBakeCharacterPost(string $character)
+{
+    optionVar -stringValue hikBakePostCharacter $character;
+}
+
+global proc hikBakeLiveCharacter(int $displayOptions)
+{
+    string $character = hikBakeCharacterName();
+    if ($character == "") {
+        warning "Select a HumanIK live character to bake.";
+        return;
+    }
+    optionVar -stringValue hikBakeLiveLastCharacter $character;
+    optionVar -intValue hikBakeLiveDisplayOptions $displayOptions;
+}
+
+global proc hikBakeLiveCallback(string $character, string $src, int $displayOptions, int $id, int $errorCode)
+{
+    optionVar -stringValue hikBakeLiveTempCharacter $character;
+    optionVar -stringValue hikBakeLiveSource $src;
+    optionVar -intValue hikBakeLiveLastError $errorCode;
+}
+
+global proc hikBakeLiveDeleteTempCharacter(string $character)
+{
+    if (`objExists $character`)
+        catchQuiet(`delete $character`);
+    optionVar -stringValue hikBakeLiveTempCharacter "";
+}
+
+global proc hikBakeToControlRigPre(string $character)
+{
+    optionVar -stringValue hikBakeToRigPreCharacter $character;
+}
+
+global proc hikBakeToControlRigPost(string $character)
+{
+    optionVar -stringValue hikBakeToRigPostCharacter $character;
+}

@@ -1,0 +1,52 @@
+// performPolyDisc: the Polygon Disc option box, its callbacks and its action.
+
+proc polyDiscSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Polygon Disc" -intValue polyDiscAllSelected 1;
+}
+
+proc string polyDiscOptions()
+{
+	return " -allSelected " + (`optionVar -query polyDiscAllSelected`);
+}
+
+proc string polyDiscHelp()
+{
+	return "Polygon Disc";
+}
+
+proc string polyDiscAssembleCmd()
+{
+	return "polyDisc" + polyDiscOptions();
+}
+
+global proc polyDiscSetup(string $parent, int $forceFactorySettings)
+{
+	polyDiscSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true polyDiscLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query polyDiscAllSelected` polyDiscAllCB;
+	setParent ..;
+}
+
+global proc polyDiscCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists polyDiscAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 polyDiscAllCB`);
+		optionVar -intValue polyDiscAllSelected $all;
+	}
+}
+
+global proc string performPolyDisc(int $action)
+{
+	polyDiscSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = polyDiscAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return polyDiscOptions();
+}

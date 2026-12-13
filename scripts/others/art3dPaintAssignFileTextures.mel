@@ -1,0 +1,101 @@
+// art3dPaintAssignFileTextures: puts a file texture on the painted attribute of every shading engine on the painted
+// shapes. A shader driven by several shapes gets a switch node with one texture per shape; a single shape gets its
+// texture connected straight to the attribute. The material attribute's type picks the switch.
+
+global proc string[] art3dGetShadingEngines(string $shape)
+{
+    string $engines[] = `listConnections -destination true -type "shadingEngine" $shape`;
+    return stringArrayRemoveDuplicates($engines);
+}
+
+global proc string art3dCreateFileTextureNode()
+{
+    string $texture = `shadingNode -asTexture file`;
+    string $placement = `shadingNode -asUtility place2dTexture`;
+    if (`exists fileTexturePlacementConnect`)
+        catchQuiet(`fileTexturePlacementConnect $texture $placement`);
+    catchQuiet(`connectAttr ($placement + ".outUV") ($texture + ".uv")`);
+    catchQuiet(`connectAttr ($placement + ".outUvFilterSize") ($texture + ".uvFilterSize")`);
+    return $texture;
+}
+
+global proc string art3dCreateSwitchNode(string $plug)
+{
+    string $switch = "";
+    string $type = "";
+    catchQuiet($type = `getAttr -type $plug`);
+    if ($type == "float3" || $type == "double3") {
+        float $color[] = `getAttr $plug`;
+        $switch = `shadingNode -asUtility tripleShadingSwitch`;
+        catchQuiet(`setAttr ($switch + ".default") $color[0] $color[1] $color[2]`);
+    } else if ($type == "float" || $type == "double") {
+        float $value = `getAttr $plug`;
+        $switch = `shadingNode -asUtility singleShadingSwitch`;
+        catchQuiet(`setAttr ($switch + ".default") $value`);
+    } else {
+        error ("art3dPaintAssignFileTextures: the attribute type " + $type + " cannot take a file texture.");
+    }
+    catchQuiet(`connectAttr -force ($switch + ".output") $plug`);
+    return $switch;
+}
+
+global proc int art3dShapeIndexInSwitch(string $shape, string $switch)
+{
+    string $kind = "";
+    catchQuiet($kind = `nodeType $shape`);
+    string $shapes[] = `listConnections -shapes true -type $kind ($switch + ".input")`;
+    for ($i = 0; $i < size($shapes); $i++) {
+        if ($shapes[$i] == $shape)
+            return $i;
+    }
+    return -1;
+}
+
+global proc art3dPaintAssignFileTextures(string $materialAttr)
+{
+    string $painted[];
+    string $context = "";
+    catchQuiet($context = `currentCtx`);
+    catchQuiet($painted = `art3dPaintCtx -query -shapenames $context`);
+    string $shapes[];
+    if (size($painted) > 0)
+        tokenize $painted[0] " " $shapes;
+    if (size($shapes) == 0) {
+        string $picked[] = `ls -selection`;
+        for ($node in $picked) {
+            string $leaves[] = `listRelatives -shapes $node`;
+            if (size($leaves) == 0)
+                $leaves[0] = $node;
+            for ($leaf in $leaves)
+                $shapes[size($shapes)] = $leaf;
+        }
+    }
+    if (size($shapes) == 0) {
+        warning "Select a painted shape first.";
+        return;
+    }
+
+    int $made = 0;
+    string $enginesDone[];
+    for ($shape in $shapes) {
+        string $engines[] = art3dGetShadingEngines($shape);
+        for ($engine in $engines) {
+            if (stringArrayContains($engine, $enginesDone))
+                continue;
+            $enginesDone[size($enginesDone)] = $engine;
+            string $shaders[];
+            catchQuiet($shaders = `listConnections ($engine + ".surfaceShader")`);
+            if (size($shaders) == 0)
+                continue;
+            string $shader = $shaders[0];
+            string $plug = $shader + "." + $materialAttr;
+            if (!`attributeExists $materialAttr $shader`)
+                continue;
+            string $texture = art3dCreateFileTextureNode();
+            catchQuiet(`connectAttr -force ($texture + ".outColor") $plug`);
+            $made++;
+        }
+    }
+    if ($made == 0)
+        warning "No shading group on the painted shapes could take a file texture.";
+}

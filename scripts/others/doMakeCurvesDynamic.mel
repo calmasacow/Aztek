@@ -1,0 +1,12 @@
+// doMakeCurvesDynamic: makes the selected curves dynamic hairs, with the surface-attach, surface-snap and match-position
+// settings. The host has no make-curves-dynamic command, so the settings are kept.
+global proc doMakeCurvesDynamic(int $surfaceAttach, int $surfaceSnap, int $matchPosition)
+{
+    optionVar -intValue makeCurvesDynamicAttach $surfaceAttach;
+    optionVar -intValue makeCurvesDynamicSnap $surfaceSnap;
+    optionVar -intValue makeCurvesDynamicMatch $matchPosition;
+    if (`exists makeCurvesDynamicHairs`)
+        catchQuiet(`eval("makeCurvesDynamicHairs " + $surfaceAttach + " " + $surfaceSnap + " " + $matchPosition)`);
+    else
+        warning "Making curves dynamic is not available.";
+}

@@ -1,0 +1,24 @@
+// doCreateClipWeightCurve: keys each clip's weight to 1 at its start and at its end, so the clip fades in and out over
+// its own length. A clip that already has a weight curve is left alone.
+global proc doCreateClipWeightCurve(string $clips[])
+{
+    if (size($clips) == 0)
+        return;
+    for ($clip in $clips) {
+        string $connected[] = `listConnections -source true -destination false ($clip + ".weight")`;
+        if (size($connected) > 0) {
+            warning ("The clip " + $clip + " already has a weight curve.");
+            continue;
+        }
+        float $start = 0.0;
+        catchQuiet($start = `getAttr ($clip + ".startFrame")`);
+        catchQuiet(`setKeyframe -attribute weight -time $start -value 1.0 $clip`);
+        float $sourceStart = 0.0;
+        float $sourceEnd = 1.0;
+        float $scale = 1.0;
+        catchQuiet($sourceStart = `getAttr ($clip + ".sourceStart")`);
+        catchQuiet($sourceEnd = `getAttr ($clip + ".sourceEnd")`);
+        catchQuiet($scale = `getAttr ($clip + ".scale")`);
+        catchQuiet(`setKeyframe -attribute weight -time ($start + ($sourceEnd - $sourceStart) * $scale) -value 1.0 $clip`);
+    }
+}

@@ -157,3 +157,56 @@ global proc string performPolyReduce(int $option)
         polyPerformAction($cmd, "o", 0);
     return $cmd;
 }
+
+// The termination control in the reference's own names, used by the shared Reduce option box helpers.
+global proc updatePolyReduceTerminationCallback(string $parent)
+{
+    if ($parent != "")
+        setParent $parent;
+    int $term = 0;
+    if (`optionMenuGrp -exists polyReduceTermination`)
+        $term = `optionMenuGrp -query -select polyReduceTermination` - 1;
+    else if (`radioButtonGrp -exists polyReduceTerminationRadio`)
+        $term = `radioButtonGrp -query -select polyReduceTerminationRadio` - 1;
+    if (`floatSliderGrp -exists polyReducePercent`)
+        floatSliderGrp -edit -visible ($term == 0) polyReducePercent;
+    if (`floatSliderGrp -exists polyReducePercentageSlider`)
+        floatSliderGrp -edit -visible ($term == 0) polyReducePercentageSlider;
+    if (`intFieldGrp -exists polyReduceVertexCount`)
+        intFieldGrp -edit -visible ($term == 1) polyReduceVertexCount;
+    if (`intFieldGrp -exists polyReduceVertexCountField`)
+        intFieldGrp -edit -visible ($term == 1) polyReduceVertexCountField;
+    if (`intFieldGrp -exists polyReduceTriangleCount`)
+        intFieldGrp -edit -visible ($term == 2) polyReduceTriangleCount;
+    if (`intFieldGrp -exists polyReduceTriangleCountField`)
+        intFieldGrp -edit -visible ($term == 2) polyReduceTriangleCountField;
+}
+
+global proc buildPolyReduceReductionSection(string $parent)
+{
+    setParent $parent;
+    frameLayout -label "Termination conditions" -collapsable true -collapse false terminationConditions;
+        optionMenuGrp -label "Termination" -changeCommand ("updatePolyReduceTerminationCallback " + $parent) polyReduceTermination;
+        menuItem -label "Percentage";
+        menuItem -label "Vertex count";
+        menuItem -label "Triangle count";
+        floatSliderGrp -label "Reduce by" -minValue 0 -maxValue 100 -fieldMinValue 0 -fieldMaxValue 100
+            polyReducePercent;
+        intFieldGrp -label "Target vertex count" -numberOfFields 1 polyReduceVertexCount;
+        intFieldGrp -label "Target triangle count" -numberOfFields 1 polyReduceTriangleCount;
+    setParent ..;
+}
+
+global proc buildPolyReduceSettingsSection()
+{
+    frameLayout -label "Construction options" -collapsable true -collapse false constructionOptions;
+        checkBoxGrp -label1 "Keep original" polyKeepOriginal;
+    setParent ..;
+}
+
+global proc buildPolyReduceButtonTitleHelp(string $applyBtn)
+{
+    button -edit -label "Reduce" $applyBtn;
+    setOptionBoxTitle("Reduce Options");
+    setOptionBoxHelpTag("Reduce");
+}

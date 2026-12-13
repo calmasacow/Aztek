@@ -1,0 +1,7 @@
+// AElightItemTemplate: the Attribute Editor page of the AElightItemTemplate node, built from the shared page helper.
+global proc AElightItemTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtHide({"parentList", "previous"});
+	AEtEndPage();
+}

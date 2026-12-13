@@ -1,0 +1,37 @@
+// createNurbsCircleProperties: the tool settings for the NURBS circle tool: sweep, degree, tolerance, sections and
+// the drag-edit switch. The controls keep their defaults in option variables until the context exists.
+
+global proc createNurbsCircleProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	catchQuiet(`setUITemplate -pushTemplate ToolOptionBoxTemplate`);
+	formLayout createNurbsCircle;
+		frameLayout -label "Description";
+			text -label "Create a NURBS circle at the drag point.";
+		setParent ..;
+		frameLayout -label "Create Settings";
+			columnLayout;
+				floatSliderGrp -field true -label "Sweep Angle" -minValue 0.0 -maxValue 360.0 -value 360.0
+					createNurbsCircleSweepSlider;
+				radioButtonGrp -label "Degree" -numberOfRadioButtons 2 -label1 "Linear" -label2 "Cubic"
+					-select 2 createNurbsCircleDegree;
+				radioButtonGrp -label "Use Tolerance" -numberOfRadioButtons 3 -label1 "None" -label2 "Local" -label3 "Global"
+					createNurbsCircleUseTolerance;
+				intSliderGrp -field true -label "Number of Sections" -minValue 4 -maxValue 50 -fieldMaxValue 200
+					-value 8 createNurbsCircleSectionsSlider;
+				floatSliderGrp -label "Positional Tolerance" -minValue 0.001 -maxValue 1 -fieldMaxValue 100.0
+					-value 0.01 createNurbsCircleToleranceSlider;
+			setParent ..;
+		setParent ..;
+		frameLayout -label "Adjustment After Create";
+			columnLayout;
+				checkBoxGrp -label1 "Drag Edit" -value1 true createNurbsCircleDragEditCheckBox;
+			setParent ..;
+		setParent ..;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+	optionVar -intValue createNurbsCirclePropertiesBuilt 1;
+}

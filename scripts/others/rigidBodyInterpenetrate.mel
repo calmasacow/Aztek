@@ -1,0 +1,34 @@
+// rigidBodyInterpenetrate: lets the selected rigid bodies of one solver interpenetrate, or makes them collide
+// again.
+
+global proc rigidBodyInterpenetrate(int $flag)
+{
+	string $selection[] = `ls -selection`;
+	string $rigid[] = {};
+	for ($object in $selection) {
+		string $leaves[] = {};
+		catchQuiet($leaves = `ls -selection -dag -leaf -showType $object`);
+		for ($i = 0; $i + 1 < size($leaves); $i += 2)
+			if ($leaves[$i + 1] == "rigidBody")
+				$rigid[size($rigid)] = $object;
+	}
+	if (size($rigid) < 2) {
+		warning "Select at least two rigid bodies.";
+		return;
+	}
+	string $solver = "";
+	catchQuiet($solver = `rigidBody -query -solver $rigid[0]`);
+	for ($body in $rigid) {
+		string $other = "";
+		catchQuiet($other = `rigidBody -query -solver $body`);
+		if ($other != $solver) {
+			warning "All the selected rigid bodies must be in the same solver.";
+			return;
+		}
+	}
+	string $command = "rigidSolver -edit " + ($flag == 0 ? "-collide " : "-interpenetrate ");
+	for ($body in $rigid)
+		$command += $body + " ";
+	$command += $solver;
+	catchQuiet(`evalEcho $command`);
+}

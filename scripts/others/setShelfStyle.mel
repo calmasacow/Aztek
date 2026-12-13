@@ -1,0 +1,13 @@
+// setShelfStyle: gives every shelf tab the same style and icon size.
+
+global proc setShelfStyle(string $style, string $size)
+{
+	global string $gShelfTopLevel;
+	if ($gShelfTopLevel == "" || !`tabLayout -exists $gShelfTopLevel`)
+		return;
+	string $tabs[] = {};
+	catchQuiet($tabs = `tabLayout -query -childArray $gShelfTopLevel`);
+	for ($tab in $tabs)
+		if (`exists shelfStyle`)
+			catchQuiet(`shelfStyle $style $size $tab`);
+}

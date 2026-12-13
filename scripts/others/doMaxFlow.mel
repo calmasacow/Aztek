@@ -1,0 +1,38 @@
+// doMaxFlow: runs the one-click Max flow on the selected geometry.
+
+global string $gMaxSendList[] = {};
+
+global proc clearPreviousMaxSendList()
+{
+	global string $gMaxSendList[];
+	$gMaxSendList = {};
+}
+
+proc deselectHikRigs()
+{
+	string $rigs[] = {};
+	catchQuiet($rigs = `ls -selection -type hikHandle`);
+	for ($rig in $rigs)
+		catchQuiet(`select -deselect $rig`);
+}
+
+global proc int augmentSelectionForOneClickMax(string $action, int $restrictedUpdate)
+{
+	global string $gMaxSendList[];
+	deselectHikRigs();
+	string $meshes[] = `ls -selection -dag -type mesh`;
+	for ($mesh in $meshes)
+		if (!`stringArrayContains $mesh $gMaxSendList`)
+			$gMaxSendList[size($gMaxSendList)] = $mesh;
+	return size($gMaxSendList) > 0;
+}
+
+global proc string doMaxFlow(string $args[])
+{
+	global string $gMaxSendList[];
+	if (size($gMaxSendList) == 0 && !augmentSelectionForOneClickMax("send", 0))
+		return "";
+	if (`exists performDynamicsClipEffects`)
+		catchQuiet(`performDynamicsClipEffects "Max" 2`);
+	return $gMaxSendList[0];
+}

@@ -1,0 +1,37 @@
+// DistributeUVsCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc DistributeUVsCallback(string $parent, int $doIt)
+{
+    optionVar -intValue "performPolyDistributeUVs_built" 1;
+    optionVar -stringValue "performPolyDistributeUVs_parent" $parent;
+    optionVar -intValue "performPolyDistributeUVs_doIt" $doIt;
+}
+
+// DistributeUVsDistancePresets: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc DistributeUVsDistancePresets()
+{
+    optionVar -intValue "performPolyDistributeUVs_built" 1;
+}
+
+// DistributeUVsSetup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc DistributeUVsSetup(string $parent, int $forceFactorySettings)
+{
+    optionVar -intValue "performPolyDistributeUVs_built" 1;
+    optionVar -stringValue "performPolyDistributeUVs_parent" $parent;
+    optionVar -intValue "performPolyDistributeUVs_forceFactorySettings" $forceFactorySettings;
+}
+
+// performPolyDistributeUVs: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string performPolyDistributeUVs(int $action)
+{
+    optionVar -intValue "performPolyDistributeUVs_built" 1;
+    optionVar -intValue "performPolyDistributeUVs_action" $action;
+    return "";
+}

@@ -1,0 +1,53 @@
+// doBlendShapeAddTarget: adds target shapes to a blend shape and answers the new target ids. The target type follows the
+// deformation order when it is automatic, and a transform space target needs an existing transform.
+global proc int[] doBlendShapeAddTarget(string $bs, int $top, int $targetType, string $transformName, int $editOn, int $resetWeight, string $targetShapes[])
+{
+    int $result[];
+    if (!`objExists $bs`) {
+        error ("There is no blend shape named " + $bs + ".");
+        return $result;
+    }
+    string $baseMeshes[] = `blendShape -query -geometry $bs`;
+    int $maxTarget = 0;
+    catchQuiet($maxTarget = `blendShape -query -weightCount $bs`);
+    int $type = $targetType;
+    if ($type == 1) {
+        int $order = 0;
+        catchQuiet($order = `getAttr ($bs + ".deformationOrder")`);
+        $type = ($order == 1) ? 3 : 2;
+    }
+    string $typeParam = "";
+    if ($type == 3)
+        $typeParam = " -tangentSpace";
+    else if ($type == 4) {
+        if (!`objExists $transformName`) {
+            error ("There is no transform named " + $transformName + ".");
+            return $result;
+        }
+        $typeParam = " -transform " + $transformName;
+    }
+    string $topParam = ($top == 1) ? "on" : "off";
+    string $meshes[];
+    for ($shape in $targetShapes) {
+        if (blendShapeCanAddAsTarget($shape))
+            $meshes[size($meshes)] = $shape;
+    }
+    if (size($meshes) == 0)
+        return $result;
+
+    string $existing = "";
+    catchQuiet($existing = `blendShape -query -weightCount $bs`);
+    for ($mesh in $meshes) {
+        if (stringArrayContains($mesh, $baseMeshes))
+            continue;
+        string $command = "blendShape -edit -top " + $topParam + " -target " + $bs + " 1 " + $mesh + $typeParam;
+        catchQuiet(`eval $command`);
+        $maxTarget++;
+        if ($resetWeight)
+            catchQuiet(`setAttr ($bs + ".weight[" + ($maxTarget - 1) + "]") 0`);
+        $result[size($result)] = $maxTarget - 1;
+    }
+    if ($editOn)
+        catchQuiet(`eval("sculptTarget -edit -target -1 " + $bs)`);
+    return $result;
+}

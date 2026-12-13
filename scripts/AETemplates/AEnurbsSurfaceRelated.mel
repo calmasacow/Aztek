@@ -1,0 +1,31 @@
+// AEnurbsSurfaceRelated: a NURBS surface, the nodes the navigator reaches and its shading network.
+
+proc int aesIsThere(string $name, string $list[])
+{
+	string $one;
+	for ($one in $list)
+		if ($one == $name)
+			return 1;
+	return 0;
+}
+
+global proc string[] AEnurbsSurfaceRelated(string $node)
+{
+	string $related[];
+	$related[0] = $node;
+	string $navigated[];
+	catchQuiet($navigated = `defaultNavigation -relatedNodes -destination $node`);
+	string $preferred = "";
+	catchQuiet($preferred = `defaultNavigation -down -destination $node`);
+	string $one;
+	for ($one in $navigated)
+		if (!aesIsThere($one, $related))
+			$related[size($related)] = $one;
+	string $shading[] = `listConnections -type shadingEngine $node`;
+	for ($one in $shading)
+		if (!aesIsThere($one, $related))
+			$related[size($related)] = $one;
+	if ($preferred != "" && !aesIsThere($preferred, $related))
+		$related[size($related)] = $preferred;
+	return $related;
+}

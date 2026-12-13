@@ -1,0 +1,12 @@
+// AEimplicitConeTemplate: the implicit cone page.
+
+global proc AEimplicitConeTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Implicit Cone Attributes") -collapse 0;
+	AEimplicitConeCommon($nodeName);
+	editorTemplate -endLayout;
+	AEimplicitConeInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

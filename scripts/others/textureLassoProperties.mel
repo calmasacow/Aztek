@@ -1,0 +1,17 @@
+// textureLassoProperties: the Lasso UV tool settings page.
+global proc textureLassoProperties()
+{
+    string $parent = `toolPropertyWindow -q -location`;
+    if ($parent != "") setParent $parent;
+    if (`uiTemplate -exists OptionsTemplate`) if (`uiTemplate -exists OptionsTemplate`) setUITemplate -pushTemplate OptionsTemplate;
+    if (`columnLayout -exists textureLasso`) deleteUI textureLasso;
+    columnLayout textureLasso;
+        frameLayout -collapsable true -collapse false -label ("Texture Lasso Settings") textureLassoFrame;
+            columnLayout textureLassoOptions;
+                radioButtonGrp -numberOfRadioButtons 2 -label ("Draw Style")
+                    -label1 ("Open")
+                    -label2 ("Closed") textureLassoOption;
+            setParent ..;
+        setParent ..;
+    if (`uiTemplate -exists OptionsTemplate`) catchQuiet(`setUITemplate -popTemplate`);
+}

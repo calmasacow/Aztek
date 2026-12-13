@@ -1,0 +1,12 @@
+// getVP2RendererDevice: the viewport 2.0 device a model editor draws with.
+
+global string $gDeviceOpenGLLegacy = "VirtualDeviceGL";
+global string $gDeviceDirectX11 = "VirtualDeviceDx11";
+global string $gDeviceOpenGLCoreProfile = "VirtualDeviceGLCore";
+
+global proc string getVP2RendererDevice(string $modelEditor)
+{
+	string $device = "";
+	catchQuiet($device = `modelEditor -query -rendererDeviceName $modelEditor`);
+	return $device;
+}

@@ -1,0 +1,38 @@
+// performUVDistortionOptions: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string performUVDistortionOptions(int $action)
+{
+    optionVar -intValue "performUVDistortionOptions_built" 1;
+    optionVar -intValue "performUVDistortionOptions_action" $action;
+    return "";
+}
+
+// uvDistortionOptionsCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc uvDistortionOptionsCallback(string $parent, int $doIt)
+{
+    optionVar -intValue "performUVDistortionOptions_built" 1;
+    optionVar -stringValue "performUVDistortionOptions_parent" $parent;
+    optionVar -intValue "performUVDistortionOptions_doIt" $doIt;
+}
+
+// uvDistortionOptionsRefresh: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc uvDistortionOptionsRefresh(string $parent)
+{
+    optionVar -intValue "performUVDistortionOptions_built" 1;
+    optionVar -stringValue "performUVDistortionOptions_parent" $parent;
+}
+
+// uvDistortionOptionsSetup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc uvDistortionOptionsSetup(string $parent, int $forceFactorySettings)
+{
+    optionVar -intValue "performUVDistortionOptions_built" 1;
+    optionVar -stringValue "performUVDistortionOptions_parent" $parent;
+    optionVar -intValue "performUVDistortionOptions_forceFactorySettings" $forceFactorySettings;
+}

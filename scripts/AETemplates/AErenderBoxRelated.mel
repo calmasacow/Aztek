@@ -1,0 +1,7 @@
+// AErenderBoxRelated: a render box navigates the same related nodes as a render sphere.
+global proc string[] AErenderBoxRelated(string $node)
+{
+    if (`exists AErenderSphereRelated`)
+        return AErenderSphereRelated($node);
+    return { $node };
+}

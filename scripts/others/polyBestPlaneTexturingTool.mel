@@ -1,0 +1,25 @@
+// polyBestPlaneTexturingTool: the best plane texturing tool and its selection capture.
+
+global string $gBestPlaneSelection[] = {};
+
+global proc polyBestPlaneTexturingContextStart()
+{
+	global string $gBestPlaneSelection[];
+	$gBestPlaneSelection = `ls -selection`;
+}
+
+global proc polyBestPlaneTexturingContextFinish(string $selection[], string $compSelectionType)
+{
+	global string $gBestPlaneSelection[];
+	if (size($selection) > 0)
+		catchQuiet(`select -replace $selection`);
+	else if (size($gBestPlaneSelection) > 0)
+		catchQuiet(`select -replace $gBestPlaneSelection`);
+}
+
+global proc polyBestPlaneTexturingTool()
+{
+	polyBestPlaneTexturingContextStart();
+	if (`exists setToolTo`)
+		catchQuiet(`setToolTo polyBestPlaneTexturingCtx`);
+}

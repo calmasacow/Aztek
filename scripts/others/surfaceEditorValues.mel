@@ -1,0 +1,15 @@
+// surfaceEditorValues: drive the Surface Editing page from its tool context.
+global proc surfaceEditorValues(string $toolName)
+{
+    string $parent = "";
+    if (`exists "toolPropertyWindow"`) $parent = `toolPropertyWindow -q -location`;
+    if (`columnLayout -exists surfaceEditor`) {
+        setParent ($parent + "|surfaceEditor");
+        float $scale = 1.0;
+        if (`exists "curveEditorCtx"`) catchQuiet($scale = `curveEditorCtx -q -rts $toolName`);
+        if (`floatSliderGrp -exists scaleField`) floatSliderGrp -e -value $scale scaleField;
+    }
+    if (`exists "toolPropertySetCommon"`)
+        catchQuiet(`toolPropertySetCommon($toolName, "surfaceEditor.png", "")`);
+    if (`exists "toolPropertySelect"`) catchQuiet(`toolPropertySelect("surfaceEditor")`);
+}

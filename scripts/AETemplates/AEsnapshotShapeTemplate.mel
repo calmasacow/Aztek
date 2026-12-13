@@ -1,0 +1,15 @@
+// AEsnapshotShapeTemplate: Attribute Editor page.
+global proc AEsnapshotShapeTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Snapshot Shape Attributes" -collapse 0;
+editorTemplate -addControl "showFrames";
+string $hidden1[] = {"drawStyle", "frames", "points", "inputGeometry"};
+string $item1;
+for ($item1 in $hidden1)
+    editorTemplate -suppress $item1;
+editorTemplate -endLayout;
+if (`exists AEcontrolPointTemplate`) AEcontrolPointTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

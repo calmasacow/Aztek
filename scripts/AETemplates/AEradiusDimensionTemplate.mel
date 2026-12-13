@@ -1,0 +1,8 @@
+// AEradiusDimensionTemplate: Attribute Editor page.
+global proc AEradiusDimensionTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+if (`exists AEnurbsDimShapeTemplate`) AEnurbsDimShapeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

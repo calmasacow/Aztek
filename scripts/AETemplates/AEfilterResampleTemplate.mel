@@ -1,0 +1,14 @@
+// AEfilterResampleTemplate: the page for filterResample.
+
+global proc AEfilterResampleTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout("Resample Filter") -collapse 0;
+	editorTemplate -addControl "kernel";
+	editorTemplate -addControl "timeStep";
+	AEfilterCommon($nodeName);
+	editorTemplate -endLayout;
+	AEfilterInclude($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

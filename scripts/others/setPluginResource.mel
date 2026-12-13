@@ -1,0 +1,12 @@
+// setPluginResource: gives a plug-in string resource a new value; an unregistered key warns.
+
+global proc setPluginResource(string $pluginId, string $stringId, string $str)
+{
+	string $fullId = "p_" + $pluginId + "." + $stringId;
+	int $exists = 0;
+	catchQuiet($exists = `displayString -exists $fullId`);
+	if ($exists)
+		displayString -replace -value $str $fullId;
+	else
+		warning ("The plug-in resource " + $pluginId + "." + $stringId + " is not registered.");
+}

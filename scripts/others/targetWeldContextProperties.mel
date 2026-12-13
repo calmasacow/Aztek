@@ -1,0 +1,23 @@
+// targetWeldContextProperties: the Target Weld tool settings page.
+global proc targetWeldContextProperties()
+{
+    string $parent = `toolPropertyWindow -q -location`;
+    if (`uiTemplate -exists ToolOptionBoxTemplate`) if (`uiTemplate -exists ToolOptionBoxTemplate`) setUITemplate -pushTemplate ToolOptionBoxTemplate;
+    if (`formLayout -exists targetWeldContext`) deleteUI targetWeldContext;
+    formLayout targetWeldContext;
+        frameLayout -label ("Description Frame") targetWeldDesc;
+            columnLayout;
+                text -label ("Target Weld Tool Desc");
+            setParent ..;
+        setParent ..;
+        frameLayout -label ("Settings Frame") targetWeldSettings;
+            columnLayout targetWeldContextOptions;
+                radioButtonGrp -numberOfRadioButtons 2 -vertical
+                    -label ("Mode")
+                    -label1 ("Target Vert")
+                    -label2 ("Center") targetWeldContextModeGrp;
+                checkBoxGrp -label ("Preserve U Vs") targetWeldPreserveUVsGrp;
+            setParent ..;
+        setParent ..;
+    if (`uiTemplate -exists ToolOptionBoxTemplate`) catchQuiet(`setUITemplate -popTemplate`);
+}

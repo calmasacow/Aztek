@@ -1,0 +1,19 @@
+// melFileToSource: asks for the path of a MEL script to source and answers it when the file can be read.
+
+global proc string melFileToSource()
+{
+	string $text = "";
+	string $ok = "OK";
+	string $cancel = "Cancel";
+	string $result = "";
+	catchQuiet($result = `promptDialog -title "Source Script" -message "Enter the file name:"
+		-button $ok -button $cancel -defaultButton $ok -cancelButton $cancel -dismissString $cancel -text $text`);
+	if ($result != $ok)
+		return "";
+	catchQuiet($text = `promptDialog -query -text`);
+	if ($text == "" || !`filetest -read $text`) {
+		warning "The file cannot be read.";
+		return "";
+	}
+	return $text;
+}

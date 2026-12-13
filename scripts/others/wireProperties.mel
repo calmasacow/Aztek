@@ -1,0 +1,65 @@
+// wireProperties: the Wire tool property sheet.
+
+proc wireSetCallbacks(string $parent)
+{
+	if ($parent != "")
+		setParent $parent;
+	if (`checkBoxGrp -exists holderBox`)
+		checkBoxGrp -edit -changeCommand "wireContext -edit -holder #1 `currentCtx`" holderBox;
+	if (`floatSliderGrp -exists envelopeSlider`)
+		floatSliderGrp -edit -changeCommand "wireContext -edit -envelope #1 `currentCtx`" envelopeSlider;
+	if (`floatSliderGrp -exists conSlider`)
+		floatSliderGrp -edit -changeCommand "wireContext -edit -crossingEffect #1 `currentCtx`" conSlider;
+	if (`floatSliderGrp -exists locSlider`)
+		floatSliderGrp -edit -changeCommand "wireContext -edit -localInfluence #1 `currentCtx`" locSlider;
+	if (`floatSliderGrp -exists ddSlider`)
+		floatSliderGrp -edit -changeCommand "wireContext -edit -dropoffDistance #1 `currentCtx`" ddSlider;
+	if (`checkBoxGrp -exists groupWireBox`)
+		checkBoxGrp -edit -changeCommand "wireContext -edit -groupWire #1 `currentCtx`" groupWireBox;
+	if (`optionMenuGrp -exists wirePositioningWidget`)
+		optionMenuGrp -edit -changeCommand "wireContext -edit -deformationOrder #1 `currentCtx`" wirePositioningWidget;
+	if (`checkBoxGrp -exists exclWidget`)
+		checkBoxGrp -edit -changeCommand "wireContext -edit -exclusive #1 `currentCtx`" exclWidget;
+	if (`textFieldGrp -exists partitionNameWidget`)
+		textFieldGrp -edit -changeCommand "wireContext -edit -exclusivePartition #1 `currentCtx`" partitionNameWidget;
+}
+
+global proc wireProperties()
+{
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout wire;
+		frameLayout -collapsable true -collapse false -label "Wire Settings" preserveEditFrame_tab;
+			columnLayout;
+				checkBoxGrp -numberOfCheckBoxes 1 -label1 "Holders" holderBox;
+				floatSliderGrp -field true -max 1.0 -label "Envelope" envelopeSlider;
+				floatSliderGrp -field true -max 1.0 -label "Crossing Effect" conSlider;
+				floatSliderGrp -field true -max 1.0 -label "Local Influence" locSlider;
+				floatSliderGrp -field true -max 10.0 -label "Dropoff Distance" ddSlider;
+				checkBoxGrp -numberOfCheckBoxes 1 -label "Grouping" -label1 "Group Wire" groupWireBox;
+				separator;
+				optionMenuGrp -label "Deformation Order" wirePositioningWidget;
+					menuItem -label "Default" wirePosItem1;
+					menuItem -label "Before" wirePosItem2;
+					menuItem -label "After" wirePosItem3;
+					menuItem -label "Split" wirePosItem4;
+					menuItem -label "Parallel" wirePosItem5;
+				separator;
+				checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Exclusive" -value1 0 exclWidget;
+				textFieldGrp -label "Exclusive Partition" -enable false -text "deformPartition" partitionNameWidget;
+				optionMenuGrp -label "Existing Partitions" -enable false
+					-changeCommand "textFieldGrp -edit -text `optionMenuGrp -query -value partitionListWidget` partitionNameWidget"
+					partitionListWidget;
+				string $partitions[] = `ls -type partition`;
+				for ($partition in $partitions)
+					if ($partition != "renderPartition")
+						menuItem -label $partition;
+			setParent ..;
+		setParent ..;
+	setParent ..;
+	wireSetCallbacks($parent);
+	catchQuiet(`setUITemplate -popTemplate`);
+}

@@ -1,0 +1,10 @@
+// setNComponentMapType: sets an nComponent map type on the selected constraint. Aztek has no nComponent.
+
+global proc setNComponentMapType(string $attr, int $mapType)
+{
+	string $component = "";
+	if (`exists getNComponentToEdit`)
+		catchQuiet($component = `getNComponentToEdit 0`);
+	if ($component != "")
+		catchQuiet(`setAttr ($component + "." + $attr + "MapType") $mapType`);
+}

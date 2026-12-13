@@ -1,0 +1,39 @@
+// AEpointConstraintTemplate: the point constraint offset, polarity and rest position.
+
+global proc AEconstraintOffsetPolarityNew(string $attrName)
+{
+	attrFieldSliderGrp -attribute $attrName -label "Offset Polarity" constraintOffsetPolaritySlider;
+}
+
+global proc AEconstraintOffsetPolarityReplace(string $attrName)
+{
+	attrFieldSliderGrp -e -attribute $attrName -label "Offset Polarity" constraintOffsetPolaritySlider;
+}
+
+global proc AEenableRestPointCallback(string $nodeName)
+{
+	int $on = `getAttr ($nodeName + ".enableRestPosition")`;
+	editorTemplate -dimControl $nodeName "restTranslate" (!$on);
+}
+
+global proc AEpointConstraintTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	if (`exists AEtransformMain`) AEtransformMain($nodeName);
+	editorTemplate -beginLayout("Point Constraint Attributes") -collapse 0;
+	editorTemplate -addControl "lockOutput";
+	editorTemplate -addControl "offset";
+	editorTemplate -callCustom "AEconstraintOffsetPolarityNew" "AEconstraintOffsetPolarityReplace" "constraintOffsetPolarity";
+	editorTemplate -addSeparator;
+	editorTemplate -addControl "constraintTranslate";
+	editorTemplate -addControl "enableRestPosition" "AEenableRestPointCallback";
+	editorTemplate -addControl "restTranslate";
+	editorTemplate -suppress "constraintRotatePivot";
+	editorTemplate -suppress "constraintParentInverseMatrix";
+	editorTemplate -suppress "constraintRotateTranslate";
+	editorTemplate -suppress "target";
+	editorTemplate -endLayout;
+	if (`exists AEtransformNoScroll`) AEtransformNoScroll($nodeName);
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,16 @@
+// AEmarbleTemplate: the Attribute Editor page of the AEmarbleTemplate node, built from the shared page helper.
+global proc AEmarbleTemplate(string $nodeName)
+{
+	AEtCall("AEswatchDisplay", $nodeName);
+	AEtBeginPage();
+	AEtPanelOpen("Marble Attributes", 0);
+	AEtRows({"fillerColor", "veinColor", "veinWidth", "diffusion", "contrast"});
+	AEtPanelClose();
+	AEtPanelOpen("Noise Attributes", 1);
+	AEtRows({"amplitude", "ratio", "ripples"});
+	editorTemplate -addSeparator;
+	AEtRows({"depth"});
+	AEtPanelClose();
+	AEtCall("AEtexture3dCommon", $nodeName);
+	AEtEndPage();
+}

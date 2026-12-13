@@ -1,0 +1,42 @@
+// createMoveKeysRadioOptions: the three-way Move Key radio group that the key and clip option boxes share, and the
+// update that follows the context's current option.
+
+global proc createMoveKeysRadioOptions()
+{
+	radioButtonGrp
+		-numberOfRadioButtons 3
+		-label "Move Keys"
+		-label1 "Move Only"
+		-annotation1 "Move the keys themselves."
+		-label2 "Move Over"
+		-annotation2 "Move the keys over the keys that are in the way."
+		-label3 "Move Ripple"
+		-annotation3 "Move the keys and the keys after them."
+		moveKeyOption;
+}
+
+global proc updateMoveKeysRadioOptions(string $ctxCmd, string $context)
+{
+	// The context answers with its option when the host has the context; otherwise the last choice is kept.
+	string $current = "move";
+	if (`exists $ctxCmd`)
+		catchQuiet($current = eval($ctxCmd + " -query -option " + $context));
+	else {
+		string $key = "moveKeysOption_" + $context;
+		if (`optionVar -exists $key`)
+			$current = `optionVar -q $key`;
+	}
+
+	int $option = 1;
+	if ($current == "over")
+		$option = 2;
+	else if ($current == "ripple")
+		$option = 3;
+
+	radioButtonGrp -edit
+		-onCommand1 ($ctxCmd + " -edit -option move " + $context)
+		-onCommand2 ($ctxCmd + " -edit -option over " + $context)
+		-onCommand3 ($ctxCmd + " -edit -option ripple " + $context)
+		-select $option
+		moveKeyOption;
+}

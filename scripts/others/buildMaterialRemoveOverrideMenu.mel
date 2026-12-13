@@ -1,0 +1,17 @@
+// Menu that removes material overrides from a node.
+
+global proc buildMaterialRemoveOverrideMenu(string $type, string $node, string $menu)
+{
+    if (!`menu -exists $menu`)
+        return;
+    setParent -menu $menu;
+    menu -edit -deleteAllItems $menu;
+    if (`objExists $node`)
+    {
+        string $overrides[] = `listConnections ($node + ".override")`;
+        for ($override in $overrides)
+            menuItem -label $override -command ("delete " + $override);
+    }
+    menuItem -label ("Remove all " + $type + " overrides")
+        -command ("removeMaterialOverride " + $node);
+}

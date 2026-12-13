@@ -1,0 +1,8 @@
+// AErenderLayerTemplate: Attribute Editor page.
+global proc AErenderLayerTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+if (`exists AErenderLayerNoScroll`) AErenderLayerNoScroll $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

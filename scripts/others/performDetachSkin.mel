@@ -22,7 +22,7 @@ proc string performDetachSkin_command()
 global proc detachSkinSetup(string $parent, int $forceFactorySettings)
 {
     performDetachSkin_options($forceFactorySettings);
-    setParent $parent;
+    if ($parent != "") setParent $parent;
     radioButtonGrp -edit -select `optionVar -query detachSkinHistory` detachSkinHistory;
     checkBoxGrp -edit -value1 `optionVar -query detachSkinRemoveColors` detachSkinRemoveColors;
 }
@@ -30,7 +30,7 @@ global proc detachSkinSetup(string $parent, int $forceFactorySettings)
 // Keeps what the option box under $parent shows, and unbinds when $doIt.
 global proc detachSkinCallback(string $parent, int $doIt)
 {
-    setParent $parent;
+    if ($parent != "") setParent $parent;
     optionVar -intValue detachSkinHistory `radioButtonGrp -query -select detachSkinHistory`;
     optionVar -intValue detachSkinRemoveColors `checkBoxGrp -query -value1 detachSkinRemoveColors`;
     if ($doIt) {
@@ -77,4 +77,16 @@ global proc string performDetachSkin(int $action)
     if ($action == 0)
         evalEcho $cmd;
     return $cmd;
+}
+
+// Enables the controls that apply to the chosen history mode.
+global proc detachSkinValuesChangedCallback()
+{
+    int $mode = 1;
+    if (`radioButtonGrp -exists detachSkinHistory`)
+        $mode = `radioButtonGrp -q -select detachSkinHistory`;
+    if (`checkBoxGrp -exists detachSkinRemoveColors`)
+        checkBoxGrp -e -enable ($mode != 2) detachSkinRemoveColors;
+    if (`columnLayout -exists detachSkinClusters`)
+        columnLayout -e -visible ($mode != 3);
 }

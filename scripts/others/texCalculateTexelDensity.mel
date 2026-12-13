@@ -1,0 +1,15 @@
+// texCalculateTexelDensity: texels per unit from the 3D and UV areas of the selected faces.
+global proc float texCalculateTexelDensity(string $faces[], int $mapSize, int $progressBar)
+{
+    string $expanded[] = `filterExpand -ex false -sm 34 $faces`;
+    if (size($expanded) == 0) return 0.0;
+    float $area3d[] = `polyEvaluate -worldFaceArea $expanded`;
+    float $area2d[] = `polyEvaluate -uvFaceArea $expanded`;
+    float $sum3d = 0.0; float $sum2d = 0.0;
+    for ($i = 0; $i < size($area3d); $i++) {
+        $sum3d += $area3d[$i];
+        if ($i < size($area2d)) $sum2d += $area2d[$i];
+    }
+    if ($sum3d <= 0.0) return 0.0;
+    return (sqrt($sum2d) / sqrt($sum3d)) * $mapSize;
+}

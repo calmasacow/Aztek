@@ -1,0 +1,5 @@
+// AEresultCurveInclude: includes the animation curve rows a result curve needs.
+global proc AEresultCurveInclude(string $nodeName)
+{
+    if (`exists AEanimCurveInclude`) AEanimCurveInclude $nodeName;
+}

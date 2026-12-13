@@ -1,0 +1,112 @@
+// performChangeAnimCurveColor: the Curve Color option box. It keeps one colour and paints the active curves with it.
+
+proc performChangeAnimCurveColor_options(int $force)
+{
+    optionVar -init $force -category "Graph Editor.Change Curve Color"
+        -fv3 changeAnimCurveColorColor 1 0 1;
+}
+
+global proc changeAnimCurveColorSetup(string $parent, int $forceFactorySettings)
+{
+    performChangeAnimCurveColor_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+
+    if (`colorSliderGrp -exists changeAnimCurveColorColor`) {
+        float $rgb[] = `optionVar -query changeAnimCurveColorColor`;
+        colorSliderGrp -edit -rgb $rgb[0] $rgb[1] $rgb[2] changeAnimCurveColorColor;
+    }
+}
+
+global proc changeAnimCurveColorCallback(string $parent, int $doIt, string $editor)
+{
+    if ($parent != "")
+        setParent $parent;
+
+    if (`colorSliderGrp -exists changeAnimCurveColorColor`) {
+        float $rgb[] = `colorSliderGrp -query -rgb changeAnimCurveColorColor`;
+        optionVar -floatValue changeAnimCurveColorColor $rgb[0];
+        optionVar -floatValueAppend changeAnimCurveColorColor $rgb[1];
+        optionVar -floatValueAppend changeAnimCurveColorColor $rgb[2];
+    }
+
+    if ($doIt) {
+        performChangeAnimCurveColor 0 $editor;
+        addToRecentCommandQueue "performChangeAnimCurveColor 0" "changeAnimCurveColor";
+    }
+}
+
+// The tab's UI is built the first time it is shown.
+global proc createChangeAnimCurveColorTabUI(string $tabLayout)
+{
+    string $tabs[] = `tabLayout -query -childArray $tabLayout`;
+    int $current = `tabLayout -query -selectTabIndex $tabLayout`;
+    if ($current < 1 || $current > size($tabs))
+        return;
+    if (`columnLayout -query -numberOfChildren $tabs[$current - 1]` != 0)
+        return;
+
+    setParent $tabs[$current - 1];
+    int $template = `uiTemplate -exists DefaultTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate DefaultTemplate;
+    waitCursor -state 1;
+
+    if ($current == 1) {
+        colorSliderGrp -label ("Color") changeAnimCurveColorColor;
+        setParent ..;
+    }
+
+    eval("changeAnimCurveColorSetup " + $tabLayout + " 0");
+
+    waitCursor -state 0;
+    if ($template)
+        setUITemplate -popTemplate;
+}
+
+proc changeAnimCurveColorOptions(string $editor)
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("changeAnimCurveColor");
+
+    string $tabLayout = `tabLayout -scrollable 1`;
+    tabLayout -edit -tabsVisible 0
+        -preSelectCommand ("createChangeAnimCurveColorTabUI " + $tabLayout) $tabLayout;
+    columnLayout -adjustableColumn true;
+    setParent ..;
+    createChangeAnimCurveColorTabUI($tabLayout);
+
+    button -edit -label ("Colorbutton")
+        -command ("changeAnimCurveColorCallback " + $tabLayout + " 1 " + $editor) (getOptionBoxApplyBtn());
+    button -edit -command ("changeAnimCurveColorCallback " + $tabLayout + " 0 " + $editor + "; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("changeAnimCurveColorSetup " + $tabLayout + " 1") (getOptionBoxResetBtn());
+
+    setOptionBoxTitle("Curve Color Options");
+    setOptionBoxHelpTag("ChangeAnimCurveColor");
+    showOptionBox();
+}
+
+// 0 paints the active curves, 1 opens the option box, 2 only keeps the settings and returns "".
+global proc string performChangeAnimCurveColor(int $action, string $editor)
+{
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            performChangeAnimCurveColor_options(0);
+            string $curves[] = `findActiveAnimCurves $editor`;
+            float $rgb[] = `optionVar -query changeAnimCurveColorColor`;
+            for ($curve in $curves) {
+                setAttr ($curve + ".curveColor") $rgb[0] $rgb[1] $rgb[2];
+                setAttr ($curve + ".useCurveColor") 1;
+            }
+            break;
+        case 1:
+            changeAnimCurveColorOptions($editor);
+            break;
+        case 2:
+            performChangeAnimCurveColor_options(0);
+            break;
+    }
+    return $cmd;
+}

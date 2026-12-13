@@ -1,0 +1,65 @@
+// textureLatticeDeformValues: the UV lattice deform tool property sheet.
+
+global proc textureLatticeDeformRowChange(string $parent, string $context)
+{
+	setParent $parent;
+	int $row = `intSliderGrp -query -value texLatticeDeformRows`;
+	texLatticeDeformContext -edit -latticeRows $row $context;
+}
+
+global proc textureLatticeDeformColumnChange(string $parent, string $context)
+{
+	setParent $parent;
+	int $col = `intSliderGrp -query -value texLatticeDeformColumns`;
+	texLatticeDeformContext -edit -latticeColumns $col $context;
+}
+
+global proc textureLatticeDeformEnvelopeChange(string $parent, string $context)
+{
+	setParent $parent;
+	float $env = `floatSliderGrp -query -value texLatticeDeformEnvelope`;
+	texLatticeDeformContext -edit -envelope $env $context;
+}
+
+global proc textureLatticeDeformUseBoundChange(string $parent, string $context)
+{
+	setParent $parent;
+	int $useBound = `checkBoxGrp -query -value1 texLatticeDeformUseBoundRect`;
+	texLatticeDeformContext -edit -ubr $useBound $context;
+}
+
+global proc textureLatticeShowMoveManipulatorChange(string $parent, string $context)
+{
+	setParent $parent;
+	int $show = `checkBoxGrp -query -value1 texLatticeDeformShowMoveManipulator`;
+	texLatticeDeformContext -edit -smm $show $context;
+}
+
+global proc textureLatticeDeformValues(string $context)
+{
+	string $parent = `toolPropertyWindow -query -location`;
+	setParent $parent;
+	int $rows = `texLatticeDeformContext -query -latticeRows $context`;
+	int $cols = `texLatticeDeformContext -query -latticeColumns $context`;
+	float $env = `texLatticeDeformContext -query -envelope $context`;
+	int $bound = `texLatticeDeformContext -query -ubr $context`;
+	int $show = `texLatticeDeformContext -query -smm $context`;
+	if (`intSliderGrp -exists texLatticeDeformRows`)
+		intSliderGrp -edit -changeCommand ("textureLatticeDeformRowChange " + $parent + " " + $context) -value $rows -min 2 -max 8 texLatticeDeformRows;
+	if (`intSliderGrp -exists texLatticeDeformColumns`)
+		intSliderGrp -edit -changeCommand ("textureLatticeDeformColumnChange " + $parent + " " + $context) -min 2 -max 8 -value $cols texLatticeDeformColumns;
+	if (`floatSliderGrp -exists texLatticeDeformEnvelope`)
+		floatSliderGrp -edit -changeCommand ("textureLatticeDeformEnvelopeChange " + $parent + " " + $context) -value $env texLatticeDeformEnvelope;
+	if (`checkBoxGrp -exists texLatticeDeformUseBoundRect`)
+		checkBoxGrp -edit -changeCommand ("textureLatticeDeformUseBoundChange " + $parent + " " + $context) -value1 $bound texLatticeDeformUseBoundRect;
+	if (`checkBoxGrp -exists texLatticeDeformShowMoveManipulator`)
+		checkBoxGrp -edit -changeCommand ("textureLatticeShowMoveManipulatorChange " + $parent + " " + $context) -value1 $show texLatticeDeformShowMoveManipulator;
+	int $snap = `texLatticeDeformContext -q -snapPixelMode $context`;
+	if (`radioButtonGrp -exists texLatSnapMode`) {
+		radioButtonGrp -e -select ($snap == 1 ? 1 : 2)
+			-on1 ("texLatticeDeformContext -e -snapPixelMode 1 " + $context)
+			-on2 ("texLatticeDeformContext -e -snapPixelMode 0 " + $context) texLatSnapMode;
+	}
+	if (`exists toolPropertySetCommon`) toolPropertySetCommon $context "uvlattice.png" "UVTextureEditorLatticeTool";
+	if (`exists toolPropertySelect`) toolPropertySelect "textureLatticeDeform";
+}

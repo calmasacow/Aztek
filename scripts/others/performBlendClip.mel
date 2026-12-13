@@ -1,0 +1,116 @@
+// performBlendClip: the Blend Clip option box, which asks for the initial weight curve and the rotation interpolation
+// before blending the two selected clips.
+
+proc performBlendClip_options(int $force)
+{
+    optionVar -remove blendClipRotType;
+    optionVar -init $force -category "Trax Editor.Blend Clip"
+        -iv blendClipWeightCurve 1
+        -iv blendClipRotInterp 0;
+}
+
+global proc blendClipSetup(string $parent, int $forceFactorySettings)
+{
+    performBlendClip_options($forceFactorySettings);
+    if ($parent != "")
+        setParent $parent;
+
+    int $weightCurve = `optionVar -query blendClipWeightCurve`;
+    if ($weightCurve < 1 || $weightCurve > 4)
+        $weightCurve = 1;
+    int $rotInterp = `optionVar -query blendClipRotInterp`;
+
+    optionMenuGrp -edit -select $weightCurve blendClipWeightMenuGrp;
+    optionMenuGrp -edit -select ($rotInterp + 1) blendClipRotMenuGrp;
+}
+
+global proc blendClipCallback(string $parent, int $doIt, string $clipEd)
+{
+    if ($parent != "")
+        setParent $parent;
+
+    optionVar -intValue blendClipWeightCurve `optionMenuGrp -query -select blendClipWeightMenuGrp`;
+    optionVar -intValue blendClipRotInterp (`optionMenuGrp -query -select blendClipRotMenuGrp` - 1);
+
+    if ($doIt)
+        performBlendClip 0 $clipEd;
+}
+
+proc blendClipWidgets(string $parent)
+{
+    if ($parent != "")
+        setParent $parent;
+    string $tabForm = `columnLayout -adjustableColumn true`;
+
+    optionMenuGrp -label ("Initial Weight Curve") blendClipWeightMenuGrp;
+    menuItem ("Linear");
+    menuItem ("Ease in");
+    menuItem ("Ease Out");
+    menuItem ("Ease in Out");
+
+    optionMenuGrp -label ("Rotation Interp") blendClipRotMenuGrp;
+    menuItem ("Quaternion");
+    menuItem ("Euler");
+
+    return $tabForm;
+}
+
+global proc blendClipOptions(string $clipEd)
+{
+    string $layout = getOptionBox();
+    setParent $layout;
+    setOptionBoxCommandName("blendClip");
+
+    int $template = `uiTemplate -exists DefaultTemplate`;
+    if ($template)
+        setUITemplate -pushTemplate DefaultTemplate;
+    waitCursor -state 1;
+    tabLayout -scrollable 1 -tabsVisible 0;
+
+    string $parent = `columnLayout -adjustableColumn 1`;
+    blendClipWidgets($parent);
+
+    waitCursor -state 0;
+    if ($template)
+        setUITemplate -popTemplate;
+
+    button -edit -label ("Create Blend")
+        -command ("blendClipCallback " + $parent + " 1 \"" + $clipEd + "\"") (getOptionBoxApplyBtn());
+    button -edit -command ("blendClipCallback " + $parent + " 0 \"" + $clipEd + "\"; hideOptionBox") (getOptionBoxSaveBtn());
+    button -edit -command ("blendClipSetup " + $parent + " 1") (getOptionBoxResetBtn());
+
+    setOptionBoxTitle("Blend Clip Options");
+    setOptionBoxHelpTag("BlendClip");
+
+    eval("blendClipSetup " + $parent + " 0");
+    showOptionBox();
+}
+
+// The doBlendClip call the settings make.
+proc string performBlendClip_command(string $clipEd)
+{
+    performBlendClip_options(0);
+    return "doBlendClip( \"" + $clipEd + "\", "
+        + `optionVar -query blendClipWeightCurve` + ", "
+        + `optionVar -query blendClipRotInterp` + ");";
+}
+
+// 0 blends, 1 opens the option box, 2 only returns the command.
+global proc string performBlendClip(int $action, string $clipEd)
+{
+    string $cmd = "";
+    switch ($action) {
+        case 0:
+            $cmd = `performBlendClip_command($clipEd)`;
+            if ($cmd != "")
+                evalEcho($cmd);
+            break;
+        case 1:
+            blendClipOptions($clipEd);
+            break;
+        case 2:
+            $cmd = `performBlendClip_command($clipEd)`;
+            break;
+    }
+    return $cmd;
+}

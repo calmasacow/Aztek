@@ -1,0 +1,115 @@
+// The #1919 batch through the bundled scripts: the Artisan configurations, attribute preset editor, joint
+// symmetry menu, blend shape target groups and topology symmetry, camera set look-through, Bullet clipboard,
+// clip editor actions and trimming, colour picker and colour set commands, common tolerances and polygon sheets.
+
+string $files[] = {
+    "artisanToolConfigurations",
+    "attrPresetEditWin",
+    "axisOfSymmetryOptionsPopup",
+    "blendShapeCreateTargetGroup",
+    "blendShapePickTopoSymmetryEdges",
+    "buildCameraSetLookthruMenu",
+    "bulletCutCopyPaste",
+    "clipEditorRegisterActions",
+    "clipTrimAfter",
+    "clipTrimBefore",
+    "colorIndexPicker",
+    "colorSetEditCmd",
+    "commonToleranceProperties",
+    "createPolyConeValues",
+    "createPolyCubeValues",
+    "createPolyCylinderValues"
+};
+for ($file in $files)
+    source $file;
+
+window batch1919Win;
+columnLayout batch1919Col;
+menu batch1919Menu;
+
+optionVar -intValue artisanUseExportPanel 1;
+if ((`isExportPanelUsed()`) != 1)
+    error "isExportPanelUsed lost the option";
+
+attrPresetEditWin("lambert");
+if (!(`window -exists attrPresetEditWin`))
+    error "attrPresetEditWin made no window";
+updateAPEWinNodetype("blinn");
+deleteSelectedAttrPresets();
+
+joint -n batchJoint1919;
+select -r batchJoint1919;
+InvertJointSymmetryAxis("x", "batchJoint1919");
+noSymmetryAxis("batchJoint1919");
+setParent -menu batch1919Menu;
+axisOfSymmetryOptionsPopup("batchJoint1919");
+
+polyCube -n batchGroupCube1919;
+setTargetDirectoryChildren("batchGroupCube1919", "0", {"batchGroupCube1919"});
+if ((`blendShapeCreateTargetGroup({})`) != 0)
+    error "blendShapeCreateTargetGroup accepted an empty list";
+
+optionVar -intValue blendShapeTopologySymmetry 1;
+if ((`topoSymmetryEnabled({"batchGroupCube1919"})`) != 1)
+    error "topoSymmetryEnabled lost the option";
+polyCube -n batchTopo1919;
+select -r batchTopo1919.e[0];
+blendShapePickTopoSymmetryEdges("", {"batchTopo1919"}, {"batchBlend1919"});
+blendShapeSetSymmetryEdge({"batchTopo1919.e[0]"}, {"batchBlend1919"}, {"batchTopo1919.e[0]"}, {}, "edge");
+
+stereoCameraSetSwitchToCameraSet("batchCameraSet1919", "");
+if ((`optionVar -q stereoCameraSetCurrent`) != "batchCameraSet1919")
+    error "stereoCameraSetSwitchToCameraSet lost the set";
+window batchCameraWin1919;
+menu batchCameraMenu1919;
+buildCameraSetChooseCameraSet("batchCameraSet1919", "");
+buildCameraSetLookthruMenu("batchCameraMenu1919", "");
+
+polyCube -n batchBullet1919;
+select -r batchBullet1919;
+cutCopyPaste("copy");
+cutCopyPaste("paste");
+if (size(`ls -selection`) != 1)
+    error "cutCopyPaste did not paste one object";
+
+createNode network -n batchClip1919;
+addAttr -longName startFrame -attributeType double batchClip1919;
+addAttr -longName sourceStart -attributeType double batchClip1919;
+addAttr -longName sourceEnd -attributeType double batchClip1919;
+addAttr -longName scale -attributeType double batchClip1919;
+addAttr -longName hold -attributeType double batchClip1919;
+addAttr -longName postCycle -attributeType double batchClip1919;
+setAttr batchClip1919.startFrame 0;
+setAttr batchClip1919.sourceStart 0;
+setAttr batchClip1919.sourceEnd 10;
+setAttr batchClip1919.scale 1;
+setAttr batchClip1919.hold 0;
+setAttr batchClip1919.postCycle 0;
+cacheClipTrimAfter("batchClip1919", 5);
+if ((`getAttr batchClip1919.sourceEnd`) != 5)
+    error "cacheClipTrimAfter did not trim the end";
+cacheClipTrimBefore("batchClip1919", 2);
+if ((`getAttr batchClip1919.startFrame`) != 2)
+    error "cacheClipTrimBefore did not trim the start";
+
+polyCube -n batchColor1919;
+select -r batchColor1919;
+colorSetEditCmd("new", "none");
+renameColorSet("colorSet1");
+colorIndexPickerCancelPressed("noWindow");
+
+window batchToleranceWin1919;
+columnLayout batchToleranceCol1919;
+polyCube -n batchToleranceCube1919;
+commonToleranceProperties("batchToleranceCol1919", "batchToleranceCube1919", "showSpecificTolerances", "showPositionalTolerance", "showTangentTolerance", "showCurvatureTolerance");
+if (!(`floatSliderGrp -exists commonPositionalTolerance`))
+    error "commonToleranceProperties made no positional control";
+
+string $cubeCtx = `createPolyCubeCtx`;
+createPolyCubeValues($cubeCtx);
+changeCubeAxisSetting($cubeCtx);
+changeCubeUVSettings($cubeCtx);
+createPolyConeValues("noConeCtx");
+createPolyCylinderValues("noCylinderCtx");
+
+polyCube -n batchConfirmed1919;

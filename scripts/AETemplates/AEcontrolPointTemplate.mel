@@ -1,0 +1,8 @@
+// AEcontrolPointTemplate: hides the point rows a control-point shape shows elsewhere and adds the geometry shape page.
+
+global proc AEcontrolPointTemplate(string $nodeName)
+{
+	AEtHide({"controlPoints", "weights", "tweak", "relativeTweak", "currentUVSet", "currentColorSet", "uvSet",
+		"displayColors", "displayColorChannel", "displayImmediate", "colorSet"});
+	AEtCall("AEgeometryShapeTemplate", $nodeName);
+}

@@ -1,0 +1,27 @@
+// AEshaderGlowTemplate: Attribute Editor page.
+global proc AEshaderGlowTemplate(string $nodeName)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $nodeName;
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Common Shader Glow Attr" -collapse 0;
+string $controls1[] = {"glowType", "haloType", "quality", "threshold", "radialFrequency", "starPoints", "rotation", "autoExposure"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+editorTemplate -beginLayout "Glow Attr";
+string $controls2[] = {"glowColor", "glowIntensity", "glowSpread", "glowEccentricity", "glowRadialNoise", "glowStarLevel", "glowOpacity", "glowRingIntensity", "glowRingFrequency", "glowFilterWidth"};
+string $item2;
+for ($item2 in $controls2)
+    editorTemplate -addControl $item2;
+editorTemplate -endLayout;
+editorTemplate -beginLayout "Halo Attr";
+string $controls3[] = {"haloColor", "haloIntensity", "haloSpread", "haloEccentricity", "haloRadialNoise", "haloStarLevel", "haloOpacity", "haloRingIntensity", "haloRingFrequency", "haloFilterWidth"};
+string $item3;
+for ($item3 in $controls3)
+    editorTemplate -addControl $item3;
+editorTemplate -endLayout;
+if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

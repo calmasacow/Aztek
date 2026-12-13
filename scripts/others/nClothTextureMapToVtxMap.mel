@@ -1,0 +1,11 @@
+// nClothTextureMapToVtxMap: turns a cloth attribute's painted texture map into a vertex map. Aztek has no
+// cloth, so the mesh query is the whole procedure.
+
+global proc nClothTextureMapToVtxMap(string $attr, string $meshParam)
+{
+	string $found[] = getNMeshToPaint($meshParam, 0);
+	if (size($found) < 2)
+		error "Select a cloth to convert the painted map of.";
+	if (`exists nBase`)
+		catchQuiet(`nBase -edit -textureToVertex $attr $found[1]`);
+}

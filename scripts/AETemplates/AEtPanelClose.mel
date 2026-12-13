@@ -1,0 +1,6 @@
+// AEtPanelClose: closes the section AEtPanelOpen opened.
+
+global proc AEtPanelClose()
+{
+	editorTemplate -endLayout;
+}

@@ -1,0 +1,44 @@
+// AEparticleRelated: the sampler info, shaders, instancers and fields around a particle node, with the node last.
+
+proc int aerIsThere(string $name, string $list[])
+{
+	string $one;
+	for ($one in $list)
+		if ($one == $name)
+			return 1;
+	return 0;
+}
+
+global proc string[] AEparticleRelated(string $node)
+{
+	string $related[];
+	string $history[] = `listHistory $node`;
+	string $one;
+	for ($one in $history)
+		if (`nodeType $one` == "particleSamplerInfo" && !aerIsThere($one, $related))
+			$related[size($related)] = $one;
+
+	string $shading[] = `listConnections -type shadingEngine $node`;
+	if (size($shading) > 0) {
+		string $shader[] = `listConnections ($shading[0] + ".surfaceShader")`;
+		if (size($shader) > 0 && !aerIsThere($shader[0], $related))
+			$related[size($related)] = $shader[0];
+	}
+
+	string $instancers[] = `listConnections -type "instancer" -destination true $node`;
+	for ($one in $instancers)
+		if (!aerIsThere($one, $related))
+			$related[size($related)] = $one;
+
+	string $fields[] = `listConnections -type "field" -plugs true -destination false $node`;
+	for ($one in $fields) {
+		string $parts[];
+		tokenize($one, ".", $parts);
+		if (!aerIsThere($parts[0], $related))
+			$related[size($related)] = $parts[0];
+	}
+
+	if (!aerIsThere($node, $related))
+		$related[size($related)] = $node;
+	return $related;
+}

@@ -1,0 +1,21 @@
+// AEcraterTemplate: Attribute Editor page.
+global proc AEcraterTemplate(string $nodeName)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $nodeName;
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Carter Attr" -collapse 0;
+string $controls1[] = {"shaker", "channel1", "channel2", "channel3", "melt", "balance", "frequency"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+editorTemplate -beginLayout "Normal Options";
+string $controls2[] = {"normDepth", "normMelt", "normBalance", "normFrequency"};
+string $item2;
+for ($item2 in $controls2)
+    editorTemplate -addControl $item2;
+editorTemplate -endLayout;
+if (`exists AEtexture3dCommon`) AEtexture3dCommon $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

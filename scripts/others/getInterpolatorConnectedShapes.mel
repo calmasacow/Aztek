@@ -1,0 +1,17 @@
+// getInterpolatorConnectedShapes: the shapes a pose interpolator drives, from the given one or the pose
+// editor's selection.
+
+global proc string[] getInterpolatorConnectedShapes(string $tpl)
+{
+	if ($tpl == "") {
+		if (!`exists getPoseEditorTreeviewSelection`)
+			return {};
+		string $selected[] = getPoseEditorTreeviewSelection(1);
+		if (size($selected) == 0)
+			return {};
+		$tpl = $selected[0];
+	}
+	if (!`exists poseInterpolatorConnectedShapeDeformers`)
+		return {};
+	return poseInterpolatorConnectedShapeDeformers($tpl);
+}

@@ -1,0 +1,59 @@
+// hyperShadeCreateNewBin: makes a uniquely named bin and adds it to the Hypershade's bin list.
+
+// The bins live on the render globals as a semicolon separated list, the store addBinsToHyperShadeBinList writes and
+// the Hypershade's bin UI reads.
+proc string[] _hyperShadeBinNames()
+{
+	string $list = "";
+	if (`attributeExists "hyperShadeBinList" "defaultRenderGlobals"`)
+		catchQuiet($list = (string)`getAttr defaultRenderGlobals.hyperShadeBinList`);
+	string $names[];
+	tokenize $list ";" $names;
+	string $result[] = {};
+	for ($name in $names)
+		if ($name != "")
+			$result[size($result)] = $name;
+	return $result;
+}
+
+global proc string hyperShadeCreateNewBin(string $gridLayout, string $suggestedBinName)
+{
+	if ($suggestedBinName == "")
+		$suggestedBinName = "untitled bin";
+	// The bins UI keeps its own hyperShadeBins optionVar; the page and addBinsToHyperShadeBinList use the
+	// render globals list. A new name has to be unique in both, and a created bin goes into both stores.
+	string $bins[] = `_hyperShadeBinNames()`;
+	if (`optionVar -exists hyperShadeBins`)
+		catchQuiet($bins = stringArrayCatenate($bins, `optionVar -query hyperShadeBins`));
+
+	string $name = $suggestedBinName;
+	int $index = 0;
+	while (`stringArrayContains $name $bins`) {
+		$index++;
+		$name = $suggestedBinName + " " + $index;
+	}
+
+	if (`exists addNewBinUI`)
+		addNewBinUI($name, $gridLayout, false);
+	// addBinsToHyperShadeBinList skips a name that is already in the list and writes it to the render globals.
+	if (`exists addBinsToHyperShadeBinList`)
+		addBinsToHyperShadeBinList({ $name });
+	else if (`attributeExists "hyperShadeBinList" "defaultRenderGlobals"`) {
+		string $all[] = `_hyperShadeBinNames()`;
+		$all[size($all)] = $name;
+		string $list = "";
+		for ($bin in $all) {
+			if ($list == "")
+				$list = $bin;
+			else
+				$list += ";" + $bin;
+		}
+		catchQuiet(`setAttr -type "string" defaultRenderGlobals.hyperShadeBinList $list`);
+	}
+	// The bins UI's own copy, when that page is loaded.
+	if (`exists hbuAddBin`)
+		hbuAddBin($name);
+	else
+		optionVar -stringValueAppend hyperShadeBins $name;
+	return $name;
+}

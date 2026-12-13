@@ -1,0 +1,52 @@
+// performDeleteNclothCache: the Delete nCloth Cache option box, its callbacks and its action.
+
+proc deleteNclothCacheSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Delete nCloth Cache" -intValue deleteNclothCacheAllSelected 1;
+}
+
+proc string deleteNclothCacheOptions()
+{
+	return " -allSelected " + (`optionVar -query deleteNclothCacheAllSelected`);
+}
+
+proc string deleteNclothCacheHelp()
+{
+	return "Delete nCloth Cache";
+}
+
+proc string deleteNclothCacheAssembleCmd()
+{
+	return "deleteNclothCache" + deleteNclothCacheOptions();
+}
+
+global proc deleteNclothCacheSetup(string $parent, int $forceFactorySettings)
+{
+	deleteNclothCacheSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true deleteNclothCacheLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query deleteNclothCacheAllSelected` deleteNclothCacheAllCB;
+	setParent ..;
+}
+
+global proc deleteNclothCacheCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists deleteNclothCacheAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 deleteNclothCacheAllCB`);
+		optionVar -intValue deleteNclothCacheAllSelected $all;
+	}
+}
+
+global proc string performDeleteNclothCache(int $action)
+{
+	deleteNclothCacheSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = deleteNclothCacheAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return deleteNclothCacheOptions();
+}

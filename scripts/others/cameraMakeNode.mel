@@ -1,0 +1,52 @@
+// Create a camera with its look-at target.
+
+proc string createLocator(string $name, float $position[])
+{
+    string $parts[];
+    int $count = `tokenize $name "|" $parts`;
+    string $base = $parts[$count - 1];
+    string $targets[] = `spaceLocator -name $base -position 0 0 0`;
+    if (size($targets) == 0)
+        return "";
+    move -absolute $position[0] $position[1] $position[2];
+    string $shapes[] = `listRelatives -shapes $targets[0]`;
+    if (size($shapes) > 0)
+        setAttr ($shapes[0] + ".visibility") false;
+    setAttr ($targets[0] + ".displayRotatePivot") true;
+    return $targets[0];
+}
+
+proc connectCamera(string $camera, string $cameraShape, string $lookAt)
+{
+    if (!`objExists $lookAt`)
+        return;
+    for ($attr in {"constraintParentInverseMatrix", "constraintTranslate",
+                   "constraintRotateX", "constraintRotateY", "constraintRotateZ",
+                   "distanceBetween"})
+        if (!`attributeQuery -exists -node $lookAt $attr`)
+            return;
+    catch(`connectAttr ($camera + ".parentInverseMatrix[0]") ($lookAt + ".constraintParentInverseMatrix")`);
+    catch(`connectAttr ($camera + ".translate") ($lookAt + ".constraintTranslate")`);
+    catch(`connectAttr ($lookAt + ".constraintRotateX") ($camera + ".rotateX")`);
+    catch(`connectAttr ($lookAt + ".constraintRotateY") ($camera + ".rotateY")`);
+    catch(`connectAttr ($lookAt + ".constraintRotateZ") ($camera + ".rotateZ")`);
+    catch(`connectAttr ($lookAt + ".distanceBetween") ($cameraShape + ".centerOfInterest")`);
+}
+
+global proc string cameraMakeNode(int $count, string $camera)
+{
+    string $result = "";
+    for ($i = 0; $i < $count; $i++)
+    {
+        string $name = $camera;
+        if ($count > 1)
+            $name += $i;
+        string $nodes[] = `camera -name $name`;
+        if (size($nodes) == 0)
+            continue;
+        string $target = createLocator(($name + "Target"), {0.0, 0.0, 0.0});
+        connectCamera($nodes[0], ($nodes[0] + "Shape"), $target);
+        $result = $nodes[0];
+    }
+    return $result;
+}

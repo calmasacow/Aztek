@@ -1,0 +1,14 @@
+// artAttrPaintInstSelectAllDN: makes the whole named attribute the paint target of the current attribute paint context.
+global proc artAttrPaintInstSelectAllDN(string $nodeType, string $plug)
+{
+    string $context = "";
+    catchQuiet($context = `currentCtx`);
+    if ($context == "")
+        return;
+    string $current = "";
+    catchQuiet($current = `artAttrCtx -query -attrSelected $context`);
+    string $wanted = ($plug == "") ? "" : ($nodeType + "." + $plug);
+    if ($current == $wanted)
+        return;
+    catchQuiet(`artAttrCtx -edit -paintAllSelectedAttribute $wanted $context`);
+}

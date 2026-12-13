@@ -1,0 +1,12 @@
+// AEdeformWaveTemplate: Attribute Editor page.
+global proc AEdeformWaveTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+string $hidden1[] = {"minRadius", "maxRadius", "amplitude", "wavelength", "dropoff", "dropoffPosition", "offset"};
+string $item1;
+for ($item1 in $hidden1)
+    editorTemplate -suppress $item1;
+if (`exists AEdeformFuncCommon`) AEdeformFuncCommon $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

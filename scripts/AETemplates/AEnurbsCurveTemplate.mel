@@ -1,0 +1,18 @@
+// AEnurbsCurveTemplate: the Attribute Editor page of the AEnurbsCurveTemplate node, built from the shared page helper.
+global proc AEnurbsCurveTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	editorTemplate -addDynamicControl "lockLength";
+	AEtPanelOpen("NURBS Curve History", 0);
+	AEtRows({"minMaxValue", "spans", "form", "degree"});
+	editorTemplate -addComponents;
+	AEtPanelClose();
+	AEtPanelOpen("Component Display", 1);
+	editorTemplate -beginNoOptimize;
+	AEtRows({"dispCV", "dispEP", "dispHull", "dispGeometry"});
+	editorTemplate -endNoOptimize;
+	AEtPanelClose();
+	AEtHide({"controlPoints", "weights", "tweak", "relativeTweak"});
+	AEtHide({"inPlace", "header", "create", "cached", "controlPoints", "weights", "tweakSize", "minValue", "maxValue"});
+	AEtEndPage();
+}

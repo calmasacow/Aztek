@@ -1,0 +1,16 @@
+// getPublishedNodes: the root and anchor nodes a container publishes.
+
+global proc string[] getPublishedNodes(string $container)
+{
+	if (!`objExists $container`)
+		return {};
+	string $root = "";
+	catchQuiet($root = `container -query -publishAsRoot $container`);
+	string $anchors[];
+	catchQuiet($anchors = `container -query -publishAsRoot false -publishAnchors $container`);
+	if ($root != "") {
+		string $all[] = { $root };
+		return stringArrayCatenate($all, $anchors);
+	}
+	return $anchors;
+}

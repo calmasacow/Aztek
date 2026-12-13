@@ -196,6 +196,25 @@ pub fn register_types() {
             ..Default::default()
         })
         .expect(VIEW_TYPE);
+        // A camera set: the camera layers a render passes through, each with its own scene data.
+        let arr = |name: &str, short: &str, ty: crate::plug::PlugType, value: PlugValue, extra: u32, doc: &str| {
+            crate::plug::AttrDef { name: name.into(), short_name: short.into(), ty, default_value: value, flags: flags::INPUT | flags::STORABLE | flags::ARRAY | extra, doc: doc.into(), ..Default::default() }
+        };
+        types::register_type(NodeType {
+            name: "cameraSet".into(),
+            icon: "camera".into(),
+            doc: "A camera set: an ordered list of camera layers, each a camera with the scene data it renders.".into(),
+            own_attrs: vec![
+                arr("cameraLayer.camera", "clc", crate::plug::PlugType::Int, PlugValue::Int(0), flags::HIDDEN | flags::MESSAGE, "Each layer's camera."),
+                arr("cameraLayer.sceneData", "clsd", crate::plug::PlugType::Int, PlugValue::Int(0), flags::HIDDEN | flags::MESSAGE, "Each layer's set of objects to render."),
+                arr("cameraLayer.active", "cla", crate::plug::PlugType::Bool, PlugValue::Bool(false), 0, "Whether the layer renders."),
+                arr("cameraLayer.order", "clo", crate::plug::PlugType::Int, PlugValue::Int(0), 0, "The order the layers render in."),
+                arr("cameraLayer.clearDepth", "clcd", crate::plug::PlugType::Bool, PlugValue::Bool(false), 0, "Whether the layer clears its depth buffer."),
+            ],
+            create: Some(Arc::new(|| Box::new(crate::node::Plain))),
+            ..Default::default()
+        })
+        .expect("cameraSet");
     });
 }
 

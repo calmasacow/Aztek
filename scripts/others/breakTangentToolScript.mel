@@ -1,0 +1,14 @@
+// Activate or query the break-tangent tool.
+
+global proc breakTangentToolScript(int $setToTool)
+{
+    if ($setToTool > 2 && !`scriptCtx -exists breakTangentContext`)
+    {
+        scriptCtx -image1 "breakTangent.png" -beginContextName "breakTangent"
+            -title "Break Tangent" -toolCursorType "edit" -totalSelectionSets 1
+            breakTangentContext;
+    }
+    if (`exists scriptToolScript`)
+        return `scriptToolScript("performBreakTangent", $setToTool, "breakTangentContext")`;
+    return "";
+}
