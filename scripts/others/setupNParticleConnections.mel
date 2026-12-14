@@ -1,0 +1,76 @@
+// setupNParticleConnections: puts a new nParticle under the active nucleus and gives it the settings of the chosen
+// style. The host's dynamics has no nParticle node, so the style is kept in an option variable and every missing
+// attribute is skipped instead of stopping the call.
+global proc initNParticleForStyle(string $nParticle)
+{
+	string $style = "Points";
+	catchQuiet($style = `optionVar -query NParticleStyle`);
+	optionVar -stringValue NParticleStyle $style;
+	int $has = 0;
+	catchQuiet($has = `attributeExists "collisionFlag" $nParticle`);
+	if ($has)
+		catchQuiet(`setAttr ($nParticle + ".collisionFlag") 1`);
+	catchQuiet($has = `attributeExists "selfCollide" $nParticle`);
+	if ($has)
+		catchQuiet(`setAttr ($nParticle + ".selfCollide") false`);
+	if ($style == "Points") {
+		catchQuiet($has = `attributeExists "particleRenderType" $nParticle`);
+		if ($has)
+			catchQuiet(`setAttr ($nParticle + ".particleRenderType") 3`);
+	} else {
+		catchQuiet($has = `attributeExists "colorInput" $nParticle`);
+		if ($has)
+			catchQuiet(`setAttr ($nParticle + ".colorInput") 1`);
+		catchQuiet($has = `attributeExists "opacityScaleInput" $nParticle`);
+		if ($has)
+			catchQuiet(`setAttr ($nParticle + ".opacityScaleInput") 1`);
+		if ($style == "Cloud" || $style == "ThickCloud" || $style == "Balls") {
+			catchQuiet($has = `attributeExists "particleRenderType" $nParticle`);
+			if ($has)
+				catchQuiet(`setAttr ($nParticle + ".particleRenderType") (($style == "Balls") ? 7 : 8)`);
+		}
+		if ($style == "Balls") {
+			catchQuiet($has = `attributeExists "selfCollide" $nParticle`);
+			if ($has)
+				catchQuiet(`setAttr ($nParticle + ".selfCollide") 1.0`);
+			catchQuiet($has = `attributeExists "bounce" $nParticle`);
+			if ($has)
+				catchQuiet(`setAttr ($nParticle + ".bounce") 0.9`);
+			catchQuiet($has = `attributeExists "friction" $nParticle`);
+			if ($has)
+				catchQuiet(`setAttr ($nParticle + ".friction") 0.02`);
+		}
+		if ($style == "Water") {
+			catchQuiet($has = `attributeExists "threshold" $nParticle`);
+			if ($has)
+				catchQuiet(`setAttr ($nParticle + ".threshold") 0.6`);
+			catchQuiet($has = `attributeExists "opacity" $nParticle`);
+			if ($has)
+				catchQuiet(`setAttr ($nParticle + ".opacity") 0.3`);
+			catchQuiet($has = `attributeExists "enableSPH" $nParticle`);
+			if ($has)
+				catchQuiet(`setAttr ($nParticle + ".enableSPH") 1`);
+		}
+	}
+	if (`exists initNParticleShader`)
+		catchQuiet(`initNParticleShader $nParticle $style`);
+}
+
+global proc setupNParticleConnections(string $nParticle)
+{
+	if (!`objExists $nParticle`) {
+		warning "setupNParticleConnections: there is no nParticle node of that name.";
+		return;
+	}
+	string $selected[] = `ls -selection`;
+	string $nucleus = "";
+	catchQuiet($nucleus = `getActiveNucleusNode false true`);
+	if ($nucleus != "") {
+		if (`exists addActiveToNSystem`)
+			catchQuiet(`addActiveToNSystem $nParticle $nucleus`);
+		catchQuiet(`connectAttr -force ($nucleus + ".startFrame") ($nParticle + ".startFrame")`);
+	}
+	initNParticleForStyle($nParticle);
+	if (size($selected) > 0)
+		catchQuiet(`select -replace $selected`);
+}

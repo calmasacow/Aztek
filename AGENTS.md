@@ -68,6 +68,9 @@ may set the pools directly.
   `5,13,21,29`. The pool's size caps that agent's build threads. The orchestrator chooses each pool's size and
   cores from the machine's capacity and current load (`nproc`, `uptime`, `ps -eo psr,pcpu,comm --sort=-pcpu`), leaving
   headroom for the user's own work. A subagent never chooses, enlarges or borrows a pool.
+- Spread each pool across the machine rather than taking one contiguous block: on 32 cores a six-thread pool is
+  `0,6,12,18,24,30`, not `0-5`. The spread keeps a build from sitting on one cache or CCD region and leaves the gaps
+  free for the next pool. The pool's size still caps the threads; spreading does not add cores.
 - No two pools intersect while both agents are active. If they would, the orchestrator changes one pool before the
   work starts. Never share a core to fit in another agent: reduce the number of agents or the pool sizes.
 - Every CPU-heavy command runs inside the pool, with its parallelism capped by the pool size. In this repository,

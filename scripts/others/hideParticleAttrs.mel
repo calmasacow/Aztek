@@ -1,0 +1,24 @@
+// hideParticleAttrs: makes the particle attributes of an nBase node unkeyable and hides them from the channel box, and
+// does the same for every nBase node in the scene.
+global proc hideParticleAttrs(string $node)
+{
+	string $attributes[] = {"dieOnEmissionVolumeExit", "lifespanMode", "lifespanRandom",
+		"expressionsAfterDynamics", "dynamicsWeight", "forcesInWorld", "conserve", "emissionInWorld",
+		"maxCount", "levelOfDetail", "inheritFactor", "currentTime", "startFrame", "inputGeometrySpace",
+		"enforceCountFromHistory", "targetGeometrySpace", "goalSmoothness", "cacheData", "traceDepth",
+		"particleRenderType"};
+	for ($attribute in $attributes) {
+		int $has = 0;
+		catchQuiet($has = `attributeExists $attribute $node`);
+		if ($has)
+			catchQuiet(`setAttr -keyable false -channelBox false ($node + "." + $attribute)`);
+	}
+}
+
+global proc hideAllParticleAttrs()
+{
+	string $shapes[] = {};
+	catchQuiet($shapes = `ls -type nBase`);
+	for ($shape in $shapes)
+		hideParticleAttrs($shape);
+}

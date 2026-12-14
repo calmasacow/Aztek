@@ -1,0 +1,77 @@
+// reparamSurfaces: reparameterizes the selected NURBS surfaces into 0 to 1. The host rebuilds a surface with the
+// parameters kept at 0 to 1; a range other than 0 to 1 is reported as unsupported.
+
+proc float[] reparamScaledKnots(float $knots[], float $start, float $end)
+{
+	float $out[];
+	if (size($knots) == 0)
+		return $out;
+	float $low = $knots[0];
+	float $high = $knots[0];
+	for ($knot in $knots) {
+		$low = `min $low $knot`;
+		$high = `max $high $knot`;
+	}
+	float $span = $high - $low;
+	for ($i = 0; $i < size($knots); $i++) {
+		float $t = ($span == 0.0) ? 0.0 : (($knots[$i] - $low) / $span);
+		$out[$i] = $start + $t * ($end - $start);
+	}
+	return $out;
+}
+
+global proc int reparameterizeNurbsSurface(string $srf, float $startParmU, float $endParmU, float $startParmV, float $endParmV)
+{
+	if ($startParmU >= $endParmU || $startParmV >= $endParmV) {
+		error "reparamSurfaces: the start parameter must be less than the end parameter.";
+		return 0;
+	}
+	string $kind = "";
+	catchQuiet($kind = `nodeType $srf`);
+	if ($kind != "nurbsSurface") {
+		warning ("reparamSurfaces: " + $srf + " is not a NURBS surface.");
+		return 0;
+	}
+	string $history[] = {};
+	catchQuiet($history = `listHistory $srf`);
+	if (size($history) > 0) {
+		warning ("reparamSurfaces: " + $srf + " has history, so it is left alone.");
+		return 0;
+	}
+	if ($startParmU != 0.0 || $endParmU != 1.0 || $startParmV != 0.0 || $endParmV != 1.0) {
+		warning ("reparamSurfaces: this host reparameterizes to 0 to 1 only; " + $srf + " is unchanged.");
+		return 0;
+	}
+	// A rebuild with keepRange 0 puts both directions at 0 to 1 and keeps the surface in place.
+	catchQuiet(`rebuildSurface -constructionHistory false -keepRange 0 -direction 2 $srf`);
+	select -replace $srf;
+	return 1;
+}
+
+global proc reparamSurfaces()
+{
+	string $selected[] = `ls -selection`;
+	string $surfaces[] = {};
+	for ($object in $selected) {
+		string $kind = "";
+		catchQuiet($kind = `nodeType $object`);
+		if ($kind == "nurbsSurface")
+			$surfaces[size($surfaces)] = $object;
+		else {
+			string $shapes[] = {};
+			catchQuiet($shapes = `listRelatives -shapes $object`);
+			for ($shape in $shapes) {
+				catchQuiet($kind = `nodeType $shape`);
+				if ($kind == "nurbsSurface")
+					$surfaces[size($surfaces)] = $shape;
+			}
+		}
+	}
+	if (size($surfaces) == 0) {
+		print "reparamSurfaces: no NURBS surface is selected.\n";
+		return;
+	}
+	for ($surface in $surfaces)
+		reparameterizeNurbsSurface($surface, 0, 1, 0, 1);
+	select -replace $selected;
+}

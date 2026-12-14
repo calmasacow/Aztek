@@ -1,0 +1,68 @@
+// poseEditorNewControllerWindow: the Pose Editor window for a new controller: a field for the driver attribute, an OK that
+// connects it to the pose interpolator's next free index, and a Cancel. poseEditorAddController makes the connection.
+
+global string $newControllerWindow = "";
+
+global proc poseEditorAddController(string $parent, string $targetAttr)
+{
+	if ($parent != "")
+		catchQuiet(`setParent $parent`);
+
+	string $sourceAttr = "";
+	if (`textField -exists attrTextField`)
+		catchQuiet($sourceAttr = `textField -query -text attrTextField`);
+	if ($sourceAttr == "") {
+		warning "Name the attribute to use as the controller.\n";
+		return;
+	}
+	if (!`objExists $targetAttr`) {
+		warning ($targetAttr + " is not an attribute here.\n");
+		return;
+	}
+
+	int $freeIndex = 0;
+	if (`exists getNextFreeMultiIndex`)
+		catchQuiet($freeIndex = `getNextFreeMultiIndex($targetAttr, 1)`);
+	optionVar -intValue poseEditorLastControllerIndex $freeIndex;
+	string $destination = $targetAttr + "[" + $freeIndex + "]";
+	catchQuiet(`connectAttr -force $sourceAttr $destination`);
+}
+
+global proc poseEditorNewControllerWindow(string $targetAttr)
+{
+	global string $newControllerWindow;
+	$newControllerWindow = `window -title "New Controller"`;
+
+	string $layout = `formLayout`;
+	string $label = `text -label "Controller"`;
+	string $field = `textField attrTextField`;
+	string $command = "poseEditorAddController \"" + $layout + "\" \"" + $targetAttr
+		+ "\"; deleteUI -window " + $newControllerWindow + ";";
+	string $ok = `button -label "OK" -width 80 -command $command`;
+	string $cancelCommand = "deleteUI -window " + $newControllerWindow;
+	string $cancel = `button -label "Cancel" -width 80 -command $cancelCommand`;
+
+	formLayout -edit
+		-attachForm $label "top" 10
+		-attachForm $label "left" 10
+		-attachNone $label "bottom"
+		-attachNone $label "right"
+
+		-attachControl $field "top" 5 $label
+		-attachForm $field "left" 10
+		-attachNone $field "bottom"
+		-attachForm $field "right" 10
+
+		-attachNone $ok "top"
+		-attachNone $ok "left"
+		-attachForm $ok "bottom" 2
+		-attachControl $ok "right" 10 $cancel
+
+		-attachNone $cancel "top"
+		-attachNone $cancel "left"
+		-attachForm $cancel "bottom" 2
+		-attachForm $cancel "right" 10
+		$layout;
+
+	showWindow $newControllerWindow;
+}

@@ -1,0 +1,77 @@
+// loadPreferredRenderGlobalsPreset: puts a renderer's preferred render globals presets back on its globals nodes. A
+// preset name is kept per renderer and globals node in an option variable; the preset is loaded through nodePreset when
+// the node has it, and a preset that is no longer there is dropped with a warning so the next start does not ask again.
+//
+// The host's render settings are its own, so a render setup preset is recorded rather than handed to the reference's
+// render setup modules, which the host does not have.
+
+// Loads the renderer support helpers when they are not there yet.
+proc lprgpEnsureSupport()
+{
+	if (!`exists verifyCurrentRenderer`)
+		catchQuiet(eval("source \"supportRenderers\""));
+}
+
+global proc loadPreferredPreset(string $renderer, string $globalsNode)
+{
+	string $preferredPresetOptVar = $renderer + $globalsNode + "PreferredPreset";
+	if (!`optionVar -exists $preferredPresetOptVar`)
+		return;
+	string $pref = `optionVar -query $preferredPresetOptVar`;
+	if (`nodePreset -exists $globalsNode $pref`) {
+		catchQuiet(`nodePreset -load $globalsNode $pref`);
+	} else {
+		warning ("The preferred preset " + $pref + " for " + $globalsNode + " is gone; the preference is cleared.\n");
+		catchQuiet(`optionVar -remove $preferredPresetOptVar`);
+	}
+}
+
+// The renderer the scene is set to, or "" when the host keeps it somewhere else.
+proc string lprgpCurrentRenderer()
+{
+	string $renderer = "";
+	catchQuiet($renderer = `getAttr "defaultRenderGlobals.currentRenderer"`);
+	return $renderer;
+}
+
+global proc loadPreferredRenderGlobalsPreset(string $renderer)
+{
+	lprgpEnsureSupport();
+
+	// A render setup preset is kept per renderer and recorded with the render setup preference.
+	string $setupPresetVar = $renderer + "PreferredRenderSetupPreset";
+	string $setupTypeVar = $renderer + "PreferredRenderSetupPresetType";
+	if (`optionVar -exists $setupPresetVar` && `optionVar -exists $setupTypeVar`) {
+		string $presetName = `optionVar -query $setupPresetVar`;
+		string $presetType = `optionVar -query $setupTypeVar`;
+		optionVar -stringValue ($renderer + "LoadedRenderSetupPreset") $presetName;
+		optionVar -stringValue ($renderer + "LoadedRenderSetupPresetType") $presetType;
+	}
+
+	int $exists = 0;
+	catchQuiet($exists = `renderer -exists $renderer`);
+	if (!$exists)
+		return;
+
+	string $globalsNodes[] = {};
+	catchQuiet($globalsNodes = `renderer -query -globalsNodes $renderer`);
+	string $currentRenderer = lprgpCurrentRenderer();
+	int $restoreCurrent = 0;
+	if ($currentRenderer != "" && $renderer != $currentRenderer) {
+		if ($renderer != "mayaSoftware" && $renderer != "harold") {
+			string $commonNodes[] = { "defaultRenderGlobals", "defaultResolution" };
+			$globalsNodes = stringArrayRemove($commonNodes, $globalsNodes);
+		} else {
+			$restoreCurrent = 1;
+		}
+	}
+
+	for ($globalsNode in $globalsNodes) {
+		if (!`objExists $globalsNode`)
+			continue;
+		loadPreferredPreset($renderer, $globalsNode);
+	}
+
+	if ($restoreCurrent)
+		catchQuiet(`setAttr "defaultRenderGlobals.currentRenderer" -type "string" $currentRenderer`);
+}

@@ -1,0 +1,132 @@
+// pickTopoSymmetryEdge: the tool behind topological symmetry: it asks for one edge on the seam, then puts the component
+// mask, the highlight and the selection back and runs the command that asked for the seam. activateTopoSymmetry does the
+// restoring once the pick is made.
+
+// Puts back the state saved before the seam was picked, turns topological symmetry on for the picked edge, and runs the
+// caller's command.
+global proc activateTopoSymmetry(string $component, string $originalSelection[], string $originalHilite[], string $compSelType, string $postCmd, int $clearAfterPost)
+{
+	// Edge picks are what topological symmetry needs.
+	string $typed[];
+	catchQuiet($typed = `filterExpand -expand true -selectionMask 32 $component`);
+	if (size($typed) > 0)
+		catchQuiet(`symmetricModelling -topoSymmetry 1`);
+	optionVar -stringValue pickTopoSymmetrySeam $component;
+
+	// The component mask the tool found.
+	if (size($compSelType) > 0) {
+		int $objectMode = 0;
+		catchQuiet($objectMode = `selectMode -query -object`);
+		string $select = $objectMode ? "selectType -objectComponentMode true" : "selectType";
+		if ($compSelType == "none")
+			$select += " -allComponents false";
+		else
+			$select += " -" + $compSelType + " true";
+		catchQuiet(`eval($select)`);
+	}
+
+	// The highlight and the selection as they were.
+	if (size($originalHilite) && size($originalHilite[0]) > 0)
+		catchQuiet(`hilite $originalHilite`);
+	if (size($originalSelection) && size($originalSelection[0]) > 0)
+		catchQuiet(`select -replace -symmetry $originalSelection`);
+	else
+		catchQuiet(`select -clear`);
+
+	// The command that needed the seam, then symmetry off again when asked.
+	if ($postCmd != "") {
+		catchQuiet(`eval($postCmd)`);
+		if ($clearAfterPost > 0) {
+			catchQuiet(`symmetricModelling -edit -topoSymmetry false -symmetry false`);
+			if (size($originalSelection) && size($originalSelection[0]) > 0)
+				catchQuiet(`select -replace $originalSelection`);
+			else
+				catchQuiet(`select -clear`);
+		}
+	}
+}
+
+// Builds and enters the seam pick context. $postCmd runs once the seam edge is picked; $clearAfterPost turns symmetry
+// off again afterwards.
+global proc pickTopoSymmetryEdge(string $postCmd, int $clearAfterPost)
+{
+	string $selection[] = {};
+	catchQuiet($selection = `ls -selection`);
+	string $hilite[] = {};
+	catchQuiet($hilite = `ls -hilite`);
+	int $objectMode = 0;
+	catchQuiet($objectMode = `selectMode -query -object`);
+	string $ocm = $objectMode ? "-objectComponentMode true " : "";
+	int $symmetryOn = 0;
+	catchQuiet($symmetryOn = `symmetricModelling -query -symmetry`);
+
+	// The component mask the tool must put back.
+	string $compSelType = "none";
+	string $queries[] = { "vertex", "edge", "facet", "meshComponents", "cv" };
+	for ($kind in $queries) {
+		int $on = 0;
+		catchQuiet($on = `eval("selectType -query " + $ocm + "-" + $kind)`);
+		if ($on) {
+			$compSelType = $kind;
+			break;
+		}
+	}
+
+	// The state the pick goes back to.
+	string $start = "";
+	if (size($hilite) == 0)
+		$start += "hilite;";
+	$start += "selectType " + $ocm + "-allComponents false;";
+	$start += "selectType " + $ocm + "-edge true;";
+	$start += "select -clear;";
+	if ($symmetryOn)
+		$start += "symmetricModelling -symmetry false;";
+
+	string $selectionList = "";
+	for ($item in $selection)
+		$selectionList += (size($selectionList) ? "\", \"" : "") + $item;
+	string $hiliteList = "";
+	for ($item in $hilite)
+		$hiliteList += (size($hiliteList) ? "\", \"" : "") + $item;
+
+	string $finish = "activateTopoSymmetry($Selection1[0]"
+		+ ", {\"" + $selectionList + "\"}"
+		+ ", {\"" + $hiliteList + "\"}"
+		+ ", \"" + $compSelType + "\""
+		+ ", \"" + $postCmd + "\""
+		+ ", " + $clearAfterPost
+		+ ");";
+
+	string $prompt = "Pick the edge on the seam.";
+	string $context = "";
+	catchQuiet($context = `scriptCtx
+		-title "Pick Topological Symmetry Edge"
+		-toolStart $start
+		-finalCommandScript $finish
+		-showManipulators off
+		-totalSelectionSets 1
+		-setSelectionCount 1
+		-controlVertex 0
+		-editPoint 0
+		-polymeshVertex 0
+		-polymeshEdge 1
+		-polymeshFace 0
+		-locatorXYZ 0
+		-locator 0
+		-joint 0
+		-jointPivot 0
+		-scalePivot 0
+		-rotatePivot 0
+		-subdivMeshPoint 0
+		-latticePoint 0
+		-particle 0
+		-motionTrailPoint 0
+		-motionTrailTangent 0
+		-setNoSelectionPrompt $prompt
+		-setNoSelectionHeadsUp $prompt
+		-exitUponCompletion on
+		-setAutoComplete on`);
+	if ($context == "")
+		catchQuiet($context = `scriptCtx -title "Pick Topological Symmetry Edge" -totalSelectionSets 1`);
+	catchQuiet(`setToolTo $context`);
+}

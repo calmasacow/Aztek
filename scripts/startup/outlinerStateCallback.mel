@@ -1,0 +1,53 @@
+// outlinerStateCallback: keeps an Outliner's own display state with the workspace control that holds it. The save
+// callback stores the outliner editor's state string; the restore callback runs it again with $editorName pointing at the
+// outliner, or at the panel whose name the control ends with when the outliner is a second one. A control with no state
+// yet restores the initial state kept for a new outliner.
+
+// The outliner panel a workspace control belongs to: the toggled outliner's label names the first one, and a control
+// named after a panel has "Window" on the end.
+proc string oscEditorFor(string $objectName)
+{
+	string $panel = "";
+	if ($objectName == "Outliner") {
+		global string $gToggledOutlinerLabel;
+		catchQuiet($panel = `getPanel -withLabel $gToggledOutlinerLabel`);
+	} else {
+		int $end = `size($objectName)` - `size("Window")`;
+		if ($end > 0)
+			$panel = `substring $objectName 1 $end`;
+	}
+	// No label and no panel name to read: the control's own name keeps the state apart from the others.
+	if ($panel == "")
+		$panel = $objectName;
+	return $panel;
+}
+
+global proc outlinerStateCallback(string $objectName)
+{
+	if (!`workspaceControl -query -exists $objectName`)
+		return;
+
+	string $state[] = {};
+	catchQuiet($state = `workspaceControl -query -stateString $objectName`);
+	string $editorName = oscEditorFor($objectName);
+	string $stateString = "";
+	if (size($state) && size($state[0]) > 0) {
+		$stateString = "{ string $editorName = \"" + $editorName + "\"; " + $state[0] + "; }";
+	} else {
+		global string $gToggledOutlinerInitialState;
+		$stateString = "{ string $editorName = \"" + $editorName + "\"; " + $gToggledOutlinerInitialState + "; }";
+	}
+	catchQuiet(`evalDeferred($stateString)`);
+}
+
+global proc outlinerStateCallbackSave(string $objectName)
+{
+	string $panel = oscEditorFor($objectName);
+	if ($panel == "")
+		return;
+
+	string $newState = "";
+	catchQuiet($newState = `outlinerEditor -query -stateString $panel`);
+	optionVar -stringValue ("outlinerState_" + $panel) $newState;
+	catchQuiet(`workspaceControl -edit -stateString $newState $objectName`);
+}

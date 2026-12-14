@@ -1,0 +1,98 @@
+// polySmartExtrudeOptionsPopup: the smart extrude manipulator's orientation menu. setOrientationTo turns the node's pivot
+// orientation to the world, to the component the extrude started on, or to the object, and polySmartExtrudeOptionsPopup
+// fills the manipulator's popup with the three choices. A node without the orientation channels keeps the choice in
+// option variables.
+
+// The rotation of an affine matrix as Euler XYZ degrees: the same reading a transform node shows.
+proc float[] pseoEulerXYZ(float $matrix[])
+{
+	float $euler[] = { 0.0, 0.0, 0.0 };
+	if (size($matrix) < 11)
+		return $euler;
+
+	float $row0[] = { $matrix[0], $matrix[1], $matrix[2] };
+	float $row1[] = { $matrix[4], $matrix[5], $matrix[6] };
+	float $row2[] = { $matrix[8], $matrix[9], $matrix[10] };
+
+	float $sx = sqrt($row0[0] * $row0[0] + $row0[1] * $row0[1] + $row0[2] * $row0[2]);
+	float $sy = sqrt($row1[0] * $row1[0] + $row1[1] * $row1[1] + $row1[2] * $row1[2]);
+	float $sz = sqrt($row2[0] * $row2[0] + $row2[1] * $row2[1] + $row2[2] * $row2[2]);
+
+	// A mirrored matrix reads the same rotation with the rows turned round.
+	float $cross[] = {
+		$row0[1] * $row1[2] - $row0[2] * $row1[1],
+		$row0[2] * $row1[0] - $row0[0] * $row1[2],
+		$row0[0] * $row1[1] - $row0[1] * $row1[0]
+	};
+	float $dot = $cross[0] * $row2[0] + $cross[1] * $row2[1] + $cross[2] * $row2[2];
+	if ($dot < 0) {
+		$sx = -$sx;
+		$sy = -$sy;
+		$sz = -$sz;
+	}
+	if ($sx * $sy * $sz == 0)
+		return $euler;
+
+	$row0[0] /= $sx; $row0[1] /= $sx; $row0[2] /= $sx;
+	$row1[0] /= $sy; $row1[1] /= $sy; $row1[2] /= $sy;
+	$row2[0] /= $sz; $row2[1] /= $sz; $row2[2] /= $sz;
+
+	float $threshold = sqrt($row0[0] * $row0[0] + $row0[1] * $row0[1]);
+	if ($threshold > 16.0 * 1.192092896e-7) {
+		$euler[0] = atan2d($row1[2], $row2[2]);
+		$euler[1] = atan2d(-$row0[2], $threshold);
+		$euler[2] = atan2d($row0[1], $row0[0]);
+	} else {
+		$euler[0] = atan2d(-$row2[1], $row1[1]);
+		$euler[1] = atan2d(-$row0[2], $threshold);
+		$euler[2] = 0.0;
+	}
+	return $euler;
+}
+
+// Sets the pivot orientation from one of the three references: 0 world, 1 the component, 2 the object.
+global proc setOrientationTo(string $node, int $target)
+{
+	float $orientation[] = { 0.0, 0.0, 0.0 };
+	optionVar -intValue polySmartExtrudeOrientation $target;
+
+	if ($target == 1) {
+		// The component the extrude started on.
+		string $plug = $node + ".compPivotOrientation";
+		if (`objExists $plug`) {
+			catchQuiet($orientation = `getAttr $plug`);
+		} else {
+			float $cx = 0.0;
+			float $cy = 0.0;
+			float $cz = 0.0;
+			catchQuiet($cx = `optionVar -query polySmartExtrudeCompOrientationX`);
+			catchQuiet($cy = `optionVar -query polySmartExtrudeCompOrientationY`);
+			catchQuiet($cz = `optionVar -query polySmartExtrudeCompOrientationZ`);
+			$orientation = { $cx, $cy, $cz };
+		}
+	} else if ($target == 2) {
+		// The object's own matrix.
+		float $matrix[] = {};
+		if (`objExists ($node + ".manipMatrix")`)
+			catchQuiet($matrix = `getAttr ($node + ".manipMatrix")`);
+		if (size($matrix))
+			$orientation = pseoEulerXYZ($matrix);
+	}
+
+	string $values = $orientation[0] + " " + $orientation[1] + " " + $orientation[2];
+	optionVar -stringValue polySmartExtrudePivotOrientation $values;
+	if (`objExists ($node + ".pivotOrientation")`)
+		catchQuiet(eval("setAttr " + $node + ".pivotOrientation " + $values));
+}
+
+// Fills the manipulator's popup with the three orientation choices.
+global proc polySmartExtrudeOptionsPopup(string $node)
+{
+	menuItem -label "World" -radialPosition "W"
+		-command ("setOrientationTo " + $node + " 0");
+	menuItem -label "Component" -radialPosition "NE"
+		-command ("setOrientationTo " + $node + " 1");
+	menuItem -label "Object" -radialPosition "NW"
+		-command ("setOrientationTo " + $node + " 2");
+	setParent -menu ..;
+}

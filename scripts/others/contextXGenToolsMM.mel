@@ -1,0 +1,84 @@
+// contextXGenToolsMM: the grooming brush marking menu. The menu follows the current XGen brush tool: each brush has its
+// own menu file, and a tool that is not a grooming brush leaves the menu to the caller, which falls back to the polygon
+// menu. The xgenToolkit plug-in reports loaded here but the host has no brush tool index, so the menu answers 0 until a
+// host gains the grooming tools; the check is made once, in the same place as the reference's.
+
+// The brush tool's menu, by the current context's name.
+proc cxtmmBrushMenu(string $context)
+{
+	if ($context == "xgmGrabBrushTool")
+		catchQuiet(`contextXGenGrabToolMM`);
+	else if ($context == "xgmCombBrushTool")
+		catchQuiet(`contextXGenCombToolMM`);
+	else if ($context == "xgmCutBrushTool")
+		catchQuiet(`contextXGenCutToolMM`);
+	else if ($context == "xgmWidthBrushTool")
+		catchQuiet(`contextXGenWidthToolMM`);
+	else if ($context == "xgmDirectionBrushTool")
+		catchQuiet(`contextXGenDirectionToolMM`);
+	else if ($context == "xgmLengthBrushTool")
+		catchQuiet(`contextXGenLengthToolMM`);
+	else if ($context == "xgmSmoothBrushTool")
+		catchQuiet(`contextXGenSmoothToolMM`);
+	else if ($context == "xgmFreezeBrushTool")
+		catchQuiet(`contextXGenFreezeToolMM`);
+	else if ($context == "xgmNoiseBrushTool")
+		catchQuiet(`contextXGenNoiseToolMM`);
+	else if ($context == "xgmDensityBrushTool")
+		catchQuiet(`contextXGenDensityToolMM`);
+	else if ($context == "xgmClumpBrushTool")
+		catchQuiet(`contextXGenClumpToolMM`);
+	else if ($context == "xgmPartBrushTool")
+		catchQuiet(`contextXGenPartToolMM`);
+	else if ($context == "xgmPlaceBrushTool")
+		catchQuiet(`contextXGenPlaceToolMM`);
+	else if ($context == "xgmSelectBrushTool")
+		catchQuiet(`contextXGenSelectToolMM`);
+	else
+		return 0;
+	return 1;
+}
+
+// Whether the caller handed a popup menu or an ordinary menu to fill.
+proc int cxtMenuExists(string $parent)
+{
+	int $there = 0;
+	catchQuiet($there = `popupMenu -query -exists $parent`);
+	if (!$there)
+		catchQuiet($there = `menu -query -exists $parent`);
+	return $there;
+}
+
+global proc int contextXGenToolsMM(string $parent)
+{
+	int $loaded = 0;
+	catchQuiet($loaded = `pluginInfo -query -loaded "xgenToolkit"`);
+	if (!$loaded)
+		return 0;
+	if (!`exists getGroomingToolIndex`)
+		return 0;
+	if (!cxtMenuExists($parent))
+		return 0;
+
+	int $index = 0;
+	catchQuiet($index = getGroomingToolIndex());
+	if ($index == -1)
+		return 0;
+
+	popupMenu -edit -deleteAllItems $parent;
+	setParent -menu $parent;
+
+	string $currentContext = "";
+	catchQuiet($currentContext = `currentCtx`);
+	if (!cxtmmBrushMenu($currentContext))
+		return 0;
+	return 1;
+}
+
+// Sets a brush's symmetry type on its tool context, and keeps the choice when the host has no such context.
+global proc xgmSwitchSymmetryType(string $brush, string $tool, int $symmetryType)
+{
+	optionVar -intValue ("xgmSymmetryType_" + $tool) $symmetryType;
+	if (`contextInfo -exists $tool`)
+		catchQuiet(eval($brush + " -e -brushSymmetryType " + $symmetryType + " " + $tool));
+}

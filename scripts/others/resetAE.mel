@@ -1,0 +1,72 @@
+// resetAE: rebuilds the Attribute Editor after a scene change. The host's Attribute Editor is native, so the editor is
+// refreshed through its own commands when they exist and the editor globals are cleared either way.
+global proc resetAE()
+{
+	global string $gAttributeEditorWindowName;
+	global int $gAESelectionScriptJob;
+	global int $gAEConstructionScriptJob;
+	global string $gAEFocusNode;
+	global string $gAERootLayoutName;
+
+	string $windowName = "";
+	catchQuiet($windowName = $gAttributeEditorWindowName);
+	if ($windowName != "" && `window -exists $windowName`) {
+		int $visible = 0;
+		catchQuiet($visible = `window -query -visible $windowName`);
+		// The host has no iconified query; a visible editor is rebuilt open.
+		int $state = $visible ? 1 : 3;
+		string $listType = "auto";
+		catchQuiet($listType = `optionVar -query attrEdListType`);
+		int $jobExists = 0;
+		catchQuiet($jobExists = `scriptJob -exists $gAESelectionScriptJob`);
+		if ($jobExists)
+			catchQuiet(`scriptJob -force -kill $gAESelectionScriptJob`);
+		catchQuiet($jobExists = `scriptJob -exists $gAEConstructionScriptJob`);
+		if ($jobExists)
+			catchQuiet(`scriptJob -force -kill $gAEConstructionScriptJob`);
+		string $command = "deferredResetAE \"" + $gAEFocusNode + "\" \"" + $listType + "\" " + $state;
+		catchQuiet(`evalDeferred -low $command`);
+	} else {
+		string $layoutName = "";
+		catchQuiet($layoutName = $gAERootLayoutName);
+		if ($layoutName != "" && `layout -exists $layoutName`)
+			catchQuiet(`evalDeferred -low "autoUpdateAttrEd"`);
+	}
+	if (`exists resetAEGlobalVariables`)
+		catchQuiet(`resetAEGlobalVariables`);
+	else {
+		$gAEFocusNode = "";
+		$gAESelectionScriptJob = 0;
+		$gAEConstructionScriptJob = 0;
+	}
+}
+
+global proc deferredResetAE(string $deferredNode, string $listType, int $state)
+{
+	global string $gAEFocusNode;
+	global string $gAttributeEditorWindowName;
+	if (`objExists $deferredNode`)
+		$gAEFocusNode = $deferredNode;
+	else
+		$gAEFocusNode = "";
+	if ($state == 1) {
+		if ($listType == "auto" && `exists editSelected`)
+			catchQuiet(`editSelected`);
+		else if (`exists showEditor`)
+			catchQuiet(`showEditor $gAEFocusNode`);
+	} else if ($state == 2) {
+		if ($listType == "auto" && `exists createAEWindow`)
+			catchQuiet(`createAEWindow "" auto`);
+		else if (`exists createAEWindow`)
+			catchQuiet(`createAEWindow $gAEFocusNode $listType`);
+		if (`exists autoUpdateAttrEd`)
+			catchQuiet(`autoUpdateAttrEd`);
+		if (`exists updateAE`)
+			catchQuiet(`updateAE $gAEFocusNode`);
+		string $windowName = "";
+		catchQuiet($windowName = $gAttributeEditorWindowName);
+		if ($windowName != "" && `window -exists $windowName`) {
+			catchQuiet(`showWindow $windowName`);
+		}
+	}
+}

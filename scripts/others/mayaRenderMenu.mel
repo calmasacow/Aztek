@@ -1,0 +1,127 @@
+// mayaRenderMenu: the Render menu of the main menu bar. Its items run the render commands the host registers; one it does
+// not register keeps its place, warns when picked, and is dimmed by updateMayaRenderMenu. The resolution submenu is filled
+// by the Render View's own resolution list when that helper is there.
+
+// A picked item for a command the host may not have.
+proc mrmRun(string $command)
+{
+	if (`catchQuiet(eval($command))` != 0)
+		warning ($command + " is not in this host.\n");
+}
+
+// One menu item: the run-time command when the host has it, else a plain item that runs or reports the command.
+proc mrmItem(string $command, string $label, string $name)
+{
+	int $hasName = ($name != "");
+	if (`runTimeCommand -exists $command`) {
+		if ($hasName)
+			menuItem -runTimeCommand $command $name;
+		else
+			menuItem -runTimeCommand $command;
+	} else {
+		if ($hasName)
+			menuItem -label $label -command ("mrmRun \"" + $command + "\"") $name;
+		else
+			menuItem -label $label -command ("mrmRun \"" + $command + "\"");
+	}
+}
+
+// The renderer the scene renders with, or "" when the host keeps it somewhere this menu cannot read.
+proc string mrmCurrentRenderer()
+{
+	string $renderer = "";
+	catchQuiet($renderer = `getAttr "defaultRenderGlobals.currentRenderer"`);
+	return $renderer;
+}
+
+global proc mayaRenderMenu(string $parent)
+{
+	setParent -menu $parent;
+
+	if (`exists verifyCurrentRenderer`)
+		catchQuiet(`verifyCurrentRenderer()`);
+
+	// The dynamic render resolution choice submenu.
+	string $resolution = `menuItem -subMenu true -label "Test Resolution"`;
+	if (`exists renderWindowMakeResolutionItem`)
+		catchQuiet(`menuItem -edit -postMenuCommand ("renderWindowMakeResolutionItem " + $resolution + " " + $parent) $resolution`);
+	setParent -menu ..;
+
+	mrmItem("PerformTessellationSetup", "Tessellation Setup", "");
+	menuItem -optionBox true -command "mrmRun \"PerformTessellationSetupOptions\"";
+
+	mrmItem("RenderDiagnostics", "Render Diagnostics", "diagnosticMenuItem");
+
+	mrmItem("PerformPrecompExport", "Precomp Export", "");
+	menuItem -optionBox true -command "mrmRun \"PerformPrecompExportOptions\"";
+
+	menuItem -divider true -dividerLabel "Render";
+
+	mrmItem("RenderIntoNewWindow", "Render Current Frame", "renderCurrentFrameMenuItem");
+	menuItem -optionBox true -command "mrmRun \"RenderOptions\"" renderOptionBoxMenuItem;
+
+	mrmItem("RedoPreviousRender", "Redo Previous Render", "redoRenderItem");
+
+	mrmItem("IPRRenderIntoNewWindow", "IPR Render Current Frame", "iprRenderWindowItem");
+	menuItem -label "IPR Options" -optionBox true -command "mrmRun \"IPROptions\"" iprOptionBoxMenuItem;
+
+	mrmItem("RedoPreviousIPRRender", "Redo Previous IPR Render", "redoIprRenderItem");
+
+	mrmItem("RenderSequence", "Render Sequence", "renderSequenceItem");
+	menuItem -optionBox true -command "mrmRun \"RenderSequenceOptions\"" renderSequenceOptionBoxMenuItem;
+
+	if (`exists setRenderOptionVars`)
+		catchQuiet(`setRenderOptionVars()`);
+
+	menuItem -divider true -dividerLabel "Batch Render";
+
+	mrmItem("BatchRender", "Batch Render", "batchRenderMenuItem");
+	menuItem -optionBox true -command "mrmRun \"BatchRenderOptions\"" batchRenderOptionBoxMenuItem;
+
+	mrmItem("CancelBatchRender", "Cancel Batch Render", "cancelBatchRenderMenuItem");
+	mrmItem("ShowBatchRender", "Show Batch Render", "showBatchRenderMenuItem");
+	mrmItem("PerformExportToBackburner", "Export to Backburner", "");
+
+	updateMayaRenderMenu($parent);
+}
+
+// A renderer procedure's name, or "" when the renderer or the procedure is not there.
+proc string mrmRendererProcedure(string $renderer, string $flag)
+{
+	string $procedure = "";
+	if ($renderer == "")
+		return $procedure;
+	int $exists = 0;
+	catchQuiet($exists = `renderer -exists $renderer`);
+	if (!$exists)
+		return $procedure;
+	catchQuiet($procedure = eval("renderer -query -" + $flag + " " + $renderer));
+	return $procedure;
+}
+
+// Dims the items whose renderer has no procedure for them.
+global proc updateMayaRenderMenu(string $parent)
+{
+	setParent -menu $parent;
+
+	string $renderer = mrmCurrentRenderer();
+	string $renderProc = mrmRendererProcedure($renderer, "renderProcedure");
+	string $iprProc = mrmRendererProcedure($renderer, "iprRenderProcedure");
+	string $diagnostics = mrmRendererProcedure($renderer, "renderDiagnosticsProcedure");
+	string $batch = mrmRendererProcedure($renderer, "batchRenderProcedure");
+	string $batchOptions = mrmRendererProcedure($renderer, "batchRenderOptionsProcedure");
+	string $cancel = mrmRendererProcedure($renderer, "cancelBatchRenderProcedure");
+	string $show = mrmRendererProcedure($renderer, "showBatchRenderProcedure");
+
+	catchQuiet(`menuItem -edit -enable ($renderProc != "") renderCurrentFrameMenuItem`);
+	catchQuiet(`menuItem -edit -enable ($renderProc != "") redoRenderItem`);
+	catchQuiet(`menuItem -edit -enable ($iprProc != "") iprRenderWindowItem`);
+	catchQuiet(`menuItem -edit -enable ($iprProc != "") redoIprRenderItem`);
+	catchQuiet(`menuItem -edit -enable ($diagnostics != "") diagnosticMenuItem`);
+	catchQuiet(`menuItem -edit -enable ($batch != "") batchRenderMenuItem`);
+	catchQuiet(`menuItem -edit -enable ($batchOptions != "") batchRenderOptionBoxMenuItem`);
+	catchQuiet(`menuItem -edit -enable ($cancel != "") cancelBatchRenderMenuItem`);
+	catchQuiet(`menuItem -edit -enable ($show != "") showBatchRenderMenuItem`);
+
+	optionVar -stringValue mayaRenderMenuRenderer $renderer;
+}

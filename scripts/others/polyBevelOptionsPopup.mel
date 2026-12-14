@@ -1,0 +1,44 @@
+// polyBevelOptionsPopup: the bevel manipulator's marking menu: automatic fit, soften or harden the new edges, a segment
+// count of one, three, five or seven, and inverting the bevel.
+
+global proc polyBevelInvertCallback(string $node)
+{
+	if (!`objExists $node`)
+		return;
+	if (`attributeExists "autoFit" $node`)
+		catchQuiet(`setAttr ($node + ".autoFit") 0`);
+	float $roundness = 0.0;
+	catchQuiet($roundness = `getAttr ($node + ".roundness")`);
+	$roundness = -1.0 * $roundness;
+	if ($roundness < -1.0)
+		$roundness = -1.0;
+	if (`attributeExists "roundness" $node`)
+		catchQuiet(`setAttr ($node + ".roundness") $roundness`);
+	optionVar -floatValue polyBevelInvertRoundness $roundness;
+}
+
+// Fills the popup menu the bevel manipulator opens.
+global proc polyBevelOptionsPopup(string $node)
+{
+	int $autoFitValue = 0;
+	catchQuiet($autoFitValue = `getAttr ($node + ".autoFit")`);
+
+	menuItem -label "Automatic Fit" -command ("setAttr " + $node + ".autoFit #1")
+		-radialPosition "N" -checkBox $autoFitValue;
+
+	menuItem -label "Soften or Harden Edges" -radialPosition "SE" -subMenu true;
+		menuItem -label "Soften" -command ("setAttr " + $node + ".smoothingAngle 180")
+			-radialPosition "SE";
+		menuItem -label "Harden" -command ("setAttr " + $node + ".smoothingAngle 0")
+			-radialPosition "NE";
+		setParent -menu ..;
+
+	menuItem -label "Segments" -radialPosition "SW" -subMenu true;
+		menuItem -label "1" -command ("setAttr " + $node + ".segments 1") -radialPosition "SW";
+		menuItem -label "3" -command ("setAttr " + $node + ".segments 3") -radialPosition "NW";
+		menuItem -label "5" -command ("setAttr " + $node + ".segments 5") -radialPosition "NE";
+		menuItem -label "7" -command ("setAttr " + $node + ".segments 7") -radialPosition "SE";
+		setParent -menu ..;
+
+	menuItem -label "Invert Bevel" -command ("polyBevelInvertCallback " + $node) -radialPosition "S";
+}

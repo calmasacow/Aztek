@@ -1,0 +1,144 @@
+// launchFcheckCmd: opens an image or an image sequence in the frame checker. The command is built the way the frame
+// checker reads it: the file name with the frame number padded with @, then the first and last frame and the playback
+// rate. Aztek ships no frame checker, so the command is kept in an option variable and reported when it cannot be run.
+
+// The trailing run of digits in a name, or "" when it ends with none.
+global proc string findNumberPart(string $str)
+{
+	string $digits = "";
+	int $len = size($str);
+	for ($i = $len; $i > 0; $i--) {
+		string $ch = `substring $str $i $i`;
+		string $numbers = `match "[0-9]+" $ch`;
+		if ($numbers != $ch)
+			break;
+		$digits = $ch + $digits;
+	}
+	return $digits;
+}
+
+// Runs the assembled frame checker command, or reports it when this host has no frame checker.
+proc launchFcheckRun(string $command)
+{
+	optionVar -stringValue launchFcheckLastCommand $command;
+	if (`catchQuiet(eval($command))` != 0)
+		warning ("launchFcheckCmd: no frame checker on this host; the command was kept:\n" + $command + "\n");
+}
+
+// Splits a file name at its last dot: the stem keeps any earlier dots ("shot.v2.1001.png" gives
+// "shot.v2.1001" and "png"); a name with no dot keeps an empty extension.
+proc lfcSplitName(string $file, string $nameExt[])
+{
+	string $parts[];
+	int $count = `tokenize $file "." $parts`;
+	$nameExt[1] = "";
+	if ($count == 0) {
+		$nameExt[0] = $file;
+		return;
+	}
+	$nameExt[0] = $parts[0];
+	for ($i = 1; $i < $count - 1; $i++)
+		$nameExt[0] += "." + $parts[$i];
+	if ($count > 1)
+		$nameExt[1] = $parts[$count - 1];
+}
+
+global proc launchFcheckCmd(string $fileName, int $sequence)
+{
+	string $filePath = "";
+	if (`about -win` != 1)
+		$filePath = "/";
+
+	string $command = "fcheck ";
+	if (`about -mac` == 1)
+		$command += "Fcheck ";
+
+	int $startFrame = 1;
+	int $endFrame = 1;
+	int $by = 1;
+
+	if ($sequence == 1) {
+		// The folder and the last name in the path.
+		string $folders[];
+		int $folderCount = `tokenize $fileName "/" $folders`;
+		string $last = $folderCount ? $folders[$folderCount - 1] : $fileName;
+		string $path = "";
+		if (`about -win` == 1) {
+			for ($i = 0; $i < $folderCount - 1; $i++)
+				$path += $folders[$i] + "\\";
+		} else {
+			$path = "/";
+			for ($i = 0; $i < $folderCount - 1; $i++)
+				$path += $folders[$i] + "/";
+		}
+
+		string $nameExt[];
+		lfcSplitName($last, $nameExt);
+		string $stem = $nameExt[0];
+		string $ext = $nameExt[1];
+
+		// The frame number is at the end of the name or is the whole extension.
+		string $number = findNumberPart($stem);
+		string $pureName = $stem;
+		int $numberIsExtension = 0;
+		if ($number == "" && $ext != "" && `match "[0-9]+" $ext` == $ext) {
+			$number = $ext;
+			$numberIsExtension = 1;
+		}
+		if ($number == "")
+			error "launchFcheckCmd: the file name has no frame number to make a sequence from.\n";
+
+		if (!$numberIsExtension) {
+			int $cut = `size($stem)` - `size($number)`;
+			$pureName = `substring $stem 1 $cut`;
+		}
+
+		$startFrame = (int)$number;
+		string $wildcard = "";
+		int $digits = `size($number)`;
+		for ($i = 0; $i < $digits; $i++)
+			$wildcard += "@";
+
+		string $pattern;
+		if ($numberIsExtension)
+			$pattern = $path + $pureName + "." + $wildcard;
+		else if ($ext != "")
+			$pattern = $path + $pureName + $wildcard + "." + $ext;
+		else
+			$pattern = $path + $pureName + $wildcard;
+
+		// The last frame is the highest number the folder holds for the pattern.
+		string $listed[] = {};
+		catchQuiet($listed = `getFileList -folder $path -filespec ($pureName + "*")`);
+		int $found = 0;
+		for ($file in $listed) {
+			string $foundNameExt[];
+			lfcSplitName($file, $foundNameExt);
+			int $frame = 0;
+			if ($numberIsExtension)
+				$frame = (int)$foundNameExt[1];
+			else
+				$frame = (int)findNumberPart($foundNameExt[0]);
+			if (!$found || $frame > $endFrame) {
+				$endFrame = $frame;
+				$found = 1;
+			}
+		}
+		if (!$found)
+			$endFrame = $startFrame;
+
+		// The frame checker plays at the scene's rate when it is one it knows.
+		string $rate = "";
+		catchQuiet($rate = `currentUnit -query -time`);
+		if ($rate != "ntsc" && $rate != "pal")
+			$rate = "film";
+
+		$command += "-n " + $startFrame + " ";
+		$command += $endFrame + " " + $by + " -r " + $rate + " ";
+		$command += "\"" + $pattern + "\"";
+	} else {
+		$command += "\"" + $filePath + $fileName + "\"";
+	}
+
+	launchFcheckRun($command);
+}

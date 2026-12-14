@@ -1,0 +1,40 @@
+// setRendererInModelPanel: chooses the renderer a model panel draws with. The host's modelEditor takes the renderer
+// name; a renderer override is kept as a panel setting only when the host has one.
+global string $gViewport2 = "vp2";
+global string $gHighQualityViewport = "vp2";
+
+proc setOGSRendererInModelPanel(string $overrideName, string $panel)
+{
+	global string $gViewport2;
+	if ($overrideName != "")
+		optionVar -stringValue ("modelPanelOverride_" + $panel) $overrideName;
+	else
+		optionVar -remove ("modelPanelOverride_" + $panel);
+	catchQuiet(`modelEditor -edit -rendererName $gViewport2 $panel`);
+}
+
+global proc setRendererInModelPanel(string $rendererName, string $panel)
+{
+	global string $gViewport2;
+	global string $gHighQualityViewport;
+	if ($rendererName == $gHighQualityViewport) {
+		string $appearance = "";
+		catchQuiet($appearance = `modelEditor -query -displayAppearance $panel`);
+		if ($appearance == "wireframe" || $appearance == "boundingBox" || $appearance == "points")
+			catchQuiet(`modelEditor -edit -displayAppearance smoothShaded -activeOnly false $panel`);
+		catchQuiet(`modelEditor -edit -rendererName $gHighQualityViewport $panel`);
+	} else if ($rendererName == $gViewport2) {
+		setOGSRendererInModelPanel("", $panel);
+	} else {
+		catchQuiet(`modelEditor -edit -rendererName $rendererName $panel`);
+	}
+}
+
+global proc setRendererAndOverrideInModelPanel(string $rendererName, string $overrideName, string $panel)
+{
+	global string $gViewport2;
+	if ($rendererName == $gViewport2)
+		setOGSRendererInModelPanel($overrideName, $panel);
+	else
+		setRendererInModelPanel($rendererName, $panel);
+}

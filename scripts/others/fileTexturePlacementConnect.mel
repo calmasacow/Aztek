@@ -1,0 +1,40 @@
+// fileTexturePlacementConnect: connects every placement attribute of a place2dTexture to the matching attribute of a
+// file texture. The no-echo variant runs the same connections without printing each command.
+proc int filePlacementShape(string $node, string $place)
+{
+	string $nodeType = "";
+	string $placeType = "";
+	catchQuiet($nodeType = `nodeType $node`);
+	catchQuiet($placeType = `nodeType $place`);
+	return (($nodeType == "file" || $nodeType == "psdFileTex") && $placeType == "place2dTexture");
+}
+
+proc filePlacementLink(string $node, string $place, string $attr, int $echo)
+{
+	string $command = "connectAttr -force " + $place + "." + $attr + " " + $node + "." + $attr;
+	if ($echo)
+		catchQuiet(`evalEcho $command`);
+	else
+		catchQuiet(`eval $command`);
+}
+
+proc filePlacementConnectAll(string $node, string $place, int $echo)
+{
+	if (!filePlacementShape($node, $place))
+		return;
+	string $attributes[] = {"coverage", "translateFrame", "rotateFrame", "mirrorU", "mirrorV", "stagger",
+		"wrapU", "wrapV", "repeatUV", "offset", "rotateUV", "noiseUV", "vertexUvOne", "vertexUvTwo",
+		"vertexUvThree", "vertexCameraOne"};
+	for ($attribute in $attributes)
+		filePlacementLink($node, $place, $attribute, $echo);
+}
+
+global proc fileTexturePlacementConnect(string $node, string $place2d)
+{
+	filePlacementConnectAll($node, $place2d, 1);
+}
+
+global proc fileTexturePlacementConnectNoEcho(string $node, string $place2d)
+{
+	filePlacementConnectAll($node, $place2d, 0);
+}

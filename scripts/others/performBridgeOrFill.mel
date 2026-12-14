@@ -1,0 +1,98 @@
+// performBridgeOrFill: Edit Mesh > Bridge: bridges the selected border edges, or fills their hole when the selection is
+// exactly one closed hole of border edges. isOneHoleSelected answers whether the selection is such a hole, so a menu item
+// can offer Fill Hole where it applies.
+
+// True when every selected item is an edge, every edge is a border edge, and together they form one closed loop.
+global proc int isOneHoleSelected()
+{
+	string $edges[] = {};
+	catchQuiet($edges = `filterExpand -selectionMask 32 -expand false`);
+	string $all[] = {};
+	catchQuiet($all = `ls -selection`);
+	if (size($edges) == 0 || size($edges) != size($all))
+		return false;
+
+	// Each edge must be at a border: a border edge has one face.
+	string $edgeFaces[] = {};
+	catchQuiet($edgeFaces = `polyInfo -edgeToFace $edges`);
+	string $parts[];
+	for ($n = 0; $n < size($edges); $n++) {
+		$parts = {};
+		if ($n >= size($edgeFaces))
+			return false;
+		tokenize $edgeFaces[$n] $parts;
+		if (size($parts) > 3)
+			return false;
+	}
+
+	string $edgeVertices[] = {};
+	catchQuiet($edgeVertices = `polyInfo -edgeToVertex $edges`);
+	if (size($edgeVertices) == 0)
+		return false;
+
+	// One border edge is a hole on its own.
+	if (size($edgeVertices) == 1)
+		return true;
+
+	// The edges must join up: walk from the first edge and add every edge that touches the run so far.
+	int $processed[];
+	$processed[0] = 1;
+	int $vertices[];
+	string $info[];
+	tokenize $edgeVertices[0] $info;
+	if (size($info) < 4)
+		return false;
+	$vertices[0] = (int)$info[2];
+	$vertices[1] = (int)$info[3];
+	int $count = 1;
+
+	while ($count != size($edgeVertices)) {
+		int $progress = 0;
+		for ($n = 1; $n < size($edgeVertices); $n++) {
+			if ($processed[$n])
+				continue;
+			$info = {};
+			tokenize $edgeVertices[$n] $info;
+			if (size($info) < 4)
+				continue;
+			int $v0 = (int)$info[2];
+			int $v1 = (int)$info[3];
+			for ($t = 0; $t < size($vertices); $t++) {
+				if ($v0 == $vertices[$t])
+					$v0 = -1;
+				if ($v1 == $vertices[$t])
+					$v1 = -1;
+			}
+			if ($v0 == -1 || $v1 == -1) {
+				$progress = 1;
+				$processed[$n] = 1;
+				$count += 1;
+				if ($v0 >= 0)
+					$vertices[size($vertices)] = $v0;
+				if ($v1 >= 0)
+					$vertices[size($vertices)] = $v1;
+			}
+		}
+		if (!$progress)
+			return false;
+	}
+
+	// A closed loop visits every vertex once.
+	return size($vertices) == size($edgeVertices);
+}
+
+// Fills a single hole, or bridges the selection otherwise.
+global proc performBridgeOrFill()
+{
+	if (isOneHoleSelected()) {
+		if (`exists FillHole`)
+			catchQuiet(`FillHole`);
+		else
+			catchQuiet(`polyCloseBorder`);
+	} else {
+		if (`exists BridgeEdge`)
+			catchQuiet(`BridgeEdge`);
+		else
+			catchQuiet(`polyBridgeEdge`);
+	}
+}

@@ -1,0 +1,55 @@
+// cnctBumpProjNormal: connects a bump or normal map's outNormal to the normalCamera inputs of every projection node
+// downstream of the shading node it feeds, so a bump map reaches each projection the reference connects its normal to.
+// A normalCamera that already has a source is left alone.
+
+global proc cnctBumpProjNormal(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return;
+	string $types[] = {};
+	catchQuiet($types = `ls -showType $nodeName`);
+	if (!size($types))
+		return;
+	string $type = $types[size($types) - 1];
+	string $class[] = {};
+	catchQuiet($class = `getClassification $type`);
+	if (!size($class))
+		return;
+	string $parts[];
+	tokenize $class[0] "/" $parts;
+	if (!size($parts) || $parts[0] != "shader")
+		return;
+
+	string $normalPlug = $nodeName + ".normalCamera";
+	if (!`objExists $normalPlug`)
+		return;
+	string $bumps[] = {};
+	catchQuiet($bumps = `listConnections $normalPlug`);
+	if (!size($bumps))
+		return;
+	string $bump = $bumps[0];
+	string $outNormal = $bump + ".outNormal";
+	if (!`objExists $outNormal`)
+		return;
+
+	string $downstream[] = {};
+	catchQuiet($downstream = `listConnections -destination false $nodeName`);
+	for ($node in $downstream) {
+		if ($node != $bump)
+			connectNormalToProjection($node, $outNormal);
+	}
+}
+
+global proc connectNormalToProjection(string $nodeName, string $normalAttr)
+{
+	if (!`objExists $nodeName` || !`objExists $normalAttr`)
+		return;
+	string $normal = $nodeName + ".normalCamera";
+	if (!`objExists $normal`)
+		return;
+	string $sources[] = {};
+	catchQuiet($sources = `listConnections $normal`);
+	if (size($sources))
+		return;
+	catchQuiet(`connectAttr -force $normalAttr $normal`);
+}

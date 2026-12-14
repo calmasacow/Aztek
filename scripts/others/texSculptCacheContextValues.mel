@@ -1,0 +1,88 @@
+// texSculptCacheContextValues: fills the UV sculpt brush page. The host has no texSculptCacheContext, so the size,
+// strength, falloff, direction and mode come from option variables and each control is filled only when it exists.
+global proc texSculptBrushInfo(string $mode, string $brushInfo[])
+{
+	if ($mode == "Freeze") {
+		$brushInfo[0] = "Pin UV Tool";
+		$brushInfo[1] = "UV_Freeze_ToolLarge.png";
+		$brushInfo[2] = "PinUVTool";
+		$brushInfo[3] = "1";
+	} else if ($mode == "Pinch") {
+		$brushInfo[0] = "Pinch UV Tool";
+		$brushInfo[1] = "UV_Pinch_ToolLarge.png";
+		$brushInfo[2] = "PinchUVTool";
+		$brushInfo[3] = "1";
+	} else if ($mode == "Smear") {
+		$brushInfo[0] = "Smear UV Tool";
+		$brushInfo[1] = "UV_Smear_ToolLarge.png";
+		$brushInfo[2] = "SmearUVTool";
+		$brushInfo[3] = "1";
+	} else {
+		$brushInfo[0] = "Grab UV Tool";
+		$brushInfo[1] = "UV_Grab_BrushLarge.png";
+		$brushInfo[2] = "GrabUVTool";
+		$brushInfo[3] = "0";
+	}
+}
+
+proc float texSculptValue(string $flag, string $name, float $fallback)
+{
+	string $key = "texSculpt_" + $name;
+	if (`optionVar -exists $key`)
+		return `optionVar -query $key`;
+	return $fallback;
+}
+
+global proc texSculptCacheContextValues(string $toolName)
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "") {
+		string $looked = $parent + "|texSculptCacheContext";
+		if (`columnLayout -exists $looked`)
+			catchQuiet(`setParent $looked`);
+	}
+	float $size = texSculptValue("-size", "size", 25.0);
+	float $strength = texSculptValue("-strength", "strength", 15.0);
+	int $falloff = (int)texSculptValue("-falloffType", "falloffType", 1.0) + 1;
+	int $direction = (int)texSculptValue("-direction", "direction", 0.0) + 1;
+	string $mode = "Grab";
+	catchQuiet($mode = `optionVar -query texSculpt_mode`);
+	int $inverted = (int)texSculptValue("-inverted", "inverted", 0.0);
+	int $twist = (int)texSculptValue("-grabTwist", "grabTwist", 0.0);
+	if (`floatSliderGrp -exists texSculptFalloffSize_FSG`)
+		floatSliderGrp -edit -value $size texSculptFalloffSize_FSG;
+	if (`floatSliderGrp -exists texSculptFalloffStrength_FSG`)
+		floatSliderGrp -edit -value $strength texSculptFalloffStrength_FSG;
+	if (`checkBoxGrp -exists texSculptTwist_CBG`)
+		checkBoxGrp -edit -value1 $twist -visible ($mode == "Grab") texSculptTwist_CBG;
+	if (`optionMenuGrp -exists texSculptCacheFalloffType_OMG`)
+		optionMenuGrp -edit -select $falloff texSculptCacheFalloffType_OMG;
+	if (`optionMenuGrp -exists texSculptGrabDirection_OMG`)
+		optionMenuGrp -edit -visible ($mode == "Grab") -select $direction texSculptGrabDirection_OMG;
+	if (`checkBoxGrp -exists texSculptInvert_CBG`)
+		checkBoxGrp -edit -value1 $inverted texSculptInvert_CBG;
+	if (`checkBoxGrp -exists texSculptBrushRing_CBG`) {
+		int $ring = texSculptValue("-showBrushRingDuringStroke", "brushRing", 1.0);
+		checkBoxGrp -edit -value1 $ring texSculptBrushRing_CBG;
+	}
+	if (`falloffCurve -exists texSculptFalloffCurve`) {
+		string $curve = "0.0,1.0,0.5,1.0,0.5,0.0,1.0,0.0";
+		catchQuiet($curve = `optionVar -query texSculpt_sculptFalloffCurve`);
+		catchQuiet(`falloffCurve -edit -asString $curve texSculptFalloffCurve`);
+	}
+	string $info[];
+	texSculptBrushInfo($mode, $info);
+	if (`exists toolPropertySetCommon`)
+		catchQuiet(`toolPropertySetCommon $info[0] $info[1] $info[2]`);
+	if (`exists toolPropertySelect`)
+		catchQuiet(`toolPropertySelect texSculptCacheContext`);
+	string $nameField = "";
+	catchQuiet($nameField = `toolPropertyWindow -query -field`);
+	if ($nameField != "" && `text -exists $nameField`)
+		text -edit -label $info[0] $nameField;
+	string $reset = "";
+	catchQuiet($reset = `toolPropertyWindow -query -resetButton`);
+	if ($reset != "" && `button -exists $reset`)
+		button -edit -enable true -command ("texSculptCacheContextValues_ResetTool \"" + $toolName + "\"") $reset;
+}

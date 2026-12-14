@@ -7582,6 +7582,28 @@ The quaternion sections expose unary and binary inputs. A transform collects its
 ends the list with the preferred node unless the initial list has already exceeded the tab limit. The soft
 modification picker edits the weighted transform and restores it after an invalid entry.
 
+## MEL multi-procedure scripts, batch 45 (#1936)
+
+13/12/2026. The sixteen files of #1936 are bundled: IK effector pinning and its multi-selection check, channel-box
+attribute duplication, duplicate references, soft body creation and its helper, skin weight map export, the Humanoid IK
+selection refresh, file texture placement connections, flow along motion paths, the shared Humanoid IK editor layout and
+its roll-bone labels, the active nucleus node, the characters an action applies to, collision object paths, render pass
+presets and their default node names, the image size dialog, the GPU cache options and command assembly, and hiding the
+nBase particle attributes. Each procedure keeps the reference's name, arguments and defaults and uses the host's
+commands where they exist. The host has no effectors' pinning attribute, proxy sets, soft or nSoft bodies, per-influence
+paint maps, nucleus nodes, particle collision inputs or hwRenderGlobals, so those paths keep their state in option
+variables, use deformerWeights for the weight files, or report the missing command, as `docs/SCRIPT_GAPS.md` records.
+Tests are `crates/aztek_host/tests/procs_issue_1936.rs`. Unchecked against the reference.
+## MEL multi-procedure scripts, batch 43 (#1934)
+
+13/12/2026. The sixteen files of #1934 are bundled: the polygon, quality, select-all, component-mask, selection-mask,
+object-mask and shading marking menus, the animation layer radio menu and its layer pick, clip data caching, the bump to
+projection normal links, the common modelling and common selection property sheets, and the polygon and XGen tool menus.
+The menus build the reference's items and positions and run them through the host's selection, display and primitive
+commands; the property sheets build their controls and wire them to the context command. Masks, projections and brush
+tools the host lacks keep their place, read as off and warn or answer 0, and the layer, clip and modelling fallbacks are
+in `docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_issue_1934.rs`. The UI check could not run: this host
+has no Xvfb and no built app. Unchecked against the reference.
 ## MEL multi-procedure scripts, batch 50 (#1941)
 
 13/12/2026. The sixteen files of #1941 are bundled: the texture window shelf menu and text bar, the Type plug-in
@@ -7603,3 +7625,40 @@ defaults and builds the page controls or runs the host's commands where they exi
 Unfold3DContext, art3dPaintCtx, artAttrPaintVertexCtx, cacheFile paint list or nCloth per-vertex attributes, so the
 affected values live in option variables and the context is read or edited only when one exists, as
 `docs/SCRIPT_GAPS.md` records. Tests are `crates/aztek_host/tests/procs_issue_1932.rs`. Unchecked against the reference.
+
+## MEL multi-procedure scripts, batch 47 (#1938)
+
+13/12/2026. The fifteen files of #1938 are bundled (the batch's two performBindSkin procedures were finished by #1841):
+the joint tool page, the frame checker and paint program launchers, the animation panel elements, the preferred render
+globals preset, the factory workspace labels, the main pane and outliner state callbacks, the Type extrude material
+window and its attach, the Render menu, the menu bar marking menu, the modeling toolkit page, the move key page, the
+dynamic constraint membership tool and the OpenFlight menu. Each page builds its controls and reads its context, the
+menus are posted and rebuilt, and the launchers and state helpers keep their strings and settings. A host without the
+frame checker, paint program, Type plug-in, tool kit or renderer procedures keeps the state and reports the gap, as
+`docs/SCRIPT_GAPS.md` records. Tests are `crates/aztek_host/tests/procs_issue_1938.rs`. The UI check could not run: this
+host has no Xvfb and no built app. Unchecked against the reference.
+
+## MEL multi-procedure scripts, batch 48 (#1939)
+
+13/12/2026. The sixteen files of #1939 are bundled: the bridge-or-fill switch and its hole test, the pose interpolator
+delete, the topological symmetry seam pick and its restore, the pivot key updates, the bevel and smart extrude
+manipulator menus, the split tool page, the UV loop helpers, the portable string helpers, the Pose Editor controller
+window, cloth removal and wrap connection transfer, the render layer preset menu, and the redirection, bridge, chip off
+and mirror page callbacks. The menus and pages are built and read back, the connections are made in the scene, and the
+holes, pivot keys and UV loops are checked on real meshes. Host pieces that are missing - the pose interpolator manager,
+the fill hole command, the smart extrude orientation channels, split context queries, and the redirection, direction,
+geometry and curve switches the host commands do not take - keep their state in option variables, as
+`docs/SCRIPT_GAPS.md` records. Tests are `crates/aztek_host/tests/procs_issue_1939.rs`. The UI check could not run: this
+host has no Xvfb and no built app. Unchecked against the reference.
+
+## MEL multi-procedure scripts, batch 49 (#1940)
+
+14/12/2026. The sixteen files of #1940 are bundled: NURBS surface reparameterization, the Attribute Editor reset,
+quick-start movie lookup, attribute preset creation and saving, Hypergraph panel state, the sculpt tool reset, curve
+knot selection, brush preset blend holding, panel renderer choice, nParticle setup, shelf label translation, the
+Rendering shelf, material soloing, and the UV sculpt and UV tweak tool pages and marking menu. Each procedure keeps the
+reference's name, arguments and defaults and uses the host's commands where they exist. The host has no knot-matching
+rebuild, scripted Attribute Editor, movie player, container presets, scripted Hypergraph panels, sculpt or UV sculpt
+contexts, nParticle attributes or renderer registry, so those paths keep their state in option variables, use the
+available rebuild and native editor commands, or report the missing command, as `docs/SCRIPT_GAPS.md` records. Tests
+are `crates/aztek_host/tests/procs_issue_1940.rs`. Unchecked against the reference.

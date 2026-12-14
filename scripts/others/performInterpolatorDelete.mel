@@ -1,0 +1,80 @@
+// performInterpolatorDelete: deletes the pose interpolators and pose interpolator groups picked in the Pose Editor's tree.
+// A group takes its children with it, and its parent is told the group is gone. The editor's tree selection is read with
+// getPoseEditorTreeviewSelection; a group's name is shown with a leading "-" there.
+
+// Removes one pose interpolator group and everything under it from the pose interpolator manager's directory, children
+// first so the child indices stay usable while the group empties.
+global proc deletePoseInterpolatorGroup(string $directoryIndex)
+{
+	int $hasManager = 0;
+	catchQuiet($hasManager = `objExists "poseInterpolatorManager"`);
+	if (!$hasManager) {
+		warning ("The pose interpolator manager is not in this scene; the group " + $directoryIndex + " is left as it is.\n");
+		return;
+	}
+
+	int $children[] = {};
+	catchQuiet($children = `getAttr ("poseInterpolatorManager.poseInterpolatorDirectory[" + $directoryIndex + "].childIndices")`);
+	for ($child in $children) {
+		if ($child < 0) {
+			deletePoseInterpolatorGroup((string)(-$child));
+		} else {
+			string $tpls[] = {};
+			catchQuiet($tpls = `listConnections -source true -destination false ("poseInterpolatorManager.poseInterpolatorParent[" + $child + "]")`);
+			if (size($tpls) == 1 && `exists deletePoseInterpolatorNode`)
+				catchQuiet(`deletePoseInterpolatorNode($tpls[0])`);
+		}
+	}
+
+	// Take the group out of its parent's child list.
+	int $parentIndex = 0;
+	catchQuiet($parentIndex = `getAttr ("poseInterpolatorManager.poseInterpolatorDirectory[" + $directoryIndex + "].parentIndex")`);
+	int $siblings[] = {};
+	catchQuiet($siblings = `getAttr ("poseInterpolatorManager.poseInterpolatorDirectory[" + $parentIndex + "].childIndices")`);
+	string $keep[];
+	for ($sibling in $siblings) {
+		if ((string)$sibling != ("-" + $directoryIndex) && (string)(-$sibling) != $directoryIndex)
+			$keep[size($keep)] = (string)$sibling;
+	}
+	if (`exists setPoseInterpolatorDirectoryChildren`)
+		catchQuiet(`setPoseInterpolatorDirectoryChildren($parentIndex, $keep)`);
+
+	catchQuiet(`removeMultiInstance -b true ("poseInterpolatorManager.poseInterpolatorDirectory[" + $directoryIndex + "]")`);
+}
+
+// Asks before deleting the picked pose interpolators or groups. Returns 1 when they were deleted, 0 when the answer was
+// No or there was nothing picked.
+global proc int performInterpolatorDelete()
+{
+	if (!`exists getPoseEditorTreeviewSelection`) {
+		warning "The Pose Editor is not loaded, so nothing can be picked to delete.\n";
+		return 0;
+	}
+
+	string $picked[] = {};
+	catchQuiet($picked = getPoseEditorTreeviewSelection(3));
+	if (size($picked) == 0) {
+		error "Select a pose interpolator or a pose interpolator group to delete.\n";
+		return 0;
+	}
+
+	string $groups[] = {};
+	catchQuiet($groups = getPoseEditorTreeviewSelection(0));
+
+	string $message = "Delete the picked pose interpolator?";
+	if (size($groups))
+		$message = "Delete the picked pose interpolator group and everything in it?";
+	string $answer = "";
+	catchQuiet($answer = `confirmDialog -message $message -button "Yes" -button "No" -defaultButton "Yes"`);
+	if ($answer != "Yes")
+		return 0;
+
+	for ($item in $picked) {
+		int $isGroup = (size($item) && `substring $item 1 1` == "-");
+		if ($isGroup)
+			deletePoseInterpolatorGroup(`substring $item 2 (size($item))`);
+		else if (`exists deletePoseInterpolatorNode`)
+			catchQuiet(`deletePoseInterpolatorNode($item)`);
+	}
+	return 1;
+}

@@ -1,0 +1,47 @@
+// sculptMeshCacheValues_ResetTool: puts the sculpt tool back to its factory values. The host has no sculptMeshCacheCtx,
+// so the values are kept in option variables and written to the context only when one exists.
+proc sculptMeshCacheResetValue(string $name, float $value)
+{
+	optionVar -floatValue ("sculptMeshCache_" + $name) $value;
+}
+
+global proc sculptMeshCacheValues_ResetTool(string $toolName)
+{
+	sculptMeshCacheResetValue("size", 25);
+	sculptMeshCacheResetValue("strength", 15);
+	sculptMeshCacheResetValue("stampDistance", 6.25);
+	sculptMeshCacheResetValue("minSize", 25);
+	sculptMeshCacheResetValue("minStrength", 0);
+	sculptMeshCacheResetValue("buildUpRate", 50);
+	sculptMeshCacheResetValue("steadyStrokeDistance", 4);
+	sculptMeshCacheResetValue("grabTwist", 0);
+	optionVar -intValue sculptMeshCache_displayWireframe 1;
+	optionVar -intValue sculptMeshCache_useStampImage 0;
+	optionVar -intValue sculptMeshCache_stampRandomization 0;
+	optionVar -intValue sculptMeshCache_lockShellBorder 1;
+	string $mode = "";
+	catchQuiet($mode = `optionVar -query sculptMeshCache_mode`);
+	if ($mode == "Smooth" || $mode == "SmoothTarget" || $mode == "Relax" || $mode == "Freeze" || $mode == "Erase" || $mode == "Mask" || $mode == "Clone")
+		sculptMeshCacheResetValue("strength", 100);
+	if ($mode == "Grab")
+		sculptMeshCacheResetValue("minSize", 100);
+	if (`exists sculptMeshCacheCtx`) {
+		catchQuiet(`sculptMeshCacheCtx -edit -displayWireframe true -size 25 -strength 15 -stampDistance 6.25 -minSize 25 -minStrength 0 $toolName`);
+		catchQuiet(`sculptMeshCacheCtx -edit -displayFrozen 1 $toolName`);
+	}
+}
+
+global proc sculptMeshCacheValues_ResetToolUI(string $toolName)
+{
+	string $controls[] = {"sculptMeshFalloffSize_FSG", "sculptMeshFalloffStrength_FSG",
+		"sculptMeshStampDistance_FSG", "sculptMeshBuildUp_FSG", "steadyStrokeDistance_ISG",
+		"sculptMeshMinSize_FSG", "sculptMeshMinStrength_FSG",
+		"sculptMeshStampRandomizeRotation_FSG", "sculptMeshStampRandomizeScale_FSG",
+		"sculptMeshStampRandomizeStrength_FSG", "sculptMeshStampRandomizePosX_FSG",
+		"sculptMeshStampRandomizePosY_FSG"};
+	for ($control in $controls) {
+		if (`floatSliderGrp -exists $control`)
+			catchQuiet(`floatSliderGrp -edit -min 0 -max 100 -fieldMaxValue 100000 $control`);
+	}
+	sculptMeshCacheValues_ResetTool($toolName);
+}

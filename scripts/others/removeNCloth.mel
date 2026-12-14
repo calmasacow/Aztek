@@ -1,0 +1,121 @@
+// removeNCloth: removes the cloth and rigid body nodes of the selected meshes, or of every such node, from the scene and
+// puts the meshes they were made from back. transferWrapConns moves a wrap's driver point connections to a new node.
+
+// Moves a wrap's driver point connections from the mesh they came from to the new node.
+global proc transferWrapConns(string $wrapPlugs[], string $newNode)
+{
+	int $count = size($wrapPlugs);
+	for ($i = 0; $i < $count; $i++) {
+		string $plug = $wrapPlugs[$i];
+		string $node = `plugNode $plug`;
+		string $attr = `plugAttr $plug`;
+		if ("" == `match "driverPoints*" $attr`)
+			continue;
+		string $meshes[] = {};
+		catchQuiet($meshes = `listConnections -source true -plugs true -shapes true -type "mesh" $plug`);
+		if (!size($meshes))
+			continue;
+		string $meshAttr = `plugAttr $meshes[0]`;
+		catchQuiet(`disconnectAttr $meshes[0] $plug`);
+		catchQuiet(`connectAttr ($newNode + "." + $meshAttr) $plug`);
+	}
+}
+
+// The cloth or rigid body nodes on the meshes named or selected, or every one of a kind.
+proc string[] removeNCloth_targets(string $scope)
+{
+	string $nodes[] = {};
+	if ($scope == "allNCloths" || $scope == "allNRigids") {
+		string $kind = ($scope == "allNCloths") ? "nCloth" : "nRigid";
+		catchQuiet($nodes = `ls -type $kind`);
+		return $nodes;
+	}
+
+	string $selected[] = {};
+	catchQuiet($selected = `ls -selection`);
+	string $meshes[] = {};
+	for ($object in $selected) {
+		string $shapes[] = {};
+		catchQuiet($shapes = `listRelatives -parent -noIntermediate -shapes -type "mesh" $object`);
+		for ($shape in $shapes)
+			$meshes[size($meshes)] = $shape;
+	}
+	catchQuiet($nodes = `listConnections -shapes true -type "nBase" $meshes`);
+	if (!size($nodes))
+		catchQuiet($nodes = `listConnections -shapes true -type "nCloth" $meshes`);
+	return $nodes;
+}
+
+// Removes the cloth and rigid body nodes and gives the input meshes back.
+global proc removeNCloth(string $scope)
+{
+	string $nodes[] = removeNCloth_targets($scope);
+	string $seen[];
+	for ($node in $nodes) {
+		int $known = 0;
+		for ($old in $seen)
+			if ($old == $node)
+				$known = 1;
+		if (!$known)
+			$seen[size($seen)] = $node;
+	}
+
+	if (!size($seen)) {
+		if ($scope == "allNCloths")
+			warning "There is no cloth in the scene to remove.\n";
+		else if ($scope == "allNRigids")
+			warning "There is no rigid body in the scene to remove.\n";
+		else
+			warning "Select a mesh that belongs to a cloth or rigid body.\n";
+		return;
+	}
+
+	for ($node in $seen) {
+		// The mesh the node was made from, and the mesh it drives.
+		string $inputMesh = "";
+		string $source = "";
+		catchQuiet($source = `connectionInfo -sourceFromDestination ($node + ".inputMesh")`);
+		if ($source != "")
+			$inputMesh = `plugNode $source`;
+
+		string $outputMesh = "";
+		if (`nodeType $node` == "nCloth") {
+			string $outs[] = {};
+			catchQuiet($outs = `listConnections -shapes true -type "mesh" ($node + ".outputMesh")`);
+			if (size($outs))
+				$outputMesh = $outs[0];
+		}
+
+		string $parents[] = {};
+		catchQuiet($parents = `listRelatives -parent -path $node`);
+		catchQuiet(`delete $node`);
+
+		if (size($parents) && `objExists $parents[0]`) {
+			string $children[] = {};
+			catchQuiet($children = `listRelatives $parents[0]`);
+			if (!size($children))
+				catchQuiet(`delete $parents[0]`);
+		}
+
+		if ($outputMesh != "" && `objExists $outputMesh`) {
+			int $onlyShader = 1;
+			string $inPlugs[] = {};
+			catchQuiet($inPlugs = `listConnections -connections true -destination false -plugs true $outputMesh`);
+			for ($i = 0; $i + 1 < size($inPlugs); $i += 2) {
+				if (`plugAttr $inPlugs[$i]` == "inMesh" && `plugNode $inPlugs[$i + 1]` == $inputMesh)
+					continue;
+				$onlyShader = 0;
+				break;
+			}
+			if ($onlyShader)
+				catchQuiet(`delete $outputMesh`);
+			else
+				warning ("The cloth output mesh " + $outputMesh + " was left because something else uses it.\n");
+		}
+
+		if ($inputMesh != "" && `objExists $inputMesh`) {
+			catchQuiet(`setAttr ($inputMesh + ".visibility") 1`);
+			catchQuiet(`setAttr ($inputMesh + ".intermediateObject") 0`);
+		}
+	}
+}

@@ -1,0 +1,149 @@
+// getRenderPassPresets: the render pass presets offered in the pass creation menus, with the paths of any preset files
+// found beside the host. renderPassDefaultName turns the shown label back into the pass node name.
+
+proc string renderPassKey(string $ui)
+{
+	string $key = $ui;
+	if (startsWith($key, "m_getRenderPassPresets."))
+		$key = substring($key, 22, size($key));
+	if (startsWith($key, "k"))
+		$key = substring($key, 2, size($key));
+	$key = `tolower $key`;
+	$key = `substituteAllString $key " " ""`;
+	$key = `substituteAllString $key "_" ""`;
+	// The displayed names and the reference's preset keys differ for these eight; both name the same pass.
+	if ($key == "incandescencecameranormal")
+		$key = "incidencecamnorm";
+	else if ($key == "incandescencecameranormalmaterial")
+		$key = "incidencecamnormmaterial";
+	else if ($key == "normalcamera")
+		$key = "normalcam";
+	else if ($key == "normalcameramaterial")
+		$key = "normalcammaterial";
+	else if ($key == "normalobject")
+		$key = "normalobj";
+	else if ($key == "normalobjectmaterial")
+		$key = "normalobjmaterial";
+	return $key;
+}
+
+proc string renderPassPresetLabel(string $key)
+{
+	string $labels[] = {"2D Motion Vector", "3D Motion Vector", "Ambient", "Ambient Irradiance",
+		"Ambient Material Color", "Ambient Occlusion", "Beauty", "Beauty Without Reflections or Refractions",
+		"Blank", "Camera Depth", "Camera Depth Remapped", "Coverage", "Custom Color", "Custom Depth",
+		"Custom Label", "Custom Vector", "Diffuse", "Diffuse Without Shadows", "Diffuse Material Color",
+		"Direct Irradiance", "Direct Irradiance Without Shadows", "Incandescence Light Normal",
+		"Incandescence Camera Normal", "Incandescence Camera Normal Material", "Incandescence", "Indirect",
+		"Light Volume", "Matte", "Normalized 2D Motion Vector", "Normal Camera", "Normal Camera Material",
+		"Normal Object", "Normal Object Material", "Normal World", "Normal World Material", "Object Volume",
+		"Opacity", "Glow Source", "Reflected Material Color", "Refraction Material Color", "Raw Shadow",
+		"Reflection", "Refraction", "Scatter", "Scene Volume", "Shadow", "Specular",
+		"Specular Without Shadows", "Translucence", "Translucence Without Shadows", "UV Pass",
+		"World Position"};
+	string $keys[] = {"2dmotionvector", "3dmotionvector", "ambient", "ambientirradiance",
+		"ambientmaterialcolor", "ambientocclusion", "beauty", "beautywithoutreflectionsrefractions",
+		"blank", "cameradepth", "cameradepthremapped", "coverage", "customcolor", "customdepth",
+		"customlabel", "customvector", "diffuse", "diffusewithoutshadows", "diffusematerialcolor",
+		"directirradiance", "directirradiancewithoutshadows", "incidencelightnormal",
+		"incidencecamnorm", "incidencecamnormmaterial", "incandescence", "indirect",
+		"lightvolume", "matte", "normalized2dmotionvector", "normalcam", "normalcammaterial",
+		"normalobj", "normalobjmaterial", "normalworld", "normalworldmaterial", "objectvolume",
+		"opacity", "glowsource", "reflectedmaterialcolor", "refractionmaterialcolor", "rawshadow",
+		"reflection", "refraction", "scatter", "scenevolume", "shadow", "specular",
+		"specularwithoutshadows", "translucence", "translucencewithoutshadows", "uvpass",
+		"worldposition"};
+	for ($i = 0; $i < size($keys); $i++)
+		if ($keys[$i] == $key)
+			return $labels[$i];
+	return $key;
+}
+
+global proc string renderPassDefaultName(string $ui, string $passID)
+{
+	string $key = renderPassKey($ui);
+	string $nodeNames[] = {"mv2DToxik", "mv3D", "ambient", "ambientIrradiance", "ambientRaw", "AO",
+		"beauty", "beautyNoReflectRefract", "", "depth", "depthRemapped", "coverage", "customColor",
+		"customDepth", "customLabel", "customVector", "diffuse", "diffuseNoShadow",
+		"diffuseMaterialColor", "directIrradiance", "directIrradianceNoShadow", "incidenceLN",
+		"incidenceCN", "incidenceCNMat", "incandescence", "indirect", "volumeLight", "matte",
+		"mv2DNormRemap", "normalCam", "normalCamMaterial", "normalObj", "normalObjMaterial",
+		"normalWorld", "normalWorldMaterial", "volumeObject", "opacity", "glowSource",
+		"reflectedMaterialColor", "refractionMaterialColor", "shadowRaw", "reflection", "refraction",
+		"scatter", "volumeScene", "shadow", "specular", "specularNoShadow", "translucence",
+		"translucenceNoShadow", "UVPass", "worldPosition"};
+	string $keys[] = {"2dmotionvector", "3dmotionvector", "ambient", "ambientirradiance",
+		"ambientmaterialcolor", "ambientocclusion", "beauty", "beautywithoutreflectionsrefractions",
+		"blank", "cameradepth", "cameradepthremapped", "coverage", "customcolor", "customdepth",
+		"customlabel", "customvector", "diffuse", "diffusewithoutshadows", "diffusematerialcolor",
+		"directirradiance", "directirradiancewithoutshadows", "incidencelightnormal",
+		"incidencecamnorm", "incidencecamnormmaterial", "incandescence", "indirect",
+		"lightvolume", "matte", "normalized2dmotionvector", "normalcam", "normalcammaterial",
+		"normalobj", "normalobjmaterial", "normalworld", "normalworldmaterial", "objectvolume",
+		"opacity", "glowsource", "reflectedmaterialcolor", "refractionmaterialcolor", "rawshadow",
+		"reflection", "refraction", "scatter", "scenevolume", "shadow", "specular",
+		"specularwithoutshadows", "translucence", "translucencewithoutshadows", "uvpass",
+		"worldposition"};
+	for ($i = 0; $i < size($keys); $i++)
+		if ($keys[$i] == $key)
+			return $nodeNames[$i];
+	return $passID;
+}
+
+global proc string[] getRenderPassPresets()
+{
+	global string $gRenderPassPresetPath[];
+	clear $gRenderPassPresetPath;
+	string $presets[];
+	string $keys[] = {"2DMotionVector", "3DMotionVector", "ambient", "ambientIrradiance",
+		"ambientMaterialColor", "ambientOcclusion", "beauty", "beautyWithoutReflectionsRefractions",
+		"blank", "cameraDepth", "cameraDepthRemapped", "coverage", "customColor", "customDepth",
+		"customLabel", "customVector", "diffuse", "diffuseWithoutShadows", "diffuseMaterialColor",
+		"directIrradiance", "directIrradianceWithoutShadows", "incidenceLightNorm",
+		"incidenceCamNorm", "incidenceCamNormMaterial", "incandescence", "indirect",
+		"lightVolume", "matte", "normalized2DMotionVector", "normalCam", "normalCamMaterial",
+		"normalObj", "normalObjMaterial", "normalWorld", "normalWorldMaterial", "objectVolume",
+		"opacity", "glowSource", "reflectedMaterialColor", "refractionMaterialColor", "rawShadow",
+		"reflection", "refraction", "scatter", "sceneVolume", "shadow", "specular",
+		"specularWithoutShadows", "translucence", "translucenceWithoutShadows", "UVPass",
+		"worldPosition"};
+	for ($key in $keys) {
+		$presets[size($presets)] = renderPassPresetLabel(renderPassKey($key));
+		$gRenderPassPresetPath[size($gRenderPassPresetPath)] = "";
+	}
+
+	// Preset files from the host and the user's preset folders come after the built-in list.
+	if (`exists getPresetFiles`) {
+		string $roots[];
+		string $mayaLoc = "";
+		catchQuiet($mayaLoc = `getenv "MAYA_LOCATION"`);
+		if ($mayaLoc != "")
+			$roots[size($roots)] = $mayaLoc + "/presets/attrPresets/renderPass";
+		string $presetPath = "";
+		catchQuiet($presetPath = `getenv "MAYA_PRESET_PATH"`);
+		if ($presetPath != "") {
+			string $split[];
+			tokenize($presetPath, ":", $split);
+			for ($root in $split)
+				$roots[size($roots)] = $root + "/attrPresets/renderPass";
+		}
+		string $user = "";
+		catchQuiet($user = `internalVar -userPrefDir`);
+		if ($user != "")
+			$roots[size($roots)] = $user + "/presets/attrPresets/renderPass";
+		for ($root in $roots) {
+			string $files[];
+			int $found = getPresetFiles($files, $root);
+			if ($found <= 0)
+				continue;
+			for ($file in $files) {
+				if (!endsWith($file, ".mel"))
+					continue;
+				string $name = `substitute ".mel" $file ""`;
+				$presets[size($presets)] = renderPassPresetLabel(renderPassKey($name));
+				$gRenderPassPresetPath[size($gRenderPassPresetPath)] = $root + "/" + $file;
+			}
+		}
+	}
+	return $presets;
+}

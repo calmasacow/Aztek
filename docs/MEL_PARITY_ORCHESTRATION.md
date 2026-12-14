@@ -286,6 +286,9 @@ Every active agent, the orchestrator included, works in a pool of CPU cores: the
 
 - The orchestrator chooses each pool's size and cores from the machine's capacity and current load, before the agent
   starts, and leaves headroom for the user's own work. A subagent never chooses, enlarges or borrows a pool.
+- Spread a pool across the machine instead of taking a contiguous block: on 32 cores a six-thread pool is
+  `0,6,12,18,24,30`, not `0-5`. The spread keeps a build off one cache or CCD region and leaves the gaps free for the
+  next pool; the size still caps the threads and spreading adds no cores.
 - No two pools intersect while both agents are active. If two would, the orchestrator changes one pool before the work
   starts. Do not share a core to fit in one more agent: reduce the number of agents or the pool sizes.
 - Start from `nproc`, `uptime` and the per-core load (`ps -eo psr,pcpu,comm --sort=-pcpu`), and pick cores that are

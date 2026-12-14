@@ -1,0 +1,168 @@
+// dynCreateSoft: makes soft bodies from the selected geometry and, when asked, from a duplicate of it. The host's
+// dynamics is the one system, so the reference's soft and nSoft commands are called only when they are registered; the
+// objects are still validated and duplicated first, and the missing command is reported.
+proc int softObjectInList(string $object, string $list[])
+{
+	for ($item in $list)
+		if ($item == $object)
+			return 1;
+	return 0;
+}
+
+proc int softParentInList(string $object, string $list[])
+{
+	string $parents[] = {};
+	catchQuiet($parents = `listRelatives -parent $object`);
+	for ($parent in $parents)
+		if (softObjectInList($parent, $list))
+			return 1;
+	return 0;
+}
+
+proc int softChildInList(string $object, string $list[])
+{
+	string $children[] = {};
+	catchQuiet($children = `listRelatives $object`);
+	for ($child in $children)
+		if (softObjectInList($child, $list))
+			return 1;
+	return 0;
+}
+
+proc string softGeometry(string $object)
+{
+	string $kind = "";
+	catchQuiet($kind = `nodeType $object`);
+	if ($kind == "nurbsSurface" || $kind == "nurbsCurve" || $kind == "mesh" || $kind == "lattice")
+		return $object;
+	if ($kind != "transform")
+		return "";
+	string $result = "";
+	int $found = 0;
+	string $shapes[] = {};
+	catchQuiet($shapes = `listRelatives -fullPath -shapes $object`);
+	if (size($shapes) > 0) {
+		$result = softGeometry($shapes[0]);
+		if ($result != "")
+			$found++;
+	}
+	string $children[] = {};
+	catchQuiet($children = `listRelatives -fullPath $object`);
+	for ($child in $children) {
+		string $childKind = "";
+		catchQuiet($childKind = `nodeType $child`);
+		if ($childKind != "transform")
+			continue;
+		string $inside = softGeometry($child);
+		if ($inside != "") {
+			$found++;
+			$result = $inside;
+		}
+	}
+	if ($found > 1)
+		return "";
+	return $result;
+}
+
+global proc dynCreateSoftHelper(int $hide, int $history, int $goal, float $goalWeight, int $makeCopySoft, string $type)
+{
+	string $selected[] = `ls -selection`;
+	string $rigid[] = {};
+	catchQuiet($rigid = `ls -type rigidBody`);
+	string $objects[];
+	for ($object in $selected) {
+		int $particle = 0;
+		catchQuiet($particle = `particleExists $object`);
+		if ($particle)
+			error ("dynCreateSoft: " + $object + " is already a particle object.");
+		if (!$makeCopySoft && (softObjectInList($object, $rigid) || softChildInList($object, $rigid)))
+			error ("dynCreateSoft: " + $object + " belongs to a rigid body.");
+		string $geometry = softGeometry($object);
+		if ($geometry == "")
+			error ("dynCreateSoft: " + $object + " cannot be made a soft body.");
+		if (!softParentInList($geometry, $objects) && !softObjectInList($geometry, $objects))
+			$objects[size($objects)] = $geometry;
+	}
+	if (size($objects) == 0)
+		error "dynCreateSoft: nothing selected can be made a soft body.";
+
+	string $duplicates[];
+	int $at = 0;
+	for ($object in $objects) {
+		catchQuiet(`select -replace $object`);
+		string $made[] = {};
+		if ($history)
+			catchQuiet($made = `duplicate -upstreamNodes`);
+		else
+			catchQuiet($made = `duplicate`);
+		$duplicates[$at] = (size($made) > 0) ? $made[0] : "";
+		$at++;
+	}
+
+	string $soft[];
+	if ($makeCopySoft) {
+		string $kids[] = {};
+		catchQuiet($kids = `listRelatives -allParents $duplicates`);
+		for ($kid in $kids) {
+			string $kind = "";
+			catchQuiet($kind = `nodeType $kid`);
+			if ($kind == "rigidBody")
+				catchQuiet(`delete $kid`);
+		}
+		for ($i = 0; $i < size($duplicates); $i++) {
+			if ($duplicates[$i] == "")
+				continue;
+			string $parent[] = {};
+			catchQuiet($parent = `listRelatives -parent $duplicates[$i]`);
+			if (size($parent) > 0)
+				catchQuiet(`parent -world $duplicates[$i]`);
+			string $parts[];
+			tokenize($objects[$i], ":", $parts);
+			string $base = $parts[size($parts) - 1];
+			catchQuiet($duplicates[$i] = `rename $duplicates[$i] ("copyOf" + $base)`);
+		}
+		catchQuiet(`select -replace $duplicates`);
+		if ($type == "Soft" && `exists soft`)
+			catchQuiet($soft = `soft -copy`);
+		else if ($type != "Soft" && `exists nSoft`)
+			catchQuiet($soft = `nSoft -copy`);
+		else
+			error ("dynCreateSoft: this host has no " + $type + " body command; the objects were duplicated and left as they are.");
+	} else {
+		catchQuiet(`select -replace $objects`);
+		if ($type == "Soft" && `exists soft`)
+			catchQuiet($soft = `soft -copy`);
+		else if ($type != "Soft" && `exists nSoft`)
+			catchQuiet($soft = `nSoft -copy`);
+		else
+			error ("dynCreateSoft: this host has no " + $type + " body command; the objects are unchanged.");
+	}
+
+	if (size($soft) != size($objects)) {
+		warning "dynCreateSoft: the selection had duplicates, so not every object became a soft body.";
+		return;
+	}
+	if ($goal) {
+		string $goals[] = $makeCopySoft ? $objects : $duplicates;
+		for ($i = 0; $i < size($objects); $i++)
+			catchQuiet(`goal -goal $goals[$i] -weight $goalWeight $soft[$i]`);
+	}
+	if ($hide) {
+		if ($makeCopySoft)
+			catchQuiet(`hide $objects`);
+		else
+			catchQuiet(`hide $duplicates`);
+	}
+	catchQuiet(`select -clear`);
+	for ($body in $soft) {
+		string $parent[] = {};
+		catchQuiet($parent = `listRelatives -parent $body`);
+		if (size($parent) > 0)
+			catchQuiet(`select -add $parent`);
+	}
+}
+
+global proc dynCreateSoft(int $hide, int $history, int $goal, float $goalWeight, int $makeCopySoft)
+{
+	dynCreateSoftHelper($hide, $history, $goal, $goalWeight, $makeCopySoft, "Soft");
+}

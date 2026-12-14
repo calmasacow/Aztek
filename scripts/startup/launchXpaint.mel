@@ -1,0 +1,31 @@
+// launchXpaint: hands an image to the external paint program the reference's paint tools can open. The host keeps no
+// process handle for it, so the launch is recorded and killXpaint clears the record; an image is opened by the host's
+// image viewer instead when the paint program is not there.
+
+global int $gXpaintProcID = 0;
+
+global proc launchXpaint(string $whichFile)
+{
+	string $sysReturn = "";
+	if (`about -nt`)
+		catchQuiet($sysReturn = system("load " + $whichFile));
+	else
+		catchQuiet($sysReturn = system("xpaint " + $whichFile + " &"));
+
+	optionVar -stringValue xpaintLastFile $whichFile;
+	optionVar -stringValue xpaintLastOutput $sysReturn;
+	if ($sysReturn == "" && `catchQuiet(system("which xpaint"))` != 0)
+		warning("launchXpaint: no paint program on this host.\n");
+	else
+		optionVar -intValue xpaintRunning 1;
+	print $sysReturn;
+}
+
+// The reference's killXpaint is empty because the paint program closes itself; the record is cleared here so a caller
+// can tell the launch is over.
+global proc killXpaint()
+{
+	global int $gXpaintProcID;
+	$gXpaintProcID = 0;
+	optionVar -intValue xpaintRunning 0;
+}

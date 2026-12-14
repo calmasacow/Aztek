@@ -1,0 +1,56 @@
+// duplicateReference: references a file a second time, using the reference options that are stored. From the reference
+// editor it takes the selected files; otherwise the selection's reference files.
+global proc string assembleDuplicateReferenceCmd(string $namespace, string $filename)
+{
+	int $locator = 0;
+	int $group = 0;
+	int $layers = 0;
+	int $shaders = 0;
+	string $groupName = "";
+	catchQuiet($locator = `optionVar -query referenceOptionsLocator`);
+	catchQuiet($group = `optionVar -query referenceOptionsGrouping`);
+	catchQuiet($layers = `optionVar -query referenceOptionsShareDisplayLayers`);
+	catchQuiet($shaders = `optionVar -query referenceOptionsShareShaders`);
+	catchQuiet($groupName = `optionVar -query referenceOptionsGroupName`);
+	string $command = "file -reference -namespace \"" + $namespace + "\" ";
+	if ($group)
+		$command += "-groupReference ";
+	if ($groupName != "")
+		$command += "-groupName " + $groupName + " ";
+	if ($locator)
+		$command += "-groupLocator ";
+	if ($layers)
+		$command += "-sharedNodes displayLayers ";
+	if ($shaders)
+		$command += "-sharedNodes shadingNetworks ";
+	$command += "\"" + $filename + "\"";
+	return $command;
+}
+
+global proc duplicateReference(int $fromReferenceEditor, string $sceneEditor)
+{
+	string $objects[] = {};
+	if ($fromReferenceEditor) {
+		catchQuiet($objects = `sceneEditor -query -selectItem $sceneEditor`);
+	} else {
+		catchQuiet($objects = `ls -selection`);
+	}
+	for ($object in $objects) {
+		string $filename = $object;
+		if (!$fromReferenceEditor)
+			catchQuiet($filename = `referenceQuery -filename $object`);
+		if ($filename == "")
+			continue;
+		string $namespace = "";
+		catchQuiet($namespace = `file -query -namespace $filename`);
+		string $command = assembleDuplicateReferenceCmd($namespace, $filename);
+		string $made = "";
+		catchQuiet($made = `eval($command)`);
+		if ($made == "")
+			continue;
+		string $nodes[] = {};
+		catchQuiet($nodes = `referenceQuery $made -nodes`);
+		if (size($nodes) > 0)
+			catchQuiet(`select -replace (`ls -dag $nodes`)`);
+	}
+}

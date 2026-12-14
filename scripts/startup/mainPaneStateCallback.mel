@@ -1,0 +1,59 @@
+// mainPaneStateCallback: keeps the main pane's panel layout with its workspace control. The save callback writes the
+// pane configuration and each visible pane into the control's state string; the restore callback runs that string again
+// when a workspace is restored, unless the window is on its way into or out of full-screen or zoom-in mode, where the
+// viewport state must be left alone.
+
+global proc mainPaneStateCallback(string $objectName)
+{
+	global int $gToggleMainWindowFullScreenModeDefer;
+	global int $gToggleMainWindowZoomInModeDefer;
+
+	if (!`workspaceControl -query -exists $objectName`)
+		return;
+	if ($gToggleMainWindowFullScreenModeDefer || $gToggleMainWindowZoomInModeDefer)
+		return;
+
+	string $state[] = {};
+	catchQuiet($state = `workspaceControl -query -stateString $objectName`);
+	if (size($state) && size($state[0]) > 0)
+		catchQuiet(`evalDeferred($state[0])`);
+}
+
+global proc mainPaneStateCallbackSave(string $objectName)
+{
+	global string $gMainPane;
+	string $configuration = "";
+	catchQuiet($configuration = `paneLayout -query -configuration $gMainPane`);
+	int $there = 0;
+	catchQuiet($there = `paneLayout -exists $gMainPane`);
+	if (!$there && $configuration == "")
+		return;
+
+	int $panes = 0;
+	catchQuiet($panes = `paneLayout -query -numberOfVisiblePanes $gMainPane`);
+
+	string $stateString = "global string $gMainPane; ";
+	if ($configuration != "")
+		$stateString += "paneLayout -edit -configuration \"" + $configuration + "\" $gMainPane; ";
+
+	int $count = $panes;
+	if ($count < 1)
+		$count = 1;
+	if ($count > 4)
+		$count = 4;
+	for ($i = 1; $i <= $count; $i++) {
+		string $panel = "";
+		catchQuiet($panel = eval("paneLayout -query -p" + $i + " $gMainPane"));
+		if ($panel == "")
+			continue;
+		string $type = "";
+		catchQuiet($type = `getPanel -typeOf $panel`);
+		if ($type == "")
+			continue;
+		$stateString += "if (`" + $type + " -exists " + $panel + "`) { " + $type
+			+ " -edit -parent $gMainPane " + $panel + "; paneLayout -edit -setPane " + $panel
+			+ " " + $i + " $gMainPane; } ";
+	}
+
+	catchQuiet(`workspaceControl -edit -stateString $stateString $objectName`);
+}
