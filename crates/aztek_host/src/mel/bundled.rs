@@ -3940,6 +3940,18 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/moveKeyValues.mel", include_str!("../../../../scripts/others/moveKeyValues.mel")),
     ("others/nConstraintMembershipTool.mel", include_str!("../../../../scripts/others/nConstraintMembershipTool.mel")),
     ("others/openFlightCreateUI.mel", include_str!("../../../../scripts/others/openFlightCreateUI.mel")),
+    ("others/performBridgeOrFill.mel", include_str!("../../../../scripts/others/performBridgeOrFill.mel")),
+    ("others/performInterpolatorDelete.mel", include_str!("../../../../scripts/others/performInterpolatorDelete.mel")),
+    ("others/pickTopoSymmetryEdge.mel", include_str!("../../../../scripts/others/pickTopoSymmetryEdge.mel")),
+    ("others/pivotKeyUpdate.mel", include_str!("../../../../scripts/others/pivotKeyUpdate.mel")),
+    ("others/polyBevelOptionsPopup.mel", include_str!("../../../../scripts/others/polyBevelOptionsPopup.mel")),
+    ("others/polyRotateUVsByVertex.mel", include_str!("../../../../scripts/others/polyRotateUVsByVertex.mel")),
+    ("others/polySmartExtrudeOptionsPopup.mel", include_str!("../../../../scripts/others/polySmartExtrudeOptionsPopup.mel")),
+    ("others/polySplit2Values.mel", include_str!("../../../../scripts/others/polySplit2Values.mel")),
+    ("others/portableString.mel", include_str!("../../../../scripts/others/portableString.mel")),
+    ("others/poseEditorNewControllerWindow.mel", include_str!("../../../../scripts/others/poseEditorNewControllerWindow.mel")),
+    ("others/removeNCloth.mel", include_str!("../../../../scripts/others/removeNCloth.mel")),
+    ("others/renderLayerPresetMenu.mel", include_str!("../../../../scripts/others/renderLayerPresetMenu.mel")),
 ];
 
 /// The folder the scripts show as coming from: scripts/ in the installation where it has one (the Linux packages put a

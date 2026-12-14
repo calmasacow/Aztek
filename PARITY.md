@@ -7629,3 +7629,16 @@ menus are posted and rebuilt, and the launchers and state helpers keep their str
 frame checker, paint program, Type plug-in, tool kit or renderer procedures keeps the state and reports the gap, as
 `docs/SCRIPT_GAPS.md` records. Tests are `crates/aztek_host/tests/procs_issue_1938.rs`. The UI check could not run: this
 host has no Xvfb and no built app. Unchecked against the reference.
+
+## MEL multi-procedure scripts, batch 48 (#1939)
+
+13/12/2026. The sixteen files of #1939 are bundled: the bridge-or-fill switch and its hole test, the pose interpolator
+delete, the topological symmetry seam pick and its restore, the pivot key updates, the bevel and smart extrude
+manipulator menus, the split tool page, the UV loop helpers, the portable string helpers, the Pose Editor controller
+window, cloth removal and wrap connection transfer, the render layer preset menu, and the redirection, bridge, chip off
+and mirror page callbacks. The menus and pages are built and read back, the connections are made in the scene, and the
+holes, pivot keys and UV loops are checked on real meshes. Host pieces that are missing - the pose interpolator manager,
+the fill hole command, the smart extrude orientation channels, split context queries, and the redirection, direction,
+geometry and curve switches the host commands do not take - keep their state in option variables, as
+`docs/SCRIPT_GAPS.md` records. Tests are `crates/aztek_host/tests/procs_issue_1939.rs`. The UI check could not run: this
+host has no Xvfb and no built app. Unchecked against the reference.
