@@ -1,0 +1,36 @@
+// texTweakUVValues: fills the UV Tweak tool page from its context. The host's texTweakUVContext names the tolerance
+// flag -tolerance rather than -t, so both spellings are tried.
+global proc texTweakUVSnapCB(string $parent, string $context)
+{
+	if ($parent != "")
+		setParent $parent;
+	float $tolerance = 1.0;
+	if (`floatSliderGrp -exists textureTweakToolSnap`)
+		catchQuiet($tolerance = `floatSliderGrp -query -value textureTweakToolSnap`);
+	if (`exists texTweakUVContext`)
+		catchQuiet(`texTweakUVContext -edit -tolerance $tolerance $context`);
+	optionVar -floatValue texTweakUVTolerance $tolerance;
+}
+
+global proc texTweakUVValues(string $context)
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	float $tolerance[] = {};
+	catchQuiet($tolerance = `texTweakUVContext -query -tolerance $context`);
+	if (size($tolerance) == 0)
+		catchQuiet($tolerance = `texTweakUVContext -query -t $context`);
+	float $value = 1.0;
+	if (size($tolerance) > 0)
+		$value = $tolerance[0];
+	else if (`optionVar -exists texTweakUVTolerance`)
+		catchQuiet($value = `optionVar -query texTweakUVTolerance`);
+	if (`floatSliderGrp -exists textureTweakToolSnap`)
+		floatSliderGrp -edit -changeCommand ("texTweakUVSnapCB \"" + $parent + "\" \"" + $context + "\"") -value $value textureTweakToolSnap;
+	if (`exists toolPropertySetCommon`)
+		catchQuiet(`toolPropertySetCommon $context "tweakUV.png" "texTweakUVTool"`);
+	if (`exists toolPropertySelect`)
+		catchQuiet(`toolPropertySelect "texTweakUV"`);
+}

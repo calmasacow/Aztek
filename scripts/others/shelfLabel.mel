@@ -1,0 +1,32 @@
+// shelfLabel: turns a shelf tab's English label into the localized one and back. The host ships no shelf label
+// catalog, so both directions return the label they are given unless a displayString entry exists.
+global proc string shelfLabel_melToUI(string $melLabel)
+{
+	string $resource = "m_shelfLabel.k" + $melLabel;
+	int $known = 0;
+	catchQuiet($known = `displayString -exists $resource`);
+	if (!$known) {
+		catchQuiet(`initResources "shelfLabel.res.mel"`);
+		catchQuiet($known = `displayString -exists $resource`);
+	}
+	if ($known)
+		catchQuiet($melLabel = `displayString -query -value $resource`);
+	return $melLabel;
+}
+
+global proc string shelfLabel_uiToMel(string $uiLabel)
+{
+	string $keys[] = {};
+	catchQuiet($keys = `displayString -query -keys "m_shelfLabel."`);
+	for ($key in $keys) {
+		string $value = "";
+		catchQuiet($value = `uiRes $key`);
+		if ($value == $uiLabel) {
+			string $parts[];
+			tokenize($key, ".", $parts);
+			if (size($parts) == 2)
+				return `substring $parts[1] 2 (size($parts[1]))`;
+		}
+	}
+	return $uiLabel;
+}

@@ -1,0 +1,68 @@
+// selectAllCurveKnots: adds a point on every knot of each curve to a selection list, with optional points between the
+// knots. The knot values come from a curveInfo node connected to the curve.
+global proc selectAllCurveKnots(string $curveList[], int $div, string $pointList[], int $pointCount)
+{
+	string $info = `createNode curveInfo`;
+	string $infoCurve = $info + ".ic";
+	string $infoKnots = $info + ".kn";
+	for ($curve in $curveList) {
+		string $kind = "";
+		catchQuiet($kind = `nodeType $curve`);
+		if ($kind != "nurbsCurve") {
+			string $shapes[] = {};
+			catchQuiet($shapes = `listRelatives -shapes $curve`);
+			if (size($shapes) == 0 || `nodeType $shapes[0]` != "nurbsCurve")
+				continue;
+			$curve = $shapes[0];
+		}
+		catchQuiet(`connectAttr -force ($curve + ".local") $infoCurve`);
+		int $degree = 3;
+		catchQuiet($degree = `getAttr ($curve + ".degree")`);
+		float $knots[] = {};
+		catchQuiet($knots = `getAttr $infoKnots`);
+		int $n = size($knots);
+		int $i;
+		for ($i = $degree - 1; $i < $n - $degree; $i++) {
+			if ($i + 1 < $n && $knots[$i + 1] == $knots[$i])
+				continue;
+			float $value = $knots[$i];
+			$pointList[$pointCount] = $curve + ".u[" + $value + "]";
+			$pointCount++;
+			if ($div > 0 && $i + 1 < $n) {
+				float $step = ($knots[$i + 1] - $value) / ($div + 1);
+				for ($d = 0; $d < $div; $d++) {
+					$value += $step;
+					$pointList[$pointCount] = $curve + ".u[" + $value + "]";
+					$pointCount++;
+				}
+			}
+		}
+		if ($n - $degree >= 0) {
+			float $last = $knots[$n - $degree];
+			$pointList[$pointCount] = $curve + ".u[" + $last + "]";
+			$pointCount++;
+		}
+		catchQuiet(`disconnectAttr ($curve + ".local") $infoCurve`);
+	}
+	catchQuiet(`delete $info`);
+}
+
+global proc selectActiveCurveKnots()
+{
+	string $curves[] = {};
+	catchQuiet($curves = `ls -selection -type nurbsCurve`);
+	if (size($curves) == 0) {
+		string $selected[] = `ls -selection`;
+		for ($object in $selected) {
+			string $shapes[] = {};
+			catchQuiet($shapes = `listRelatives -shapes $object`);
+			for ($shape in $shapes)
+				if (`nodeType $shape` == "nurbsCurve")
+					$curves[size($curves)] = $shape;
+		}
+	}
+	string $points[];
+	selectAllCurveKnots($curves, 0, $points, 0);
+	if (size($points) > 0)
+		catchQuiet(`select -replace $points`);
+}

@@ -1,0 +1,91 @@
+// saveAttrPreset: writes a node's visible attributes as an attribute preset in the user's presets folder. The preset
+// file uses the reference's startAttrPreset, blendAttr, blendAttrStr and endAttrPreset calls.
+proc string attrPresetEscape(string $value)
+{
+	string $out = `substituteAllString $value "\"" "\\\""`;
+	return $out;
+}
+
+global proc string createAttrPreset(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return "";
+	string $kind = "";
+	catchQuiet($kind = `nodeType $nodeName`);
+	string $result = "// requires maya \"" + `about -file` + "\";\n";
+	$result += "startAttrPreset( \"" + $kind + "\" );\n";
+	string $attributes[] = {};
+	catchQuiet($attributes = `listAttr -keyable $nodeName`);
+	string $custom[] = {};
+	catchQuiet($custom = `listAttr -userDefined $nodeName`);
+	for ($attribute in $custom)
+		if (!stringArrayContains($attribute, $attributes))
+			$attributes[size($attributes)] = $attribute;
+	for ($attribute in $attributes) {
+		string $plug = $nodeName + "." + $attribute;
+		string $type = "";
+		catchQuiet($type = `getAttr -type $plug`);
+		if ($type == "" || $type == "message" || $type == "compound" || $type == "matrix")
+			continue;
+		if ($type == "string") {
+			string $text = "";
+			catchQuiet($text = `getAttr $plug`);
+			$result += "blendAttrStr \"" + $attribute + "\" \"" + attrPresetEscape($text) + "\";\n";
+		} else {
+			string $value = "";
+			catchQuiet($value = `getAttr $plug`);
+			if ($value != "")
+				$result += "blendAttr \"" + $attribute + "\" " + $value + ";\n";
+		}
+	}
+	$result += "endAttrPreset();\n";
+	return $result;
+}
+
+global proc string saveAttrPreset(string $node, string $presetName, int $autoRename)
+{
+	if (!`objExists $node`)
+		return "";
+	string $contents = createAttrPreset($node);
+	string $kind = "";
+	catchQuiet($kind = `nodeType $node`);
+	string $prefs = "";
+	catchQuiet($prefs = `internalVar -userPrefDir`);
+	$prefs = `substitute "/prefs/" $prefs ""`;
+	$prefs = `substitute "/prefs" $prefs ""`;
+	string $folder = $prefs + "/presets/attrPresets/" + $kind;
+	if (!`file -query -exists $folder`)
+		catchQuiet(`sysFile -makeDir $folder`);
+	$presetName = `substitute ".mel" $presetName ""`;
+	$presetName = `substituteAllString $presetName " " ""`;
+	string $path = $folder + "/" + $presetName + ".mel";
+	if (`file -query -exists $path`) {
+		if ($autoRename) {
+			string $base = `substitute "[0-9]" $presetName ""`;
+			$base = `substitute "[0-9]" $base ""`;
+			int $i;
+			for ($i = 1; $i < 100; $i++) {
+				string $candidate = $folder + "/" + $base + $i + ".mel";
+				if (!`file -query -exists $candidate`) {
+					$path = $candidate;
+					break;
+				}
+			}
+		} else {
+			string $answer = "";
+			catchQuiet($answer = `confirmDialog -message ("The preset " + $presetName + " already exists. Overwrite it?") -button "Yes" -button "No" -defaultButton "No"`);
+			if ($answer != "Yes")
+				return "";
+		}
+	}
+	int $file = `fopen $path "w"`;
+	if ($file == 0) {
+		error ("saveAttrPreset: cannot write " + $path + ".");
+		return "";
+	}
+	fprint($file, $contents);
+	fclose($file);
+	if (`window -exists attrPresetEditWin` && `exists updateAPEWinNodetype`)
+		catchQuiet(`updateAPEWinNodetype $kind`);
+	return $path;
+}
