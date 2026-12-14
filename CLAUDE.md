@@ -39,7 +39,8 @@ released by srlegrand at https://github.com/srlegrand/Aztek. PARITY.md holds the
 - Pushing to `origin main` is allowed when tests pass. Main builds once a day through GitHub Actions (not on each push); a release still needs a manual run or a `v*` tag. No `git pull`; merge what's on origin with `git merge --ff-only`. Commit only what you mean to: check for stray files before `git add`.
 - Multi-agent work: when work is split between an orchestrator and subagents, every active agent, the orchestrator
   included, gets its own non-overlapping pool of cores from the orchestrator or the user, sized to the machine's
-  capacity and load. Builds and tests run inside the pool with parallelism capped by its size:
+  capacity and load, and spread across the machine rather than taken as one contiguous block (on 32 cores, six
+  threads are `0,6,12,18,24,30`, not `0-5`). Builds and tests run inside the pool with parallelism capped by its size:
   `AZTEK_CPU_SET=<cores> tools/ci/limited-cargo.sh ...` for Cargo, `taskset -c <cores>` and `-j <n>` for CMake. A
   subagent never chooses, enlarges or borrows a pool, and pools never share a core. The full rule is AGENTS.md,
   "Multi-agent work and core pools", and docs/MEL_PARITY_ORCHESTRATION.md, section 8.
