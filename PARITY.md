@@ -7605,3 +7605,15 @@ defaults and builds the page controls or runs the host's commands where they exi
 Unfold3DContext, art3dPaintCtx, artAttrPaintVertexCtx, cacheFile paint list or nCloth per-vertex attributes, so the
 affected values live in option variables and the context is read or edited only when one exists, as
 `docs/SCRIPT_GAPS.md` records. Tests are `crates/aztek_host/tests/procs_issue_1932.rs`. Unchecked against the reference.
+
+## MEL multi-procedure scripts, batch 47 (#1938)
+
+13/12/2026. The fifteen files of #1938 are bundled (the batch's two performBindSkin procedures were finished by #1841):
+the joint tool page, the frame checker and paint program launchers, the animation panel elements, the preferred render
+globals preset, the factory workspace labels, the main pane and outliner state callbacks, the Type extrude material
+window and its attach, the Render menu, the menu bar marking menu, the modeling toolkit page, the move key page, the
+dynamic constraint membership tool and the OpenFlight menu. Each page builds its controls and reads its context, the
+menus are posted and rebuilt, and the launchers and state helpers keep their strings and settings. A host without the
+frame checker, paint program, Type plug-in, tool kit or renderer procedures keeps the state and reports the gap, as
+`docs/SCRIPT_GAPS.md` records. Tests are `crates/aztek_host/tests/procs_issue_1938.rs`. The UI check could not run: this
+host has no Xvfb and no built app. Unchecked against the reference.

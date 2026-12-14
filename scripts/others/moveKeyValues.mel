@@ -1,0 +1,89 @@
+// moveKeyValues: reads a move-keys context into its Tool Settings page: whether Replace Keys is on and which move
+// function the tool uses. The page keeps the values in option variables too, so a host whose context answers only some of
+// them still shows and stores the rest.
+
+// Loads the page's helpers when they are not sourced yet.
+proc mkvEnsure(string $proc, string $file)
+{
+	if (!`exists $proc`)
+		catchQuiet(eval("source \"" + $file + "\""));
+}
+
+global proc moveKeyValues(string $context)
+{
+	mkvEnsure("toolPropertySetCommon", "toolPropertyWindow1");
+	mkvEnsure("updateMoveKeysRadioOptions", "createMoveKeysRadioOptions");
+
+	string $location = "";
+	catchQuiet($location = `toolPropertyWindow -query -location`);
+	if ($location != "")
+		catchQuiet(`setParent $location`);
+
+	if (`exists updateMoveKeysRadioOptions`)
+		catchQuiet(`updateMoveKeysRadioOptions("moveKeyCtx", $context)`);
+
+	string $option = "";
+	catchQuiet($option = `moveKeyCtx -query -option $context`);
+	if ($option == "")
+		catchQuiet($option = `optionVar -query moveKeyOption`);
+	if ($option == "")
+		$option = "under";
+	int $replaceEnabled = ($option == "over");
+	// The reference's context has a Replace Keys switch; this host's has the option it stands for, so the check box
+	// follows the option and setting it changes the option.
+	int $replaceChecked = $replaceEnabled;
+	optionVar -intValue moveKeyReplaceKeys $replaceChecked;
+	optionVar -stringValue moveKeyOption $option;
+	if (`checkBoxGrp -exists moveReplaceKeys`)
+		catchQuiet(`checkBoxGrp -edit -enable $replaceEnabled -value1 $replaceChecked
+			-changeCommand ("mkvReplaceKeys \"" + $context + "\" #1") moveReplaceKeys`);
+
+	string $function = "";
+	catchQuiet($function = `moveKeyCtx -query -moveFunction $context`);
+	if ($function == "")
+		catchQuiet($function = `optionVar -query moveKeyMoveFunction`);
+	if ($function == "")
+		$function = "constant";
+	int $selected = 1;
+	if ($function == "linear")
+		$selected = 2;
+	if ($function == "power")
+		$selected = 3;
+	optionVar -stringValue moveKeyMoveFunction $function;
+	if (`optionMenuGrp -exists moveKeyFunction`) {
+		string $menuCommand = "moveKeyCtxMoveFunction \"moveKeyFunction\", \"" + $context + "\"";
+		catchQuiet(`optionMenuGrp -edit -changeCommand $menuCommand -select $selected moveKeyFunction`);
+	}
+
+	if (`exists toolPropertySetCommon`)
+		catchQuiet(`toolPropertySetCommon($context, "", "MoveKeyTool")`);
+	if (`exists toolPropertySelect`)
+		catchQuiet(`toolPropertySelect("moveKey")`);
+}
+
+// The Replace Keys check box: over replaces the keys under the pointer, under moves them.
+global proc mkvReplaceKeys(string $context, int $on)
+{
+	optionVar -intValue moveKeyReplaceKeys $on;
+	string $option = $on ? "over" : "under";
+	catchQuiet(eval("moveKeyCtx -edit -option " + $option + " " + $context));
+}
+
+global proc moveKeyCtxMoveFunction(string $optMenuGrp, string $context)
+{
+	int $option = 0;
+	catchQuiet($option = `optionMenuGrp -query -select $optMenuGrp`);
+	string $function = "constant";
+	switch ($option) {
+		case 2:
+			$function = "linear";
+			break;
+		case 3:
+			$function = "power";
+			break;
+	}
+	optionVar -stringValue moveKeyMoveFunction $function;
+	string $command = "moveKeyCtx -edit -moveFunction " + $function + " " + $context;
+	if (`catchQuiet(eval($command))` != 0)
+		warning ("The move key tool does not take " + $function + " as its move function.\n");
+}

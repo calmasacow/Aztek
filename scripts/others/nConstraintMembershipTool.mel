@@ -1,0 +1,61 @@
+// nConstraintMembershipTool: the tool that edits a dynamic constraint's membership by picking components. isNConstraint
+// takes the constraint to edit from the selection and keeps it in a global for the tool's selection callback.
+
+global proc isNConstraint()
+{
+	global string $nConstraintMembershipConstraint = "";
+
+	string $objects[] = {};
+	catchQuiet($objects = `ls -selection`);
+	if (!`size $objects`)
+		error "Select a dynamic constraint to edit its membership.\n";
+
+	string $children[] = {};
+	catchQuiet($children = `listRelatives -shapes -type "dynamicConstraint" $objects[0]`);
+	if (!size($children))
+		catchQuiet($children = `listRelatives -type "dynamicConstraint" $objects[0]`);
+	if (!size($children)) {
+		// A selected constraint node is its own shape on a host that keeps it outside a transform.
+		string $type = "";
+		catchQuiet($type = `nodeType $objects[0]`);
+		if ($type == "dynamicConstraint") {
+			$children[0] = $objects[0];
+		}
+	}
+	$nConstraintMembershipConstraint = size($children) ? $children[0] : "";
+	if ($nConstraintMembershipConstraint == "")
+		warning ("No dynamic constraint on " + $objects[0] + " to edit.\n");
+}
+
+// The tool context: a scripted context that toggles the kept constraint's membership as components are picked.
+proc nConstraintMembershipToolCtx()
+{
+	string $options = ""
+		+ " -title \"Membership Tool\""
+		+ " -totalSelectionSets 1"
+		+ " -ts \"isNConstraint; dynamicConstraintMembership \\\"select\\\"\""
+		+ " -fcs \"global string $nConstraintMembershipConstraint; select -tgl $nConstraintMembershipConstraint; dynamicConstraintMembership \\\"replace\\\"; select -replace $nConstraintMembershipConstraint\""
+		+ " -expandSelectionList true"
+		+ " -setNoSelectionPrompt \"Select a dynamic constraint, then pick its components.\""
+		+ " -setSelectionPrompt \"Pick components to add to or remove from the constraint.\""
+		+ " -setAutoToggleSelection false"
+		+ " -setSelectionCount 0"
+		+ " -setAutoComplete false"
+		+ " -polymeshVertex true"
+		+ " -polymeshEdge true"
+		+ " -polymeshFace true"
+		+ " -exitUponCompletion true"
+		+ " -toolCursorType \"edit\""
+		+ " nConstraintMembershipTool";
+	if (`catchQuiet(eval("scriptCtx" + $options))` != 0) {
+		// A host whose scripted context takes fewer flags still gets a context with the tool's name and title.
+		catchQuiet(`scriptCtx -title "Membership Tool" -totalSelectionSets 1 nConstraintMembershipTool`);
+	}
+}
+
+global proc nConstraintMembershipTool()
+{
+	if (!`contextInfo -exists nConstraintMembershipTool`)
+		nConstraintMembershipToolCtx();
+	catchQuiet(`setToolTo nConstraintMembershipTool`);
+}

@@ -3909,6 +3909,21 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("startup/toggleMainWindowFullScreenMode.mel", include_str!("../../../../scripts/startup/toggleMainWindowFullScreenMode.mel")),
     ("startup/toggleMainWindowZoomInMode.mel", include_str!("../../../../scripts/startup/toggleMainWindowZoomInMode.mel")),
     ("startup/typedLayerBar.mel", include_str!("../../../../scripts/startup/typedLayerBar.mel")),
+    ("startup/launchFcheckCmd.mel", include_str!("../../../../scripts/startup/launchFcheckCmd.mel")),
+    ("startup/launchXpaint.mel", include_str!("../../../../scripts/startup/launchXpaint.mel")),
+    ("startup/localizedFactoryWorkspaceLabel.mel", include_str!("../../../../scripts/startup/localizedFactoryWorkspaceLabel.mel")),
+    ("startup/mainPaneStateCallback.mel", include_str!("../../../../scripts/startup/mainPaneStateCallback.mel")),
+    ("startup/menubarHotkeyMM.mel", include_str!("../../../../scripts/startup/menubarHotkeyMM.mel")),
+    ("startup/outlinerStateCallback.mel", include_str!("../../../../scripts/startup/outlinerStateCallback.mel")),
+    ("others/jointToolValues.mel", include_str!("../../../../scripts/others/jointToolValues.mel")),
+    ("others/loadAnimPanelLibrary.mel", include_str!("../../../../scripts/others/loadAnimPanelLibrary.mel")),
+    ("others/loadPreferredRenderGlobalsPreset.mel", include_str!("../../../../scripts/others/loadPreferredRenderGlobalsPreset.mel")),
+    ("others/mash_createTypeExtrudeShader.mel", include_str!("../../../../scripts/others/mash_createTypeExtrudeShader.mel")),
+    ("others/mayaRenderMenu.mel", include_str!("../../../../scripts/others/mayaRenderMenu.mel")),
+    ("others/modelingToolkitProperties.mel", include_str!("../../../../scripts/others/modelingToolkitProperties.mel")),
+    ("others/moveKeyValues.mel", include_str!("../../../../scripts/others/moveKeyValues.mel")),
+    ("others/nConstraintMembershipTool.mel", include_str!("../../../../scripts/others/nConstraintMembershipTool.mel")),
+    ("others/openFlightCreateUI.mel", include_str!("../../../../scripts/others/openFlightCreateUI.mel")),
 ];
 
 /// The folder the scripts show as coming from: scripts/ in the installation where it has one (the Linux packages put a

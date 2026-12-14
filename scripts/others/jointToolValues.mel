@@ -1,0 +1,132 @@
+// jointToolValues: reads the joint tool's context back into its Tool Settings page. Every control is set only when the
+// page holds it, and a value the context does not answer comes from the option variable the page keeps, so the procedure
+// runs on a host whose joint context has fewer flags.
+
+// Loads the file that defines a procedure this page needs, so a page built before that file is sourced still works.
+proc jtvEnsure(string $proc, string $file)
+{
+	if (!`exists $proc`)
+		catchQuiet(eval("source \"" + $file + "\""));
+}
+
+// One joint context value, or the fallback when the context has no such flag.
+proc string jtvContextValue(string $flag, string $toolName, string $fallback)
+{
+	string $value = $fallback;
+	if (`contextInfo -exists $toolName`)
+		catchQuiet($value = eval("jointCtx -query -" + $flag + " " + $toolName));
+	return $value;
+}
+
+// One bone-size slider: the context's value, else the saved option variable, then the slider and the option variable.
+global proc setJointRadiusControl(string $scaleCommandArg, string $toolName)
+{
+	string $slider = $scaleCommandArg + "Slider";
+	if (!`floatSliderGrp -exists $slider`)
+		return;
+	float $value = 0.0;
+	int $answered = 0;
+	if (`contextInfo -exists $toolName`)
+		$answered = (`catchQuiet($value = eval("jointCtx -query -" + $scaleCommandArg + " " + $toolName))` == 0);
+	if (!$answered && `optionVar -exists $scaleCommandArg`)
+		catchQuiet($value = `optionVar -query $scaleCommandArg`);
+	optionVar -floatValue $scaleCommandArg $value;
+	catchQuiet(`floatSliderGrp -edit -value $value $slider`);
+}
+
+global proc jointToolValues(string $toolName)
+{
+	jtvEnsure("toolPropertySetCommon", "toolPropertyWindow1");
+	jtvEnsure("ikHandleOptionValues", "ikHandleValues");
+	jtvEnsure("jointOrientSetOrientAxes", "jointOrientUtils");
+
+	string $location = "";
+	catchQuiet($location = `toolPropertyWindow -query -location`);
+	if ($location != "") {
+		if (`frameLayout -exists ($location + "|jointTool")`)
+			catchQuiet(`setParent ($location + "|jointTool")`);
+		else
+			catchQuiet(`setParent $location`);
+	}
+
+	if (`exists toolPropertySetCommon`)
+		catchQuiet(`toolPropertySetCommon($toolName, "", "JointTool")`);
+
+	// Degrees of freedom.
+	string $dof = jtvContextValue("dJ", $toolName, "xyz");
+	if (`checkBoxGrp -exists jpDofCheckBoxGrp`) {
+		if ("" != `match "none" $dof`) {
+			catchQuiet(`checkBoxGrp -edit -value1 off -value2 off -value3 off jpDofCheckBoxGrp`);
+		} else {
+			int $x = ("" != `match "x" $dof`);
+			int $y = ("" != `match "y" $dof`);
+			int $z = ("" != `match "z" $dof`);
+			catchQuiet(`checkBoxGrp -edit -value1 $x -value2 $y -value3 $z jpDofCheckBoxGrp`);
+		}
+	}
+
+	// Orient joint axes, kept for the orient page when its helpers are not loaded.
+	string $ajo = jtvContextValue("ajo", $toolName, "xyz");
+	string $sao = jtvContextValue("sao", $toolName, "xyz");
+	string $aos = jtvContextValue("aos", $toolName, "xyz");
+	optionVar -stringValue jointToolAxisX $ajo;
+	optionVar -stringValue jointToolAxisY $sao;
+	optionVar -stringValue jointToolAxisZ $aos;
+	if (`exists jointOrientSetOrientAxes`)
+		catchQuiet(`jointOrientSetOrientAxes($location, { $ajo, $sao, $aos })`);
+
+	// Scale compensate.
+	if (`checkBoxGrp -exists scaleCompensate`)
+		catchQuiet(`checkBoxGrp -edit -value1 (jtvContextValue("scJ", $toolName, "0") != "0") scaleCompensate`);
+
+	// Symmetry and its axis.
+	int $symmetry = (jtvContextValue("sym", $toolName, "0") != "0");
+	string $axis = jtvContextValue("sa", $toolName, "x");
+	if (`optionMenuGrp -exists jointSymmetrySettings`) {
+		int $select = 1;
+		if ($symmetry && "" != `match "x" $axis`)
+			$select = 2;
+		else if ($symmetry && "" != `match "y" $axis`)
+			$select = 3;
+		else if ($symmetry && "" != `match "z" $axis`)
+			$select = 4;
+		catchQuiet(`optionMenuGrp -edit -select $select jointSymmetrySettings`);
+	}
+	optionVar -intValue jointToolSymmetry $symmetry;
+	optionVar -stringValue jointToolSymmetryAxis $axis;
+
+	// Auto limits.
+	if (`checkBoxGrp -exists autoLimits`)
+		catchQuiet(`checkBoxGrp -edit -value1 (jtvContextValue("jal", $toolName, "0") != "0") autoLimits`);
+
+	// Create IK handle.
+	int $ikHandle = (jtvContextValue("ikh", $toolName, "0") != "0");
+	if (`checkBoxGrp -exists createIKHandle`)
+		catchQuiet(`checkBoxGrp -edit -value1 $ikHandle createIKHandle`);
+	if (`frameLayout -exists ikHandleFrame`)
+		catchQuiet(`frameLayout -edit -enable $ikHandle -collapse (!$ikHandle) ikHandleFrame`);
+
+	setJointRadiusControl("smallBoneLength", $toolName);
+	setJointRadiusControl("smallBoneRadius", $toolName);
+	setJointRadiusControl("largeBoneLength", $toolName);
+	setJointRadiusControl("largeBoneRadius", $toolName);
+
+	if (`exists ikHandleOptionValues`)
+		catchQuiet(`ikHandleOptionValues($toolName, "jointCtx")`);
+
+	// Projected centering and variable bone size.
+	int $meshCenter = 0;
+	catchQuiet($meshCenter = `snapMode -query -meshCenter`);
+	optionVar -intValue jointToolProjectedCentering $meshCenter;
+	if (`checkBoxGrp -exists projectedCenteringSettings`)
+		catchQuiet(`checkBoxGrp -edit -value1 $meshCenter projectedCenteringSettings`);
+
+	int $variableSize = (jtvContextValue("vbs", $toolName, "0") != "0");
+	if (`checkBoxGrp -exists variableBoneSettings`)
+		catchQuiet(`checkBoxGrp -edit -value1 $variableSize variableBoneSettings`);
+	if (`frameLayout -exists boneRadiusFrame`)
+		catchQuiet(`frameLayout -edit -enable $variableSize -collapse (!$variableSize) boneRadiusFrame`);
+
+	if (`exists toolPropertySelect`)
+		catchQuiet(`toolPropertySelect("jointTool")`);
+}
