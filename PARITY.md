@@ -7574,6 +7574,18 @@ they exist; the volume node types, input-device server, object-group plugs, cach
 host lacks keep their state in option variables or the selected character's clips, as `docs/SCRIPT_GAPS.md` records.
 Tests are `crates/aztek_host/tests/procs_issue_1935.rs`. Unchecked against the reference.
 
+## MEL multi-procedure scripts, batch 45 (#1936)
+
+13/12/2026. The sixteen files of #1936 are bundled: IK effector pinning and its multi-selection check, channel-box
+attribute duplication, duplicate references, soft body creation and its helper, skin weight map export, the Humanoid IK
+selection refresh, file texture placement connections, flow along motion paths, the shared Humanoid IK editor layout and
+its roll-bone labels, the active nucleus node, the characters an action applies to, collision object paths, render pass
+presets and their default node names, the image size dialog, the GPU cache options and command assembly, and hiding the
+nBase particle attributes. Each procedure keeps the reference's name, arguments and defaults and uses the host's
+commands where they exist. The host has no effectors' pinning attribute, proxy sets, soft or nSoft bodies, per-influence
+paint maps, nucleus nodes, particle collision inputs or hwRenderGlobals, so those paths keep their state in option
+variables, use deformerWeights for the weight files, or report the missing command, as `docs/SCRIPT_GAPS.md` records.
+Tests are `crates/aztek_host/tests/procs_issue_1936.rs`. Unchecked against the reference.
 ## MEL multi-procedure scripts, batch 43 (#1934)
 
 13/12/2026. The sixteen files of #1934 are bundled: the polygon, quality, select-all, component-mask, selection-mask,

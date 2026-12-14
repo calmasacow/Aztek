@@ -1,0 +1,55 @@
+// getCharactersForAction: the characters an action applies to, in priority order: those highlighted in a clip editor,
+// the selected characters, characters behind the selected objects, then the current characters.
+global proc string[] getHighlightedCharacters(string $editor)
+{
+	string $connection = "";
+	catchQuiet($connection = `clipEditor -query -highlightConnection $editor`);
+	if ($connection == "")
+		return {};
+	string $objects[] = {};
+	catchQuiet($objects = `selectionConnection -query -object $connection`);
+	return $objects;
+}
+
+proc string[] charactersFromSelection()
+{
+	string $characters[];
+	string $selected[] = `ls -selection`;
+	for ($object in $selected) {
+		string $linked[] = {};
+		catchQuiet($linked = `listConnections -type character $object`);
+		for ($character in $linked)
+			$characters[size($characters)] = $character;
+	}
+	return stringArrayRemoveDuplicates($characters);
+}
+
+global proc string[] getCharactersForAction()
+{
+	string $characters[];
+	string $panel = "";
+	catchQuiet($panel = `getPanel -underPointer`);
+	if ($panel == "")
+		catchQuiet($panel = `getPanel -withFocus`);
+	if ($panel != "") {
+		string $panelType = "";
+		catchQuiet($panelType = `getPanel -typeOf $panel`);
+		if ($panelType == "scriptedPanel") {
+			string $scriptType = "";
+			catchQuiet($scriptType = `scriptedPanel -query -type $panel`);
+			if ($scriptType == "clipEditorPanel") {
+				string $editor = "";
+				catchQuiet($editor = `clipEditorNameFromPanel $panel`);
+				if ($editor != "")
+					$characters = getHighlightedCharacters($editor);
+			}
+		}
+	}
+	if (size($characters) == 0)
+		catchQuiet($characters = `ls -selection -type character`);
+	if (size($characters) == 0)
+		$characters = charactersFromSelection();
+	if (size($characters) == 0)
+		catchQuiet($characters = `currentCharacters`);
+	return $characters;
+}

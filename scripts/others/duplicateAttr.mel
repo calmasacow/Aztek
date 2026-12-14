@@ -1,0 +1,54 @@
+// duplicateAttr: copies the channel box's selected attributes, including their defaults, ranges, nice names and keyable
+// state, from the first object to the others. History channels are copied from their own first node the same way.
+global proc duplicateAttrMain(string $objList[], string $attrList[])
+{
+	if (size($objList) < 2 || size($attrList) == 0)
+		return;
+	string $source = $objList[0];
+	for ($attr in $attrList) {
+		string $sourcePlug = $source + "." + $attr;
+		float $value = 0.0;
+		float $min = 0.0;
+		float $max = 0.0;
+		string $nice = $attr;
+		int $keyable = 1;
+		catchQuiet($value = `addAttr -query -defaultValue $sourcePlug`);
+		catchQuiet($nice = `addAttr -query -niceName $sourcePlug`);
+		catchQuiet($keyable = `getAttr -keyable $sourcePlug`);
+		int $hasMin = 0;
+		int $hasMax = 0;
+		catchQuiet($hasMin = `addAttr -query -hasMinValue $sourcePlug`);
+		catchQuiet($hasMax = `addAttr -query -hasMaxValue $sourcePlug`);
+		if ($hasMin)
+			catchQuiet($min = `addAttr -query -minValue $sourcePlug`);
+		if ($hasMax)
+			catchQuiet($max = `addAttr -query -maxValue $sourcePlug`);
+		int $i;
+		for ($i = 1; $i < size($objList); $i++) {
+			string $destination = $objList[$i];
+			string $newPlug = $destination + "." + $attr;
+			if (!`attributeExists $attr $destination`) {
+				catchQuiet(`addAttr -longName $attr -niceName $nice -defaultValue $value $destination`);
+				if ($hasMin)
+					catchQuiet(`addAttr -edit -minValue $min $newPlug`);
+				if ($hasMax)
+					catchQuiet(`addAttr -edit -maxValue $max $newPlug`);
+			}
+			catchQuiet(`setAttr -keyable $keyable $newPlug`);
+		}
+	}
+}
+
+global proc duplicateAttr()
+{
+	string $objects[] = {};
+	string $attrs[] = {};
+	catchQuiet($objects = `channelBox -query -mainObjectList mainChannelBox`);
+	catchQuiet($attrs = `channelBox -query -selectedMainAttributes mainChannelBox`);
+	duplicateAttrMain($objects, $attrs);
+	string $historyObjects[] = {};
+	string $historyAttrs[] = {};
+	catchQuiet($historyObjects = `channelBox -query -historyObjectList mainChannelBox`);
+	catchQuiet($historyAttrs = `channelBox -query -selectedHistoryAttributes mainChannelBox`);
+	duplicateAttrMain($historyObjects, $historyAttrs);
+}
