@@ -7,6 +7,18 @@ proc string[] performNormalConstraint_upTypes()
     return {"scene", "object", "objectrotation", "vector", "none"};
 }
 
+// Older Aztek preferences stored the menu index instead of the mode name.
+proc int performNormalConstraint_upTypeIndex()
+{
+    string $saved = `optionVar -query normalConstraintWorldUpType`;
+    string $types[] = performNormalConstraint_upTypes();
+    for ($i = 0; $i < size($types); $i++) {
+        if ($saved == $types[$i] || $saved == ("" + ($i + 1)))
+            return $i + 1;
+    }
+    return 4;
+}
+
 // The saved settings; forced, they all go back to their defaults, otherwise only missing ones are made.
 proc performNormalConstraint_options(int $force)
 {
@@ -18,7 +30,7 @@ proc performNormalConstraint_options(int $force)
         -fv normalConstraintUpX 0.0
         -fv normalConstraintUpY 1.0
         -fv normalConstraintUpZ 0.0
-        -iv normalConstraintWorldUpType 4
+        -sv normalConstraintWorldUpType "vector"
         -fv normalConstraintWorldUpX 0.0
         -fv normalConstraintWorldUpY 1.0
         -fv normalConstraintWorldUpZ 0.0
@@ -38,9 +50,7 @@ proc string performNormalConstraint_command()
     $cmd += " -aimVector " + performNormalConstraint_vector("normalConstraintAim");
     $cmd += " -upVector " + performNormalConstraint_vector("normalConstraintUp");
     string $types[] = performNormalConstraint_upTypes();
-    int $type = `optionVar -query normalConstraintWorldUpType`;
-    if ($type < 1 || $type > 5)
-        $type = 4;
+    int $type = performNormalConstraint_upTypeIndex();
     string $upType = $types[$type - 1];
     $cmd += " -worldUpType \"" + $upType + "\"";
     if ($upType == "vector" || $upType == "objectrotation")
@@ -61,7 +71,7 @@ global proc normalConstraintSetup(string $parent, int $forceFactorySettings)
         -value3 `optionVar -query normalConstraintAimZ` normalConstraintAim;
     floatFieldGrp -edit -value1 `optionVar -query normalConstraintUpX` -value2 `optionVar -query normalConstraintUpY`
         -value3 `optionVar -query normalConstraintUpZ` normalConstraintUp;
-    optionMenuGrp -edit -select `optionVar -query normalConstraintWorldUpType` normalConstraintWorldUpType;
+    optionMenuGrp -edit -select (performNormalConstraint_upTypeIndex()) normalConstraintWorldUpType;
     floatFieldGrp -edit -value1 `optionVar -query normalConstraintWorldUpX`
         -value2 `optionVar -query normalConstraintWorldUpY` -value3 `optionVar -query normalConstraintWorldUpZ`
         normalConstraintWorldUp;
@@ -89,7 +99,9 @@ global proc normalConstraintCallback(string $parent, int $doIt)
         optionVar -floatValue ("normalConstraint" + $g + "Y") `floatFieldGrp -query -value2 ("normalConstraint" + $g)`;
         optionVar -floatValue ("normalConstraint" + $g + "Z") `floatFieldGrp -query -value3 ("normalConstraint" + $g)`;
     }
-    optionVar -intValue normalConstraintWorldUpType `optionMenuGrp -query -select normalConstraintWorldUpType`;
+    string $types[] = performNormalConstraint_upTypes();
+    int $type = `optionMenuGrp -query -select normalConstraintWorldUpType`;
+    optionVar -stringValue normalConstraintWorldUpType $types[$type - 1];
     optionVar -stringValue normalConstraintWorldUpObject `textFieldGrp -query -text normalConstraintWorldUpObject`;
     if ($doIt) {
         performNormalConstraint 0;

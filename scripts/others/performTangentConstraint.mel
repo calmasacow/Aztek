@@ -7,6 +7,18 @@ proc string[] performTangentConstraint_upTypes()
     return {"scene", "object", "objectrotation", "vector", "none"};
 }
 
+// Older Aztek preferences stored the menu index instead of the mode name.
+proc int performTangentConstraint_upTypeIndex()
+{
+    string $saved = `optionVar -query tangentConstraintWorldUpType`;
+    string $types[] = performTangentConstraint_upTypes();
+    for ($i = 0; $i < size($types); $i++) {
+        if ($saved == $types[$i] || $saved == ("" + ($i + 1)))
+            return $i + 1;
+    }
+    return 4;
+}
+
 // The saved settings; forced, they all go back to their defaults, otherwise only missing ones are made.
 proc performTangentConstraint_options(int $force)
 {
@@ -18,7 +30,7 @@ proc performTangentConstraint_options(int $force)
         -fv tangentConstraintUpX 0.0
         -fv tangentConstraintUpY 1.0
         -fv tangentConstraintUpZ 0.0
-        -iv tangentConstraintWorldUpType 4
+        -sv tangentConstraintWorldUpType "vector"
         -fv tangentConstraintWorldUpX 0.0
         -fv tangentConstraintWorldUpY 1.0
         -fv tangentConstraintWorldUpZ 0.0
@@ -38,9 +50,7 @@ proc string performTangentConstraint_command()
     $cmd += " -aimVector " + performTangentConstraint_vector("tangentConstraintAim");
     $cmd += " -upVector " + performTangentConstraint_vector("tangentConstraintUp");
     string $types[] = performTangentConstraint_upTypes();
-    int $type = `optionVar -query tangentConstraintWorldUpType`;
-    if ($type < 1 || $type > 5)
-        $type = 4;
+    int $type = performTangentConstraint_upTypeIndex();
     string $upType = $types[$type - 1];
     $cmd += " -worldUpType \"" + $upType + "\"";
     if ($upType == "vector" || $upType == "objectrotation")
@@ -61,7 +71,7 @@ global proc tangentConstraintSetup(string $parent, int $forceFactorySettings)
         -value3 `optionVar -query tangentConstraintAimZ` tangentConstraintAim;
     floatFieldGrp -edit -value1 `optionVar -query tangentConstraintUpX` -value2 `optionVar -query tangentConstraintUpY`
         -value3 `optionVar -query tangentConstraintUpZ` tangentConstraintUp;
-    optionMenuGrp -edit -select `optionVar -query tangentConstraintWorldUpType` tangentConstraintWorldUpType;
+    optionMenuGrp -edit -select (performTangentConstraint_upTypeIndex()) tangentConstraintWorldUpType;
     floatFieldGrp -edit -value1 `optionVar -query tangentConstraintWorldUpX`
         -value2 `optionVar -query tangentConstraintWorldUpY` -value3 `optionVar -query tangentConstraintWorldUpZ`
         tangentConstraintWorldUp;
@@ -89,7 +99,9 @@ global proc tangentConstraintCallback(string $parent, int $doIt)
         optionVar -floatValue ("tangentConstraint" + $g + "Y") `floatFieldGrp -query -value2 ("tangentConstraint" + $g)`;
         optionVar -floatValue ("tangentConstraint" + $g + "Z") `floatFieldGrp -query -value3 ("tangentConstraint" + $g)`;
     }
-    optionVar -intValue tangentConstraintWorldUpType `optionMenuGrp -query -select tangentConstraintWorldUpType`;
+    string $types[] = performTangentConstraint_upTypes();
+    int $type = `optionMenuGrp -query -select tangentConstraintWorldUpType`;
+    optionVar -stringValue tangentConstraintWorldUpType $types[$type - 1];
     optionVar -stringValue tangentConstraintWorldUpObject `textFieldGrp -query -text tangentConstraintWorldUpObject`;
     if ($doIt) {
         performTangentConstraint 0;

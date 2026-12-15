@@ -48,10 +48,22 @@ fn aim_normal_and_tangent_constraint_procedures() {
     // The option box: object up with an up object, leaving Z alone, half weight.
     ok(&mut c, "performAimConstraint 1;");
     assert_eq!(ok(&mut c, "floatFieldGrp -q -en aimConstraintWorldUp;"), json!(true));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 aimConstraintSkipAll;"), json!(true));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 aimConstraintSkip;"), json!(false));
+    // Replay the control's off callback with Y and Z still selected.
+    ok(&mut c, "checkBoxGrp -e -v1 0 -v2 1 -v3 1 aimConstraintSkip;");
+    let off = ok(&mut c, "checkBoxGrp -q -offCommand aimConstraintSkip;");
+    ok(&mut c, off.as_str().expect("axis off command"));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 aimConstraintSkipAll;"), json!(false));
+    ok(&mut c, "aimConstraintCallback aimConstraintOptions 0;");
+    for (axis, skip) in [("X", 1), ("Y", 0), ("Z", 0)] {
+        assert_eq!(ok(&mut c, &format!("optionVar -q aimConstraintSkip{axis};")), json!(skip));
+    }
+    ok(&mut c, "performAimConstraint 3;");
     ok(&mut c, "optionMenuGrp -e -sl 2 aimConstraintWorldUpType; aimConstraintEnabling aimConstraintOptions;");
     assert_eq!(ok(&mut c, "floatFieldGrp -q -en aimConstraintWorldUp;"), json!(false));
     assert_eq!(ok(&mut c, "textFieldGrp -q -en aimConstraintWorldUpObject;"), json!(true));
-    ok(&mut c, "textFieldGrp -e -tx upLoc aimConstraintWorldUpObject; checkBoxGrp -e -v1 0 aimConstraintSkipAll; checkBoxGrp -e -v3 0 aimConstraintSkip;");
+    ok(&mut c, "textFieldGrp -e -tx upLoc aimConstraintWorldUpObject; checkBoxGrp -e -v1 0 aimConstraintSkipAll; checkBoxGrp -e -v1 1 -v2 1 aimConstraintSkip;");
     ok(&mut c, "floatSliderGrp -e -v 0.5 aimConstraintWeight; aimConstraintCallback aimConstraintOptions 0;");
     assert_eq!(
         ok(&mut c, "performAimConstraint 2;"),
@@ -66,6 +78,38 @@ fn aim_normal_and_tangent_constraint_procedures() {
     assert_eq!(ok(&mut c, "size(`ls -type tangentConstraint`);"), json!(1));
     for k in ["aim", "normal", "tangent"] {
         clear(&mut c, &format!("{k}Constraint"), AIM_VARS);
+    }
+}
+
+#[test]
+fn constraint_options_restore_world_up_names_and_legacy_indices() {
+    for (command, prefix, select) in [
+        ("performTangentConstraint", "tangentConstraint", "curve -n path -d 1 -p 0 0 0 -p 10 0 0; spaceLocator -n slider; select -r path slider;"),
+        ("performNormalConstraint", "normalConstraint", "polyPlane -n ground; spaceLocator -n rider; select -r ground rider;"),
+        ("performAimConstraint", "aimConstraint", "spaceLocator -n target; move 0 0 5 target; spaceLocator -n aimer; select -r target aimer;"),
+    ] {
+        let mut c = Core::new();
+        clear(&mut c, prefix, AIM_VARS);
+        ok(&mut c, &format!("optionVar -sv {prefix}WorldUpType objectrotation; {command} 1;"));
+        assert_eq!(ok(&mut c, &format!("optionMenuGrp -q -sl {prefix}WorldUpType;")), json!(3));
+        assert_eq!(ok(&mut c, &format!("floatFieldGrp -q -en {prefix}WorldUp;")), json!(true));
+        assert_eq!(ok(&mut c, &format!("textFieldGrp -q -en {prefix}WorldUpObject;")), json!(true));
+        ok(&mut c, &format!("optionMenuGrp -e -sl 1 {prefix}WorldUpType; {prefix}Enabling {prefix}Options;"));
+        assert_eq!(ok(&mut c, &format!("floatFieldGrp -q -en {prefix}WorldUp;")), json!(false));
+        assert_eq!(ok(&mut c, &format!("textFieldGrp -q -en {prefix}WorldUpObject;")), json!(false));
+        ok(&mut c, &format!("{prefix}Callback {prefix}Options 0;"));
+        assert_eq!(ok(&mut c, &format!("optionVar -q {prefix}WorldUpType;")), json!("scene"));
+        ok(&mut c, select);
+        ok(&mut c, &format!("{prefix}Callback {prefix}Options 1;"));
+        assert_eq!(ok(&mut c, &format!("size(`ls -type {prefix}`);")), json!(1));
+        ok(&mut c, &format!("optionVar -iv {prefix}WorldUpType 2; {prefix}Setup {prefix}Options 0;"));
+        assert_eq!(ok(&mut c, &format!("optionMenuGrp -q -sl {prefix}WorldUpType;")), json!(2));
+        assert_eq!(ok(&mut c, &format!("textFieldGrp -q -en {prefix}WorldUpObject;")), json!(true));
+        ok(&mut c, &format!("{prefix}Setup {prefix}Options 1;"));
+        assert_eq!(ok(&mut c, &format!("optionMenuGrp -q -sl {prefix}WorldUpType;")), json!(4));
+        assert_eq!(ok(&mut c, &format!("optionVar -q {prefix}WorldUpType;")), json!("vector"));
+        ok(&mut c, "deleteUI -window OptionBoxWindow;");
+        clear(&mut c, prefix, AIM_VARS);
     }
 }
 

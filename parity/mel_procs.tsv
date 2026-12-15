@@ -3470,9 +3470,9 @@ aiffFO_changeImportAudioAtSpecifiedOffset		int $on	aiffFileOptions.mel	done	scri
 aiffFO_changeImportAudioAtStart		int $on	aiffFileOptions.mel	done	scripts/others/aiffFileOptions.mel
 aiffFO_changeInheritFileAudioOffset		int $on	aiffFileOptions.mel	done	scripts/others/aiffFileOptions.mel
 aiffFileOptions	int	string $parent, string $action, string $initialOptions, string $resultCallback	aiffFileOptions.mel	done	scripts/others/aiffFileOptions.mel
-aimConstraintCallback		string $parent, int $doIt	performAimConstraint.mel	partial	scripts/others/performAimConstraint.mel; the option box is not checked in a running window
-aimConstraintEnabling		string $parent	performAimConstraint.mel	partial	scripts/others/performAimConstraint.mel; the option box is not checked in a running window
-aimConstraintSetup		string $parent, int $forceFactorySettings	performAimConstraint.mel	partial	scripts/others/performAimConstraint.mel; the option box is not checked in a running window
+aimConstraintCallback		string $parent, int $doIt	performAimConstraint.mel	done	scripts/others/performAimConstraint.mel; crates/aztek_host/tests/procs_02_12e.rs
+aimConstraintEnabling		string $parent	performAimConstraint.mel	done	scripts/others/performAimConstraint.mel; crates/aztek_host/tests/procs_02_12e.rs
+aimConstraintSetup		string $parent, int $forceFactorySettings	performAimConstraint.mel	done	scripts/others/performAimConstraint.mel; crates/aztek_host/tests/procs_02_12e.rs
 alignCallback		string $parent, int $doIt, string $goToTool	performAlign.mel	done	scripts/others/performAlign.mel
 alignCurveCallback		string $parent, int $doIt, string $goToTool	performAlign.mel	done	scripts/others/performAlign.mel
 alignCurveProperties			alignCurveToolScript.mel	done	scripts/others/alignCurveToolScript.mel
@@ -10385,9 +10385,9 @@ normalBasedProjectionOptions			performNormalBasedProjection.mel	done	scripts/oth
 normalBasedProjectionOptionsUI	string		performNormalBasedProjection.mel	done	scripts/others/performNormalBasedProjection.mel; crates/aztek_host/tests/procs_issue_1897.rs
 normalBasedProjectionSetOptionVars		int $forceFactorySettings	performNormalBasedProjection.mel	done	scripts/others/performNormalBasedProjection.mel; crates/aztek_host/tests/procs_issue_1897.rs
 normalBasedProjectionUpdateUVSetField			performNormalBasedProjection.mel	done	scripts/others/performNormalBasedProjection.mel; crates/aztek_host/tests/procs_issue_1897.rs
-normalConstraintCallback		string $parent, int $doIt	performNormalConstraint.mel	partial	scripts/others/performNormalConstraint.mel; the option box is not checked in a running window
-normalConstraintEnabling		string $parent	performNormalConstraint.mel	partial	scripts/others/performNormalConstraint.mel; the option box is not checked in a running window
-normalConstraintSetup		string $parent, int $forceFactorySettings	performNormalConstraint.mel	partial	scripts/others/performNormalConstraint.mel; the option box is not checked in a running window
+normalConstraintCallback		string $parent, int $doIt	performNormalConstraint.mel	done	scripts/others/performNormalConstraint.mel; crates/aztek_host/tests/procs_02_12e.rs
+normalConstraintEnabling		string $parent	performNormalConstraint.mel	done	scripts/others/performNormalConstraint.mel; crates/aztek_host/tests/procs_02_12e.rs
+normalConstraintSetup		string $parent, int $forceFactorySettings	performNormalConstraint.mel	done	scripts/others/performNormalConstraint.mel; crates/aztek_host/tests/procs_02_12e.rs
 normalize	int	float $v[]	normalize.mel	done	native command
 normalizeCurve		string $curveName	normalizeCurve.mel	done	crates/aztek_host/tests/procs_issue_1885.rs
 normalizeCurves		string $animCurveEd	normalizeCurves.mel	done	crates/aztek_host/tests/procs_issue_1885.rs
@@ -14339,9 +14339,9 @@ synchronizeScriptEditorOption		int $newVal, string $menuItemSuffix	scriptEditorP
 takeBrowser		string $deviceEditorName	takeBrowser.mel	n/a	out of scope (decided 02/12/2026): input devices
 takeBrowserReadTake		string $path, string $fileType	takeBrowser.mel	n/a	out of scope (decided 02/12/2026): input devices
 tangentCVWin			tangentCVWin.mel	done	scripts/others/tangentCVWin.mel; crates/aztek_host/tests/procs_issue_1897.rs
-tangentConstraintCallback		string $parent, int $doIt	performTangentConstraint.mel	partial	scripts/others/performTangentConstraint.mel; the option box is not checked in a running window
-tangentConstraintEnabling		string $parent	performTangentConstraint.mel	partial	scripts/others/performTangentConstraint.mel; the option box is not checked in a running window
-tangentConstraintSetup		string $parent, int $forceFactorySettings	performTangentConstraint.mel	partial	scripts/others/performTangentConstraint.mel; the option box is not checked in a running window
+tangentConstraintCallback		string $parent, int $doIt	performTangentConstraint.mel	done	scripts/others/performTangentConstraint.mel; crates/aztek_host/tests/procs_02_12e.rs
+tangentConstraintEnabling		string $parent	performTangentConstraint.mel	done	scripts/others/performTangentConstraint.mel; crates/aztek_host/tests/procs_02_12e.rs
+tangentConstraintSetup		string $parent, int $forceFactorySettings	performTangentConstraint.mel	done	scripts/others/performTangentConstraint.mel; crates/aztek_host/tests/procs_02_12e.rs
 tangentContinuityControls		string $nodeName	AEalignCommon.mel	done	scripts/AETemplates/AEalignCommon.mel; crates/aztek_host/tests/procs_ae_align_common.rs
 targetIdToTargetName	string	string $targetId	createShapePanelMenu.mel	done	scripts/others/createShapePanelMenu.mel; crates/aztek_host/tests/procs_create_shape_panel_menu.rs
 targetWeldContextOptionsPopup			targetWeldContextOptionsPopup.mel	done	scripts/others/targetWeldContextOptionsPopup.mel; crates/aztek_host/tests/procs_issue_1890.rs
