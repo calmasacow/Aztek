@@ -50,8 +50,10 @@ global proc detachSkinOptions()
 
     string $parent = `columnLayout -adjustableColumn true detachSkinOptionsLayout`;
     radioButtonGrp -numberOfRadioButtons 3 -label "History:"
+        -columnWidth 2 100 -columnWidth 3 100 -columnWidth 4 100
         -labelArray3 "Delete history" "Keep history" "Bake history" -vertical detachSkinHistory;
-    checkBoxGrp -numberOfCheckBoxes 1 -label "Coloring:" -label1 "Remove joint colors" detachSkinRemoveColors;
+    checkBoxGrp -numberOfCheckBoxes 1 -columnWidth 2 150
+        -label "Coloring:" -label1 "Remove joint colors" detachSkinRemoveColors;
 
     if ($template)
         setUITemplate -popTemplate;
