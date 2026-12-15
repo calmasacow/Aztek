@@ -7683,3 +7683,62 @@ rebuild, scripted Attribute Editor, movie player, container presets, scripted Hy
 contexts, nParticle attributes or renderer registry, so those paths keep their state in option variables, use the
 available rebuild and native editor commands, or report the missing command, as `docs/SCRIPT_GAPS.md` records. Tests
 are `crates/aztek_host/tests/procs_issue_1940.rs`. Unchecked against the reference.
+
+## Graph Editor interface rework (15/12/2026)
+
+The Graph Editor window now follows the reference's interface: the full Edit, View, Select, Curves, Keys, Tangents, List,
+Show and Help menus, with the reference's submenus, separators, check and radio states, shortcuts and option-box marks;
+a toolbar of 37 buttons whose icons are drawn from scratch in `app/src/graph_icons.cpp` (key tools, frame controls,
+tangent types, default in/out tangents, buffer curve, tangent locks, auto-load, drag constraint, time and value snap,
+absolute/stacked/normalized views and infinity buttons), with the time and value fields and the reference's tooltips;
+and a painted left outliner listing the selected objects and their animated channels from the live `animCurves` query.
+
+The left panel has the Search field with recent searches, object headers with separate attribute and shape
+expand/collapse controls, curve icons that pin a channel, per-channel lock and mute icons, the reference's italic
+TRS-coloured channel labels, row hover tooltips, selection that filters the displayed curves, and the outliner's
+right-click menu. The outliner has a minimum expanded width that fits the padlock and mute buttons beside a channel
+name, snaps closed when dragged narrower, and keeps a visible grip handle on the separator for clicking or dragging it
+back open. Attribute rows select in multiples with the Outliner convention: Ctrl+click toggles, Shift+click selects
+the run from the last click, Ctrl+Shift+click adds the run, a Ctrl+click followed by Shift+click adds the new run to
+the existing selection, and click-dragging selects a run of rows (with Ctrl toggling the dragged run). An empty
+outliner selection shows no curves in the graph; selecting an object or attribute displays its curves (plus pinned
+channels). Clicking an empty outliner area clears all selections, including keyframe and curve selections. A small dot
+between a channel's pin and its name marks every curve that currently has a selected keyframe. Clicking a drawn curve
+selects all keyframes on that curve, showing the dot automatically. Lock and mute edit the scene (`setAttr -lock` and `muteChannel`); lock/mute aggregate state shows on
+the object row. The canvas gained the reference's dark ruler, yellow playhead, grid, key and tangent drawing, live
+view options for buffer curves, play-range shades, infinity display, curve names, key view, tangent display, time ruler
+placement, themes and selection masks, view undo/redo, frame playback range, center current time, drag constraints
+and time/value snapping. Toolbar, menu and panel state stay in sync.
+
+All animated attributes share the same curve model and view: `animCurves` produces `CurveView` records for every
+curve, and the canvas draws, frames, snaps, drags and tangent-edits them through the same paths. Unit conversion for
+keys, sampled curves, buffer curves, key offsets and tangent handles goes through the curve's own unit, so angle,
+linear and unitless channels behave alike (rotation keys no longer float away from their curves or jump when moved).
+
+Selection follows curves and frames rather than key indexes, so inserting, deleting, reordering or dragging keys keeps the
+same keys picked; hiding a curve drops its keys and curve selection. Auto-load-off refreshes the editor's own loaded
+objects, Isolate Curve keeps only the isolated selection, and Fixed tangents freeze their current slope through
+`keyTangent`. Stacked and normalized maps refresh when visibility changes, Invert Shown applies the object and attribute
+filters independently, Ctrl+click on an object header toggles the whole group, Show Animated Shapes shows all, one or
+no animated shape rows, bookmarks load and select their objects or curves, and selection changes no longer re-query the
+scene. Dragging handles and the time ruler keep their priority over the move/insert tools; curve hit-testing respects
+infinity clipping; the splitter reopens after a narrow resize; and the menu shortcuts (A/F/G/T, 1/2/3, H/J, Ctrl+Z/Y,
+Alt+Z/Y, Alt+/, Ctrl+F, F1) are registered actions. `keyTangent` query vectors and `filterCurve` tolerances use the
+current units, tangent-length lock preserves the weighted handle length while its direction turns, and the query cache
+entries carry curve type, lock and mute state directly.
+
+A second review pass fixed weighted tangent weight queries/edits in current units, time and value snapping to the
+resulting anchor key position, Snap Time to Selection against non-dragged keys only, selection preservation across
+stats/Scale/Snap/inbetween time edits, bookmarks loading and selecting objects or curves with Auto Load on or off
+(full-path labels and saved owning nodes), handle hit-testing following the tangent/key display visibility, stale
+mixed-tangent toolbar state, Prefer Selected Curves on curve picking, Isolate Curve visibility updates from canvas key
+selection, object-row selection respecting active filters/search, the Animation Layers Filter > Show Layer Weight
+toggle, and the outliner following the light theme.
+
+Menu entries whose command or operation is not available in Aztek are disabled and carry the tooltip
+`Not implemented yet`: Preferences, Scene Time Warp, Set Curve Colors..., lattice/scale/retime/sculpting tools, Bake
+Channel, Clamp Curves, Offset Curves, Reorder Rotation, Spreadsheet, Mute/Unmute Key, Ripple Delete, Show Upstream Curves,
+Show Results, Clip Time, Lock Play Range Shades, Channel Sets, Color Preferences, Show Auxiliary Nodes/Auxiliary Nodes,
+Select Attributes/Create/Delete Entry, Find Menu, Highlight What's New and Node and Attribute Reference, plus the
+outliner context submenus not yet built. Verified against the live Maya 2026 Graph Editor on the sample scene and by
+building the `aztek` app target; the app has no automated C++ interface test for this window.

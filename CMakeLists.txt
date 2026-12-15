@@ -110,6 +110,7 @@ add_executable(aztek WIN32
   app/src/markingmenu.cpp
   app/src/mainwindow.cpp
   app/src/grapheditor.cpp
+  app/src/graph_icons.cpp
   app/src/uveditor.cpp
   app/src/referenceeditor.cpp
   app/src/usdui.cpp

@@ -840,6 +840,11 @@ pub fn driven_by(g: &Graph, curve: NodeId) -> Vec<PlugRef> {
     out
 }
 
+/// Whether the channel a curve drives is locked: locked curves keep their keys against canvas edits.
+pub fn curve_locked(g: &Graph, curve: NodeId) -> bool {
+    driven_by(g, curve).iter().any(|p| g.is_locked(p))
+}
+
 /// Every (plug, curve) pair animating a node.
 pub fn curves_on(g: &Graph, node: NodeId) -> Vec<(PlugRef, NodeId)> {
     let mut out: Vec<(PlugRef, NodeId)> = Vec::new();
@@ -1668,10 +1673,18 @@ fn register_edit_keys(c: &mut Commands<Session>) {
                     }
                 }
                 let dt = a.float("timeOffset", 0.0);
-                let dv = a.float("valueOffset", 0.0);
+                let dv_in = a.float("valueOffset", 0.0);
+                let value_in = a.get("value").and_then(Value::as_f64);
                 let (itt, ott) = (tangent_flag(a, "inTangentType")?, tangent_flag(a, "outTangentType")?);
                 let mut n = 0;
                 for (curve, idx) in by_curve {
+                    if curve_locked(&s.graph, curve) {
+                        continue;
+                    }
+                    // Values and offsets arrive in the current units when called from a script or the interface.
+                    let vu = aztek_ops::units::factor(curve_unit(&s.graph, curve));
+                    let dv = if aztek_ops::units::user_call() { dv_in * vu } else { dv_in };
+                    let value = value_in.map(|v| if aztek_ops::units::user_call() { v * vu } else { v });
                     let mut k = keys_of(&s.graph, curve);
                     if a.bool("delete") {
                         let mut i = 0;
@@ -1700,7 +1713,7 @@ fn register_edit_keys(c: &mut Commands<Session>) {
                             key.breakdown = b;
                         }
                         key.t = a.get("time").and_then(Value::as_f64).unwrap_or(key.t + dt);
-                        key.v = a.get("value").and_then(Value::as_f64).unwrap_or(key.v + dv);
+                        key.v = value.unwrap_or(key.v + dv);
                         if let Some(t) = itt {
                             key.itt = t;
                         }

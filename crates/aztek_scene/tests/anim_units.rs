@@ -45,6 +45,34 @@ fn the_clock() {
     run(&mut s, "currentUnit", json!({"linear": "meter"}));
     assert_eq!(q(&mut s, "currentUnit", "linear"), json!("m"));
     assert_eq!(run(&mut s, "currentUnit", json!({"query": true, "queried": ["linear"], "fullName": true})), json!("meter"));
+    // A weighted tangent vector edits and queries in the current value unit.
+    run(&mut s, "polyCube", json!({}));
+    run(&mut s, "setKeyframe", json!({"args": ["pCube2.tx"], "time": 1, "value": 1.0}));
+    run(&mut s, "keyTangent", json!({"args": ["pCube2.tx"], "edit": true, "weightedTangents": true}));
+    run(&mut s, "keyTangent", json!({"args": ["pCube2.tx"], "edit": true, "time": 1, "lock": false, "weightLock": false}));
+    run(&mut s, "keyTangent", json!({"args": ["pCube2.tx"], "edit": true, "time": 1, "ox": 1.0, "oy": 1.0}));
+    let vec_xy = run(&mut s, "keyTangent", json!({"args": ["pCube2.tx"], "query": true, "time": 1, "queried": ["ox", "oy", "outWeight"]}));
+    assert!((vec_xy[0].as_f64().unwrap() - 1.0).abs() < 1e-3, "{vec_xy}");
+    assert!((vec_xy[1].as_f64().unwrap() - 1.0).abs() < 1e-3, "{vec_xy}");
+    assert!((vec_xy[2].as_f64().unwrap() - 2f64.sqrt()).abs() < 1e-3, "{vec_xy}");
+    run(&mut s, "keyTangent", json!({"args": ["pCube2.tx"], "edit": true, "time": 1, "outAngle": 45.0, "outWeight": 3.0}));
+    let weight = run(&mut s, "keyTangent", json!({"args": ["pCube2.tx"], "query": true, "time": 1, "queried": ["outWeight", "outAngle"]}));
+    assert!((weight[0].as_f64().unwrap() - 3.0).abs() < 1e-3, "{weight}");
+    assert!((weight[1].as_f64().unwrap() - 45.0).abs() < 1e-6, "{weight}");
+    // Lock Tangent Length keeps the user-space length when the handle turns in metres too.
+    run(&mut s, "keyTangent", json!({"args": ["pCube2.tx"], "edit": true, "time": 1, "weightLock": true, "outAngle": 0.0, "outWeight": 3.0}));
+    run(&mut s, "keyTangent", json!({"args": ["pCube2.tx"], "edit": true, "time": 1, "ox": 1.0, "oy": 1.0}));
+    let locked = run(&mut s, "keyTangent", json!({"args": ["pCube2.tx"], "query": true, "time": 1, "queried": ["outWeight", "outAngle"]}));
+    assert!((locked[0].as_f64().unwrap() - 3.0).abs() < 1e-6, "locked length in metres: {locked}");
+    assert!((locked[1].as_f64().unwrap() - 45.0).abs() < 1e-6, "locked angle in metres: {locked}");
+    // With both tangent locks on, turning one handle keeps the other side's length in metres as well.
+    run(&mut s, "keyTangent", json!({"args": ["pCube2.tx"], "edit": true, "time": 1, "lock": true, "weightLock": true, "inAngle": 0.0, "inWeight": 3.0, "outAngle": 0.0, "outWeight": 3.0}));
+    run(&mut s, "keyTangent", json!({"args": ["pCube2.tx"], "edit": true, "time": 1, "ox": 1.0, "oy": 1.0}));
+    let both = run(&mut s, "keyTangent", json!({"args": ["pCube2.tx"], "query": true, "time": 1, "queried": ["inWeight", "outWeight", "inAngle", "outAngle"]}));
+    assert!((both[0].as_f64().unwrap() - 3.0).abs() < 1e-6, "locked in length in metres: {both}");
+    assert!((both[1].as_f64().unwrap() - 3.0).abs() < 1e-6, "locked out length in metres: {both}");
+    assert!((both[2].as_f64().unwrap() - 45.0).abs() < 1e-6, "locked in angle in metres: {both}");
+    assert!((both[3].as_f64().unwrap() - 45.0).abs() < 1e-6, "locked out angle in metres: {both}");
     run(&mut s, "currentUnit", json!({"linear": "cm"}));
 
     // Times with a unit, and -e -u.
