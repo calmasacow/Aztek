@@ -21,6 +21,34 @@ const AIM_VARS: &[&str] = &[
 ];
 
 #[test]
+fn nurbs_cone_sweep_options() {
+    let mut c = Core::new();
+    let vars = &["Axis", "StartSweep", "EndSweep", "Radius", "HeightRatio", "Degree", "Sections", "Spans"];
+    clear(&mut c, "nurbsCone", vars);
+    ok(&mut c, "performNurbsCone 1;");
+
+    for field in ["nurbsConeStartSweep", "nurbsConeEndSweep"] {
+        assert_eq!(ok(&mut c, &format!("floatSliderGrp -q -fmn {field};")).as_f64(), Some(0.0));
+        assert_eq!(ok(&mut c, &format!("floatSliderGrp -q -fmx {field};")).as_f64(), Some(360.0));
+    }
+    ok(&mut c, "floatSliderGrp -e -v 15 nurbsConeStartSweep; floatSliderGrp -e -v 180 nurbsConeEndSweep;");
+    ok(&mut c, "nurbsConeCallback nurbsConeOptions 0;");
+    assert_eq!(ok(&mut c, "size(`ls -type nurbsSurface`);"), json!(0));
+    ok(&mut c, "nurbsConeCallback nurbsConeOptions 1;");
+    let made = ok(&mut c, "ls -sl;");
+    let cone = made[0].as_str().expect("selected cone");
+    for (flag, expected) in [("startSweep", 15.0), ("endSweep", 180.0)] {
+        let actual = ok(&mut c, &format!("cone -q -{flag} {cone};")).as_f64().unwrap();
+        assert!((actual - expected).abs() < 1e-6, "{flag}: {actual}");
+    }
+
+    ok(&mut c, "nurbsConeSetup nurbsConeOptions 1;");
+    assert_eq!(ok(&mut c, "floatSliderGrp -q -v nurbsConeStartSweep;").as_f64(), Some(0.0));
+    assert_eq!(ok(&mut c, "floatSliderGrp -q -v nurbsConeEndSweep;").as_f64(), Some(360.0));
+    clear(&mut c, "nurbsCone", vars);
+}
+
+#[test]
 fn aim_normal_and_tangent_constraint_procedures() {
     let mut c = Core::new();
     for k in ["aim", "normal", "tangent"] {
