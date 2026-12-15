@@ -197,6 +197,27 @@ impl Film {
         self.done.fill(false);
     }
 
+    /// Transfer a rectangle between the frame and a worker's film with the same AOV layout.
+    /// Copy the running statistics too, so later passes continue in the same floating point order.
+    pub(crate) fn copy_rect(&mut self, from: &Film, [x, y]: [u32; 2], [u, v]: [u32; 2], [w, h]: [u32; 2]) {
+        debug_assert_eq!(self.aovs, from.aovs);
+        for row in 0..h {
+            let i = ((y + row) * self.width + x) as usize;
+            let j = ((v + row) * from.width + u) as usize;
+            let dst = i..i + w as usize;
+            let src = j..j + w as usize;
+            for (image, part) in self.sums.iter_mut().zip(&from.sums) {
+                image[dst.clone()].copy_from_slice(&part[src.clone()]);
+            }
+            self.weights[dst.clone()].copy_from_slice(&from.weights[src.clone()]);
+            self.nearest[dst.clone()].copy_from_slice(&from.nearest[src.clone()]);
+            self.counts[dst.clone()].copy_from_slice(&from.counts[src.clone()]);
+            self.mean[dst.clone()].copy_from_slice(&from.mean[src.clone()]);
+            self.m2[dst.clone()].copy_from_slice(&from.m2[src.clone()]);
+            self.done[dst].copy_from_slice(&from.done[src]);
+        }
+    }
+
     /// Adds one camera sample to pixel i, with filter weight w at distance d from the centre.
     pub fn add(&mut self, i: usize, s: &SampleOut, w: f32, d: f32) {
         let closer = d < self.nearest[i];

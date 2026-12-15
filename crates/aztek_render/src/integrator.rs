@@ -16,7 +16,7 @@ use crate::shade::{self, Resolved};
 pub const MAX_GROUPS: usize = 8;
 pub type Groups = [Vec3; MAX_GROUPS];
 
-pub struct Tracer<'a> {
+pub struct Tracer<'a, const GROUPS: bool = true> {
     pub s: &'a Scene,
     pub rays: Cell<u64>,
 }
@@ -90,7 +90,13 @@ pub fn clamp_max(c: Vec3, limit: f32) -> Vec3 {
 
 impl<'a> Tracer<'a> {
     pub fn new(s: &'a Scene) -> Tracer<'a> {
-        Tracer { s, rays: Cell::new(0) }
+        Self::for_render(s)
+    }
+}
+
+impl<'a, const GROUPS: bool> Tracer<'a, GROUPS> {
+    pub(crate) fn for_render(s: &'a Scene) -> Self {
+        Self { s, rays: Cell::new(0) }
     }
 
     fn count(&self) {
@@ -235,7 +241,9 @@ impl<'a> Tracer<'a> {
                 for c in 0..6 {
                     let v = contrib[c] * tr;
                     out[c] += v;
-                    groups[light.group as usize % MAX_GROUPS] += v;
+                    if GROUPS {
+                        groups[light.group as usize % MAX_GROUPS] += v;
+                    }
                 }
             }
         }
@@ -296,7 +304,9 @@ impl<'a> Tracer<'a> {
             let w = if camera || prev.delta { 1.0 } else { power_heuristic(prev.bsdf_count * prev.pdf, m * pdf) };
             let v = throughput * le * (w * lw);
             sum += v;
-            groups[light.group as usize % MAX_GROUPS] += v;
+            if GROUPS {
+                groups[light.group as usize % MAX_GROUPS] += v;
+            }
         }
         sum
     }
