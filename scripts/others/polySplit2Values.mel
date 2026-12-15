@@ -1,0 +1,113 @@
+// polySplit2Values: reads the poly split tool's context into its Tool Settings page and writes a colour control back to the
+// context. Each control is edited only when the page holds it; a value the context does not answer comes from, and goes
+// back to, an option variable, so the page keeps working on a host whose context answers fewer flags.
+
+// One control's value from the context, else the saved option variable, else the fallback.
+proc string psvContextValue(string $flag, string $tool, string $fallback)
+{
+	// The saved setting first: it is what the page last wrote, while a context that does not know a flag answers 0.
+	string $value = "";
+	catchQuiet($value = `optionVar -query ("polySplit2_" + $flag)`);
+	if ($value == "" && `contextInfo -exists $tool`)
+		catchQuiet($value = eval("polySplitCtx2 -query -" + $flag + " " + $tool));
+	if ($value == "")
+		$value = $fallback;
+	return $value;
+}
+
+// Writes a colour control's colour to the context, and keeps it.
+global proc polySplit2ValuesSetColor(string $tool, string $flag, string $control)
+{
+	if (!`colorSliderGrp -exists $control`)
+		return;
+	float $colour[] = {};
+	catchQuiet($colour = `colorSliderGrp -query -rgbValue $control`);
+	if (size($colour) < 3)
+		return;
+	optionVar -stringValue ("polySplit2_" + $flag) ($colour[0] + " " + $colour[1] + " " + $colour[2]);
+	if (`contextInfo -exists $tool`)
+		catchQuiet(eval("polySplitCtx2 -edit -" + $flag + " " + $colour[0] + " " + $colour[1] + " " + $colour[2] + " " + $tool));
+}
+
+// A colour control's colour as the context has it, saved, or with the fallback.
+proc string psvColour(string $flag, string $tool, string $fallback)
+{
+	string $saved = "";
+	catchQuiet($saved = `optionVar -query ("polySplit2_" + $flag)`);
+	if ($saved != "")
+		return $saved;
+	float $colour[] = {};
+	if (`contextInfo -exists $tool`)
+		catchQuiet($colour = eval("polySplitCtx2 -query -" + $flag + " " + $tool));
+	if (size($colour) >= 3)
+		return $colour[0] + " " + $colour[1] + " " + $colour[2];
+	return $fallback;
+}
+
+// Fills the split tool's page from the context.
+global proc polySplit2Values(string $toolName)
+{
+	string $location = "";
+	catchQuiet($location = `toolPropertyWindow -query -location`);
+	if ($location != "")
+		catchQuiet(`setParent $location`);
+	if (`exists toolPropertySetCommon`)
+		catchQuiet(`toolPropertySetCommon($toolName, "", "PolySplitTool")`);
+	if (`exists toolPropertySelect`)
+		catchQuiet(`toolPropertySelect("polySplit2")`);
+
+	int $detach = (psvContextValue("detachEdges", $toolName, "0") != "0");
+	if (`checkBoxGrp -exists PolySplit2DetachEdges`)
+		catchQuiet(`checkBoxGrp -edit -value1 $detach
+			-onCommand1 ("polySplitCtx2 -edit -detachEdges true " + $toolName)
+			-offCommand1 ("polySplitCtx2 -edit -detachEdges false " + $toolName) PolySplit2DetachEdges`);
+
+	int $constrain = (psvContextValue("constrainToEdges", $toolName, "0") != "0");
+	if (`checkBoxGrp -exists PolySplit2ConstrainToEdge`)
+		catchQuiet(`checkBoxGrp -edit -value1 $constrain
+			-onCommand1 ("polySplitCtx2 -edit -constrainToEdges true " + $toolName)
+			-offCommand1 ("polySplitCtx2 -edit -constrainToEdges false " + $toolName) PolySplit2ConstrainToEdge`);
+
+	int $edgeFlow = (psvContextValue("insertWithEdgeFlow", $toolName, "0") != "0");
+	if (`checkBoxGrp -exists PolySplit2InsertWithEdgeFlow`)
+		catchQuiet(`checkBoxGrp -edit -value1 $edgeFlow
+			-onCommand1 ("polySplitCtx2 -edit -insertWithEdgeFlow true " + $toolName)
+			-offCommand1 ("polySplitCtx2 -edit -insertWithEdgeFlow false " + $toolName) PolySplit2InsertWithEdgeFlow`);
+
+	float $adjust = (float)psvContextValue("adjustEdgeFlow", $toolName, "0.0");
+	if (`floatSliderGrp -exists PolySplit2AdjustEdgeFlow`)
+		catchQuiet(`floatSliderGrp -edit -enable $edgeFlow -value $adjust
+			-changeCommand ("polySplitCtx2 -edit -adjustEdgeFlow #1 " + $toolName) PolySplit2AdjustEdgeFlow`);
+
+	int $magnets = (int)psvContextValue("edgeMagnets", $toolName, "0");
+	if (`intFieldGrp -exists PolySplit2EdgeMagnets`)
+		catchQuiet(`intFieldGrp -edit -value1 $magnets
+			-changeCommand ("polySplitCtx2 -edit -edgeMagnets #1 " + $toolName) PolySplit2EdgeMagnets`);
+
+	float $tolerance = (float)psvContextValue("snappingTolerance", $toolName, "0.0");
+	if (`floatSliderGrp -exists PolySplit2SnapTolerance`)
+		catchQuiet(`floatSliderGrp -edit -value $tolerance
+			-changeCommand ("polySplitCtx2 -edit -snappingTolerance #1 " + $toolName) PolySplit2SnapTolerance`);
+
+	string $colours[] = {
+		"snappedToEdgeColor", "polySplit2EdgeColorSlider", "1 1 0",
+		"snappedToFaceColor", "polySplit2FaceColorSlider", "0 1 1",
+		"snappedToVertexColor", "polySplit2VertexColorSlider", "1 0 1",
+		"snappedToMagnetColor", "polySplit2MagnetColorSlider", "1 1 1",
+		"highlightPointColor", "polySplit2PSHColorSlider", "0 1 0",
+		"splitLineColor", "polySplit2LineColorSlider", "1 0 0"
+	};
+	int $count = size($colours);
+	for ($i = 0; $i + 2 < $count; $i += 3) {
+		string $flag = $colours[$i];
+		string $control = $colours[$i + 1];
+		string $fallback = $colours[$i + 2];
+		string $value = psvColour($flag, $toolName, $fallback);
+		float $rgb[] = {};
+		tokenize $value " " $rgb;
+		if (!`colorSliderGrp -exists $control` || size($rgb) < 3)
+			continue;
+		string $command = "polySplit2ValuesSetColor \"" + $toolName + "\" \"" + $flag + "\" \"" + $control + "\"";
+		catchQuiet(`colorSliderGrp -edit -rgbValue $rgb[0] $rgb[1] $rgb[2] -changeCommand $command $control`);
+	}
+}

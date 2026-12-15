@@ -1,0 +1,63 @@
+// texSculptCacheContextMM: the UV sculpt tool marking menu. The host has no texSculptCacheContext, so the last brush is
+// kept in an option variable and every context edit is made only when the context exists.
+global string $gCurrentUVBrushMode = "";
+global string $gLastUVBrushMode = "";
+
+proc texSculptSetMode(string $mode)
+{
+	global string $gLastUVBrushMode;
+	$gLastUVBrushMode = $mode;
+	optionVar -stringValue texSculptLastUVBrushMode $mode;
+	if (`exists texSculptCacheContext`) {
+		catchQuiet(`texSculptCacheContext -edit -mode $mode texSculptCacheContextObj`);
+		catchQuiet(`setToolTo texSculptCacheContextObj`);
+	}
+}
+
+global proc texSculptCacheContextMM(string $editor, string $editorCmd)
+{
+	global string $gLastUVBrushMode;
+	string $update = "txtWndUpdateEditor(\"" + $editor + "\", \"" + $editorCmd + "\", \"null\", 101);";
+	string $last = $gLastUVBrushMode;
+	if ($last == "Freeze")
+		$last = "Pin";
+	menuItem -radialPosition "N" -label "Invert Pin" -command ("if (`exists UVEditorInvertPin`) UVEditorInvertPin; " + $update) ($editor + "Invert");
+	menuItem -radialPosition "NE" -label "Cut UV Tool" -command ("if (`exists texCutUVContext`) { setToolTo texCutUVContext; texCutContext -edit -mode Cut texCutUVContext; } " + $update) ($editor + "UVCutTool");
+	menuItem -radialPosition "E" -label ("Last Tool: " + $last) -command ("setToolToLastTool(\"" + $editor + "\"); " + $update) ($editor + "LastTool");
+	menuItem -radialPosition "SE" -label "Grab UV Tool" -command ("texSculptSetMode \"Grab\"; " + $update) ($editor + "UVGrabTool");
+	menuItem -radialPosition "S" -label "Pin UV Tool" -command ("texSculptSetMode \"Freeze\"; " + $update) ($editor + "UVPinTool");
+	menuItem -radialPosition "W" -label "Falloff Type" -subMenu true ($editor + "FalloffType");
+		menuItem -radialPosition "W" -label "Hybrid" -command ("if (`exists texSculptCacheContext`) texSculptCacheContext -edit -falloffType 0 `currentCtx`;") ($editor + "FalloffHybrid");
+		menuItem -radialPosition "SW" -label "Surface" -command ("if (`exists texSculptCacheContext`) texSculptCacheContext -edit -falloffType 1 `currentCtx`;") ($editor + "FalloffSurface");
+		menuItem -radialPosition "S" -label "Volume" -command ("if (`exists texSculptCacheContext`) texSculptCacheContext -edit -falloffType 2 `currentCtx`;") ($editor + "FalloffVolume");
+}
+
+global proc setToolToLastTool(string $editor)
+{
+	global string $gLastUVBrushMode;
+	string $tool = `currentCtx`;
+	string $mode = $gLastUVBrushMode;
+	if ($mode == "")
+		catchQuiet($mode = `optionVar -query texSculptLastUVBrushMode`);
+	if ($mode == "Grab" || $mode == "Freeze" || $mode == "Pinch" || $mode == "Smear" || $mode == "Bulge") {
+		if (`exists texSculptCacheContext`) {
+			catchQuiet(`setToolTo texSculptCacheContextObj`);
+			catchQuiet(`texSculptCacheContext -edit -mode $mode texSculptCacheContextObj`);
+		}
+	} else if ($mode == "Cut" || $mode == "Sew") {
+		if (`exists texCutUVContext`) {
+			catchQuiet(`setToolTo texCutUVContext`);
+			catchQuiet(`texCutContext -edit -mode $mode texCutUVContext`);
+		}
+	} else if ($mode == "Unfold") {
+		if (`exists texUnfoldUVContext`)
+			catchQuiet(`setToolTo texUnfoldUVContext`);
+		if (`exists Unfold3DContext`)
+			catchQuiet(`Unfold3DContext -edit -unfold $tool`);
+	} else if ($mode == "Optimize") {
+		if (`exists texUnfoldUVContext`)
+			catchQuiet(`setToolTo texUnfoldUVContext`);
+		if (`exists Unfold3DContext`)
+			catchQuiet(`Unfold3DContext -edit -optimize $tool`);
+	}
+}

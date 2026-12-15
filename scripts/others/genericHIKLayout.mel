@@ -1,0 +1,122 @@
+// genericHIKLayout: the Humanoid IK Attribute Editor layouts shared by the state, skeleton and character templates.
+// hikNiceLabel gives a roll bone its readable name; the layout calls the template's add procedure for every slot.
+global proc string hikNiceLabel(string $attrName)
+{
+	string $label = $attrName;
+	int $leaf = 0;
+	if (!`exists isLeafRollBone`)
+		catchQuiet(`eval("source \"hikSkeletonUtils.mel\"")`);
+	if (`exists isLeafRollBone`)
+		catchQuiet($leaf = `isLeafRollBone $attrName`);
+	if ($leaf) {
+		string $short = "";
+		catchQuiet($short = `stringRemovePrefix $attrName "Leaf"`);
+		if ($short == "")
+			$short = $attrName;
+		catchQuiet($label = `interToUI $short`);
+	}
+	return $label;
+}
+
+proc hikLayoutCall(string $func, string $name)
+{
+	catchQuiet(`eval($func + " \"" + $name + "\"")`);
+}
+
+proc hikLayoutGroup(string $func, string $label, string $names[])
+{
+	editorTemplate -beginLayout $label -collapse 1;
+	for ($name in $names)
+		hikLayoutCall($func, $name);
+	editorTemplate -endLayout;
+}
+
+global proc genericHIKLayout(string $func)
+{
+	string $base[] = {"Reference", "Hips", "LeftUpLeg", "LeftLeg", "LeftFoot", "RightUpLeg", "RightLeg",
+		"RightFoot", "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand",
+		"Head", "LeftToeBase", "RightToeBase", "LeftShoulder", "RightShoulder", "LeftFingerBase",
+		"RightFingerBase"};
+	for ($name in $base)
+		hikLayoutCall($func, $name);
+
+	string $spine[] = {"Spine", "Spine1", "Spine2", "Spine3", "Spine4", "Spine5", "Spine6", "Spine7", "Spine8", "Spine9"};
+	hikLayoutGroup($func, "Spine", $spine);
+	string $neck[] = {"Neck", "Neck1", "Neck2", "Neck3", "Neck4", "Neck5", "Neck6", "Neck7", "Neck8", "Neck9"};
+	hikLayoutGroup($func, "Neck", $neck);
+
+	editorTemplate -beginLayout "Roll" -collapse 1;
+	string $leftLeg[] = {"LeftUpLegRoll", "LeftLegRoll", "LeafLeftUpLegRoll1", "LeafLeftUpLegRoll2",
+		"LeafLeftUpLegRoll3", "LeafLeftUpLegRoll4", "LeafLeftUpLegRoll5", "LeafLeftLegRoll1",
+		"LeafLeftLegRoll2", "LeafLeftLegRoll3", "LeafLeftLegRoll4", "LeafLeftLegRoll5"};
+	hikLayoutGroup($func, "Left Leg", $leftLeg);
+	string $rightLeg[] = {"RightUpLegRoll", "RightLegRoll", "LeafRightUpLegRoll1", "LeafRightUpLegRoll2",
+		"LeafRightUpLegRoll3", "LeafRightUpLegRoll4", "LeafRightUpLegRoll5", "LeafRightLegRoll1",
+		"LeafRightLegRoll2", "LeafRightLegRoll3", "LeafRightLegRoll4", "LeafRightLegRoll5"};
+	hikLayoutGroup($func, "Right Leg", $rightLeg);
+	string $leftArm[] = {"LeftArmRoll", "LeftForeArmRoll", "LeafLeftArmRoll1", "LeafLeftArmRoll2",
+		"LeafLeftArmRoll3", "LeafLeftArmRoll4", "LeafLeftArmRoll5", "LeafLeftForeArmRoll1",
+		"LeafLeftForeArmRoll2", "LeafLeftForeArmRoll3", "LeafLeftForeArmRoll4", "LeafLeftForeArmRoll5"};
+	hikLayoutGroup($func, "Left Arm", $leftArm);
+	string $rightArm[] = {"RightArmRoll", "RightForeArmRoll", "LeafRightArmRoll1", "LeafRightArmRoll2",
+		"LeafRightArmRoll3", "LeafRightArmRoll4", "LeafRightArmRoll5", "LeafRightForeArmRoll1",
+		"LeafRightForeArmRoll2", "LeafRightForeArmRoll3", "LeafRightForeArmRoll4", "LeafRightForeArmRoll5"};
+	hikLayoutGroup($func, "Right Arm", $rightArm);
+	editorTemplate -endLayout;
+
+	string $leftHand[];
+	$leftHand[0] = "LeftHandThumb1";
+	string $fingersLeftHand[] = {"Thumb", "Index", "Middle", "Ring", "Pinky"};
+	for ($finger in $fingersLeftHand) {
+		for ($part = 1; $part <= 4; $part++)
+			$leftHand[size($leftHand)] = "LeftHand" + $finger + $part;
+	}
+	for ($part = 1; $part <= 4; $part++)
+		$leftHand[size($leftHand)] = "LeftHandExtraFinger" + $part;
+	string $allLeftHand[] = {"Thumb", "Index", "Middle", "Ring", "Pinky", "ExtraFinger"};
+	for ($finger in $allLeftHand)
+		$leftHand[size($leftHand)] = "LeftInHand" + $finger;
+	hikLayoutGroup($func, "Left Hand", $leftHand);
+
+	string $rightHand[];
+	$rightHand[0] = "RightHandThumb1";
+	string $fingersRightHand[] = {"Thumb", "Index", "Middle", "Ring", "Pinky"};
+	for ($finger in $fingersRightHand) {
+		for ($part = 1; $part <= 4; $part++)
+			$rightHand[size($rightHand)] = "RightHand" + $finger + $part;
+	}
+	for ($part = 1; $part <= 4; $part++)
+		$rightHand[size($rightHand)] = "RightHandExtraFinger" + $part;
+	string $allRightHand[] = {"Thumb", "Index", "Middle", "Ring", "Pinky", "ExtraFinger"};
+	for ($finger in $allRightHand)
+		$rightHand[size($rightHand)] = "RightInHand" + $finger;
+	hikLayoutGroup($func, "Right Hand", $rightHand);
+
+	string $leftFoot[];
+	$leftFoot[0] = "LeftFootThumb1";
+	string $fingersLeftFoot[] = {"Thumb", "Index", "Middle", "Ring", "Pinky"};
+	for ($finger in $fingersLeftFoot) {
+		for ($part = 1; $part <= 4; $part++)
+			$leftFoot[size($leftFoot)] = "LeftFoot" + $finger + $part;
+	}
+	for ($part = 1; $part <= 4; $part++)
+		$leftFoot[size($leftFoot)] = "LeftFootExtraFinger" + $part;
+	string $allLeftFoot[] = {"Thumb", "Index", "Middle", "Ring", "Pinky", "ExtraFinger"};
+	for ($finger in $allLeftFoot)
+		$leftFoot[size($leftFoot)] = "LeftInFoot" + $finger;
+	hikLayoutGroup($func, "Left Foot", $leftFoot);
+
+	string $rightFoot[];
+	$rightFoot[0] = "RightFootThumb1";
+	string $fingersRightFoot[] = {"Thumb", "Index", "Middle", "Ring", "Pinky"};
+	for ($finger in $fingersRightFoot) {
+		for ($part = 1; $part <= 4; $part++)
+			$rightFoot[size($rightFoot)] = "RightFoot" + $finger + $part;
+	}
+	for ($part = 1; $part <= 4; $part++)
+		$rightFoot[size($rightFoot)] = "RightFootExtraFinger" + $part;
+	string $allRightFoot[] = {"Thumb", "Index", "Middle", "Ring", "Pinky", "ExtraFinger"};
+	for ($finger in $allRightFoot)
+		$rightFoot[size($rightFoot)] = "RightInFoot" + $finger;
+	hikLayoutGroup($func, "Right Foot", $rightFoot);
+}

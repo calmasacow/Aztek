@@ -4,9 +4,18 @@
 // The saved settings; forced, they all go back to their defaults, otherwise only missing ones are made.
 proc performMirrorJoint_options(int $force)
 {
+    // Use old Aztek values only to initialize missing preferences.
+    int $plane = 1;
+    int $function = 1;
+    if (!$force) {
+        if (`optionVar -exists mirrorJointPlane`)
+            $plane = `optionVar -query mirrorJointPlane`;
+        if (`optionVar -exists mirrorJointBehavior`)
+            $function = `optionVar -query mirrorJointBehavior` ? 1 : 2;
+    }
     optionVar -init $force -category "Skeleton.Mirror Skeleton"
-        -iv mirrorJointPlane 2
-        -iv mirrorJointBehavior 1
+        -iv mirrorJointMode $plane
+        -iv mirrorJointFunction $function
         -sv mirrorJointSearch ""
         -sv mirrorJointReplace "";
 }
@@ -15,11 +24,11 @@ proc string performMirrorJoint_command()
 {
     performMirrorJoint_options(0);
     string $planes[] = {"-mirrorXY", "-mirrorYZ", "-mirrorXZ"};
-    int $plane = `optionVar -query mirrorJointPlane`;
+    int $plane = `optionVar -query mirrorJointMode`;
     if ($plane < 1 || $plane > 3)
-        $plane = 2;
+        $plane = 1;
     string $cmd = "mirrorJoint " + $planes[$plane - 1];
-    if (`optionVar -query mirrorJointBehavior`)
+    if (`optionVar -query mirrorJointFunction` == 1)
         $cmd += " -mirrorBehavior";
     string $search = `optionVar -query mirrorJointSearch`;
     string $replace = `optionVar -query mirrorJointReplace`;
@@ -33,8 +42,8 @@ global proc mirrorJointSetup(string $parent, int $forceFactorySettings)
 {
     performMirrorJoint_options($forceFactorySettings);
     setParent $parent;
-    radioButtonGrp -edit -select `optionVar -query mirrorJointPlane` mirrorJointPlane;
-    radioButtonGrp -edit -select (`optionVar -query mirrorJointBehavior` ? 1 : 2) mirrorJointFunction;
+    radioButtonGrp -edit -select `optionVar -query mirrorJointMode` mirrorJointPlane;
+    radioButtonGrp -edit -select `optionVar -query mirrorJointFunction` mirrorJointFunction;
     textFieldGrp -edit -text `optionVar -query mirrorJointSearch` mirrorJointSearch;
     textFieldGrp -edit -text `optionVar -query mirrorJointReplace` mirrorJointReplace;
 }
@@ -43,8 +52,8 @@ global proc mirrorJointSetup(string $parent, int $forceFactorySettings)
 global proc mirrorJointCallback(string $parent, int $doIt)
 {
     setParent $parent;
-    optionVar -intValue mirrorJointPlane `radioButtonGrp -query -select mirrorJointPlane`;
-    optionVar -intValue mirrorJointBehavior (`radioButtonGrp -query -select mirrorJointFunction` == 1);
+    optionVar -intValue mirrorJointMode `radioButtonGrp -query -select mirrorJointPlane`;
+    optionVar -intValue mirrorJointFunction `radioButtonGrp -query -select mirrorJointFunction`;
     optionVar -stringValue mirrorJointSearch `textFieldGrp -query -text mirrorJointSearch`;
     optionVar -stringValue mirrorJointReplace `textFieldGrp -query -text mirrorJointReplace`;
     if ($doIt) {

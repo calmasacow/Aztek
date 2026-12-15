@@ -1,0 +1,122 @@
+// buildSelectObjectMM: the object mask marking menu. Submenu heads turn a whole group of object masks on through
+// setObjectPickMask, leaves add or drop one type, and the overflow items turn every mask on or off, save the mask to the
+// shelf, or go back to component mode. A mask the host does not have reads as off and its item still builds.
+
+// One object mask's state, 0 when the host has no such mask.
+proc int sommOn(string $flag)
+{
+	int $on = 0;
+	catchQuiet($on = eval("selectType -query -" + $flag));
+	return $on ? 1 : 0;
+}
+
+// A leaf item: the mask's state as a check box and the command that toggles it.
+proc sommLeaf(string $label, string $position, string $flag)
+{
+	menuItem -radialPosition $position -label $label -checkBox (sommOn($flag))
+		-command ("catchQuiet(`selectType -" + $flag + " " + (!sommOn($flag)) + "`)");
+}
+
+// A group head: on when any of the group's masks is on, and its command turns the whole group on.
+proc sommGroup(string $label, string $position, string $group, string $flags[])
+{
+	int $on = 0;
+	for ($flag in $flags)
+		$on += sommOn($flag);
+	menuItem -radialPosition $position -label $label -subMenu true -checkBox ($on ? 1 : 0);
+	menuItem -radialPosition $position -label ("All " + $label)
+		-checkBox ($on ? 1 : 0)
+		-command ("setObjectPickMask \"" + $group + "\" 1");
+}
+
+global proc doSelectObjectMM()
+{
+	// Handles.
+	sommGroup("Handles", "N", "Marker", { "handle", "ikHandle" });
+	sommLeaf("Selection Handles", "E", "handle");
+	sommLeaf("IK Handles", "W", "ikHandle");
+	setParent -menu ..;
+
+	// Joints.
+	sommLeaf("Joints", "NE", "joint");
+
+	// Curves.
+	sommGroup("Curves", "E", "Curve", { "nurbsCurve", "cos" });
+	sommLeaf("NURBS Curves", "N", "nurbsCurve");
+	sommLeaf("Curves On Surface", "S", "cos");
+	setParent -menu ..;
+
+	// Surfaces.
+	sommGroup("Surfaces", "SE", "Surface", { "nurbsSurface", "polymesh", "plane" });
+	sommLeaf("NURBS Surfaces", "SW", "nurbsSurface");
+	sommLeaf("Polygon Surfaces", "NW", "polymesh");
+	sommLeaf("Planes", "NE", "plane");
+	setParent -menu ..;
+
+	// Deformations.
+	sommGroup("Deformations", "S", "Deformer", { "lattice", "cluster", "sculpt", "nonlinear" });
+	sommLeaf("Lattices", "W", "lattice");
+	sommLeaf("Clusters", "N", "cluster");
+	sommLeaf("Nonlinears", "E", "nonlinear");
+	sommLeaf("Sculpt Objects", "SW", "sculpt");
+	setParent -menu ..;
+
+	// Dynamics, with the more dynamics group inside it.
+	sommGroup("Dynamics", "SW", "Dynamic",
+		{ "particleShape", "emitter", "field", "fluid", "spring", "rigidBody", "rigidConstraint" });
+	sommLeaf("Particles", "W", "particleShape");
+	sommLeaf("Emitters", "NW", "emitter");
+	sommLeaf("Fields", "N", "field");
+	sommLeaf("Springs", "NE", "spring");
+	sommLeaf("Rigid Bodies", "E", "rigidBody");
+	sommLeaf("Rigid Constraints", "SE", "rigidConstraint");
+	menuItem -radialPosition "S" -label "More Dynamics" -subMenu true;
+	sommLeaf("nCloths", "NE", "nCloth");
+	sommLeaf("nRigids", "E", "nRigid");
+	sommLeaf("Dynamic Constraints", "SE", "dynamicConstraint");
+	sommLeaf("Fluids", "S", "fluid");
+	sommLeaf("Hair Systems", "SW", "hairSystem");
+	sommLeaf("Follicles", "W", "follicle");
+	setParent -menu ..;
+	setParent -menu ..;
+
+	// Rendering.
+	sommGroup("Rendering", "W", "Rendering", { "light", "camera", "texture" });
+	sommLeaf("Lights", "N", "light");
+	sommLeaf("Cameras", "E", "camera");
+	sommLeaf("Textures", "S", "texture");
+	setParent -menu ..;
+
+	// Misc.
+	sommGroup("Misc", "NW", "Other", { "ikEndEffector", "locator", "dimension" });
+	sommLeaf("IK End Effectors", "NE", "ikEndEffector");
+	sommLeaf("Locators", "SE", "locator");
+	sommLeaf("Dimensions", "SW", "dimension");
+	setParent -menu ..;
+
+	// Overflow, built once so posting the menu again does not stack copies.
+	if (!`menuItem -exists buildSelectObjectMM_allOnItem`) {
+		menuItem -label "All Objects On" -command "setObjectPickMask \"All\" 1" buildSelectObjectMM_allOnItem;
+		menuItem -label "All Objects Off" -command "setObjectPickMask \"All\" 0";
+		menuItem -divider true;
+		menuItem -label "Save to Shelf" -command "saveObjectMaskToShelf";
+		menuItem -divider true;
+		menuItem -label "Select Components" -command "selectMode -component";
+		setParent -menu ..;
+	}
+}
+
+global proc buildSelectObjectMM()
+{
+	if (`popupMenu -exists tempMM`)
+		deleteUI tempMM;
+
+	global string $gSelect;
+	if ($gSelect == "")
+		$gSelect = "selectSuperContext";
+	catchQuiet(`setToolTo $gSelect`);
+
+	catchQuiet(`selectMode -object`);
+
+	popupMenu -mm 1 -b 1 -aob 1 -p `findPanelPopupParent` -pmc "doSelectObjectMM" tempMM;
+}

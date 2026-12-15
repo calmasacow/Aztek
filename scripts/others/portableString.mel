@@ -1,0 +1,37 @@
+// portableString: writes a string so it can sit inside another pair of quotes: a quotation mark gains a backslash and a
+// backslash gains a second one. The second procedure quotes a path string for a command when it is not already quoted,
+// leaving the name of a scene object alone.
+
+global proc string portableString(string $str)
+{
+	string $result = "";
+	int $len = size($str);
+	for ($i = 1; $i <= $len; $i++) {
+		string $ch = `substring $str $i $i`;
+		if ($ch == "\"")
+			$result += "\\\"";
+		else if ($ch == "\\")
+			$result += "\\\\";
+		else
+			$result += $ch;
+	}
+	return "\"" + $result + "\"";
+}
+
+global proc string quoteUfeStringIfNotQuoted(string $str)
+{
+	// A scene object's name goes into a command as it is.
+	if (`objExists $str`)
+		return $str;
+
+	string $result = "";
+	int $len = size($str);
+	int $first = ($len > 0) ? (`substring $str 1 1` == "\"") : 0;
+	int $last = ($len > 0) ? (`substring $str $len $len` == "\"") : 0;
+	if (!$first)
+		$result = "\"";
+	$result += $str;
+	if (!$last)
+		$result += "\"";
+	return $result;
+}

@@ -1,0 +1,100 @@
+// getActiveNucleusNode: picks the nucleus node the cloth tools work on: the selected one, one behind a selected cloth
+// mesh, the last active one, or the first in the scene. A host without nucleus nodes answers an empty name.
+global string $gActiveNucleusNode = "_not_set";
+
+global proc setActiveNucleusNode(string $node)
+{
+	global string $gActiveNucleusNode;
+	$gActiveNucleusNode = $node;
+}
+
+proc string pickBestNucleus(string $nodes[])
+{
+	global string $gActiveNucleusNode;
+	if (size($nodes) == 0) {
+		$gActiveNucleusNode = "";
+		return "";
+	}
+	string $unique[] = stringArrayRemoveDuplicates($nodes);
+	if (size($unique) == 1) {
+		$gActiveNucleusNode = $unique[0];
+		return $gActiveNucleusNode;
+	}
+	if ($gActiveNucleusNode != "")
+		for ($node in $unique)
+			if ($node == $gActiveNucleusNode) {
+				warning ("More than one nucleus node; keeping " + $gActiveNucleusNode + ".");
+				return $gActiveNucleusNode;
+			}
+	$gActiveNucleusNode = $unique[0];
+	warning ("More than one nucleus node; using " + $gActiveNucleusNode + ".");
+	return $gActiveNucleusNode;
+}
+
+proc string findActiveNucleusNode()
+{
+	global string $gActiveNucleusNode;
+	string $all[] = {};
+	catchQuiet($all = `ls -type nucleus`);
+	if (size($all) == 0) {
+		$gActiveNucleusNode = "";
+		return "";
+	}
+	if ($gActiveNucleusNode == "_not_set") {
+		$gActiveNucleusNode = $all[0];
+		return $gActiveNucleusNode;
+	}
+	string $selected[] = {};
+	catchQuiet($selected = `ls -selection -type nucleus`);
+	if (size($selected) > 0)
+		return pickBestNucleus($selected);
+
+	string $cloth[] = {};
+	catchQuiet($cloth = `ls -selection -type nBase`);
+	if (size($cloth) == 0) {
+		string $meshes[] = {};
+		catchQuiet($meshes = `ls -selection -dag -type mesh`);
+		for ($mesh in $meshes) {
+			string $found = "";
+			if (`exists findTypeInHistory`)
+				catchQuiet($found = `findTypeInHistory $mesh "nBase" 1 1`);
+			if ($found != "")
+				$cloth[size($cloth)] = $found;
+		}
+	}
+	if (size($cloth) > 0) {
+		$cloth = stringArrayRemoveDuplicates($cloth);
+		for ($node in $cloth) {
+			string $linked[] = {};
+			catchQuiet($linked = `listConnections -type nucleus ($node + ".startState")`);
+			if (size($linked) > 0)
+				$selected[size($selected)] = $linked[0];
+		}
+		if (size($selected) > 0)
+			return pickBestNucleus($selected);
+	}
+	if ($gActiveNucleusNode != "" && !`objExists $gActiveNucleusNode`)
+		$gActiveNucleusNode = "";
+	return $gActiveNucleusNode;
+}
+
+global proc string getActiveNucleusNode(int $selectExisting, int $createNew)
+{
+	global string $gActiveNucleusNode;
+	if (findActiveNucleusNode() == "")
+		if ($selectExisting) {
+			string $nodes[] = {};
+			catchQuiet($nodes = `ls -type nucleus`);
+			if (size($nodes) > 0) {
+				$gActiveNucleusNode = $nodes[0];
+				return $gActiveNucleusNode;
+			}
+		}
+	if ($gActiveNucleusNode == "" && $createNew) {
+		if (`exists createNSystem`)
+			catchQuiet($gActiveNucleusNode = `createNSystem`);
+		if ($gActiveNucleusNode == "")
+			warning "getActiveNucleusNode: this host has no nucleus nodes and cannot make one.";
+	}
+	return $gActiveNucleusNode;
+}

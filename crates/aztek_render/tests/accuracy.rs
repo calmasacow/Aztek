@@ -337,3 +337,41 @@ fn sun_in_dome_makes_no_fireflies() {
     assert!(max < mean_v * 1.6, "max {max} mean {mean_v}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn batch_tiles_preserve_progressive_aovs_and_statistics() {
+    use aztek_render::render::{render, JobOptions, Render};
+
+    let mut scene = sphere_scene(white(0.4), 3);
+    scene.options.region = Some([3, 4, 31, 29]);
+    scene.options.bucket_size = 8;
+    scene.options.aovs = ["direct", "indirect", "albedo", "Z", "N", "P", "ID", "material_id", "A"]
+        .iter().map(|s| s.to_string()).collect();
+    scene.prepare();
+    let scene = Arc::new(scene);
+    let mut progressive = Render::start_progressive(scene.clone(), JobOptions { preview: false, threads: 2 });
+    progressive.wait();
+    let reference = progressive.film();
+    let (batch, _) = render(scene, 2);
+    assert_eq!(batch.sums.len(), 10);
+    assert_eq!(batch.sums, reference.sums);
+    assert_eq!(batch.nearest, reference.nearest);
+    assert_eq!(batch.weights, reference.weights);
+    assert_eq!(batch.counts, reference.counts);
+    assert_eq!(batch.mean, reference.mean);
+    assert_eq!(batch.m2, reference.m2);
+}
+
+#[test]
+fn requested_light_group_keeps_its_radiance_without_changing_beauty() {
+    let mut scene = sphere_scene(white(0.4), 2);
+    scene.prepare();
+    let (plain, _) = aztek_render::render::render(Arc::new(scene), 2);
+    let mut grouped = sphere_scene(white(0.4), 2);
+    grouped.options.aovs.push("RGBA_default".into());
+    grouped.prepare();
+    let (film, _) = aztek_render::render::render(Arc::new(grouped), 2);
+    let group = film.index_of("RGBA_default").unwrap();
+    assert_eq!(film.sums[0], plain.sums[0]);
+    assert!(film.sums[group].iter().any(|v| v.x > 0.0));
+}

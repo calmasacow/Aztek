@@ -1,0 +1,48 @@
+// loadAnimPanelLibrary: the panel elements a Graph Editor, Dope Sheet or other animation editor is built from, and the
+// call that brings in the animation menu library. The elements are returned in the reference's order so a panel builder
+// can fill them: the form, the menu frame, the panel's own control, the toolbar frame, its form and flow, and the editor
+// pane. On a host with no scripted panel the control entry is empty and the rest is still made.
+
+global proc string[] definePanelElements(string $panel)
+{
+	string $widgets[];
+
+	// The panel's control, empty when the panel type is not registered here.
+	catchQuiet($widgets[2] = `scriptedPanel -query -control $panel`);
+
+	catchQuiet($widgets[0] = `formLayout`);
+	catchQuiet($widgets[3] = `frameLayout -visible true -borderVisible false
+		-labelVisible false
+		-collapsable false
+		-collapse true`);
+	catchQuiet($widgets[4] = `formLayout -visible true`);
+	catchQuiet($widgets[5] = `flowLayout -visible true`);
+
+	if ($widgets[0] != "") {
+		catchQuiet(`setParent $widgets[0]`);
+		catchQuiet($widgets[6] = `paneLayout -configuration "vertical2" -staticWidthPane 1`);
+
+		if ($widgets[3] != "" && $widgets[6] != "")
+			catchQuiet(`formLayout -edit
+				-attachForm $widgets[3] top 0
+				-attachForm $widgets[3] right 0
+				-attachForm $widgets[3] left 0
+
+				-attachControl $widgets[6] top 0 $widgets[3]
+				-attachForm $widgets[6] bottom 0
+				-attachForm $widgets[6] right 0
+				-attachForm $widgets[6] left 0
+				$widgets[0]`);
+	}
+
+	if ($widgets[0] != "")
+		catchQuiet(`setParent $widgets[0]`);
+	return $widgets;
+}
+
+global proc loadAnimPanelLibrary()
+{
+	if (`exists loadAnimMenuLibrary`)
+		return;
+	catchQuiet(eval("source \"loadAnimMenuLibrary\""));
+}

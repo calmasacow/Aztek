@@ -8,7 +8,7 @@ use crate::integrator::{clamp_max, hg_pdf, hg_sample, Depth, Groups, Medium, Pre
 use crate::math::{luminance, offset, power_heuristic, Ray, Sampler};
 use crate::shade::{self, Resolved};
 
-impl Tracer<'_> {
+impl<const GROUPS: bool> Tracer<'_, GROUPS> {
     /// Fog: a scatter point on the segment, or None to go on to the surface. Weighted so the estimate stays unbiased.
     fn fog_event(&self, ray: &Ray, t: f32, sampler: &mut Sampler) -> Option<(f32, Medium)> {
         let a = self.s.atmosphere?;
@@ -42,7 +42,9 @@ impl Tracer<'_> {
             let tr = if light.cast_shadows { self.transmittance(p, ls.wi, ls.dist, time, sampler.rng()) } else { Vec3::ONE };
             let v = ls.le * tr * (ph * w * light.volume / ls.pdf);
             sum += v;
-            groups[light.group as usize % crate::integrator::MAX_GROUPS] += v;
+            if GROUPS {
+                groups[light.group as usize % crate::integrator::MAX_GROUPS] += v;
+            }
         }
         sum
     }
@@ -157,7 +159,9 @@ impl Tracer<'_> {
                 };
                 let v = throughput * bsdf.emission * w;
                 sum += v;
-                groups[0] += v;
+                if GROUPS {
+                    groups[0] += v;
+                }
             }
             let mask = self.allowed_mask(&depth, caustics, bsdf.hair_extra);
             let mut bsdf = bsdf;
@@ -174,8 +178,10 @@ impl Tracer<'_> {
                 let c = clamp_max(throughput * dsum, o.indirect_clamp);
                 let scale = if (throughput * dsum).max_element() > 0.0 { c.max_element() / (throughput * dsum).max_element() } else { 1.0 };
                 sum += c;
-                for (a, b) in groups.iter_mut().zip(g2.iter()) {
-                    *a += throughput * *b * scale;
+                if GROUPS {
+                    for (a, b) in groups.iter_mut().zip(g2.iter()) {
+                        *a += throughput * *b * scale;
+                    }
                 }
             }
             if mask == 0 {

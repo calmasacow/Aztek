@@ -1,0 +1,89 @@
+// wrinkleProperties: the wrinkle tool's settings and its wire-count message.
+
+global proc wrinkleWiresCreatedMsg()
+{
+	int $count = 0;
+	int $type = 1;
+	if (`control -exists wrinkleTypeRadio1`) {
+		catchQuiet($type = `radioButtonGrp -query -select wrinkleTypeRadio1`);
+	}
+	if (`control -exists wrcntSlider`) {
+		catchQuiet($count = `intSliderGrp -query -value wrcntSlider`);
+	}
+	if ($type == 2 && `control -exists branchSlider` && `control -exists depthSlider`) {
+		int $branches = `intSliderGrp -query -value branchSlider`;
+		int $depth = `intSliderGrp -query -value depthSlider`;
+		int $wires = 1;
+		catchQuiet($wires = `pow $branches $depth`);
+		$count = $count * $wires;
+	}
+	if (`control -exists wrinkleMsg`) {
+		text -edit -label ("Current setting: " + $count + " wires") -enable true wrinkleMsg;
+	}
+}
+
+global proc wrinkleSetCallbacks(string $parent)
+{
+	if ($parent == "") {
+		return;
+	}
+	setParent $parent;
+	if (!`control -exists wrinkleTypeRadio1`) {
+		return;
+	}
+	radioButtonGrp -edit
+		-onCommand1 "if(`exists wrinkleContext`) catchQuiet(`wrinkleContext -edit -style lines `currentCtx`); if(`control -exists branchSlider`) intSliderGrp -edit -enable false branchSlider; if(`control -exists depthSlider`) intSliderGrp -edit -enable false depthSlider; wrinkleWiresCreatedMsg"
+		-onCommand2 "if(`exists wrinkleContext`) catchQuiet(`wrinkleContext -edit -style radial `currentCtx`); if(`control -exists branchSlider`) intSliderGrp -edit -enable true branchSlider; if(`control -exists depthSlider`) intSliderGrp -edit -enable true depthSlider; wrinkleWiresCreatedMsg"
+		-onCommand3 "if(`exists wrinkleContext`) catchQuiet(`wrinkleContext -edit -style custom `currentCtx`); if(`control -exists branchSlider`) intSliderGrp -edit -enable false branchSlider; if(`control -exists depthSlider`) intSliderGrp -edit -enable false depthSlider; wrinkleWiresCreatedMsg"
+		wrinkleTypeRadio1;
+	if (`control -exists wrcntSlider`) {
+		intSliderGrp -edit -changeCommand "if(`exists wrinkleContext`) catchQuiet(`wrinkleContext -edit -wireCount #1 `currentCtx`); wrinkleWiresCreatedMsg" wrcntSlider;
+	}
+	if (`control -exists thickSlider`) {
+		floatSliderGrp -edit -changeCommand "if(`exists wrinkleContext`) catchQuiet(`wrinkleContext -edit -thickness #1 `currentCtx`)" thickSlider;
+	}
+	if (`control -exists randomSlider`) {
+		floatSliderGrp -edit -changeCommand "if(`exists wrinkleContext`) catchQuiet(`wrinkleContext -edit -randomness #1 `currentCtx`)" randomSlider;
+	}
+	if (`control -exists wrinkleSlider`) {
+		floatSliderGrp -edit -changeCommand "if(`exists wrinkleContext`) catchQuiet(`wrinkleContext -edit -wrinkleIntensity #1 `currentCtx`)" wrinkleSlider;
+	}
+	if (`control -exists branchSlider`) {
+		intSliderGrp -edit -changeCommand "if(`exists wrinkleContext`) catchQuiet(`wrinkleContext -edit -branchCount #1 `currentCtx`); wrinkleWiresCreatedMsg" branchSlider;
+	}
+	if (`control -exists depthSlider`) {
+		intSliderGrp -edit -changeCommand "if(`exists wrinkleContext`) catchQuiet(`wrinkleContext -edit -branchDepth #1 `currentCtx`); wrinkleWiresCreatedMsg" depthSlider;
+	}
+}
+
+global proc wrinkleProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent == "") {
+		return;
+	}
+
+	setUITemplate -pushTemplate OptionsTemplate;
+	setParent $parent;
+
+	columnLayout -adjustableColumn true wrinkle;
+		frameLayout -collapsable true -collapse false -label "Wrinkle Settings" knotFrame;
+			columnLayout styleLayout;
+				radioButtonGrp -numberOfRadioButtons 3 -label "Type"
+					-label1 "Tangential" -label2 "Radial" -label3 "Custom" wrinkleTypeRadio1;
+				intSliderGrp -field true -max 20 -label "Amount" wrcntSlider;
+				floatSliderGrp -field true -max 2.0 -label "Thickness" thickSlider;
+				floatSliderGrp -field true -label "Randomness" randomSlider;
+				floatSliderGrp -field true -label "Intensity" wrinkleSlider;
+				intSliderGrp -field true -max 10 -label "Radial Branch Amount" branchSlider;
+				intSliderGrp -field true -max 4 -label "Radial Branch Depth" depthSlider;
+				separator -height 20;
+				text -label "" wrinkleMsg;
+				wrinkleSetCallbacks $parent;
+			setParent ..;
+		setParent ..;
+	setParent ..;
+
+	setUITemplate -popTemplate;
+}

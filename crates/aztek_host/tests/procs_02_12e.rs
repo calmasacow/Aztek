@@ -21,6 +21,34 @@ const AIM_VARS: &[&str] = &[
 ];
 
 #[test]
+fn nurbs_cone_sweep_options() {
+    let mut c = Core::new();
+    let vars = &["Axis", "StartSweep", "EndSweep", "Radius", "HeightRatio", "Degree", "Sections", "Spans"];
+    clear(&mut c, "nurbsCone", vars);
+    ok(&mut c, "performNurbsCone 1;");
+
+    for field in ["nurbsConeStartSweep", "nurbsConeEndSweep"] {
+        assert_eq!(ok(&mut c, &format!("floatSliderGrp -q -fmn {field};")).as_f64(), Some(0.0));
+        assert_eq!(ok(&mut c, &format!("floatSliderGrp -q -fmx {field};")).as_f64(), Some(360.0));
+    }
+    ok(&mut c, "floatSliderGrp -e -v 15 nurbsConeStartSweep; floatSliderGrp -e -v 180 nurbsConeEndSweep;");
+    ok(&mut c, "nurbsConeCallback nurbsConeOptions 0;");
+    assert_eq!(ok(&mut c, "size(`ls -type nurbsSurface`);"), json!(0));
+    ok(&mut c, "nurbsConeCallback nurbsConeOptions 1;");
+    let made = ok(&mut c, "ls -sl;");
+    let cone = made[0].as_str().expect("selected cone");
+    for (flag, expected) in [("startSweep", 15.0), ("endSweep", 180.0)] {
+        let actual = ok(&mut c, &format!("cone -q -{flag} {cone};")).as_f64().unwrap();
+        assert!((actual - expected).abs() < 1e-6, "{flag}: {actual}");
+    }
+
+    ok(&mut c, "nurbsConeSetup nurbsConeOptions 1;");
+    assert_eq!(ok(&mut c, "floatSliderGrp -q -v nurbsConeStartSweep;").as_f64(), Some(0.0));
+    assert_eq!(ok(&mut c, "floatSliderGrp -q -v nurbsConeEndSweep;").as_f64(), Some(360.0));
+    clear(&mut c, "nurbsCone", vars);
+}
+
+#[test]
 fn aim_normal_and_tangent_constraint_procedures() {
     let mut c = Core::new();
     for k in ["aim", "normal", "tangent"] {
@@ -48,10 +76,22 @@ fn aim_normal_and_tangent_constraint_procedures() {
     // The option box: object up with an up object, leaving Z alone, half weight.
     ok(&mut c, "performAimConstraint 1;");
     assert_eq!(ok(&mut c, "floatFieldGrp -q -en aimConstraintWorldUp;"), json!(true));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 aimConstraintSkipAll;"), json!(true));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 aimConstraintSkip;"), json!(false));
+    // Replay the control's off callback with Y and Z still selected.
+    ok(&mut c, "checkBoxGrp -e -v1 0 -v2 1 -v3 1 aimConstraintSkip;");
+    let off = ok(&mut c, "checkBoxGrp -q -offCommand aimConstraintSkip;");
+    ok(&mut c, off.as_str().expect("axis off command"));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 aimConstraintSkipAll;"), json!(false));
+    ok(&mut c, "aimConstraintCallback aimConstraintOptions 0;");
+    for (axis, skip) in [("X", 1), ("Y", 0), ("Z", 0)] {
+        assert_eq!(ok(&mut c, &format!("optionVar -q aimConstraintSkip{axis};")), json!(skip));
+    }
+    ok(&mut c, "performAimConstraint 3;");
     ok(&mut c, "optionMenuGrp -e -sl 2 aimConstraintWorldUpType; aimConstraintEnabling aimConstraintOptions;");
     assert_eq!(ok(&mut c, "floatFieldGrp -q -en aimConstraintWorldUp;"), json!(false));
     assert_eq!(ok(&mut c, "textFieldGrp -q -en aimConstraintWorldUpObject;"), json!(true));
-    ok(&mut c, "textFieldGrp -e -tx upLoc aimConstraintWorldUpObject; checkBoxGrp -e -v1 0 aimConstraintSkipAll; checkBoxGrp -e -v3 0 aimConstraintSkip;");
+    ok(&mut c, "textFieldGrp -e -tx upLoc aimConstraintWorldUpObject; checkBoxGrp -e -v1 0 aimConstraintSkipAll; checkBoxGrp -e -v1 1 -v2 1 aimConstraintSkip;");
     ok(&mut c, "floatSliderGrp -e -v 0.5 aimConstraintWeight; aimConstraintCallback aimConstraintOptions 0;");
     assert_eq!(
         ok(&mut c, "performAimConstraint 2;"),
@@ -66,6 +106,38 @@ fn aim_normal_and_tangent_constraint_procedures() {
     assert_eq!(ok(&mut c, "size(`ls -type tangentConstraint`);"), json!(1));
     for k in ["aim", "normal", "tangent"] {
         clear(&mut c, &format!("{k}Constraint"), AIM_VARS);
+    }
+}
+
+#[test]
+fn constraint_options_restore_world_up_names_and_legacy_indices() {
+    for (command, prefix, select) in [
+        ("performTangentConstraint", "tangentConstraint", "curve -n path -d 1 -p 0 0 0 -p 10 0 0; spaceLocator -n slider; select -r path slider;"),
+        ("performNormalConstraint", "normalConstraint", "polyPlane -n ground; spaceLocator -n rider; select -r ground rider;"),
+        ("performAimConstraint", "aimConstraint", "spaceLocator -n target; move 0 0 5 target; spaceLocator -n aimer; select -r target aimer;"),
+    ] {
+        let mut c = Core::new();
+        clear(&mut c, prefix, AIM_VARS);
+        ok(&mut c, &format!("optionVar -sv {prefix}WorldUpType objectrotation; {command} 1;"));
+        assert_eq!(ok(&mut c, &format!("optionMenuGrp -q -sl {prefix}WorldUpType;")), json!(3));
+        assert_eq!(ok(&mut c, &format!("floatFieldGrp -q -en {prefix}WorldUp;")), json!(true));
+        assert_eq!(ok(&mut c, &format!("textFieldGrp -q -en {prefix}WorldUpObject;")), json!(true));
+        ok(&mut c, &format!("optionMenuGrp -e -sl 1 {prefix}WorldUpType; {prefix}Enabling {prefix}Options;"));
+        assert_eq!(ok(&mut c, &format!("floatFieldGrp -q -en {prefix}WorldUp;")), json!(false));
+        assert_eq!(ok(&mut c, &format!("textFieldGrp -q -en {prefix}WorldUpObject;")), json!(false));
+        ok(&mut c, &format!("{prefix}Callback {prefix}Options 0;"));
+        assert_eq!(ok(&mut c, &format!("optionVar -q {prefix}WorldUpType;")), json!("scene"));
+        ok(&mut c, select);
+        ok(&mut c, &format!("{prefix}Callback {prefix}Options 1;"));
+        assert_eq!(ok(&mut c, &format!("size(`ls -type {prefix}`);")), json!(1));
+        ok(&mut c, &format!("optionVar -iv {prefix}WorldUpType 2; {prefix}Setup {prefix}Options 0;"));
+        assert_eq!(ok(&mut c, &format!("optionMenuGrp -q -sl {prefix}WorldUpType;")), json!(2));
+        assert_eq!(ok(&mut c, &format!("textFieldGrp -q -en {prefix}WorldUpObject;")), json!(true));
+        ok(&mut c, &format!("{prefix}Setup {prefix}Options 1;"));
+        assert_eq!(ok(&mut c, &format!("optionMenuGrp -q -sl {prefix}WorldUpType;")), json!(4));
+        assert_eq!(ok(&mut c, &format!("optionVar -q {prefix}WorldUpType;")), json!("vector"));
+        ok(&mut c, "deleteUI -window OptionBoxWindow;");
+        clear(&mut c, prefix, AIM_VARS);
     }
 }
 
@@ -219,10 +291,18 @@ fn bind_and_unbind_skin_procedures() {
 
     // Unbind, keeping the history: the skin cluster stays in the history but no longer moves the points.
     ok(&mut c, "select -r bsGeo; performDetachSkin 1; radioButtonGrp -e -sl 2 detachSkinHistory; detachSkinCallback detachSkinOptionsLayout 0;");
+    assert_eq!(ok(&mut c, "radioButtonGrp -q -columnWidth detachSkinHistory;"), json!([2, 100, 3, 100, 4, 100]));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -columnWidth detachSkinRemoveColors;"), json!([2, 150]));
     assert_eq!(ok(&mut c, "performDetachSkin 2;"), json!("doDetachSkin \"2\" { \"2\",\"1\" }"));
-    ok(&mut c, "detachSkinSetup detachSkinOptionsLayout 1;");
+    let skin = skins[0].as_str().expect("bound skin cluster");
+    assert_eq!(ok(&mut c, &format!("getAttr {skin}.envelope;")), json!(1.0));
+    ok(&mut c, "detachSkinCallback detachSkinOptionsLayout 1;");
+    assert_eq!(ok(&mut c, &format!("getAttr {skin}.envelope;")), json!(0.0));
+
+    ok(&mut c, "checkBoxGrp -e -v1 0 detachSkinRemoveColors; detachSkinSetup detachSkinOptionsLayout 1;");
     assert_eq!(ok(&mut c, "radioButtonGrp -q -sl detachSkinHistory;"), json!(1));
-    ok(&mut c, "select -r bsGeo; performDetachSkin 0;");
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 detachSkinRemoveColors;"), json!(true));
+    ok(&mut c, "detachSkinCallback detachSkinOptionsLayout 1;");
     assert_eq!(ok(&mut c, "size(`ls -type skinCluster`);"), json!(0));
     ok(&mut c, "select -cl;");
     assert_eq!(ok(&mut c, "doDetachSkin 2 {\"1\", \"0\"};"), json!(0));
@@ -233,19 +313,52 @@ fn bind_and_unbind_skin_procedures() {
 #[test]
 fn mirror_joint_procedure() {
     let mut c = Core::new();
-    clear(&mut c, "mirrorJoint", &["Plane", "Behavior", "Search", "Replace"]);
-    assert_eq!(ok(&mut c, "performMirrorJoint 2;"), json!("mirrorJoint -mirrorYZ -mirrorBehavior"));
-    ok(&mut c, "performMirrorJoint 1; radioButtonGrp -e -sl 1 mirrorJointPlane; radioButtonGrp -e -sl 2 mirrorJointFunction;");
+    clear(&mut c, "mirrorJoint", &["Plane", "Behavior", "Mode", "Function", "Search", "Replace"]);
+    assert_eq!(ok(&mut c, "performMirrorJoint 2;"), json!("mirrorJoint -mirrorXY -mirrorBehavior"));
+    ok(&mut c, "optionVar -remove mirrorJointMode -remove mirrorJointFunction -iv mirrorJointPlane 2 -iv mirrorJointBehavior 0;");
+    assert_eq!(ok(&mut c, "performMirrorJoint 2;"), json!("mirrorJoint -mirrorYZ"));
+    ok(&mut c, "optionVar -iv mirrorJointMode 3 -iv mirrorJointFunction 2; performMirrorJoint 1;");
+    assert_eq!(ok(&mut c, "radioButtonGrp -q -sl mirrorJointPlane;"), json!(3));
+    assert_eq!(ok(&mut c, "radioButtonGrp -q -sl mirrorJointFunction;"), json!(2));
+    ok(&mut c, " radioButtonGrp -e -sl 1 mirrorJointPlane; radioButtonGrp -e -sl 2 mirrorJointFunction;");
     ok(&mut c, "textFieldGrp -e -tx \"l_\" mirrorJointSearch; textFieldGrp -e -tx \"r_\" mirrorJointReplace; mirrorJointCallback mirrorJointOptions 0;");
     assert_eq!(ok(&mut c, "performMirrorJoint 2;"), json!("mirrorJoint -mirrorXY -searchReplace \"l_\" \"r_\""));
     ok(&mut c, "mirrorJointSetup mirrorJointOptions 1;");
-    assert_eq!(ok(&mut c, "radioButtonGrp -q -sl mirrorJointPlane;"), json!(2));
-    ok(&mut c, "mirrorJointCallback mirrorJointOptions 0; optionVar -sv mirrorJointSearch \"l_\" -sv mirrorJointReplace \"r_\";");
+    assert_eq!(ok(&mut c, "radioButtonGrp -q -sl mirrorJointPlane;"), json!(1));
+    ok(&mut c, "radioButtonGrp -e -sl 2 mirrorJointPlane; mirrorJointCallback mirrorJointOptions 0; optionVar -sv mirrorJointSearch \"l_\" -sv mirrorJointReplace \"r_\";");
 
     ok(&mut c, "select -cl; joint -n l_arm -p 2 0 0; joint -n l_hand -p 4 0 0; select -r l_arm; performMirrorJoint 0;");
     assert_eq!(ok(&mut c, "objExists r_arm;"), json!(true));
     assert_eq!(ok(&mut c, "xform -q -ws -t r_hand;"), json!([-4.0, 0.0, 0.0]));
-    clear(&mut c, "mirrorJoint", &["Plane", "Behavior", "Search", "Replace"]);
+    clear(&mut c, "mirrorJoint", &["Plane", "Behavior", "Mode", "Function", "Search", "Replace"]);
+}
+
+#[test]
+fn nurbs_cylinder_sweep_options() {
+    let mut c = Core::new();
+    let vars = &["Axis", "StartSweep", "EndSweep", "Radius", "HeightRatio", "Degree", "Sections", "Spans"];
+    clear(&mut c, "nurbsCylinder", vars);
+    ok(&mut c, "performNurbsCylinder 1;");
+
+    for field in ["nurbsCylinderStartSweep", "nurbsCylinderEndSweep"] {
+        assert_eq!(ok(&mut c, &format!("floatSliderGrp -q -fmn {field};")).as_f64(), Some(0.0));
+        assert_eq!(ok(&mut c, &format!("floatSliderGrp -q -fmx {field};")).as_f64(), Some(360.0));
+    }
+    ok(&mut c, "floatSliderGrp -e -v 15 nurbsCylinderStartSweep; floatSliderGrp -e -v 180 nurbsCylinderEndSweep;");
+    ok(&mut c, "nurbsCylinderCallback nurbsCylinderOptions 0;");
+    assert_eq!(ok(&mut c, "size(`ls -type nurbsSurface`);"), json!(0));
+    ok(&mut c, "nurbsCylinderCallback nurbsCylinderOptions 1;");
+    let made = ok(&mut c, "ls -sl;");
+    let cylinder = made[0].as_str().expect("selected cylinder");
+    for (flag, expected) in [("startSweep", 15.0), ("endSweep", 180.0)] {
+        let actual = ok(&mut c, &format!("cylinder -q -{flag} {cylinder};")).as_f64().unwrap();
+        assert!((actual - expected).abs() < 1e-6, "{flag}: {actual}");
+    }
+
+    ok(&mut c, "nurbsCylinderSetup nurbsCylinderOptions 1;");
+    assert_eq!(ok(&mut c, "floatSliderGrp -q -v nurbsCylinderStartSweep;").as_f64(), Some(0.0));
+    assert_eq!(ok(&mut c, "floatSliderGrp -q -v nurbsCylinderEndSweep;").as_f64(), Some(360.0));
+    clear(&mut c, "nurbsCylinder", vars);
 }
 
 #[test]
@@ -334,6 +447,30 @@ const SKIN_VARS: &[&str] = &[
 ];
 
 #[test]
+fn mirror_skin_weights_options_use_the_selected_direction() {
+    let mut c = Core::new();
+    clear(&mut c, "", SKIN_VARS);
+    ok(&mut c, "select -cl; joint -n mirrorA -p -2 0 0; select -cl; joint -n mirrorB -p 2 0 0;");
+    ok(&mut c, "polyPlane -n mirrorGeo -w 4 -h 1 -sx 4 -sy 1; skinCluster -n mirrorSkin -mi 2 mirrorA mirrorB mirrorGeo;");
+    ok(&mut c, "skinPercent -tv mirrorA 1 -tv mirrorB 0 mirrorSkin mirrorGeo.vtx[0];");
+    ok(&mut c, "skinPercent -tv mirrorA 0 -tv mirrorB 1 mirrorSkin mirrorGeo.vtx[4];");
+    ok(&mut c, "select -r mirrorGeo; performMirrorSkinWeights 1;");
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -columnWidth mirrorSkinWeightsPositiveToNegative;"), json!([2, 150]));
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -columnWidth mirrorSkinWeightsNormalize;"), json!([2, 150]));
+    ok(&mut c, "checkBoxGrp -e -v1 0 mirrorSkinWeightsPositiveToNegative;");
+    ok(&mut c, "optionMenuGrp -e -sl 3 mirrorSkinWeightsSurfaceAssociation; optionMenuGrp -e -sl 3 mirrorSkinWeightsInfluenceAssociation1;");
+    ok(&mut c, "mirrorSkinWeightsCallback mirrorSkinWeightsOptionsLayout 0;");
+    assert_eq!(ok(&mut c, "skinPercent -q -t mirrorA mirrorSkin mirrorGeo.vtx[4];"), json!(0.0));
+
+    ok(&mut c, "mirrorSkinWeightsCallback mirrorSkinWeightsOptionsLayout 1;");
+    assert_eq!(ok(&mut c, "skinPercent -q -t mirrorA mirrorSkin mirrorGeo.vtx[4];"), json!(1.0));
+    assert_eq!(ok(&mut c, "skinPercent -q -t mirrorA mirrorSkin mirrorGeo.vtx[0];"), json!(1.0));
+    ok(&mut c, "mirrorSkinWeightsSetup mirrorSkinWeightsOptionsLayout 1;");
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 mirrorSkinWeightsPositiveToNegative;"), json!(true));
+    clear(&mut c, "", SKIN_VARS);
+}
+
+#[test]
 fn skin_weight_procedures() {
     let mut c = Core::new();
     clear(&mut c, "", SKIN_VARS);
@@ -415,6 +552,30 @@ fn smooth_skin_options_limit_only_the_selected_points() {
     assert_eq!(ok(&mut c, "skinPercent -t smB -q smSkin smGeo.vtx[1];"), json!(0.4));
     ok(&mut c, "smoothSkinWeightsSetup smoothSkinWeightsOptionsLayout 0;");
     assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 smoothSkinWeightsObeyMaxInfluences;"), json!(false));
+    clear(&mut c, "", SKIN_VARS);
+}
+
+#[test]
+fn copy_skin_weights_options_apply_to_the_destination() {
+    let mut c = Core::new();
+    clear(&mut c, "", SKIN_VARS);
+    ok(&mut c, "select -cl; joint -n copyA -p -2 0 0; select -cl; joint -n copyB -p 2 0 0;");
+    ok(&mut c, "polyPlane -n copySource; skinCluster -n copySourceSkin -mi 2 copyA copyB copySource;");
+    ok(&mut c, "polyPlane -n copyDest; skinCluster -n copyDestSkin -mi 2 copyA copyB copyDest;");
+    ok(&mut c, "skinPercent -tv copyA 0.75 -tv copyB 0.25 copySourceSkin copySource.vtx[*];");
+    ok(&mut c, "skinPercent -tv copyA 0 -tv copyB 1 copyDestSkin copyDest.vtx[*];");
+    ok(&mut c, "select -r copySource copyDest; performCopySkinWeights 1;");
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -columnWidth copySkinWeightsNormalize;"), json!([2, 110]));
+    ok(&mut c, "checkBoxGrp -e -v1 1 copySkinWeightsNormalize;");
+    ok(&mut c, "optionMenuGrp -e -sl 3 copySkinWeightsSurfaceAssociation; optionMenuGrp -e -sl 3 copySkinWeightsInfluenceAssociation1;");
+    ok(&mut c, "copySkinWeightsSetOptionVarsFromUI copySkinWeightsOptionsLayout;");
+    assert_eq!(ok(&mut c, "skinPercent -q -t copyA copyDestSkin copyDest.vtx[0];"), json!(0.0));
+
+    ok(&mut c, "copySkinWeightsCallback copySkinWeightsOptionsLayout 1;");
+    assert_eq!(ok(&mut c, "skinPercent -q -t copyA copyDestSkin copyDest.vtx[0];"), json!(0.75));
+    assert_eq!(ok(&mut c, "skinPercent -q -t copyA copySourceSkin copySource.vtx[0];"), json!(0.75));
+    ok(&mut c, "copySkinWeightsSetup copySkinWeightsOptionsLayout 1;");
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -v1 copySkinWeightsNormalize;"), json!(false));
     clear(&mut c, "", SKIN_VARS);
 }
 

@@ -1,0 +1,41 @@
+// localizedFactoryWorkspaceLabel: the factory workspace names, English and localized pairs. Aztek keeps no
+// display-string catalog, so a localized name is the English one whatever the interface language; the label procedure
+// still answers by the English name and passes an unknown name through unchanged.
+
+global proc string[] localizedFactoryWorkspaceLabels()
+{
+	global string $gWorkspaceLabels[];
+
+	if (size($gWorkspaceLabels))
+		return $gWorkspaceLabels;
+
+	$gWorkspaceLabels = {
+		"General", "General",
+		"Modeling - Standard", "Modeling - Standard",
+		"Modeling - Expert", "Modeling - Expert",
+		"Sculpting", "Sculpting",
+		"Pose Sculpting", "Pose Sculpting",
+		"UV Editing", "UV Editing",
+		"XGen", "XGen",
+		"XGen - Interactive Groom", "XGen - Interactive Groom",
+		"Rigging", "Rigging",
+		"Animation", "Animation",
+		"Rendering - Standard", "Rendering - Standard",
+		"Rendering - Expert", "Rendering - Expert",
+		"MASH", "MASH",
+		"Motion Graphics", "Motion Graphics"
+	};
+
+	return $gWorkspaceLabels;
+}
+
+global proc string localizedFactoryWorkspaceLabel(string $wsNameEN)
+{
+	string $labels[] = localizedFactoryWorkspaceLabels();
+	int $count = size($labels);
+	for ($i = 0; $i + 1 < $count; $i += 2) {
+		if ($labels[$i] == $wsNameEN)
+			return $labels[$i + 1];
+	}
+	return $wsNameEN;
+}

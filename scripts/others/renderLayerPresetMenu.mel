@@ -1,0 +1,66 @@
+// renderLayerPresetMenu: the render layer's preset menu: the built-in look presets, the presets other tools add to the
+// menu, saving the layer's settings as a preset, deleting one, and applying one.
+
+// Asks for a preset name and saves the layer's render pass info and override script under it.
+global proc saveNodePresetCB(string $node)
+{
+	string $script = "renderLayerSaveCustomPreset(\"#nodeName\",\"#presetName\")";
+	string $arguments = "-custom \"" + `encodeString $script`
+		+ "\" -attributes \"renderPassInfo attributeOverrideScript\"";
+	string $nodes[] = { $node };
+	string $args[] = { $arguments };
+	if (`exists saveNodePresetDialog`)
+		catchQuiet(`saveNodePresetDialog($nodes, $args)`);
+	else
+		warning "This host has no preset save dialog.\n";
+}
+
+global proc renderLayerPresetMenu(string $presetMenu, string $node)
+{
+	setParent -menu $presetMenu;
+	catchQuiet(`menu -edit -deleteAllItems $presetMenu`);
+
+	// The built-in looks.
+	string $builtins[] = {
+		"linearDepth", "Luminance Depth",
+		"matte", "Geometry Matte",
+		"diffuse", "Diffuse",
+		"specular", "Specular",
+		"shadow", "Shadow"
+	};
+	int $count = size($builtins);
+	for ($i = 0; $i + 1 < $count; $i += 2) {
+		string $kind = $builtins[$i];
+		string $label = $builtins[$i + 1];
+		menuItem -label $label -command ("renderLayerBuiltinPreset " + $kind + " " + $node);
+	}
+
+	menuItem -divider true;
+
+	// Presets another tool adds to the menu.
+	catchQuiet(`callbacks -executeCallbacks -hook "renderLayerPresetMenu" $node`);
+
+	menuItem -divider true;
+
+	string $presets[] = {};
+	catchQuiet($presets = `nodePreset -list $node`);
+
+	menuItem -label "Save Preset" -command ("saveNodePresetCB " + $node);
+
+	if (size($presets)) {
+		menuItem -label "Delete Preset" -subMenu true;
+		for ($preset in $presets) {
+			string $confirm = "nodePresetConfirmDeleteDialog { \"" + $node + "\", \"" + $preset + "\" }";
+			if (`exists nodePresetConfirmDeleteDialog`)
+				menuItem -label $preset -command $confirm;
+			else
+				menuItem -label $preset -command ("nodePreset -delete " + $node + " " + $preset);
+		}
+		setParent -menu ..;
+	}
+
+	menuItem -divider true;
+
+	for ($preset in $presets)
+		menuItem -label $preset -command ("nodePreset -load " + $node + " " + $preset);
+}

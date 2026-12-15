@@ -1,0 +1,65 @@
+// glImageSizeWin: the image size dialog for the hardware render view. It lists the available sizes and writes the chosen
+// one to the hardware render globals; a host without that node keeps the choice in an option variable.
+global proc okayRS(string $win)
+{
+	if (`window -exists $win`)
+		catchQuiet(`window -edit -visible false $win`);
+	string $item[] = {};
+	catchQuiet($item = `textScrollList -query -selectItem xNtList`);
+	if (size($item) == 0)
+		return;
+	string $words[];
+	tokenize($item[0], $words);
+	if (size($words) < 4)
+		return;
+	string $value = $words[0] + " " + $words[1] + " " + $words[2] + " " + $words[3];
+	optionVar -stringValue glImageSizeWinResolution $value;
+	string $nodes[] = {};
+	catchQuiet($nodes = `ls -type hwRenderGlobals`);
+	for ($node in $nodes)
+		catchQuiet(`setAttr -type "string" ($node + ".resolution") $value`);
+}
+
+proc createWinRS(string $win)
+{
+	window -title "Image Size" -minimizeButton false -maximizeButton false
+		-width 230 -height 250 -retain $win;
+	formLayout -numberOfDivisions 100 workLyt;
+	button -label "OK" -width 100 -height 26 xNtOkB;
+	formLayout -edit -attachPosition xNtOkB left -50 25 -attachForm xNtOkB bottom 4 ($win + "|workLyt");
+	button -label "Cancel" -width 100 -height 26 xNtCancelB;
+	formLayout -edit -attachPosition xNtCancelB left -50 75 -attachForm xNtCancelB bottom 4 ($win + "|workLyt");
+	textScrollList -font "fixedWidthFont" -allowMultiSelection false xNtList;
+	formLayout -edit -attachForm xNtList left 4 -attachForm xNtList top 4 -attachForm xNtList right 4
+		-attachControl xNtList bottom 8 xNtCancelB ($win + "|workLyt");
+	// The installed image formats come from imageFormats.mel's $gImageFormatData; this host does not ship that
+	// file, so a short static list stands in.
+	global string $gImageFormatData[];
+	if (size($gImageFormatData) > 0) {
+		for ($format in $gImageFormatData)
+			textScrollList -edit -append $format xNtList;
+	} else {
+		string $formats[] = {"128 128 1 1", "256 256 1 1", "320 240 1 1", "512 512 1 1", "640 480 1 1",
+			"720 486 1 1", "800 600 1 1", "1024 768 1 1", "1280 720 1 1", "1920 1080 1 1"};
+		for ($format in $formats)
+			textScrollList -edit -append $format xNtList;
+	}
+}
+
+proc registerRS(string $win)
+{
+	setParent $win;
+	button -edit -command ("okayRS \"" + $win + "\"") xNtOkB;
+	button -edit -command ("window -edit -visible false \"" + $win + "\"") xNtCancelB;
+}
+
+global proc int glImageSizeWin()
+{
+	string $win = "glImageSizeWin";
+	if (!`window -exists $win`) {
+		createWinRS($win);
+		registerRS($win);
+	}
+	showWindow $win;
+	return 1;
+}

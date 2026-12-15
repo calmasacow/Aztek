@@ -1,0 +1,36 @@
+// initMainWindow: keeps the size and position of the auxiliary windows (the editors and option windows that are not the
+// main window) with the interface preferences, so they come back as they were when the main window is minimised and
+// restored. The main window is this host's own, so only the two state procedures live here.
+
+global proc storeWindowStates()
+{
+	global string $gMainWindow;
+	string $windows[] = {};
+	catchQuiet($windows = `lsUI -windows`);
+	for ($window in $windows) {
+		if ($window == $gMainWindow || $window == "MayaWindow" || $window == "MainWindow")
+			continue;
+		string $state = "";
+		catchQuiet($state = `window -query -state $window`);
+		// This host's window answers no state, so a window is saved as it normally is drawn.
+		if ($state == "")
+			$state = "normal";
+		optionVar -category "Interface" -stringValue ($window + "State") $state;
+	}
+}
+
+global proc restoreWindowStates()
+{
+	global string $gMainWindow;
+	string $windows[] = {};
+	catchQuiet($windows = `lsUI -windows`);
+	for ($window in $windows) {
+		if ($window == $gMainWindow || $window == "MayaWindow" || $window == "MainWindow")
+			continue;
+		string $state = "";
+		if (`optionVar -exists ($window + "State")`)
+			catchQuiet($state = `optionVar -query ($window + "State")`);
+		if ($state != "")
+			catchQuiet(`evalDeferred("window -edit -state \"" + $state + "\" " + $window + ";")`);
+	}
+}

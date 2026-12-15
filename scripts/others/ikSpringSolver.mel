@@ -1,0 +1,41 @@
+// ikSpringSolver: makes the spring IK solver available in the scene, as a solver node the IK handle tool can pick. The
+// solver is a plug-in of the reference; this host has no such node type, so the request is kept in an option variable and
+// the solver list is refreshed, with a warning that the solver is not in this build.
+
+// The solver node, made once and registered with its callbacks.
+global proc ikSpringSolverCreate()
+{
+	string $selected[] = {};
+	catchQuiet($selected = `ls -selection`);
+
+	string $made = "";
+	catchQuiet($made = `createNode -skipSelect -name "ikSpringSolver" "ikSpringSolver"`);
+	if ($made == "") {
+		optionVar -intValue ikSpringSolverRequested 1;
+		warning "This host has no spring IK solver node, so it was not made.\n";
+	} else {
+		optionVar -intValue ikSpringSolverRequested 1;
+		optionVar -stringValue ikSpringSolverNode $made;
+		if (`exists ikSpringSolverCallbacks`)
+			catchQuiet(`ikSpringSolverCallbacks()`);
+	}
+
+	catchQuiet(`select -replace $selected`);
+}
+
+global proc ikSpringSolver()
+{
+	int $loaded = 0;
+	catchQuiet($loaded = `pluginInfo -query -loaded "ikSpringSolver"`);
+	if (!$loaded)
+		catchQuiet(`loadPlugin "ikSpringSolver"`);
+
+	if (!`objExists "ikSpringSolver"`) {
+		catchQuiet(`undoInfo -stateWithoutFlush false`);
+		catch(`ikSpringSolverCreate()`);
+		catchQuiet(`undoInfo -stateWithoutFlush true`);
+	}
+
+	if (`exists ikUpdateSolverUI`)
+		catchQuiet(`ikUpdateSolverUI()`);
+}

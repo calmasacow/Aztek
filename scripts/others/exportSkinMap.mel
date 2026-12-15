@@ -1,0 +1,130 @@
+// exportSkinMap: writes one weight map per selected skin. The host has no paint-context map file, so each skin's weights
+// go out through deformerWeights in one XML file, and the master .weightMap lists every influence against that file. The
+// file type argument is accepted for the reference's interface and is not used: the maps are always XML.
+proc int exportSkinMapIsLattice(string $object)
+{
+	string $points[] = {};
+	catchQuiet($points = `ls -type controlPoint $object`);
+	int $lattice = 0;
+	if (size($points) > 0) {
+		string $kind = "";
+		catchQuiet($kind = `nodeType $object`);
+		$lattice = ($kind == "lattice");
+	} else {
+		catchQuiet($points = `listRelatives -allParents -type controlPoint $object`);
+		for ($point in $points) {
+			string $kind = "";
+			catchQuiet($kind = `nodeType $point`);
+			if ($kind == "lattice") {
+				$lattice = 1;
+				break;
+			}
+		}
+	}
+	if ($lattice)
+		warning ("exportSkinMap: skipping the lattice " + $object + ".");
+	return $lattice;
+}
+
+proc string exportSkinClusterFor(string $object)
+{
+	string $kind = "";
+	catchQuiet($kind = `nodeType $object`);
+	if ($kind == "skinCluster")
+		return $object;
+	string $clusters[] = {};
+	catchQuiet($clusters = `listConnections -type skinCluster $object`);
+	if (size($clusters) == 0) {
+		string $shapes[] = {};
+		catchQuiet($shapes = `listRelatives -shapes $object`);
+		for ($shape in $shapes) {
+			catchQuiet($clusters = `listConnections -type skinCluster $shape`);
+			if (size($clusters) > 0)
+				break;
+		}
+	}
+	if (size($clusters) == 0)
+		return "";
+	return $clusters[0];
+}
+
+global proc int exportSkinWeightMap(int $filterSelected, string $fileName, string $fileType)
+{
+	string $selected[] = {};
+	catchQuiet($selected = `ls -selection -objectsOnly`);
+	string $skins[];
+	string $clusters[];
+	int $latticeFound = 0;
+	for ($object in $selected) {
+		if (exportSkinMapIsLattice($object)) {
+			$latticeFound = 1;
+			continue;
+		}
+		string $cluster = exportSkinClusterFor($object);
+		if ($cluster != "") {
+			$skins[size($skins)] = $object;
+			$clusters[size($clusters)] = $cluster;
+		}
+	}
+	if (size($skins) == 0) {
+		if ($latticeFound)
+			error "exportSkinMap: lattices cannot have their weights exported here.";
+		else
+			error "exportSkinMap: select a skinned object.";
+		return 0;
+	}
+	string $parts[];
+	tokenize($fileName, "/", $parts);
+	string $leaf = (size($parts) > 0) ? $parts[size($parts) - 1] : $fileName;
+	string $dir = substring($fileName, 1, (size($fileName) - size($leaf)));
+	tokenize($leaf, ".", $parts);
+	string $base = (size($parts) > 0) ? $parts[0] : $leaf;
+	string $master = $dir + $base + ".weightMap";
+	int $file = `fopen $master "w"`;
+	if ($file == 0) {
+		error ("exportSkinMap: cannot write " + $master + ".");
+		return 0;
+	}
+	fprint($file, "// Exported skin weight map file\n");
+	fprint($file, "//\n");
+	string $mapDir = $dir + $base;
+	if (!`file -query -exists $mapDir`)
+		catchQuiet(`sysFile -makeDir $mapDir`);
+	int $mapCount = 0;
+	for ($i = 0; $i < size($skins); $i++) {
+		string $cluster = $clusters[$i];
+		string $influences[] = {};
+		catchQuiet($influences = `skinCluster -query $cluster`);
+		string $mapName = $base + "_" + $i;
+		string $mapFile = $mapName + ".xml";
+		string $full = $mapDir + "/" + $mapFile;
+		if (`file -query -exists $full`)
+			catchQuiet(`sysFile -delete $full`);
+		catchQuiet(`deformerWeights $full -export -deformer $cluster`);
+		for ($influence in $influences) {
+			fprint($file, $skins[$i] + "\t" + $influence + "\t" + $mapFile + "\n");
+			$mapCount++;
+		}
+	}
+	fclose($file);
+	if ($mapCount == 0) {
+		catchQuiet(`sysFile -delete $master`);
+		error "exportSkinMap: the selected skins have no influences.";
+		return 0;
+	}
+	return 1;
+}
+
+global proc exportSkinMap(int $version, string $args[])
+{
+	int $filterSelected = ($version > 1 ? $args[0] : 0);
+	string $imageDir = "";
+	catchQuiet($imageDir = `workspace -query -rootDirectory`);
+	$imageDir += "sourceimages/";
+	if (`file -query -exists $imageDir`)
+		catchQuiet(`workspace -directory $imageDir`);
+	if (`exists fileBrowser`)
+		catchQuiet(`fileBrowser(("exportSkinWeightMap " + $filterSelected), "Write Skin Weight Map", "map", 1)`);
+	else
+		warning "exportSkinMap: no file browser is available; call exportSkinWeightMap with a file name.";
+}

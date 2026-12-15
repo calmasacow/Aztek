@@ -1,0 +1,39 @@
+// typeUtilityScriptsMEL: the Type plug-in's AE filter helpers and the shell keys for a Type node.
+
+global proc enableTypeAEFilter(string $nodeType)
+{
+	string $active[];
+	if (`optionVar -exists activeAEShowFilterTypes`) {
+		$active = `optionVar -query activeAEShowFilterTypes`;
+	}
+
+	int $new = (size($active) == 0);
+	if (!$new) {
+		$new = !stringArrayContains($nodeType, $active);
+	}
+	if ($new) {
+		addAEFilter($nodeType);
+	}
+	toggleAEFilter($nodeType, 0, 0);
+}
+
+global proc setShellAnimateKeys(string $nodeName)
+{
+	string $attributes[] = {"animationPosition", "animationRotation", "animationScale"};
+	for ($attribute in $attributes) {
+		if (`attributeExists $attribute $nodeName`) {
+			setKeyframe -attribute $attribute $nodeName;
+		}
+	}
+}
+
+// Hide the Type plug-in's utility node from the AE when the plug-in is present. The presets are optional.
+if (`exists enableTypeAEFilter`) {
+	catchQuiet(eval("enableTypeAEFilter \"typeAdjust\""));
+}
+string $presets[] = {"initCustomCurvePresets", "initExtrudeCurvePreset", "initBevelCurvePreset"};
+for ($preset in $presets) {
+	if (`exists $preset`) {
+		catchQuiet(eval($preset));
+	}
+}

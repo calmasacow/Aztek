@@ -1,0 +1,72 @@
+// getCollisionObjects: the passive or active collision object each particle hit in the previous frame, by the index in
+// the particle's collisionGeometryIndex array. The host records the index; the path is read through the connections the
+// particle system, its nucleus and the collision shape have.
+global proc string getCollisionObjectPath(string $particle, int $objectIndex, int $activeCollision)
+{
+	string $kind = "";
+	catchQuiet($kind = `objectType $particle`);
+	if ($kind == "particle") {
+		if ($activeCollision)
+			return "";
+		string $connectors[] = {};
+		catchQuiet($connectors = `listConnections ($particle + ".collisionGeometry[" + $objectIndex + "]")`);
+		if (size($connectors) != 1)
+			error ("getCollisionObjects: " + $particle + " has no collision geometry at index " + $objectIndex + ".");
+		string $geo = $connectors[0];
+		string $matrix[] = {};
+		catchQuiet($matrix = `listConnections -shapes true ($geo + ".worldMatrix")`);
+		if (size($matrix) != 1)
+			error ("getCollisionObjects: the collision geometry at index " + $objectIndex + " has no matrix.");
+		string $full[] = {};
+		catchQuiet($full = `ls -long $matrix[0]`);
+		return (size($full) > 0) ? $full[0] : $matrix[0];
+	}
+
+	string $output[] = {};
+	catchQuiet($output = `listConnections -shapes true ($particle + ".currentState")`);
+	if (size($output) != 1)
+		error ("getCollisionObjects: " + $particle + " has no current state.");
+	string $nucleus = $output[0];
+	string $slot = $activeCollision ? ".inputActive" : ".inputPassive";
+	string $inputs[] = {};
+	catchQuiet($inputs = `listConnections -shapes true ($nucleus + $slot + "[" + $objectIndex + "]")`);
+	if (size($inputs) != 1)
+		error ("getCollisionObjects: the collision input at index " + $objectIndex + " is not connected.");
+	string $shape = $inputs[0];
+	string $shapeKind = "";
+	catchQuiet($shapeKind = `objectType $shape`);
+	if ($shapeKind == "nParticle") {
+		string $full[] = {};
+		catchQuiet($full = `ls -long $shape`);
+		return (size($full) > 0) ? $full[0] : $shape;
+	}
+	string $meshes[] = {};
+	catchQuiet($meshes = `listConnections -shapes true ($shape + ".inputMesh")`);
+	if (size($meshes) != 1)
+		error ("getCollisionObjects: the collision shape at index " + $objectIndex + " has no input mesh.");
+	string $full[] = {};
+	catchQuiet($full = `ls -long $meshes[0]`);
+	return (size($full) > 0) ? $full[0] : $meshes[0];
+}
+
+global proc string[] getCollisionObjects(string $particle)
+{
+	int $has = 0;
+	catchQuiet($has = `attributeQuery -exists -node $particle "collisionGeometryIndex"`);
+	if (!$has)
+		error ("getCollisionObjects: " + $particle + " has no collisionGeometryIndex attribute.");
+	float $indices[] = `getAttr ($particle + ".collisionGeometryIndex")`;
+	string $objects[];
+	string $connected[];
+	for ($i = 0; $i < size($indices); $i++) {
+		int $index = $indices[$i];
+		if ($index < 0) {
+			$objects[$i] = "";
+			continue;
+		}
+		if ($index >= size($connected))
+			$connected[$index] = getCollisionObjectPath($particle, $index, 0);
+		$objects[$i] = $connected[$index];
+	}
+	return $objects;
+}

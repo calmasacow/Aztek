@@ -1,0 +1,185 @@
+// art3dPaintValues: fills the 3D paint tool settings page. The host has no 3D paint context, so each value is kept in
+// an option variable and pushed to the context only when the host has one. The controls are updated only when a page
+// has built them.
+
+proc string art3dPaintValueName(string $name, string $artCommand)
+{
+	return "art3dPaintValue_" + $name + "_" + $artCommand;
+}
+
+proc float art3dPaintStoredFloat(string $name, string $artCommand, float $fallback)
+{
+	string $key = art3dPaintValueName($name, $artCommand);
+	if (`optionVar -exists $key`)
+		return `optionVar -query $key`;
+	optionVar -floatValue $key $fallback;
+	return $fallback;
+}
+
+proc int art3dPaintStoredInt(string $name, string $artCommand, int $fallback)
+{
+	string $key = art3dPaintValueName($name, $artCommand);
+	if (`optionVar -exists $key`)
+		return `optionVar -query $key`;
+	optionVar -intValue $key $fallback;
+	return $fallback;
+}
+
+proc string art3dPaintStoredString(string $name, string $artCommand, string $fallback)
+{
+	string $key = art3dPaintValueName($name, $artCommand);
+	if (`optionVar -exists $key`)
+		return `optionVar -query $key`;
+	optionVar -stringValue $key $fallback;
+	return $fallback;
+}
+
+proc float art3dPaintContextFloat(string $artCommand, string $flag, string $name, float $fallback)
+{
+	string $context = "";
+	catchQuiet($context = `currentCtx`);
+	float $value = -1.0e30;
+	if ($context != "")
+		catchQuiet($value = `eval($artCommand + " -query " + $flag + " " + $context)`);
+	if ($value == -1.0e30)
+		$value = art3dPaintStoredFloat($name, $artCommand, $fallback);
+	else
+		optionVar -floatValue (art3dPaintValueName($name, $artCommand)) $value;
+	return $value;
+}
+
+global proc art3dPaintDimPaintableAttr(string $artCommand)
+{
+	string $attrNames = "";
+	catchQuiet($attrNames = art3dPaintGetPaintableAttr());
+	string $attrs[];
+	tokenize $attrNames $attrs;
+	string $nice[];
+	int $i;
+	for ($i = 0; $i < size($attrs); $i++) {
+		string $label = $attrs[$i];
+		catchQuiet($label = attributeToPaint_melToUI($attrs[$i]));
+		$nice[$i] = $label;
+	}
+	$nice = `sort $nice`;
+	if (`optionMenuGrp -exists art3dPaintAttrOptionMenu`) {
+		string $items[] = `optionMenuGrp -query -itemListShort art3dPaintAttrOptionMenu`;
+		for ($item in $items)
+			catchQuiet(`deleteUI -menuItem $item`);
+		catchQuiet(`setParent -menu ("art3dPaintAttrOptionMenu|OptionMenu")`);
+		for ($label in $nice)
+			catchQuiet(`menuItem -label $label`);
+	}
+}
+
+global proc art3dPaintValues(string $toolName)
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "") {
+		string $looked = $parent + "|art3dPaint";
+		if (`columnLayout -exists $looked`)
+			catchQuiet(`setParent $looked`);
+	}
+	if (`exists toolPropertySetCommon`)
+		catchQuiet(`toolPropertySetCommon $toolName "art3dPaint.png" "3DPaintTool"`);
+	string $artCommand = "art3dPaintCtx";
+	string $brushType = art3dPaintStoredString("brushType", $artCommand, "artisanBrush");
+	float $upper = art3dPaintContextFloat($artCommand, "-radius", "radius", 1.0);
+	float $lower = art3dPaintContextFloat($artCommand, "-lowerradius", "lowerRadius", 0.2);
+	if (`floatSliderGrp -exists art3dUppRadiusSlider`)
+		floatSliderGrp -edit -value $upper art3dUppRadiusSlider;
+	if (`floatSliderGrp -exists art3dLowRadiusSlider`)
+		floatSliderGrp -edit -value $lower art3dLowRadiusSlider;
+	string $profiles[] = {"art3dGaussianChBx", "art3dPolyBrushChBx", "art3dSolidChBx", "art3dRectBrushChBx", "art3dFileBrushChBx"};
+	for ($control in $profiles)
+		if (`symbolCheckBox -exists $control`)
+			symbolCheckBox -edit -value false $control;
+	string $profile = art3dPaintStoredString("stampProfile", $artCommand, "poly");
+	string $profileControls[] = {"gaussian", "poly", "solid", "square", "shape"};
+	for ($i = 0; $i < size($profileControls); $i++) {
+		if ($profile == $profileControls[$i] && `symbolCheckBox -exists $profiles[$i]`)
+			symbolCheckBox -edit -value true $profiles[$i];
+	}
+	if (`checkBoxGrp -exists art3dPaintBrushAlignmentChkBox`)
+		checkBoxGrp -edit -value1 (art3dPaintStoredInt("rotateToStroke", $artCommand, 1)) art3dPaintBrushAlignmentChkBox;
+
+	float $opacity = art3dPaintContextFloat($artCommand, "-opacity", "opacity", 0.5);
+	if (`floatSliderGrp -exists art3dOpacitySlider`)
+		floatSliderGrp -edit -value $opacity art3dOpacitySlider;
+	float $color[] = {1.0, 1.0, 1.0};
+	if (`colorSliderGrp -exists art3dColorSlider`)
+		colorSliderGrp -edit -rgb $color[0] $color[1] $color[2] art3dColorSlider;
+	if (`floatSliderGrp -exists art3dFloodOpacitySlider`)
+		floatSliderGrp -edit -value (art3dPaintStoredFloat("floodOpacity", $artCommand, 0.5)) art3dFloodOpacitySlider;
+
+	string $operation = art3dPaintStoredString("operation", $artCommand, "Paint");
+	string $operations[] = {"Paint", "Erase", "Clone"};
+	if (`radioButtonGrp -exists art3dPaintOperation0`) {
+		for ($i = 0; $i < size($operations); $i++)
+			if ($operation == $operations[$i])
+				radioButtonGrp -edit -select ($i + 1) art3dPaintOperation0;
+	}
+	if (`optionMenuGrp -exists art3dBlendModeOptionMenu`)
+		optionMenuGrp -edit -select (art3dPaintStoredInt("alphaBlendMode", $artCommand, 1)) art3dBlendModeOptionMenu;
+	if (`radioButtonGrp -exists art3dCloneMode`)
+		radioButtonGrp -edit -select (art3dPaintStoredInt("cloneMode", $artCommand, 1)) art3dCloneMode;
+
+	if (`checkBoxGrp -exists art3dSaveOnStrokeChkBox`)
+		checkBoxGrp -edit -value1 (art3dPaintStoredInt("saveOnStroke", $artCommand, 0)) art3dSaveOnStrokeChkBox;
+	if (`checkBoxGrp -exists art3dSaveTextureOnStrokeChkBox`)
+		checkBoxGrp -edit -value1 (art3dPaintStoredInt("saveTextureOnStroke", $artCommand, 0)) art3dSaveTextureOnStrokeChkBox;
+	if (`checkBoxGrp -exists art3dExtendFillColorChkBox`)
+		checkBoxGrp -edit -value1 (art3dPaintStoredInt("extendFillColor", $artCommand, 0)) art3dExtendFillColorChkBox;
+	if (`checkBoxGrp -exists art3dSoloAsDiffuseChkBox`)
+		checkBoxGrp -edit -value1 (art3dPaintStoredInt("soloAsDiffuse", $artCommand, 0)) art3dSoloAsDiffuseChkBox;
+
+	if (`checkBoxGrp -exists art3dProjectionModeChkBox`)
+		checkBoxGrp -edit -value1 (art3dPaintStoredInt("projective", $artCommand, 0)) art3dProjectionModeChkBox;
+	if (`checkBoxGrp -exists art3dReflectionModeChkBox`)
+		checkBoxGrp -edit -value1 (art3dPaintStoredInt("reflection", $artCommand, 0)) art3dReflectionModeChkBox;
+	string $axis = art3dPaintStoredString("reflectionAxis", $artCommand, "x");
+	if (`radioButtonGrp -exists art3dReflectionRadBtn`)
+		radioButtonGrp -edit -select (($axis == "y") ? 2 : (($axis == "z") ? 3 : 1)) art3dReflectionRadBtn;
+	if (`floatSliderGrp -exists art3dStampSpacingSlider`)
+		floatSliderGrp -edit -value (art3dPaintStoredFloat("stampSpacing", $artCommand, 1.0)) art3dStampSpacingSlider;
+	if (`floatSliderGrp -exists art3dStampDepthSlider`)
+		floatSliderGrp -edit -value (art3dPaintStoredFloat("stampDepth", $artCommand, 0.0)) art3dStampDepthSlider;
+
+	if (`checkBoxGrp -exists art3dStylusPressureChkBox`)
+		checkBoxGrp -edit -value1 (art3dPaintStoredInt("usePressure", $artCommand, 0)) art3dStylusPressureChkBox;
+	if (`checkBoxGrp -exists art3dDrawOutlineChkBox`)
+		checkBoxGrp -edit -value1 (art3dPaintStoredInt("outline", $artCommand, 1)) art3dDrawOutlineChkBox;
+	if (`checkBoxGrp -exists art3dBrushWhilePaintingChkBox`)
+		checkBoxGrp -edit -value1 (art3dPaintStoredInt("outWhilePaint", $artCommand, 0)) art3dBrushWhilePaintingChkBox;
+	if (`checkBoxGrp -exists art3dBrushFeedbackChkBox`)
+		checkBoxGrp -edit -value1 (art3dPaintStoredInt("brushFeedback", $artCommand, 1)) art3dBrushFeedbackChkBox;
+	if (`checkBoxGrp -exists art3dShowActiveLinesChkBox`)
+		checkBoxGrp -edit -value1 (art3dPaintStoredInt("showActive", $artCommand, 0)) art3dShowActiveLinesChkBox;
+
+	// The page this host builds keeps the saved blend, paint attribute and stroke switches in the paint tool option
+	// variables; fill its controls from those.
+	optionVar -init false -category "Paint Effects.3D Paint"
+		-intValue art3dUpdateOnStroke 0
+		-intValue art3dScreenSpaceStroke 0;
+	string $blend = "Default";
+	if (`optionVar -exists art3dAlphaBlend`)
+		catchQuiet($blend = `optionVar -query art3dAlphaBlend`);
+	if (`optionMenuGrp -exists art3dAlphaBlendMenu`)
+		catchQuiet(`optionMenuGrp -edit -value $blend art3dAlphaBlendMenu`);
+	string $paintAttribute = "color";
+	if (`optionVar -exists art3dAttributeToPaint`)
+		catchQuiet($paintAttribute = `optionVar -query art3dAttributeToPaint`);
+	string $attributeLabel = $paintAttribute;
+	if (`exists attributeToPaint_melToUI`)
+		catchQuiet($attributeLabel = `attributeToPaint_melToUI $paintAttribute`);
+	if (`optionMenuGrp -exists art3dAttributeMenu`)
+		catchQuiet(`optionMenuGrp -edit -value $attributeLabel art3dAttributeMenu`);
+	if (`checkBoxGrp -exists art3dUpdateOnStrokeBox`)
+		checkBoxGrp -edit -value1 `optionVar -query art3dUpdateOnStroke` art3dUpdateOnStrokeBox;
+	if (`checkBoxGrp -exists art3dScreenSpaceStrokeBox`)
+		checkBoxGrp -edit -value1 `optionVar -query art3dScreenSpaceStroke` art3dScreenSpaceStrokeBox;
+	art3dPaintDimPaintableAttr($artCommand);
+	if (`exists toolPropertySelect`)
+		catchQuiet(`toolPropertySelect art3dPaint`);
+}

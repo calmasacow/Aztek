@@ -1,0 +1,34 @@
+// runMovie: finds a quick start movie by its base name and opens it with the system's player. The host's launch command
+// opens a movie when a player is installed; a missing file or player is reported.
+global proc string findMovieWithSuffix(string $moviePath, string $fileName, string $suffixes[])
+{
+	for ($suffix in $suffixes) {
+		string $candidate = $moviePath + "/" + $fileName + $suffix;
+		if (`filetest -f $candidate`)
+			return $candidate;
+	}
+	return "";
+}
+
+global proc runMovie(string $fileName)
+{
+	string $suffixes[] = {".mov", ".asx", ".mpg", ".mp4"};
+	string $root = "";
+	catchQuiet($root = `getenv "MAYA_MOVIE_DIR"`);
+	if ($root == "") {
+		catchQuiet($root = `getenv "MAYA_LOCATION"`);
+		$root += "/movies/";
+	} else if (`substring $root (size($root)) (size($root))` != "/")
+		$root += "/";
+	string $movie = findMovieWithSuffix($root + "quickStart", $fileName, $suffixes);
+	if ($movie == "") {
+		print ("runMovie: no " + $fileName + " movie was found in " + $root + "quickStart.\n");
+		error ("runMovie: cannot find the movie " + $fileName + ".");
+		return;
+	}
+	int $failed = catchQuiet(`launch -movie $movie`);
+	if ($failed) {
+		warning ("runMovie: the movie " + $movie + " could not be opened; no player was available.");
+		error "runMovie: the system player could not open the movie.";
+	}
+}

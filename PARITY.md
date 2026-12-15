@@ -701,6 +701,9 @@ Shallower than the reference, most noticeable first:
 
 ### Remaining rigging, animation, NURBS and general commands (07/11/2026)
 
+- 11/12/2026: checked NURBS Cube Options under Xvfb. The box shows width, length and height. It converts length
+  and height to command ratios and leaves saved ratio values compatible.
+
 Flags and short names come from the reference's 2024 command documentation; no copy of the reference was run. In `rig_extra.rs`, `anim_extra.rs`, `model_extra.rs`, `general_cmds.rs`, `nurbs_ops.rs` and `aztek_host/src/host_general.rs`.
 
 Working as the reference describes them: `combinationShape` with its node (the smooth method's formula is our own, the reference doesn't document it), `blendTwoAttr`, `instanceable` (`instance` refuses, not `duplicate -ilf`), `effector`, `ikSystemInfo`, `jointDisplayScale` and `ikHandleDisplayScale` (the views read them), `expandedSelection`, `dataStructure`, `addMetadata`, `editMetadata`, `getMetadata`, `nodeCast`, `sysFile`, `getFileList`, `stringArrayIntersector`, `condition` (also through `isTrue` and `scriptJob -ct`), `disable`, `getProcArguments`, `clear` and `print` and `warning` from `cmds`, `hotkeyCheck` (keys bound with `hotkey`, not the shell's built-in table), `help` (from each command's registered text).
@@ -5147,14 +5150,20 @@ scenes: the same picture but for line edges.
 - Script-built controls: radioButtonGrp's -annotation1 to -annotation4 and -labelAnnotation, textField's
   -disableButtons, -disableClearButton, -disableHistoryButton and -drawInactiveFrame, componentEditor's
   -justifyHeaders and -showNamespaces, kept and queried. Not checked in a running window: whether the shell shows them.
+- 10/12/2026: Aim, Normal and Tangent Constraint store the world-up mode by name and still read older numeric preferences.
+  Their option boxes enable the vector and object fields according to the selected mode. Aim Constraint switches
+  between All and individual constraint axes.
 - 02/12/2026: performAimConstraint, performNormalConstraint and performTangentConstraint, with their option boxes
   (Setup, Callback and Enabling, which turns the world up vector and object fields on for the world up type) keeping
   the aim, up and world up settings, weight, and for aim the offset and axes, in optionVars of Aztek's own names. The
   world up type is Scene up, Object up, Object rotation up, Vector or None. Not checked in a running window.
+- 10/12/2026: Mirror Joint uses the reference preference names for the plane and function. Existing Aztek settings
+  initialize missing values. Reset selects XY and Behavior in the MEL option box.
 - 02/12/2026: performBindSkin (newSkinCluster, then geomBind for a geodesic voxel bind), performDetachSkin and
   doDetachSkin (delete, keep or bake the history, joint colours off), and performMirrorJoint (plane, behaviour or
   orientation, search and replace), with their option boxes and optionVars of Aztek's own names. Bind Skin leaves out
-  Colorize skeleton and Allow multiple bind poses. Not checked in a running window.
+  Colorize skeleton and Allow multiple bind poses. 11/12/2026: checked the Unbind Skin option box under Xvfb.
+  The three history choices and joint colors control are readable, and Apply with Keep History retains the skin node.
 - 02/12/2026: performNurbsCircle, performNurbsSphere, performNurbsCube, performNurbsCylinder, performNurbsCone,
   performNurbsPlane, performNurbsTorus and performNurbsSquare with their option boxes: axis, sweeps, radius, ratios,
   degree, sections, spans and patches in optionVars of Aztek's own names. Left out: the pivot, the Free and Active
@@ -5168,8 +5177,12 @@ scenes: the same picture but for line edges.
   Apply prunes only the selected points when the selection is a set of components.
   The Smooth Skin Weights option box was also checked under Xvfb. Its influence limit applies to the selected points
   and leaves the cluster's Maintain Max Influences setting alone.
+- 11/12/2026: checked Mirror Skin Weights under Xvfb. Both checkbox labels fit, and changing the direction copies
+  the weights from the chosen side when Apply is pressed.
 - 02/12/2026: the other option box procedures described above (Setup, Callback, Options, Enabling) are ledgered
   partial until they are checked in a running window, as docs/MEL_PARITY_ORCHESTRATION.md asks.
+- 11/12/2026: checked Copy Skin Weights under Xvfb. The Normalize label fits, and Apply copies the source weights
+  to the selected destination with the chosen options.
 - 10/12/2026: Delete Channels and Delete Static Channels require selected main attributes in Channel Box mode. An empty
   selection warns and preserves the curves. The option boxes disable the shape and control-point choices in that mode.
 - 02/12/2026: performDeleteChannels and performDeleteStaticChannels with their option boxes (hierarchy, all channels or
@@ -5514,11 +5527,15 @@ scenes: the same picture but for line edges.
   timeCode, and PolySelectTraverse onto polySelectConstraint's propagation. Wedge is partial: Aztek's selection holds
   one kind of component, so faces and their hinge edge can't be selected together. Option box optionVar names are
   Aztek's own; unchecked against the reference.
+- 11/12/2026: checked the NURBS Cone option box under Xvfb. Both sweep fields accept 0 to 360 degrees.
+  Apply uses the chosen sweep and Reset restores the full sweep.
 - 03/12/2026: performTextureDeformer with its option box (strength, offset, direction, point space and, for a
   vector direction, its space, strength and offset; switchDirection greys the vector settings), and the image plane
   procedures createImagePlane, cameraImagePlaneUpdate, importImagePlane and importMovieImagePlane with their
   createImported callbacks. `imagePlane -e -camera` now moves a plane onto a camera (off the one it was on). The
   texture deformer box has no Advanced tab yet.
+- 11/12/2026: checked the NURBS Cylinder option box under Xvfb. Both sweep fields accept 0 to 360 degrees.
+  Apply uses the chosen sweep and Reset restores the full sweep.
 - 03/12/2026: the NURBS commands' tool scripts, each with its ToolSetup, Values and Properties: attach curves and
   surfaces, open/close curves and surfaces, detach curves and surfaces, duplicate surface curves and NURBS patches,
   extend curves and surfaces, curve fillet, fit B-spline, freeform and circular fillet, global stitch, insert knot and
@@ -7575,3 +7592,96 @@ with their update. Each procedure takes the reference's name, arguments and defa
 they exist; the volume node types, input-device server, object-group plugs, cache file type and clip blend-node query the
 host lacks keep their state in option variables or the selected character's clips, as `docs/SCRIPT_GAPS.md` records.
 Tests are `crates/aztek_host/tests/procs_issue_1935.rs`. Unchecked against the reference.
+
+## MEL multi-procedure scripts, batch 45 (#1936)
+
+13/12/2026. The sixteen files of #1936 are bundled: IK effector pinning and its multi-selection check, channel-box
+attribute duplication, duplicate references, soft body creation and its helper, skin weight map export, the Humanoid IK
+selection refresh, file texture placement connections, flow along motion paths, the shared Humanoid IK editor layout and
+its roll-bone labels, the active nucleus node, the characters an action applies to, collision object paths, render pass
+presets and their default node names, the image size dialog, the GPU cache options and command assembly, and hiding the
+nBase particle attributes. Each procedure keeps the reference's name, arguments and defaults and uses the host's
+commands where they exist. The host has no effectors' pinning attribute, proxy sets, soft or nSoft bodies, per-influence
+paint maps, nucleus nodes, particle collision inputs or hwRenderGlobals, so those paths keep their state in option
+variables, use deformerWeights for the weight files, or report the missing command, as `docs/SCRIPT_GAPS.md` records.
+Tests are `crates/aztek_host/tests/procs_issue_1936.rs`. Unchecked against the reference.
+## MEL multi-procedure scripts, batch 43 (#1934)
+
+13/12/2026. The sixteen files of #1934 are bundled: the polygon, quality, select-all, component-mask, selection-mask,
+object-mask and shading marking menus, the animation layer radio menu and its layer pick, clip data caching, the bump to
+projection normal links, the common modelling and common selection property sheets, and the polygon and XGen tool menus.
+The menus build the reference's items and positions and run them through the host's selection, display and primitive
+commands; the property sheets build their controls and wire them to the context command. Masks, projections and brush
+tools the host lacks keep their place, read as off and warn or answer 0, and the layer, clip and modelling fallbacks are
+in `docs/SCRIPT_GAPS.md`. Tests are `crates/aztek_host/tests/procs_issue_1934.rs`. The UI check could not run: this host
+has no Xvfb and no built app. Unchecked against the reference.
+## MEL multi-procedure scripts, batch 50 (#1941)
+
+13/12/2026. The sixteen files of #1941 are bundled: the texture window shelf menu and text bar, the Type plug-in
+initialisation, SVG file registration and move tool, the AE filter and shell animation keys, bin membership after a
+shading connection, the sound menu and slider display, the full-screen and zoom-in window modes, the retired typed
+layer bar, the trim, shadow-map, UV create, clip validation, Visor disk-folder, wrinkle and transform-manipulator
+procedures. Each procedure takes the reference's name, arguments and defaults and runs the host's commands where they
+exist. The Type plug-in, its contexts and node attributes, the Visor, the trim and wrinkle contexts, the Tool Settings
+location in batch mode and the per-clip relative query are guarded or kept in option variables, as docs/SCRIPT_GAPS.md
+records. Tests are `crates/aztek_host/tests/procs_issue_1941.rs`. Unchecked against the reference.
+
+## MEL multi-procedure scripts, batch 41 (#1932)
+
+13/12/2026. The sixteen files of #1932 are bundled: the Symmetrize UV and Unfold 3D brush option pages and their
+values, the 3D brush callbacks and the non-manifold confirmation dialog, the before/after frame render callback lists,
+the playback frame-rate measurement, the 3D paint tool entry points and its values page, and the blend shape, cache,
+vertex colour, nCloth and nComponent attribute paint pages. Each procedure keeps the reference's name, arguments and
+defaults and builds the page controls or runs the host's commands where they exist. The host has no SymmetrizeUVContext,
+Unfold3DContext, art3dPaintCtx, artAttrPaintVertexCtx, cacheFile paint list or nCloth per-vertex attributes, so the
+affected values live in option variables and the context is read or edited only when one exists, as
+`docs/SCRIPT_GAPS.md` records. Tests are `crates/aztek_host/tests/procs_issue_1932.rs`. Unchecked against the reference.
+
+## MEL multi-procedure scripts, batch 47 (#1938)
+
+13/12/2026. The fifteen files of #1938 are bundled (the batch's two performBindSkin procedures were finished by #1841):
+the joint tool page, the frame checker and paint program launchers, the animation panel elements, the preferred render
+globals preset, the factory workspace labels, the main pane and outliner state callbacks, the Type extrude material
+window and its attach, the Render menu, the menu bar marking menu, the modeling toolkit page, the move key page, the
+dynamic constraint membership tool and the OpenFlight menu. Each page builds its controls and reads its context, the
+menus are posted and rebuilt, and the launchers and state helpers keep their strings and settings. A host without the
+frame checker, paint program, Type plug-in, tool kit or renderer procedures keeps the state and reports the gap, as
+`docs/SCRIPT_GAPS.md` records. Tests are `crates/aztek_host/tests/procs_issue_1938.rs`. The UI check could not run: this
+host has no Xvfb and no built app. Unchecked against the reference.
+
+## MEL multi-procedure scripts, batch 48 (#1939)
+
+13/12/2026. The sixteen files of #1939 are bundled: the bridge-or-fill switch and its hole test, the pose interpolator
+delete, the topological symmetry seam pick and its restore, the pivot key updates, the bevel and smart extrude
+manipulator menus, the split tool page, the UV loop helpers, the portable string helpers, the Pose Editor controller
+window, cloth removal and wrap connection transfer, the render layer preset menu, and the redirection, bridge, chip off
+and mirror page callbacks. The menus and pages are built and read back, the connections are made in the scene, and the
+holes, pivot keys and UV loops are checked on real meshes. Host pieces that are missing - the pose interpolator manager,
+the fill hole command, the smart extrude orientation channels, split context queries, and the redirection, direction,
+geometry and curve switches the host commands do not take - keep their state in option variables, as
+`docs/SCRIPT_GAPS.md` records. Tests are `crates/aztek_host/tests/procs_issue_1939.rs`. The UI check could not run: this
+host has no Xvfb and no built app. Unchecked against the reference.
+
+## MEL multi-procedure scripts, batch 46 (#1937)
+
+13/12/2026. The sixteen files of #1937 are bundled: the Humanoid IK live connection operations and their state client,
+the IGES import and export option pages, the two bone and spring IK solvers, the IK handle tool page, the three joint
+display scale windows, the skin weight map import, the create render node settings, the window state save and restore,
+the render sequence output override, the Tool Settings redirect and the cache submenu ordering. The pages build their
+controls and answer their queries, the display windows drive the display scale commands, a weight map master file is
+applied to a real bind and the menu order is kept. Missing host pieces - the live connection plug-in and its client
+node, the IK solver node types, the paint context's map load, the window state query and the Tool Settings refresh - keep
+their state in option variables and report themselves, as `docs/SCRIPT_GAPS.md` records. Tests are
+`crates/aztek_host/tests/procs_issue_1937.rs`. The UI check could not run: this host has no Xvfb and no built app.
+Unchecked against the reference.
+## MEL multi-procedure scripts, batch 49 (#1940)
+
+14/12/2026. The sixteen files of #1940 are bundled: NURBS surface reparameterization, the Attribute Editor reset,
+quick-start movie lookup, attribute preset creation and saving, Hypergraph panel state, the sculpt tool reset, curve
+knot selection, brush preset blend holding, panel renderer choice, nParticle setup, shelf label translation, the
+Rendering shelf, material soloing, and the UV sculpt and UV tweak tool pages and marking menu. Each procedure keeps the
+reference's name, arguments and defaults and uses the host's commands where they exist. The host has no knot-matching
+rebuild, scripted Attribute Editor, movie player, container presets, scripted Hypergraph panels, sculpt or UV sculpt
+contexts, nParticle attributes or renderer registry, so those paths keep their state in option variables, use the
+available rebuild and native editor commands, or report the missing command, as `docs/SCRIPT_GAPS.md` records. Tests
+are `crates/aztek_host/tests/procs_issue_1940.rs`. Unchecked against the reference.

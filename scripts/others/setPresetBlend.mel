@@ -1,0 +1,34 @@
+// setPresetBlend: holds the current brush preset blend values, then sets a new shape and shade blend, so a caller can
+// put the old values back with restorePresetBlend.
+global float $gPresetBrushShadeBlendHold;
+global float $gPresetBrushShapeBlendHold;
+global int $gPresetBlendingHold;
+
+global proc restorePresetBlend()
+{
+	global int $gPresetBlendingHold;
+	global float $gPresetBrushShadeBlendHold;
+	global float $gPresetBrushShapeBlendHold;
+	global int $gPresetBlending;
+	global float $gPresetBrushShadeBlend;
+	global float $gPresetBrushShapeBlend;
+	$gPresetBrushShapeBlend = $gPresetBrushShapeBlendHold;
+	$gPresetBrushShadeBlend = $gPresetBrushShadeBlendHold;
+	$gPresetBlending = $gPresetBlendingHold;
+}
+
+global proc setPresetBlend(float $shape, float $shade)
+{
+	global int $gPresetBlendingHold;
+	global float $gPresetBrushShadeBlendHold;
+	global float $gPresetBrushShapeBlendHold;
+	global int $gPresetBlending;
+	global float $gPresetBrushShadeBlend;
+	global float $gPresetBrushShapeBlend;
+	$gPresetBrushShapeBlendHold = $gPresetBrushShapeBlend;
+	$gPresetBrushShadeBlendHold = $gPresetBrushShadeBlend;
+	$gPresetBlendingHold = $gPresetBlending;
+	$gPresetBrushShapeBlend = $shape;
+	$gPresetBrushShadeBlend = $shade;
+	$gPresetBlending = 1;
+}

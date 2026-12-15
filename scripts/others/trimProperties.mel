@@ -1,0 +1,55 @@
+// trimProperties: the trim tool's settings in the Tool Settings window.
+
+global proc trimHistoryLink(string $parent, string $node)
+{
+	if ($parent == "") {
+		return;
+	}
+	setParent $parent;
+	if ($node == "") {
+		return;
+	}
+	if (`attributeExists "selectedState" $node`) {
+		connectControl trimSelectedState ($node + ".selectedState");
+	}
+	if (`attributeExists "shrink" $node`) {
+		connectControl -index 2 trimOptions ($node + ".shrink");
+	}
+	if (`attributeExists "tolerance" $node`) {
+		connectControl fitTolerance ($node + ".tolerance");
+	}
+}
+
+global proc trimProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent == "") {
+		return;
+	}
+
+	setUITemplate -pushTemplate OptionsTemplate;
+	setParent $parent;
+
+	columnLayout -adjustableColumn true trim;
+		separator -style "none";
+		frameLayout -label "Trim Settings" -collapse false trimHistory_Frame;
+			columnLayout trimHistory_Column;
+				radioButtonGrp -numberOfRadioButtons 2 -select 1 -label "Selected State"
+					-label1 "Keep" -label2 "Discard" trimSelectedState;
+				checkBoxGrp -numberOfCheckBoxes 1 -label " " -label1 "Shrink Surface" trimOptions;
+				floatSliderGrp -field true -label "Fitting Tolerance" fitTolerance;
+			setParent ..;
+		setParent ..;
+
+		trimHistoryLink($parent, "");
+		if (`exists commonModellingProperties`) {
+			catchQuiet(eval("commonModellingProperties \"" + $parent + "\" \"trimCtx\""));
+		}
+		if (`exists optionalCommonModellingSetCallbacks`) {
+			catchQuiet(eval("optionalCommonModellingSetCallbacks \"" + $parent + "\" \"trimCtx\" \"dontShowOutputStyle\" \"showKeepOriginals\" \"dontShowCurveRange\" \"dontShowRebuild\""));
+		}
+	setParent ..;
+
+	setUITemplate -popTemplate;
+}

@@ -1,0 +1,90 @@
+// shelf_Rendering: the Rendering shelf: light, camera, material and render buttons. The host's shelf is script-built,
+// so the buttons are added to a shelfLayout named Rendering when it exists.
+proc string renderShelfAnnotation(string $label, string $command)
+{
+	string $annotation = "";
+	if (`exists getRunTimeCommandAnnotation`)
+		catchQuiet($annotation = `getRunTimeCommandAnnotation $command`);
+	if ($annotation == "")
+		$annotation = $label;
+	return $label + ": " + $annotation;
+}
+
+proc renderShelfButton(string $label, string $command, string $image, string $options)
+{
+	string $text = renderShelfAnnotation($label, $command);
+	if ($options == "")
+		catchQuiet(`shelfButton -label $label -annotation $text -image1 $image -command $command`);
+	else
+		catchQuiet(`shelfButton -label $label -annotation $text -image1 $image -command $command -doubleClickCommand $options`);
+}
+
+global proc shelf_Rendering()
+{
+	string $lights[] = {"Ambient", "Directional", "Point", "Spot", "Area", "Volume"};
+	string $commands[] = {"CreateAmbientLight", "CreateDirectionalLight", "CreatePointLight",
+		"CreateSpotLight", "CreateAreaLight", "CreateVolumeLight"};
+	string $options[] = {"CreateAmbientLightOptions", "CreateDirectionalLightOptions", "CreatePointLightOptions",
+		"CreateSpotLightOptions", "CreateAreaLightOptions", "CreateVolumeLightOptions"};
+	for ($i = 0; $i < size($lights); $i++)
+		renderShelfButton($lights[$i] + " Light", $commands[$i], "light.png", $options[$i]);
+	renderShelfButton("Create Camera", "CreateCameraOnly", "view.png", "CreateCameraOnlyOptions");
+	renderShelfButton("Edit Material Attributes", "ShowShadingGroupAttributeEditor", "materialEditor.png", "");
+	string $materials[] = {"standardSurface", "openPBRSurface", "anisotropic", "blinn", "lambert", "phong", "phongE",
+		"layeredShader", "rampShader", "shadingMap", "surfaceShader", "useBackground"};
+	for ($material in $materials)
+		renderShelfButton($material, ("createAndAssignShader " + $material + " \"\""), "render_" + $material + ".png", "");
+	renderShelfButton("Render Diagnostics", "RenderDiagnostics", "renderDiagnostics.png", "");
+	renderShelfButton("Batch Render", "BatchRender", "batchRender.png", "BatchRenderOptions");
+	renderShelfButton("Cancel Batch Render", "CancelBatchRender", "abortBatchRender.png", "");
+	renderShelfButton("Show Batch Render", "ShowBatchRender", "showBatchRender.png", "");
+	renderShelfButton("Render Sequence", "RenderSequence", "sequenceRender.png", "");
+	renderShelfButton("3D Paint Tool", "Art3dPaintTool", "art3dPaint.png", "Art3dPaintToolOptions");
+	if (`exists registerUpdateRendererUIProc`)
+		catchQuiet(`registerUpdateRendererUIProc "updateRenderShelfRendererSpecificUI"`);
+}
+
+global proc updateRenderShelfRendererSpecificUI()
+{
+	int $exists = 0;
+	catchQuiet($exists = `shelfLayout -query -exists Rendering`);
+	if (!$exists)
+		return;
+	string $renderer = "";
+	catchQuiet($renderer = `currentRenderer`);
+	string $uiName = $renderer;
+	if ($renderer != "" && `exists renderer`)
+		catchQuiet($uiName = `renderer -query -rendererUIName $renderer`);
+	string $diagnostics = "";
+	if ($renderer != "")
+		catchQuiet($diagnostics = `renderer -query -renderDiagnosticsProcedure $renderer`);
+	if (`shelfButton -exists renderShelfRenderDiagnosticsButton`) {
+		if ($diagnostics != "")
+			catchQuiet(`shelfButton -edit -enable true -command $diagnostics renderShelfRenderDiagnosticsButton`);
+		else
+			catchQuiet(`shelfButton -edit -enable false -annotation ("Render Diagnostics is not supported by " + $uiName) renderShelfRenderDiagnosticsButton`);
+	}
+	string $batch = "";
+	if ($renderer != "")
+		catchQuiet($batch = `renderer -query -batchRenderOptionsProcedure $renderer`);
+	if (`shelfButton -exists renderShelfBatchRenderButton`)
+		catchQuiet(`shelfButton -edit -doubleClickCommand $batch renderShelfBatchRenderButton`);
+	string $cancel = "";
+	if ($renderer != "")
+		catchQuiet($cancel = `renderer -query -cancelBatchRenderProcedure $renderer`);
+	if (`shelfButton -exists renderShelfCancelBatchRenderButton`) {
+		if ($cancel != "")
+			catchQuiet(`shelfButton -edit -enable true -command $cancel renderShelfCancelBatchRenderButton`);
+		else
+			catchQuiet(`shelfButton -edit -enable false renderShelfCancelBatchRenderButton`);
+	}
+	string $show = "";
+	if ($renderer != "")
+		catchQuiet($show = `renderer -query -showBatchRenderProcedure $renderer`);
+	if (`shelfButton -exists renderShelfShowBatchRenderButton`) {
+		if ($show != "")
+			catchQuiet(`shelfButton -edit -enable true -command $show renderShelfShowBatchRenderButton`);
+		else
+			catchQuiet(`shelfButton -edit -enable false renderShelfShowBatchRenderButton`);
+	}
+}

@@ -1,0 +1,53 @@
+// Unfold3DBrushProperties: the Unfold 3D brush's tool settings page: mode, brush size, pressure and surface angle. The
+// values stay in option variables so the page works with or without a live context.
+global proc Unfold3DBrushProperties()
+{
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout Unfold3DBrush;
+		frameLayout -collapsable true -collapse false -label "Unfold 3D Brush Options" unfold3DBrushFrame;
+			columnLayout Unfold3DBrushOptions;
+				radioButtonGrp -label "Mode" -numberOfRadioButtons 2
+					-label1 "Unfold" -label2 "Optimize" -vertical mode;
+				separator;
+				floatSliderGrp -label "Brush Size" -field true -minValue 0.0 -maxValue 2.0
+					-fieldMinValue 0.0 -fieldMaxValue 100.0 brushSize;
+				floatSliderGrp -label "Brush Pressure" -field true -minValue 0.0 -maxValue 1.0
+					-fieldMinValue 0.0 -fieldMaxValue 1.0 brushPressure;
+				separator;
+				floatSliderGrp -label "Surface Angle" -field true -minValue 0.0 -maxValue 1.0
+					-fieldMinValue 0.0 -fieldMaxValue 1.0 surfangle;
+			setParent ..;
+		setParent ..;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+	Unfold3DBrushSetCallbacks($parent);
+}
+
+global proc Unfold3DBrushSetCallbacks(string $parent)
+{
+	if ($parent != "")
+		setParent $parent;
+	string $whichCtx = "";
+	catchQuiet($whichCtx = `currentCtx`);
+	if (`radioButtonGrp -exists mode`) {
+		// The choice is kept even when there is no context to edit; the tool is only set and the context only edited
+		// when a current context names one.
+		string $chooseUnfold = "optionVar -intValue unfold3DBrushMode 1;";
+		string $chooseOptimize = "optionVar -intValue unfold3DBrushMode 0;";
+		if ($whichCtx != "") {
+			$chooseUnfold += " setToolTo " + $whichCtx + "; if (`exists Unfold3DContext`) Unfold3DContext -edit -unfold " + $whichCtx;
+			$chooseOptimize += " setToolTo " + $whichCtx + "; if (`exists Unfold3DContext`) Unfold3DContext -edit -optimize " + $whichCtx;
+		}
+		radioButtonGrp -edit -onCommand1 $chooseUnfold -onCommand2 $chooseOptimize mode;
+	}
+	if (`floatSliderGrp -exists brushSize`)
+		floatSliderGrp -edit -changeCommand ("optionVar -floatValue unfold3DBrushSize #1; if (`exists Unfold3DContext`) Unfold3DContext -edit -sizeuv #1 " + $whichCtx) brushSize;
+	if (`floatSliderGrp -exists brushPressure`)
+		floatSliderGrp -edit -changeCommand ("optionVar -floatValue unfold3DBrushPressure #1; if (`exists Unfold3DContext`) Unfold3DContext -edit -pressure #1 " + $whichCtx) brushPressure;
+	if (`floatSliderGrp -exists surfangle`)
+		floatSliderGrp -edit -changeCommand ("optionVar -floatValue unfold3DBrushStraightenAngle #1; if (`exists Unfold3DContext`) Unfold3DContext -edit -sa #1 " + $whichCtx) surfangle;
+}

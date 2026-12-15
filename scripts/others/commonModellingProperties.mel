@@ -1,0 +1,132 @@
+// commonModellingProperties: the controls a modelling tool's property sheet shares: keeping the original, the curve range,
+// rebuild and the output geometry. A tool that has one of the optional groups calls optionalCommonModellingSetCallbacks
+// with the group's name, and the group is shown and wired to the tool's context command; a group the tool does not have
+// stays collapsed. commonModellingValues reads the values back.
+//
+// The control names are the ones the other modelling pages and scripts look up, so a page built by any tool is found by
+// the same names.
+
+// The controls every modelling page has: the frame that holds them and the callback hook a tool fills in.
+proc cmPropsCommonCallbacks(string $parent, string $ctxCmdName)
+{
+	// The caller's layout when it is there, so a page is never built into the wrong one.
+	catchQuiet(`setParent $parent`);
+}
+
+global proc optionalCommonModellingSetCallbacks(string $parent, string $ctxCmdName,
+						string $showOutputStyle,
+						string $showKeepOriginals,
+						string $showCurveRange,
+						string $showRebuild)
+{
+	catchQuiet(`setParent $parent`);
+
+	if (`frameLayout -exists showOutputFrameLayout`) {
+		if ($showOutputStyle == "showOutputStyle") {
+			frameLayout -edit -collapse false showOutputFrameLayout;
+			if (`radioButtonGrp -exists commonModellingOutputOptions`)
+				radioButtonGrp -edit
+					-changeCommand1 ($ctxCmdName + " -e -po false `currentCtx`")
+					-changeCommand2 ($ctxCmdName + " -e -po true `currentCtx`")
+					commonModellingOutputOptions;
+		} else {
+			frameLayout -edit -collapse true showOutputFrameLayout;
+		}
+	}
+
+	if (`frameLayout -exists keepOriginalFrameLayout`) {
+		if ($showKeepOriginals == "showKeepOriginals") {
+			frameLayout -edit -collapse false keepOriginalFrameLayout;
+			if (`checkBoxGrp -exists commonModellingReplaceOptions`)
+				checkBoxGrp -edit -changeCommand1 ($ctxCmdName + " -e -rpo (! #1) `currentCtx`")
+					commonModellingReplaceOptions;
+		} else {
+			frameLayout -edit -collapse true keepOriginalFrameLayout;
+		}
+	}
+
+	if (`frameLayout -exists curveRangeFrameLayout`) {
+		if ($showCurveRange == "showCurveRange") {
+			frameLayout -edit -collapse false curveRangeFrameLayout;
+			if (`radioButtonGrp -exists commonModellingCurveRangeOptions`)
+				radioButtonGrp -edit
+					-changeCommand1 ($ctxCmdName + " -e -rn false `currentCtx`")
+					-changeCommand2 ($ctxCmdName + " -e -rn true `currentCtx`")
+					commonModellingCurveRangeOptions;
+		} else {
+			frameLayout -edit -collapse true curveRangeFrameLayout;
+		}
+	}
+
+	if (`frameLayout -exists rebuildStyleFrameLayout`) {
+		if ($showRebuild == "showRebuild") {
+			frameLayout -edit -collapse false rebuildStyleFrameLayout;
+			if (`checkBoxGrp -exists commonModellingRebuildOption`)
+				checkBoxGrp -edit -changeCommand1 ($ctxCmdName + " -e -rb #1 `currentCtx`")
+					commonModellingRebuildOption;
+		} else {
+			frameLayout -edit -collapse true rebuildStyleFrameLayout;
+		}
+	}
+}
+
+global proc commonModellingProperties(string $parent, string $ctxCmdName)
+{
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	catchQuiet(`setParent $parent`);
+
+	frameLayout -collapsable true -collapse false -label "Standard Options" commonModellingFrame;
+		columnLayout commonModellingLayout;
+
+			frameLayout -labelVisible false -borderVisible false
+				-collapsable true -collapse true
+				keepOriginalFrameLayout;
+			columnLayout;
+			checkBoxGrp -numberOfCheckBoxes 1 -label ""
+				-label1 "Keep Original"
+				-value1 false
+				commonModellingReplaceOptions;
+			setParent ..;
+			setParent ..;
+
+			frameLayout -labelVisible false -borderVisible false
+				-collapsable true -collapse true
+				curveRangeFrameLayout;
+			columnLayout;
+			radioButtonGrp -numberOfRadioButtons 2 -label "Curve Range"
+				-label1 "Complete"
+				-label2 "Partial"
+				-select 1
+				commonModellingCurveRangeOptions;
+			setParent ..;
+			setParent ..;
+
+			frameLayout -labelVisible false -borderVisible false
+				-collapsable true -collapse true
+				rebuildStyleFrameLayout;
+			columnLayout;
+			checkBoxGrp -numberOfCheckBoxes 1 -label ""
+				-label1 "Rebuild"
+				-value1 false
+				commonModellingRebuildOption;
+			setParent ..;
+			setParent ..;
+
+			frameLayout -labelVisible false -borderVisible false
+				-collapsable true -collapse true
+				showOutputFrameLayout;
+			columnLayout;
+			radioButtonGrp -numberOfRadioButtons 2 -label "Output Geometry"
+				-label1 "NURBS"
+				-label2 "Polygons"
+				-select 1
+				commonModellingOutputOptions;
+			setParent ..;
+			setParent ..;
+
+		setParent ..;
+	setParent ..;
+
+	cmPropsCommonCallbacks($parent, $ctxCmdName);
+	catchQuiet(`setUITemplate -popTemplate`);
+}

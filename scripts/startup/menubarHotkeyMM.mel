@@ -1,0 +1,63 @@
+// menubarHotkeyMM: the marking menu that switches the main menu bar's menu set. Each item sets the set and, on the
+// release, tells the hotbox to show only that set's menus. A set the host cannot name is labelled from its own name, so
+// the five entry points keep their place.
+
+// Sets the hotbox's menu mode for one set, leaving it alone when the hotbox is showing every menu.
+global proc syncHotboxMode(string $menuSet)
+{
+	int $showAll = 0;
+	catchQuiet($showAll = `hotBox -query -showAllToggleMenus`);
+	if ($showAll)
+		return;
+
+	int $there = 0;
+	catchQuiet($there = `menuSet -query -exists $menuSet`);
+	if ($there) {
+		catchQuiet(`hotBox -menuSetOnly $menuSet`);
+		optionVar -stringValue hotboxMenuSet $menuSet;
+	} else {
+		catchQuiet(`hotBox -animationOnlyMenus`);
+		optionVar -stringValue hotboxMenuSet "animation";
+	}
+}
+
+// The label of a menu set, or its own name when the host has no label for it.
+proc string mhmmMenuSetLabel(string $menuSet)
+{
+	string $label = "";
+	catchQuiet($label = `menuSet -query -label $menuSet`);
+	if ($label == "")
+		$label = $menuSet;
+	int $len = `size($label)`;
+	int $suffix = `size("MenuSet")`;
+	if ($len > $suffix && `substring $label ($len - $suffix + 1) $len` == "MenuSet") {
+		int $shortLen = $len - $suffix;
+		string $short = `substring $label 1 $shortLen`;
+		if ($short != "") {
+			string $first = `substring $short 1 1`;
+			string $rest = `substring $short 2 $shortLen`;
+			$label = `toupper $first` + $rest;
+		}
+	}
+	return $label;
+}
+
+global proc menubarHotkeyMM()
+{
+	if (`popupMenu -exists tempMM`)
+		deleteUI tempMM;
+
+	popupMenu -mm 1 -b 1 -p `findPanelPopupParent` tempMM;
+
+	string $sets[] = { "modelingMenuSet", "riggingMenuSet", "animationMenuSet", "dynamicsMenuSet", "renderingMenuSet" };
+	string $positions[] = { "N", "NW", "E", "S", "W" };
+	int $count = `size($sets)`;
+	for ($i = 0; $i < $count; $i++) {
+		string $set = $sets[$i];
+		string $label = mhmmMenuSetLabel($set);
+		string $command = "setMenuMode " + $set + "; syncHotboxMode " + $set + ";";
+		menuItem -radialPosition $positions[$i] -label $label -command $command -enableCommandRepeat false;
+	}
+
+	setParent -menu ..;
+}

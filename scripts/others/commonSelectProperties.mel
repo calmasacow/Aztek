@@ -1,0 +1,179 @@
+// commonSelectProperties: the selection options the select and paint-selection tools share: marquee or drag selection,
+// camera-based selection, pre-selection filters, the affected highlight and the selection constraint row. The UV tool
+// gets the UV constraint row instead of the object one. updateSelConstField writes the constraint's name and colour back
+// into the row, and the angle field follows the angular constraint only.
+//
+// The row's colours are the host's colours when it defines them and this file's own otherwise, so the row reads the same
+// in a host without the reference's global colour table.
+
+// The colour a live control carries, and the plain field colour.
+global float $gActiveControlColor[] = { 0.36, 0.75, 1.0 };
+global float $gDefaultFieldBgColor[] = { 0.33, 0.33, 0.33 };
+
+// Builds the selection constraint row of the object select tool.
+proc csBuildSelConstraintRow()
+{
+	rowLayout -numberOfColumns 4 -columnWidth4 132 20 95 78;
+	string $label = `text -align right -label "Set Constraint" selConstLabel`;
+	string $button = `iconTextButton -doubleClickCommand "" -width 17 -height 25
+		-image "popupMenuIcon.png" selConstPopupButton`;
+	textField -editable false -width 65 -height 25 -enableBackground false
+		-text "Off"
+		-annotation "Set the selection constraint type"
+		selConstTextField;
+	string $menu = `popupMenu -button 1 -parent $button`;
+	menu -edit -postMenuCommand ("buildSelectionConstraintMenu " + $menu) $menu;
+	string $menu2 = `popupMenu -button 2 -parent $button`;
+	menu -edit -postMenuCommand "texSelConstToggle" $menu2;
+
+	float $angle = 0;
+	catchQuiet($angle = `polySelectConstraint -query -angleTolerance`);
+	floatField -precision 0 -minValue 0 -maxValue 180
+		-width 25 -height 26 -step 1
+		-changeCommand "dR_setSelConstAngle #1"
+		-value $angle
+		-annotation "Set the selection constraint type"
+		selConstField;
+	setParent ..;
+}
+
+// Builds the UV tool's constraint row, whose menu is the texture window's.
+proc csBuildTexSelConstraintRow()
+{
+	rowLayout -numberOfColumns 3 -columnWidth3 132 20 157;
+	string $label = `text -align right -label "Set Constraint" texselConstLabel`;
+	string $button = `iconTextButton -doubleClickCommand "" -width 17 -height 25
+		-image "popupMenuIcon.png" texSelConstPopupButton`;
+	textField -editable false -width 65 -height 25 -enableBackground false
+		-text "Off"
+		texSelConstTextField;
+	string $menu = `popupMenu -button 1 -parent $button`;
+	menu -edit -postMenuCommand ("buildTexSelConstMenu " + $menu) $menu;
+	string $menu2 = `popupMenu -button 2 -parent $button`;
+	menu -edit -postMenuCommand "texSelConstToggle" $menu2;
+	setParent ..;
+}
+
+// The menu head the selection constraint button opens, when the tool menus are not loaded.
+global proc buildSelectionConstraintMenu(string $menu)
+{
+	if (`exists dR_buildSelConstMenu`)
+		dR_buildSelConstMenu($menu);
+}
+
+global proc commonSelectProperties(int $collapsed, int $uvTool)
+{
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+
+	frameLayout -collapsable true -collapse $collapsed -label "Common Selection";
+		columnLayout;
+
+			radioButtonGrp -numberOfRadioButtons 1 -columnWidth3 131 126 124
+				-label "Style"
+				-label1 "Marquee"
+				-annotation "Select by dragging a marquee"
+				-onCommand1 "selectPref -paintSelect 0"
+				SelectionStyleRB1;
+
+			if (!$uvTool) {
+				checkBoxGrp -columnWidth1 150
+					-label1 "Camera Based Selection"
+					-annotation "Only select what the camera can see"
+					-changeCommand "selectPref -useDepth #1"
+					CameraBasedSelectionChkBox;
+			}
+
+			radioButtonGrp -numberOfRadioButtons 1 -columnWidth3 131 126 124
+				-label1 "Drag"
+				-annotation "Select by dragging over the components"
+				-onCommand1 "selectPref -paintSelect 1"
+				-shareCollection SelectionStyleRB1
+				SelectionStyleRB2;
+
+			if (!$uvTool) {
+				checkBoxGrp -columnWidth1 150
+					-label1 "Camera Based Paint Selection"
+					-annotation "Only paint-select what the camera can see"
+					-changeCommand "selectPref -paintSelectWithDepth #1"
+					CameraBasedPaintSelectionChkBox;
+
+				checkBoxGrp
+					-label1 "Auto Camera Based Selection"
+					-annotation "Turn camera based selection on when the view is dense"
+					-changeCommand "selectPref -autoUseDepth #1"
+					AutoCameraBasedSelectionChkBox;
+			}
+
+			checkBoxGrp
+				-label1 "Pre-Selection Highlight Backfaces"
+				-annotation "Highlight components that face away from the camera"
+				-changeCommand "selectPref -preSelectBackfacing #1"
+				PreSelectBackfacesChkBox;
+
+			checkBoxGrp
+				-label1 "Pre-Selection Closest Component"
+				-annotation "Pre-select only the component nearest the pointer"
+				-changeCommand "selectPref -preSelectClosest #1"
+				PreSelectClosestChkBox;
+
+			checkBoxGrp
+				-label1 "Highlight Affected"
+				-annotation "Highlight the channels an object's edits affect"
+				-changeCommand "displayPref -displayAffected #1;"
+				HighlightAffectedChkBox;
+
+			if ($uvTool)
+				csBuildTexSelConstraintRow();
+			else
+				csBuildSelConstraintRow();
+
+		setParent ..;
+	setParent ..;
+
+	catchQuiet(`setUITemplate -popTemplate`);
+}
+
+global proc updateSelConstField()
+{
+	if (`textField -exists selConstTextField`) {
+		global float $gActiveControlColor[];
+		global float $gDefaultFieldBgColor[];
+
+		catchQuiet(`textField -edit -backgroundColor $gActiveControlColor[0] $gActiveControlColor[1] $gActiveControlColor[2] selConstTextField`);
+		int $border = 0;
+		int $angle = 0;
+		int $shell = 0;
+		int $edgeLoop = 0;
+		int $edgeRing = 0;
+		int $uvEdgeLoop = 0;
+		catchQuiet($border = `polySelectConstraint -query -bp`);
+		catchQuiet($angle = `polySelectConstraint -query -ap`);
+		catchQuiet($shell = `polySelectConstraint -query -sh`);
+		catchQuiet($edgeLoop = `polySelectConstraint -query -lp`);
+		catchQuiet($edgeRing = `polySelectConstraint -query -rp`);
+		catchQuiet($uvEdgeLoop = `polySelectConstraint -query -ulp`);
+
+		if ($border)
+			catchQuiet(`textField -edit -text "Border" selConstTextField`);
+		else if ($angle)
+			catchQuiet(`textField -edit -text "Angle" selConstTextField`);
+		else if ($shell)
+			catchQuiet(`textField -edit -text "Shell" selConstTextField`);
+		else if ($edgeLoop)
+			catchQuiet(`textField -edit -text "Edge Loop" selConstTextField`);
+		else if ($edgeRing)
+			catchQuiet(`textField -edit -text "Edge Ring" selConstTextField`);
+		else if ($uvEdgeLoop)
+			catchQuiet(`textField -edit -text "UV Edge Loop" selConstTextField`);
+		else {
+			catchQuiet(`textField -edit -text "Off" selConstTextField`);
+			catchQuiet(`textField -edit -backgroundColor $gDefaultFieldBgColor[0] $gDefaultFieldBgColor[1] $gDefaultFieldBgColor[2] selConstTextField`);
+		}
+	}
+
+	if (`control -exists selConstField`) {
+		int $angle = 0;
+		catchQuiet($angle = `polySelectConstraint -query -ap`);
+		catchQuiet(`control -edit -enable ($angle ? true : false) selConstField`);
+	}
+}

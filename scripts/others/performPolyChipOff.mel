@@ -65,6 +65,29 @@ proc string[] performPolyChipOff_run(int $operation, string $cmd)
     return $result;
 }
 
+// The curve extrusion settings: the taper and twist rows are only live while a curve drives the extrusion.
+global proc enableCurveExtrusion()
+{
+	optionVar -intValue polyChipOffUseCurve 1;
+	if (`floatSliderGrp -exists polyChipOffTaper`)
+		catchQuiet(`floatSliderGrp -edit -enable true polyChipOffTaper`);
+	if (`floatSliderGrp -exists polyChipOffTwist`)
+		catchQuiet(`floatSliderGrp -edit -enable true polyChipOffTwist`);
+	if (`floatSliderGrp -exists polyChipOffRandom`)
+		catchQuiet(`floatSliderGrp -edit -enable false polyChipOffRandom`);
+}
+
+global proc disableCurveExtrusion()
+{
+	optionVar -intValue polyChipOffUseCurve 0;
+	if (`floatSliderGrp -exists polyChipOffTaper`)
+		catchQuiet(`floatSliderGrp -edit -enable false polyChipOffTaper`);
+	if (`floatSliderGrp -exists polyChipOffTwist`)
+		catchQuiet(`floatSliderGrp -edit -enable false polyChipOffTwist`);
+	if (`floatSliderGrp -exists polyChipOffRandom`)
+		catchQuiet(`floatSliderGrp -edit -enable true polyChipOffRandom`);
+}
+
 global proc performPolyChipOffSetup(int $operation, string $parent, int $forceFactorySettings)
 {
     performPolyChipOff_options($operation, $forceFactorySettings);

@@ -98,7 +98,7 @@ global proc mirrorSkinWeightsOptions()
     string $parent = `columnLayout -adjustableColumn true mirrorSkinWeightsOptionsLayout`;
     radioButtonGrp -numberOfRadioButtons 3 -label "Mirror across:" -labelArray3 "XY" "YZ" "XZ"
         mirrorSkinWeightsPlane;
-    checkBoxGrp -numberOfCheckBoxes 1 -label "Direction:" -label1 "Positive to negative"
+    checkBoxGrp -numberOfCheckBoxes 1 -columnWidth 2 150 -label "Direction:" -label1 "Positive to negative"
         mirrorSkinWeightsPositiveToNegative;
     optionMenuGrp -label "Surface association:" mirrorSkinWeightsSurfaceAssociation;
         menuItem -label "Closest point on surface";
@@ -113,7 +113,7 @@ global proc mirrorSkinWeightsOptions()
             menuItem -label "Name";
             menuItem -label "None";
     }
-    checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Normalize" mirrorSkinWeightsNormalize;
+    checkBoxGrp -numberOfCheckBoxes 1 -columnWidth 2 150 -label "" -label1 "Normalize" mirrorSkinWeightsNormalize;
 
     if ($template)
         setUITemplate -popTemplate;

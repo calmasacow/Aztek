@@ -1,0 +1,92 @@
+// buildSelectAllMM: the select-all marking menu: history and future selection, enabling and disabling outputs, history
+// deletion, and freezing or resetting transforms. An item records what it picked in a global and the release runs it, so a
+// release with no pick frames everything instead. Options the host has no window for warn rather than do nothing quietly.
+
+global string $MMcmd = "";
+
+// Runs one picked item. Split out of the release so a test or another menu can run one.
+global proc buildSelectAllMMRun(string $pick)
+{
+	switch ($pick) {
+		case "selectHistory":
+			selectAllInputOutput false;
+			break;
+		case "selectFuture":
+			selectAllInputOutput true;
+			break;
+		case "enableFuture":
+			disableOfSelected 1 0;
+			break;
+		case "disableFuture":
+			disableOfSelected 1 1;
+			break;
+		case "deleteHistory":
+			DeleteHistory;
+			break;
+		case "deleteNDHistory":
+			BakeNonDefHistory;
+			break;
+		case "freezeTransformations":
+			// The runtime command when the host has it, an identity transform otherwise.
+			if (`catchQuiet(eval("FreezeTransformations"))` != 0)
+				makeIdentity -apply true -translate true -rotate true -scale true;
+			break;
+		case "freezeTransformationsOptions":
+			if (`exists FreezeTransformationsOptions`)
+				FreezeTransformationsOptions;
+			else
+				warning "Freeze Transformations Options is not in this host.\n";
+			break;
+		case "resetTransformations":
+			// The runtime command when the host has it, an identity transform otherwise.
+			if (`catchQuiet(eval("ResetTransformations"))` != 0)
+				makeIdentity -apply true -translate true -rotate true -scale true;
+			break;
+		case "resetTransformationsOptions":
+			if (`exists ResetTransformationsOptions`)
+				ResetTransformationsOptions;
+			else
+				warning "Reset Transformations Options is not in this host.\n";
+			break;
+	}
+}
+
+global proc buildSelectAllMM()
+{
+	if (`popupMenu -exists tempMM`)
+		deleteUI tempMM;
+
+	global string $MMcmd = "";
+
+	popupMenu -mm 1 -b 1 -aob 1 -p `findPanelPopupParent` -pmc ("$MMcmd = \"Posted\"") tempMM;
+
+	menuItem -radialPosition "W" -label "Select All Inputs" -command "$MMcmd = \"selectHistory\"";
+	menuItem -radialPosition "E" -label "Select All Outputs" -command "$MMcmd = \"selectFuture\"";
+	menuItem -radialPosition "N" -label "Enable All Outputs" -command "$MMcmd = \"enableFuture\"";
+	menuItem -radialPosition "S" -label "Disable All Outputs" -command "$MMcmd = \"disableFuture\"";
+	menuItem -radialPosition "NW" -label "Delete History" -command "$MMcmd = \"deleteHistory\"" -version "2015";
+	menuItem -radialPosition "NE" -label "Delete Non-Deformer History" -command "$MMcmd = \"deleteNDHistory\"" -version "2015";
+	menuItem -radialPosition "SE" -label "Freeze Transformations" -command "$MMcmd = \"freezeTransformations\"";
+	menuItem -radialPosition "SE" -label "Freeze Transformations Options" -optionBox 1
+		-command "$MMcmd = \"freezeTransformationsOptions\"";
+	menuItem -radialPosition "SW" -label "Reset Transformations" -command "$MMcmd = \"resetTransformations\"";
+	menuItem -radialPosition "SW" -label "Reset Transformations Options" -optionBox 1
+		-command "$MMcmd = \"resetTransformationsOptions\"";
+	setParent -menu ..;
+}
+
+// Runs the picked item, or frames everything when the release came with no pick.
+global proc buildSelectAllMM_release()
+{
+	global string $MMcmd;
+
+	if ($MMcmd != "") {
+		if ($MMcmd != "Posted")
+			buildSelectAllMMRun($MMcmd);
+		$MMcmd = "Processed";
+	}
+	if (`popupMenu -exists tempMM`)
+		deleteUI tempMM;
+	if ($MMcmd == "")
+		FrameAll;
+}

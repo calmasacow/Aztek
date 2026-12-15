@@ -156,18 +156,12 @@ fn adaptive_done(film: &mut Film, threshold: f32, err: &mut Vec<f32>, horiz: &mu
     remaining
 }
 
-struct TileScratch<'a> {
-    tracer: Tracer<'a>,
-    done: Vec<bool>,
-    samples: Vec<(usize, SampleOut, f32, f32)>,
-}
-
 impl Shared {
     fn cancelled(&self) -> bool {
         self.cancel.load(Ordering::Relaxed)
     }
 
-    fn pixel_sample(&self, tr: &Tracer, filter: &FilterTable, x: u32, y: u32, index: u32) -> (SampleOut, f32, f32) {
+    fn pixel_sample<const GROUPS: bool>(&self, tr: &Tracer<GROUPS>, filter: &FilterTable, x: u32, y: u32, index: u32) -> (SampleOut, f32, f32) {
         let s = &self.scene;
         let o = &s.options;
         let mut sampler = Sampler::new(x, y, index, o.seed);
@@ -179,89 +173,45 @@ impl Shared {
         (out, sx * sy, (dx * dx + dy * dy).sqrt())
     }
 
-    /// One pass over the image: every unfinished pixel in the region gets one more camera sample.
-    fn pass(&self, filter: &FilterTable, list: &[[u32; 4]], scratch: &mut [TileScratch<'_>], index: u32, adaptive: bool) {
-        let w = self.scene.options.width;
+    /// Workers own disjoint buckets. Batch renders take all base samples together.
+    /// Progressive and adaptive passes resume each pixel from its published state.
+    fn passes<const GROUPS: bool>(&self, filter: &FilterTable, list: &[[u32; 4]], scratch: &mut [Film], indices: std::ops::Range<u32>) {
         let next = AtomicUsize::new(0);
-        scratch.par_iter_mut().for_each(|scratch| {
+        scratch.par_iter_mut().for_each(|tile| {
+            let tr = Tracer::<GROUPS>::for_render(&self.scene);
             while let Some(&[x0, y0, x1, y1]) = list.get(next.fetch_add(1, Ordering::Relaxed)) {
                 if self.cancelled() {
                     return;
                 }
-                scratch.done.clear();
-                if adaptive {
-                    let film = self.film.lock().unwrap();
-                    for y in y0..y1 {
-                        scratch.done.extend_from_slice(&film.done[(y * w + x0) as usize..(y * w + x1) as usize]);
-                    }
+                let size = [x1 - x0, y1 - y0];
+                if indices.start == 0 {
+                    tile.clear();
+                } else {
+                    tile.copy_rect(&self.film.lock().unwrap(), [0, 0], [x0, y0], size);
                 }
-                scratch.samples.clear();
+                let mut samples = 0;
                 for y in y0..y1 {
                     for x in x0..x1 {
-                        if self.cancelled() {
-                            return;
-                        }
-                        if adaptive && scratch.done[((y - y0) * (x1 - x0) + x - x0) as usize] {
+                        let i = ((y - y0) * tile.width + (x - x0)) as usize;
+                        if tile.done[i] {
                             continue;
                         }
-                        let (out, wt, d) = self.pixel_sample(&scratch.tracer, filter, x, y, index);
-                        scratch.samples.push(((y * w + x) as usize, out, wt, d));
-                    }
-                }
-                if !scratch.samples.is_empty() {
-                    let mut film = self.film.lock().unwrap();
-                    for (i, out, wt, d) in &scratch.samples {
-                        film.add(*i, out, *wt, *d);
-                    }
-                    drop(film);
-                    self.samples.fetch_add(scratch.samples.len() as u64, Ordering::Relaxed);
-                }
-                self.rays.fetch_add(scratch.tracer.rays.replace(0), Ordering::Relaxed);
-            }
-        });
-    }
-
-    /// Several samples per pixel, each bucket taking them all before the next: no waiting between passes.
-    fn passes(&self, filter: &FilterTable, list: &[[u32; 4]], indices: std::ops::Range<u32>, adaptive: bool) {
-        let s = &self.scene;
-        let w = s.options.width;
-        list.par_iter().for_each(|t| {
-            if self.cancelled() {
-                return;
-            }
-            let tr = Tracer::new(s);
-            let mut local: Vec<(usize, SampleOut, f32, f32)> = Vec::with_capacity(((t[2] - t[0]) * (t[3] - t[1])) as usize);
-            {
-                let film = self.film.lock().unwrap();
-                for y in t[1]..t[3] {
-                    for x in t[0]..t[2] {
-                        let i = (y * w + x) as usize;
-                        if adaptive && film.done[i] {
-                            continue;
+                        for index in indices.clone() {
+                            if self.cancelled() {
+                                return;
+                            }
+                            let (out, wt, d) = self.pixel_sample(&tr, filter, x, y, index);
+                            tile.add(i, &out, wt, d);
+                            samples += 1;
                         }
-                        local.push((i, SampleOut::default(), 0.0, 0.0));
                     }
                 }
-            }
-            for index in indices.clone() {
-                for item in &mut local {
-                    if self.cancelled() {
-                        return;
-                    }
-                    let (x, y) = ((item.0 as u32) % w, (item.0 as u32) / w);
-                    let (out, wt, d) = self.pixel_sample(&tr, filter, x, y, index);
-                    item.1 = out;
-                    item.2 = wt;
-                    item.3 = d;
+                if samples > 0 {
+                    self.film.lock().unwrap().copy_rect(tile, [x0, y0], [0, 0], size);
+                    self.samples.fetch_add(samples, Ordering::Relaxed);
                 }
-                let mut film = self.film.lock().unwrap();
-                for (i, out, wt, d) in &local {
-                    film.add(*i, out, *wt, *d);
-                }
-                drop(film);
-                self.samples.fetch_add(local.len() as u64, Ordering::Relaxed);
+                self.rays.fetch_add(tr.rays.replace(0), Ordering::Relaxed);
             }
-            self.rays.fetch_add(tr.rays.get(), Ordering::Relaxed);
         });
     }
 
@@ -279,7 +229,7 @@ impl Shared {
                 .enumerate()
                 .for_each(|(row, band)| {
                     let y = y0 + row as u32 * block;
-                    let tr = Tracer::new(s);
+                    let tr = Tracer::<false>::for_render(s);
                     for x in (x0..x1).step_by(block as usize) {
                         if self.cancelled() {
                             break;
@@ -329,27 +279,27 @@ impl Shared {
             self.preview_pass(16);
             self.update_status(0, base, false, true);
         }
+        let workers = rayon::current_num_threads().min(list.len());
+        let edge = tile_size(o);
+        let mut scratch: Vec<_> = (0..workers).map(|_| Film::new(edge, edge, &o.aovs, &o.light_groups)).collect();
+        let groups = scratch.first().is_some_and(|tile| tile.aovs.iter().any(|(_, kind)| matches!(kind, crate::film::AovKind::Group(_))));
+        let mut render = |indices| {
+            if groups {
+                self.passes::<true>(&filter, &list, &mut scratch, indices);
+            } else {
+                self.passes::<false>(&filter, &list, &mut scratch, indices);
+            }
+        };
         let mut pass = 0;
         if !progressive {
-            // Batch: every bucket takes all its base samples in one go.
-            self.passes(&filter, &list, 0..base, false);
+            render(0..base);
             pass = base;
             if !self.cancelled() {
                 self.update_status(pass, base, false, false);
             }
         }
-        let mut scratch = Vec::new();
-        if pass < max {
-            let workers = rayon::current_num_threads().min(list.len());
-            scratch.resize_with(workers, || TileScratch {
-                tracer: Tracer::new(&self.scene),
-                done: Vec::new(),
-                samples: Vec::new(),
-            });
-        }
         while pass < max && !self.cancelled() {
-            let adaptive = o.adaptive && pass >= base;
-            self.pass(&filter, &list, &mut scratch, pass, adaptive);
+            render(pass..pass + 1);
             if self.cancelled() {
                 break;
             }

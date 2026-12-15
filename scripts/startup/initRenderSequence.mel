@@ -1,0 +1,26 @@
+// initRenderSequence: clears the render sequence's output directory override when a session starts and whenever a scene is
+// opened, so a stale override cannot send a sequence's images somewhere unexpected.
+
+global proc initRenderSequence()
+{
+	if (`optionVar -exists "OverrideFileOutputDirectory"`)
+		catchQuiet(`optionVar -remove "OverrideFileOutputDirectory"`);
+
+	// Both a new scene and an opened one.
+	catchQuiet(`scriptJob -permanent -event "SceneOpened" "removeRenderSequenceAlternateOutputFileLocation"`);
+}
+
+global proc removeRenderSequenceAlternateOutputFileLocation()
+{
+	global string $gRenderSequenceOptionsWindow;
+
+	if (`optionVar -exists "RenderSequenceAlternateOutputFileLocation"`)
+		catchQuiet(`optionVar -remove "RenderSequenceAlternateOutputFileLocation"`);
+
+	// The window's alternate location may no longer be valid, so it is rebuilt when it is open.
+	if ($gRenderSequenceOptionsWindow != "" && `window -exists $gRenderSequenceOptionsWindow`) {
+		catchQuiet(`deleteUI $gRenderSequenceOptionsWindow`);
+		if (`exists renderSequenceOptionsWindow`)
+			catchQuiet(`renderSequenceOptionsWindow()`);
+	}
+}

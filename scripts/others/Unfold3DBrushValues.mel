@@ -1,0 +1,77 @@
+// Unfold3DBrushValues: fills the Unfold 3D brush page from the context, or from the values the page kept when the
+// context is absent. The brush name follows the mode and the reset button is connected.
+global proc Unfold3DBrushOptionValues(string $toolName)
+{
+	int $unfold = 0;
+	string $context = "";
+	catchQuiet($context = `currentCtx`);
+	if ($context != "" && `exists Unfold3DContext`)
+		catchQuiet($unfold = `Unfold3DContext -query -u $toolName`);
+	else {
+		if (`optionVar -exists unfold3DBrushMode`)
+			catchQuiet($unfold = `optionVar -query unfold3DBrushMode`);
+	}
+	if (`radioButtonGrp -exists mode`)
+		radioButtonGrp -edit -select ($unfold ? 1 : 2) mode;
+	if (`floatSliderGrp -exists surfangle`)
+		floatSliderGrp -edit -enable (!$unfold) surfangle;
+
+	float $size = 0.0;
+	float $pressure = 0.0;
+	float $angle = 0.0;
+	if ($context != "" && `exists Unfold3DContext`) {
+		catchQuiet($size = `Unfold3DContext -query -sizeuv $toolName`);
+		catchQuiet($pressure = `Unfold3DContext -query -pressure $toolName`);
+		catchQuiet($angle = `Unfold3DContext -query -sa $toolName`);
+	} else {
+		if (`optionVar -exists unfold3DBrushSize`)
+			catchQuiet($size = `optionVar -query unfold3DBrushSize`);
+		if (`optionVar -exists unfold3DBrushPressure`)
+			catchQuiet($pressure = `optionVar -query unfold3DBrushPressure`);
+		if (`optionVar -exists unfold3DBrushStraightenAngle`)
+			catchQuiet($angle = `optionVar -query unfold3DBrushStraightenAngle`);
+	}
+	if (`floatSliderGrp -exists brushSize`)
+		floatSliderGrp -edit -value $size brushSize;
+	if (`floatSliderGrp -exists brushPressure`)
+		floatSliderGrp -edit -value $pressure brushPressure;
+	if (`floatSliderGrp -exists surfangle`)
+		floatSliderGrp -edit -value $angle surfangle;
+}
+
+global proc Unfold3DBrushValues(string $toolName)
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "") {
+		string $looked = $parent + "|Unfold3DBrush";
+		if (`columnLayout -exists $looked`)
+			catchQuiet(`setParent $looked`);
+	}
+	if (`frameLayout -exists unfold3DBrushFrame`)
+		frameLayout -edit -enable true -collapse false unfold3DBrushFrame;
+	Unfold3DBrushOptionValues($toolName);
+
+	int $unfold = 0;
+	string $context = "";
+	catchQuiet($context = `currentCtx`);
+	if ($context != "" && `exists Unfold3DContext`)
+		catchQuiet($unfold = `Unfold3DContext -query -u $toolName`);
+	else if (`optionVar -exists unfold3DBrushMode`)
+		catchQuiet($unfold = `optionVar -query unfold3DBrushMode`);
+	string $brushName = $unfold ? "Unfold UV Brush" : "Optimize UV Brush";
+	string $icon = $unfold ? "UV_Unfold_Brush.png" : "UV_Optimize_Brush.png";
+	string $helpTag = $unfold ? "UnfoldBrush" : "OptimizeBrush";
+	if (`exists toolPropertySetCommon`)
+		catchQuiet(`toolPropertySetCommon $toolName $icon $helpTag`);
+	if (`exists toolPropertySelect`)
+		catchQuiet(`toolPropertySelect Unfold3DBrush`);
+	string $nameField = "";
+	catchQuiet($nameField = `toolPropertyWindow -query -field`);
+	if ($nameField != "" && `text -exists $nameField`)
+		text -edit -label $brushName $nameField;
+	string $reset = "";
+	catchQuiet($reset = `toolPropertyWindow -query -resetButton`);
+	if ($reset != "" && `button -exists $reset`)
+		button -edit -enable true -command ("Unfold3DBrushValues_ResetTool \"" + $toolName + "\"") $reset;
+}

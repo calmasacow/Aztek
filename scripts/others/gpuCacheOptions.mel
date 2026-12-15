@@ -1,0 +1,210 @@
+// gpuCacheOptions: the GPU cache creation options, their option variables and the command they assemble. The dialog
+// controls and the cache command are host-independent; a missing workspace rule falls back to the project's cache folder.
+proc string gpuCacheOptionName(string $input, string $context)
+{
+	return "gpuCache" + $input + "Option" + $context;
+}
+
+proc string gpuCacheUiName(string $input)
+{
+	return "gpuCache" + $input + "UI";
+}
+
+proc string gpuCacheDirectory(string $context)
+{
+	string $fallback = "";
+	catchQuiet($fallback = `workspace -query -rootDirectory`);
+	if ($context == "MR")
+		return $fallback;
+	string $rule = "";
+	catchQuiet($rule = `workspace -fileRuleEntry "alembicCache"`);
+	if ($rule == "") {
+		catchQuiet(`workspace -fileRule "alembicCache" "cache/alembic"`);
+		catchQuiet(`workspace -saveWorkspace`);
+		catchQuiet($rule = `workspace -fileRuleEntry "alembicCache"`);
+	}
+	if ($rule == "")
+		return $fallback + "cache/alembic";
+	string $expanded = "";
+	catchQuiet($expanded = `workspace -expandName $rule`);
+	return ($expanded != "") ? $expanded : $rule;
+}
+
+global proc string selectLocationForTextField(string $controlName, string $defaultLocation)
+{
+	string $locations[] = {};
+	catchQuiet($locations = `fileDialog2 -caption "Choose a cache folder" -directory $defaultLocation
+		-fileMode 3 -okCaption "Select"`);
+	if (size($locations) > 0 && $locations[0] != "") {
+		string $location = "";
+		catchQuiet($location = `fromNativePath $locations[0]`);
+		if ($location == "")
+			$location = $locations[0];
+		if (`textField -exists $controlName`)
+			textField -edit -text $location $controlName;
+	}
+	return $defaultLocation;
+}
+
+proc gpuCacheReset(int $force, string $context)
+{
+	string $selected[] = `ls -selection`;
+	string $directory = gpuCacheOptionName("cacheDirectory", $context);
+	string $name = gpuCacheOptionName("cacheName", $context);
+	string $underText = gpuCacheOptionName("consolidateUnderText", $context);
+	int $setDirectory = ($force || !`optionVar -exists $directory`);
+	int $setName = ($force || !`optionVar -exists $name`);
+	int $setUnderText = ($force || !`optionVar -exists $underText`);
+	optionVar -init $force -category "Cache.GPU Cache"
+		-stringValue $directory ""
+		-stringValue (gpuCacheOptionName("cacheName", $context)) ""
+		-intValue (gpuCacheOptionName("fileDistribution", $context)) 1
+		-intValue (gpuCacheOptionName("consolidatedShapes", $context)) 1
+		-intValue (gpuCacheOptionName("consolidateUnder", $context)) 1
+		-stringValue (gpuCacheOptionName("consolidateUnderText", $context)) ""
+		-intValue (gpuCacheOptionName("removeDuplicatedShading", $context)) 0
+		-intValue (gpuCacheOptionName("deleteOriginalGeometry", $context)) 1;
+	if ($setDirectory)
+		optionVar -stringValue $directory (gpuCacheDirectory($context));
+	if ($setName && size($selected) > 0) {
+		string $base = "";
+		catchQuiet($base = `substituteAllString $selected[0] "|" "_"`);
+		optionVar -stringValue $name $base;
+	}
+	if ($setUnderText && size($selected) > 0)
+		optionVar -stringValue $underText $selected[0];
+}
+
+proc gpuCacheSave(string $context)
+{
+	if (`textField -exists (gpuCacheUiName("cacheDirectory"))`)
+		optionVar -stringValue (gpuCacheOptionName("cacheDirectory", $context)) `textField -query -text (gpuCacheUiName("cacheDirectory"))`;
+	if (`textFieldGrp -exists (gpuCacheUiName("cacheName"))`)
+		optionVar -stringValue (gpuCacheOptionName("cacheName", $context)) `textFieldGrp -query -text (gpuCacheUiName("cacheName"))`;
+	if (`radioButtonGrp -exists (gpuCacheUiName("fileDistribution"))`)
+		optionVar -intValue (gpuCacheOptionName("fileDistribution", $context)) `radioButtonGrp -query -select (gpuCacheUiName("fileDistribution"))`;
+	if (`radioButtonGrp -exists (gpuCacheUiName("consolidatedShapes"))`)
+		optionVar -intValue (gpuCacheOptionName("consolidatedShapes", $context)) `radioButtonGrp -query -select (gpuCacheUiName("consolidatedShapes"))`;
+	if (`checkBoxGrp -exists (gpuCacheUiName("consolidateUnder"))`)
+		optionVar -intValue (gpuCacheOptionName("consolidateUnder", $context)) `checkBoxGrp -query -value1 (gpuCacheUiName("consolidateUnder"))`;
+	if (`textFieldGrp -exists (gpuCacheUiName("consolidateUnderText"))`)
+		optionVar -stringValue (gpuCacheOptionName("consolidateUnderText", $context)) `textFieldGrp -query -text (gpuCacheUiName("consolidateUnderText"))`;
+	if (`checkBoxGrp -exists (gpuCacheUiName("removeDuplicatedShading"))`)
+		optionVar -intValue (gpuCacheOptionName("removeDuplicatedShading", $context)) `checkBoxGrp -query -value1 (gpuCacheUiName("removeDuplicatedShading"))`;
+	if (`checkBoxGrp -exists (gpuCacheUiName("deleteOriginalGeometry"))`)
+		optionVar -intValue (gpuCacheOptionName("deleteOriginalGeometry", $context)) `checkBoxGrp -query -value1 (gpuCacheUiName("deleteOriginalGeometry"))`;
+}
+
+proc gpuCacheLoad(string $context)
+{
+	string $selected[] = `ls -selection`;
+	if (`textField -exists (gpuCacheUiName("cacheDirectory"))`)
+		textField -edit -text (gpuCacheDirectory($context)) (gpuCacheUiName("cacheDirectory"));
+	if (`textFieldGrp -exists (gpuCacheUiName("cacheName"))` && size($selected) > 0)
+		textFieldGrp -edit -text `substituteAllString $selected[0] "|" "_"` (gpuCacheUiName("cacheName"));
+	int $consolidated = 1;
+	catchQuiet($consolidated = `optionVar -query (gpuCacheOptionName("consolidatedShapes", $context))`);
+	if (`radioButtonGrp -exists (gpuCacheUiName("consolidatedShapes"))`)
+		radioButtonGrp -edit -select 1 (gpuCacheUiName("consolidatedShapes"));
+	else if (`radioButtonGrp -exists (gpuCacheUiName("oneGPUCachePerShape"))`)
+		radioButtonGrp -edit -select 1 (gpuCacheUiName("oneGPUCachePerShape"));
+	if (`checkBoxGrp -exists (gpuCacheUiName("consolidateUnder"))`) {
+		checkBoxGrp -edit -enable $consolidated (gpuCacheUiName("consolidateUnder"));
+		checkBoxGrp -edit -value1 `optionVar -query (gpuCacheOptionName("consolidateUnder", $context))` (gpuCacheUiName("consolidateUnder"));
+	}
+	if (`textFieldGrp -exists (gpuCacheUiName("consolidateUnderText"))`) {
+		textFieldGrp -edit -enable $consolidated (gpuCacheUiName("consolidateUnderText"));
+		textFieldGrp -edit -text `optionVar -query (gpuCacheOptionName("consolidateUnderText", $context))` (gpuCacheUiName("consolidateUnderText"));
+	}
+	if (`checkBoxGrp -exists (gpuCacheUiName("removeDuplicatedShading"))`) {
+		checkBoxGrp -edit -enable $consolidated (gpuCacheUiName("removeDuplicatedShading"));
+		checkBoxGrp -edit -value1 `optionVar -query (gpuCacheOptionName("removeDuplicatedShading", $context))` (gpuCacheUiName("removeDuplicatedShading"));
+	}
+	if (`checkBoxGrp -exists (gpuCacheUiName("deleteOriginalGeometry"))`)
+		checkBoxGrp -edit -value1 `optionVar -query (gpuCacheOptionName("deleteOriginalGeometry", $context))` (gpuCacheUiName("deleteOriginalGeometry"));
+}
+
+proc gpuCacheCreateUi(string $context)
+{
+	rowLayout -numberOfColumns 3 -columnWidth 2 212 -columnWidth 3 25 cacheDirectoryLayout;
+	text -label "Cache directory" (gpuCacheUiName("cacheDirectoryLabel"));
+	textField (gpuCacheUiName("cacheDirectory"));
+	symbolButton -image "navButtonBrowse.png"
+		-command ("selectLocationForTextField " + (gpuCacheUiName("cacheDirectory")) + " \"" + (gpuCacheDirectory($context)) + "\"")
+		(gpuCacheUiName("cacheDirectoryButton"));
+	setParent ..;
+	textFieldGrp -label "Cache name" (gpuCacheUiName("cacheName"));
+	radioButtonGrp -visible ($context != "MR") -label "File distribution" -numberOfRadioButtons 2 -vertical
+		-labelArray2 "One file" "One file per shape" (gpuCacheUiName("fileDistribution"));
+	radioButtonGrp -label "Represent hierarchy as" -numberOfRadioButtons 1 -label1 "Consolidate shapes"
+		(gpuCacheUiName("consolidatedShapes"));
+	checkBoxGrp -visible ($context != "MR") -numberOfCheckBoxes 1 -label1 "Consolidate under"
+		-columnAttach 1 "left" 200 (gpuCacheUiName("consolidateUnder"));
+	textFieldGrp -visible ($context != "MR") -label "" -columnAttach 1 "left" 225 (gpuCacheUiName("consolidateUnderText"));
+	checkBoxGrp -numberOfCheckBoxes 1 -label1 "Remove duplicated shading networks"
+		-columnAttach 1 "left" 200 (gpuCacheUiName("removeDuplicatedShading"));
+	radioButtonGrp -label "" -numberOfRadioButtons 1 -label1 "One GPU cache per shape"
+		-shareCollection (gpuCacheUiName("consolidatedShapes")) (gpuCacheUiName("oneGPUCachePerShape"));
+	radioButtonGrp -edit
+		-onCommand1 ("checkBoxGrp -edit -enable true " + (gpuCacheUiName("consolidateUnder")) + "; checkBoxGrp -edit -enable true " + (gpuCacheUiName("removeDuplicatedShading")))
+		-offCommand1 ("checkBoxGrp -edit -enable false " + (gpuCacheUiName("consolidateUnder")) + "; checkBoxGrp -edit -enable false " + (gpuCacheUiName("removeDuplicatedShading")))
+		(gpuCacheUiName("consolidatedShapes"));
+	checkBoxGrp -edit
+		-onCommand ("textFieldGrp -edit -enable true " + (gpuCacheUiName("consolidateUnderText")))
+		-offCommand ("textFieldGrp -edit -enable false " + (gpuCacheUiName("consolidateUnderText")))
+		(gpuCacheUiName("consolidateUnder"));
+	checkBoxGrp -visible ($context != "MR") -numberOfCheckBoxes 1 -label1 "Delete original geometry"
+		(gpuCacheUiName("deleteOriginalGeometry"));
+}
+
+proc string gpuCacheAssemble(string $context)
+{
+	gpuCacheReset(0, $context);
+	string $directory = `optionVar -query (gpuCacheOptionName("cacheDirectory", $context))`;
+	string $name = `optionVar -query (gpuCacheOptionName("cacheName", $context))`;
+	int $fileDistribution = `optionVar -query (gpuCacheOptionName("fileDistribution", $context))`;
+	int $consolidated = `optionVar -query (gpuCacheOptionName("consolidatedShapes", $context))`;
+	int $under = `optionVar -query (gpuCacheOptionName("consolidateUnder", $context))`;
+	string $underText = `optionVar -query (gpuCacheOptionName("consolidateUnderText", $context))`;
+	int $removeShading = `optionVar -query (gpuCacheOptionName("removeDuplicatedShading", $context))`;
+	int $deleteOriginal = `optionVar -query (gpuCacheOptionName("deleteOriginalGeometry", $context))`;
+	if ($context == "MR") {
+		if ($consolidated) {
+			$under = 1;
+			string $selected[] = `ls -selection`;
+			if (size($selected) > 0)
+				$underText = $selected[0];
+			$fileDistribution = 1;
+		}
+		$deleteOriginal = 1;
+	}
+	string $command = "gpuCache -directory \"" + $directory + "\" ";
+	if ($consolidated) {
+		if ($under)
+			$command += "-consolidateUnder " + $underText + " ";
+		else
+			$command += "-consolidate ";
+		if ($removeShading)
+			$command = "removeDuplicatedShadingNetworksForSelection; " + $command;
+	}
+	if ($deleteOriginal)
+		$command += "-delete ";
+	return $command;
+}
+
+global proc string gpuCacheOptions(string $message, string $parameter)
+{
+	if ($message == "initialize")
+		gpuCacheReset(0, $parameter);
+	else if ($message == "reset")
+		gpuCacheReset(1, $parameter);
+	else if ($message == "load")
+		gpuCacheLoad($parameter);
+	else if ($message == "save")
+		gpuCacheSave($parameter);
+	else if ($message == "createUI")
+		gpuCacheCreateUi($parameter);
+	else if ($message == "assembleCommand")
+		return gpuCacheAssemble($parameter);
+	return "";
+}

@@ -1,0 +1,345 @@
+// modelingToolkitProperties: the Tool Settings page of the polygon tool set: the Multi-Cut, Quad Draw and Connect tabs and
+// their shortcut lists. The choices are kept in option variables and written to the polygon tool options through nexOpt
+// when the host has them, so every control still stores its value on a host without the tool kit.
+
+// The text of a tool kit resource, or the English text when the host has no resource catalog for it.
+proc string mtkText(string $key, string $fallback)
+{
+	string $text = "";
+	catchQuiet($text = getPluginResource("modelingToolkit", $key));
+	if ($text == "")
+		$text = $fallback;
+	return $text;
+}
+
+// One tool kit setting: kept in an option variable and, when the host has nexOpt, written through it.
+proc mtkSet(string $name, string $value)
+{
+	optionVar -stringValue ("modelingToolkit_" + $name) $value;
+	if (`exists nexOpt`)
+		catchQuiet(eval("nexOpt -edit " + $name + " " + $value));
+}
+
+// One shortcut row: the keys on the right, what they do on the left.
+proc mtkShortcut(string $keys, string $what)
+{
+	text -align "right" -font "boldLabelFont" -label ($keys + ":");
+	text -align "left" -label $what -wordWrap true;
+	separator;
+	separator;
+}
+
+proc mtkAddShortcuts(int $mode)
+{
+	frameLayout -label "Shortcuts" -collapsable true -collapse 1;
+		if ($mode == 1) {
+			rowColumnLayout -numberOfColumns 2 -cw 1 180 -cw 2 200 -columnSpacing 2 10;
+				mtkShortcut("LMB", "Insert a cut");
+				mtkShortcut("Ctrl + LMB", "Insert a cut on the current edge loop");
+				mtkShortcut("Ctrl + MMB", "Insert a cut across the current face");
+				mtkShortcut("LMB", "Move the last cut");
+				mtkShortcut("MMB", "Slide the last cut along the surface");
+				mtkShortcut("MMB", "Insert a cut at the middle");
+				mtkShortcut("Backspace / Delete", "Delete the last cut");
+				mtkShortcut("Shift + LMB", "Insert an edge flow cut");
+				mtkShortcut("Shift + LMB", "Snap the cut to a vertex");
+				mtkShortcut("Ctrl + Shift + LMB", "Snap the cut to an edge");
+				mtkShortcut("Grid", "Snap to the grid");
+				mtkShortcut("Points", "Snap to points");
+				mtkShortcut("Enter", "Finish the cut");
+			setParent ..;
+		} else if ($mode == 2) {
+			text -align "left" -label "Click to place a dot, drag to move it." -wordWrap true;
+			separator;
+			rowColumnLayout -numberOfColumns 2 -cw 1 180 -cw 2 200 -columnSpacing 2 10;
+				mtkShortcut("LMB", "Place or move a dot");
+				mtkShortcut("LMB / MMB", "Relax the dots");
+				mtkShortcut("Ctrl + Shift + LMB", "Delete a dot");
+				mtkShortcut("Tab + LMB", "Extend the surface from an edge");
+				mtkShortcut("Tab + MMB", "Extend the surface from a loop");
+				mtkShortcut("Shift + LMB", "Snap a dot to a point");
+			setParent ..;
+			text -align "left" -label "Drag across dots to make a quad." -wordWrap true;
+			separator;
+			rowColumnLayout -numberOfColumns 2 -cw 1 180 -cw 2 200 -columnSpacing 2 10;
+				mtkShortcut("LMB / MMB", "Make a quad from dots");
+				mtkShortcut("Ctrl + LMB", "Make a triangle from dots");
+				mtkShortcut("Ctrl + MMB", "Make an n-gon from dots");
+				mtkShortcut("Shift + LMB", "Add a dot to the surface");
+				mtkShortcut("Shift + MMB", "Add a dot on an edge");
+				mtkShortcut("Tab + LMB", "Extend from an edge");
+				mtkShortcut("Tab + MMB", "Extend from a loop");
+				mtkShortcut("Ctrl + Shift + LMB", "Delete a dot");
+				mtkShortcut("Ctrl + Shift + LMB", "Delete an edge");
+				mtkShortcut("Ctrl + Shift + MMB", "Delete a face");
+				mtkShortcut("Ctrl + Shift + RMB", "Delete everything picked");
+			setParent ..;
+		} else if ($mode == 3) {
+			rowColumnLayout -numberOfColumns 2 -cw 1 180 -cw 2 200 -columnSpacing 2 10;
+				mtkShortcut("LMB", "Connect with a slide");
+				mtkShortcut("Shift + LMB", "Connect with segments");
+				mtkShortcut("Ctrl + LMB", "Connect with a pinch");
+				mtkShortcut("MMB", "Change the connection");
+				mtkShortcut("Ctrl + Shift + RMB", "Reset the connection");
+			setParent ..;
+		}
+	setParent ..;
+}
+
+global proc MTKTool_ColorChanged(string $tool, int $opt)
+{
+	string $option = "";
+	string $control = "";
+	if ($opt == 0) {
+		$option = "hiliteColorCutLine";
+		$control = $tool + "_LineColor_CSG";
+	} else if ($opt == 1) {
+		$option = "hiliteColorCutEdge";
+		$control = $tool + "_EdgeColor_CSG";
+	} else if ($opt == 2) {
+		$option = "hiliteColorCutVert";
+		$control = $tool + "_VertexColor_CSG";
+	} else if ($opt == 3) {
+		$option = "hiliteColorCutFace";
+		$control = $tool + "_FaceColor_CSG";
+	} else if ($opt == 4) {
+		$option = "appendMeshColor";
+		$control = $tool + "_OverlayAppendColor_CSG";
+	} else if ($opt == 5) {
+		$option = "meshColorOverride";
+		$control = $tool + "_MeshColorOverride_CSG";
+	} else {
+		return;
+	}
+
+	float $colour[] = {};
+	if (`colorSliderGrp -exists $control`)
+		catchQuiet($colour = `colorSliderGrp -query -rgb $control`);
+	if (!size($colour)) {
+		// No colour control: the stored colour, or the tool kit's blue.
+		$colour[0] = 0.0;
+		$colour[1] = 0.0;
+		$colour[2] = 1.0;
+		string $saved = "";
+		catchQuiet($saved = `optionVar -query ("modelingToolkit_" + $option)`);
+		if ($saved != "") {
+			string $parts[];
+			int $n = `tokenize $saved " " $parts`;
+			if ($n >= 3) {
+				$colour[0] = (float)$parts[0];
+				$colour[1] = (float)$parts[1];
+				$colour[2] = (float)$parts[2];
+			}
+		}
+	}
+	optionVar -stringValue ("modelingToolkit_" + $option) ($colour[0] + " " + $colour[1] + " " + $colour[2]);
+	if (`exists nexOpt`)
+		catchQuiet(`nexOpt -edit $option $colour[0] $colour[1] $colour[2] 1`);
+}
+
+proc mtkAddLiveConstraintOptions(string $tool)
+{
+	string $colourCommand = "MTKTool_ColorChanged " + $tool + " ";
+	frameLayout -label "Live Surface Options" -collapsable true -collapse 1;
+		columnLayout;
+			rowColumnLayout -numberOfColumns 3;
+				checkBoxGrp -label "Overlay Append Mesh" -changeCommand "dR_overlayAppendMeshTGL" ($tool + "_OverlayAppend_CBG");
+				colorSliderGrp -label "" -changeCommand ($colourCommand + "4") -dragCommand ($colourCommand + "4") ($tool + "_OverlayAppendColor_CSG");
+			setParent ..;
+
+			rowColumnLayout -numberOfColumns 3;
+				checkBoxGrp -label "Mesh Color Override" -changeCommand "dR_meshColorOverrideTGL" ($tool + "_MeshColorOverride_CBG");
+				colorSliderGrp -label "" -changeCommand ($colourCommand + "5") -dragCommand ($colourCommand + "5") ($tool + "_MeshColorOverride_CSG");
+			setParent ..;
+
+			rowColumnLayout -numberOfColumns 3;
+				checkBoxGrp -label "Mesh Alpha" -changeCommand "dR_meshAlphaTGL" ($tool + "_MeshAlpha_CBG");
+				floatSliderGrp -label "" -minValue 0.0 -maxValue 1.0 -fieldMinValue 0 -fieldMaxValue 1.0 -field true
+					-changeCommand "nexOpt -edit meshAlpha #1" -dragCommand "nexOpt -edit meshAlpha #1" ($tool + "_MeshAlpha_FSG");
+			setParent ..;
+
+			rowColumnLayout -numberOfColumns 3;
+				checkBoxGrp -label "Mesh Offset" -changeCommand "dR_meshOffsetTGL" ($tool + "_MeshOffset_CBG");
+				floatSliderGrp -label "" -minValue 0.0 -maxValue 0.1 -step 0.01 -fieldMinValue -100 -fieldMaxValue 100 -field true
+					-changeCommand "nexOpt -edit meshOffset #1" -dragCommand "nexOpt -edit meshOffset #1" ($tool + "_MeshOffset_FSG");
+			setParent ..;
+
+			checkBoxGrp -label "Snap To Backfaces" -changeCommand "dR_snapToBackfacesTGL" ($tool + "_SnapToBackfaces_CBG");
+
+		setParent ..;
+	setParent ..;
+}
+
+proc mtkCreateMultiCutProperties()
+{
+	columnLayout;
+		frameLayout -labelVisible false -collapsable false;
+			intSliderGrp -minValue 1 -maxValue 90 -fieldMinValue 1 -fieldMaxValue 90 -step 1 -field true -label "Snap Step"
+				-changeCommand "nexOpt -edit cutSnapAngle #1" -dragCommand "nexOpt -edit cutSnapAngle #1" MultiCut_SnapStep_ISG;
+
+			checkBoxGrp -label "Force Cage And Smooth"
+				-annotation "Cut the cage and the smooth mesh together."
+				-changeCommand "dR_multiCutManipForceBaseAndSmoothToggle #1" MultiCut_ForceCageAndSmooth_CBG;
+			setParent ..;
+
+		frameLayout -label "Cut Tools Options" -collapsable true;
+			intSliderGrp -minValue 0 -maxValue 180 -fieldMinValue 0 -fieldMaxValue 180 -step 1 -field true -label "Smooth Angle"
+				-changeCommand "nexOpt -edit cutSmoothingAngle #1" -dragCommand "nexOpt -edit cutSmoothingAngle #1" MultiCut_SmoothAngle_ISG;
+
+			checkBoxGrp -label "Edge Flow" -changeCommand "nexOpt -edit useEdgeFlow #1" MultiCut_EdgeFlow_CBG;
+			floatSliderGrp -changeCommand "nexOpt -edit edgeFlowValue #1" -dragCommand "nexOpt -edit edgeFlowValue #1" MultiCut_EdgeFlowTolerance_FSG;
+
+			intSliderGrp -label "Subdivisions" -minValue 1 -maxValue 10 -fieldMinValue 1 -fieldMaxValue 100000 -step 1
+				-changeCommand "nexOpt -edit cutSubdivisions #1" -dragCommand "nexOpt -edit cutSubdivisions #1" MultiCut_Subds_ISG;
+		setParent ..;
+
+		frameLayout -label "Slice Tool Options" -collapsable true;
+			checkBoxGrp -label "Ignore Backfaces" -changeCommand "dR_setSliceMode sliceIgnoreBackfaces #1" MultiCut_IgnoreBackfaces_CBG;
+			checkBoxGrp -label "Delete Faces" -changeCommand "dR_setSliceMode useDeleteFaces #1" MultiCut_DeleteFaces_CBG;
+			checkBoxGrp -label "Extract Faces" -changeCommand "dR_setSliceMode useExtractFaces #1" MultiCut_ExtractFaces_CBG;
+			floatFieldGrp -label "" -numberOfFields 3
+				-changeCommand "nexOpt -edit extractFacesX #1; nexOpt -edit extractFacesY #2; nexOpt -edit extractFacesZ #3" MultiCut_ExtractFacesValues_FFG;
+
+			rowLayout -numberOfColumns 4;
+				text -align "right" -label "Slice Along";
+				button -label "YZ" -command "dr_polyCut(0)";
+				button -label "ZX" -command "dr_polyCut(1)";
+				button -label "XY" -command "dr_polyCut(2)";
+			setParent ..;
+		setParent ..;
+
+		string $colourCommand = "MTKTool_ColorChanged MultiCut ";
+		frameLayout -label "Colour Options" -collapsable true -collapse true;
+			colorSliderGrp -label "Line Color" -rgb 0 0 1 -changeCommand ($colourCommand + "0") -dragCommand ($colourCommand + "0") MultiCut_LineColor_CSG;
+			colorSliderGrp -label "Edge Color" -rgb 0 0 1 -changeCommand ($colourCommand + "1") -dragCommand ($colourCommand + "1") MultiCut_EdgeColor_CSG;
+			colorSliderGrp -label "Vertex Color" -rgb 0 0 1 -changeCommand ($colourCommand + "2") -dragCommand ($colourCommand + "2") MultiCut_VertexColor_CSG;
+			colorSliderGrp -label "Face Color" -rgb 0 0 1 -changeCommand ($colourCommand + "3") -dragCommand ($colourCommand + "3") MultiCut_FaceColor_CSG;
+		setParent ..;
+
+		mtkAddLiveConstraintOptions("MultiCut");
+		mtkAddShortcuts(1);
+
+	setParent ..;
+}
+
+proc mtkCreateQuadDrawProperties()
+{
+	columnLayout;
+
+		rowColumnLayout -numberOfColumns 3;
+			checkBoxGrp -label "Auto Weld" -changeCommand "dR_autoWeldTGL" QuadDraw_AutoWeld_CBG;
+			intSliderGrp -label "" -minValue 0 -maxValue 40 -fieldMinValue 0 -fieldMaxValue 40 -step 1
+				-changeCommand "nexOpt -edit autoWeldTolerance #1" -dragCommand "nexOpt -edit autoWeldTolerance #1" QuadDraw_AutoWeldTolerance_ISG;
+		setParent ..;
+
+		rowLayout -numberOfColumns 3 -columnWidth3 132 20 190;
+			text -label "Relax" -align "right";
+			string $relaxButton = `iconTextButton -width 17 -height 26 -image "popupMenuIcon.png"`;
+			popupMenu -button 1 -parent $relaxButton;
+				menuItem -label "Auto Lock" -command "nexOpt -edit relaxAffects 3";
+				menuItem -label "Interior Vertices" -command "nexOpt -edit relaxAffects 1";
+				menuItem -label "Border Vertices" -command "nexOpt -edit relaxAffects 2";
+				menuItem -label "All Vertices" -command "nexOpt -edit relaxAffects 0";
+			setParent -menu ..;
+			textField -editable false -width 190 -height 25 RelaxEditField;
+		setParent ..;
+
+		rowLayout -numberOfColumns 3 -columnWidth3 132 20 190;
+			text -label "Extend" -align "right";
+			string $extendButton = `iconTextButton -width 17 -height 26 -image "popupMenuIcon.png"`;
+			popupMenu -button 1 -parent $extendButton;
+				menuItem -label "Edge" -command "nexOpt -edit extendType 0";
+				menuItem -label "Loop" -command "nexOpt -edit extendType 1";
+				menuItem -label "Border" -command "nexOpt -edit extendType 2";
+			setParent -menu ..;
+			textField -editable false -width 190 -height 25 ExtendEditField;
+		setParent ..;
+
+		intSliderGrp -label "Quad Strip Width" -minValue 4 -maxValue 200 -step 1
+			-changeCommand "nexOpt -edit quaDrawStripSize #1" QuadDraw_StripSize_ISG;
+
+		rowLayout -numberOfColumns 1;
+			button -label "Clear Dots" -command "catchQuiet(`dR_quadDrawClearDots`)" -width 100;
+		setParent ..;
+
+		mtkAddLiveConstraintOptions("QuadDraw");
+		mtkAddShortcuts(2);
+
+	setParent ..;
+}
+
+proc mtkCreateConnectProperties()
+{
+	string $oldParent = `setParent -query`;
+	columnLayout;
+
+		string $row = `formLayout`;
+			string $labels = `columnLayout -columnAlign "right" -width 75`;
+				radioCollection;
+				radioButton -label "Slide" -height 20 -onCommand "nexOpt -edit connectCurLmbMap slide" Connect_Slide_RB;
+				radioButton -label "Segments" -height 20 -onCommand "nexOpt -edit connectCurLmbMap segments" Connect_Segments_RB;
+				radioButton -label "Pinch" -height 20 -onCommand "nexOpt -edit connectCurLmbMap pinch" Connect_Pinch_RB;
+			setParent ..;
+			string $fields = `columnLayout`;
+				floatField -height 20 -changeCommand "nexCtx -edit -manipVal connect slide #1" -step 0.01 -value 0.1 -minValue 0.01 -maxValue 0.99 Connect_Slide_FF;
+				intField -height 20 -changeCommand "nexCtx -edit -manipVal connect segments #1" -value 1 -minValue 1 -maxValue 50 -step 2 Connect_Segments_IF;
+				floatField -height 20 -changeCommand "nexCtx -edit -manipVal connect pinch #1" -step 0.01 -value 0.1 -minValue -0.99 -maxValue 10.0 Connect_Pinch_FF;
+			setParent ..;
+		setParent ..;
+
+		formLayout -edit
+			-attachForm $labels left 75
+			-attachForm $labels top 5
+			-attachNone $labels right
+			-attachNone $labels bottom
+
+			-attachControl $fields left 5 $labels
+			-attachForm $fields top 5
+			-attachNone $fields right
+			-attachNone $fields bottom
+			$row;
+
+		mtkAddShortcuts(3);
+
+	if ($oldParent != "")
+		setParent $oldParent;
+}
+
+proc mtkCreateEmptyProperties()
+{
+	columnLayout;
+		button -label "Show Modeling Toolkit" -width 150 -command "catchQuiet(`showModelingToolkit`)";
+	setParent ..;
+}
+
+global proc modelingToolkitProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		catchQuiet(`setParent $parent`);
+
+	catchQuiet(`setUITemplate -pushTemplate ToolOptionBoxTemplate`);
+
+	string $page = "";
+	catchQuiet($page = `formLayout modelingToolkit`);
+	string $tabs = "";
+	catchQuiet($tabs = `tabLayout -tabsVisible false MTKToolPropertiesTabs`);
+
+	mtkCreateMultiCutProperties();
+	mtkCreateQuadDrawProperties();
+	mtkCreateConnectProperties();
+	mtkCreateEmptyProperties();
+	columnLayout; setParent ..;
+	columnLayout; setParent ..;
+
+	if ($page != "" && $tabs != "")
+		catchQuiet(`formLayout -edit
+			-attachForm $tabs "top" 0
+			-attachForm $tabs "left" 0
+			-attachForm $tabs "bottom" 0
+			-attachForm $tabs "right" 0
+			$page`);
+
+	catchQuiet(`setUITemplate -popTemplate`);
+}
