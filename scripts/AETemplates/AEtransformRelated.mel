@@ -36,9 +36,10 @@ global proc string[] AEtransformRelated(string $nodeName)
         }
         $tabs[size($tabs)] = $source;
     }
+    // The reference only limits expansion when configured, with a minimum of ten tabs.
     if (`optionVar -exists AEmaxRelatedTabs`) {
         int $limit = `optionVar -q AEmaxRelatedTabs`;
-        if (size($tabs) > 10 && size($tabs) > $limit)
+        if (size($tabs) > max(10, $limit))
             return $tabs;
     }
     for ($shape in $shapes) {

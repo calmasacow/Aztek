@@ -20,6 +20,39 @@ fn mel(c: &mut Core, command: &str) -> Value {
 }
 
 #[test]
+fn shared_quaternion_pages_keep_the_layout_and_extra_controls() {
+    let mut c = Core::new();
+    mel(&mut c, "source AEquatNodesCommonTemplate; source AEquatAddTemplate; source AEquatNormalizeTemplate; polyCube -n pageNode;");
+    for ty in ["quatAdd", "quatNormalize"] {
+        let rows = ae_template(&mut c, &format!("{ty} pageNode"));
+        let items = rows.as_array().unwrap();
+        assert!(items.iter().any(|r| r["kind"] == "beginLayout" && r["title"] == "Input and Output"), "{ty}: {rows}");
+        assert!(items.iter().any(|r| r["kind"] == "extraControls"), "{ty}: {rows}");
+    }
+}
+
+#[test]
+fn related_tab_limit_has_a_floor_only_when_configured() {
+    let mut c = Core::new();
+    mel(&mut c, "source AEtransformRelated; createNode transform -n tabGroup;");
+    mel(&mut c, r#"global proc string[] AEmeshRelated(string $shape) { return {$shape}; }"#);
+    for i in 0..10 {
+        mel(&mut c, &format!("createNode mesh -n tabShape{i} -p tabGroup;"));
+    }
+    mel(&mut c, "optionVar -iv AEmaxRelatedTabs 5;");
+    let tabs = mel(&mut c, "AEtransformRelated tabGroup;");
+    assert_eq!(tabs.as_array().unwrap().last(), Some(&json!("tabGroup")), "{tabs}");
+
+    mel(&mut c, "createNode mesh -n tabShape10 -p tabGroup;");
+    let limited = mel(&mut c, "AEtransformRelated tabGroup;");
+    assert_eq!(limited.as_array().unwrap().len(), 11, "{limited}");
+
+    mel(&mut c, "optionVar -remove AEmaxRelatedTabs;");
+    let unlimited = mel(&mut c, "AEtransformRelated tabGroup;");
+    assert_eq!(unlimited.as_array().unwrap().last(), Some(&json!("tabGroup")), "{unlimited}");
+}
+
+#[test]
 fn pages_expose_their_controls_and_callbacks() {
     let mut c = Core::new();
     load_pages(&mut c);

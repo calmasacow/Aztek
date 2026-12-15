@@ -1,14 +1,24 @@
-// Shared quaternion input and output rows.
+// Shared quaternion input and output pages.
 
 global proc quatUnaryTemplate()
 {
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Input and Output" -collapse 0;
     AEtRows({"inputQuat", "outputQuat"});
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
 }
 
 global proc quatBinaryTemplate()
 {
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Input and Output" -collapse 0;
     editorTemplate -suppress "input1QuatWDEPRECATED";
     editorTemplate -label "First quaternion" -addControl "input1Quat";
     editorTemplate -label "Second quaternion" -addControl "input2Quat";
     editorTemplate -addControl "outputQuat";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
 }

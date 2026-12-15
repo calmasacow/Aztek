@@ -7576,6 +7576,9 @@ Tests are `crates/aztek_host/tests/procs_issue_1935.rs`. Unchecked against the r
 
 ## Attribute Editor pages and related nodes
 
+15/12/2026: Shared quaternion pages retain the Input and Output section and extra controls. The transform
+page applies a minimum of ten tabs when AEmaxRelatedTabs is set. Without that preference it visits all shapes.
+
 13/12/2026: The polygon pipe, smoothing, split and subdivision pages, curve projection, revolve, rigid body,
 scale constraint, solid fractal and texture deformer pages register their controls and update field availability.
 The quaternion sections expose unary and binary inputs. A transform collects its shapes and related tabs and
