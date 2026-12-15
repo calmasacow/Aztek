@@ -1,0 +1,98 @@
+// ikHandleValues: reads the IK handle tool's context into its Tool Settings page: the solver, automatic priority, snap
+// handle, force solver, stickiness, priority and the two weights. Each control is edited only when the page holds it, and a
+// value the context does not answer comes from an option variable.
+
+// Loads the page helpers when they are not sourced yet.
+global proc ikhvEnsure(string $proc, string $file)
+{
+	if (!`exists $proc`)
+		catchQuiet(eval("source \"" + $file + "\""));
+}
+
+// One context value, or the fallback when the context has no such flag.
+global proc string ikhvValue(string $ctxCmd, string $flag, string $toolName, string $fallback)
+{
+	string $value = $fallback;
+	if (`contextInfo -exists $toolName`)
+		catchQuiet($value = eval($ctxCmd + " -query -" + $flag + " " + $toolName));
+	if ($value == "")
+		catchQuiet($value = `optionVar -query ("ikHandle_" + $flag)`);
+	if ($value == "")
+		$value = $fallback;
+	return $value;
+}
+
+global proc ikHandleHOptionValues(string $toolName, string $ctxCmd)
+{
+	// The solver menu: its items are the solver names the interface shows.
+	string $solver = ikhvValue($ctxCmd, "solverTypeH", $toolName, "");
+	if ($solver != "" && `optionMenuGrp -exists ikHandleHOptionMenu`) {
+		string $items[] = {};
+		catchQuiet($items = `optionMenuGrp -query -itemListLong ikHandleHOptionMenu`);
+		int $count = `size($items)`;
+		for ($i = 0; $i < $count; $i++) {
+			string $label = "";
+			catchQuiet($label = `menuItem -query -label $items[$i]`);
+			if (`exists ikSolverUnlocalize`)
+				catchQuiet($label = ikSolverUnlocalize($label));
+			if ($label == $solver)
+				catchQuiet(`optionMenuGrp -edit -select ($i + 1) ikHandleHOptionMenu`);
+		}
+	}
+	optionVar -stringValue ikHandle_solverTypeH $solver;
+
+	// Automatic priority turns the priority field off.
+	int $auto = (ikhvValue($ctxCmd, "autoPriorityH", $toolName, "0") != "0");
+	if (`checkBoxGrp -exists autoPriorityGrp`)
+		catchQuiet(`checkBoxGrp -edit -value1 $auto autoPriorityGrp`);
+
+	int $snap = (ikhvValue($ctxCmd, "snapHandleH", $toolName, "0") != "0");
+	if (`checkBoxGrp -exists snapHandleGrp`)
+		catchQuiet(`checkBoxGrp -edit -value1 $snap snapHandleGrp`);
+
+	int $force = (ikhvValue($ctxCmd, "forceSolverH", $toolName, "0") != "0");
+	if (`checkBoxGrp -exists forceSolverGrp`)
+		catchQuiet(`checkBoxGrp -edit -value1 $force forceSolverGrp`);
+
+	string $sticky = ikhvValue($ctxCmd, "stickyH", $toolName, "off");
+	if (`checkBoxGrp -exists stickyGrp`)
+		catchQuiet(`checkBoxGrp -edit -value1 ($sticky == "sticky") stickyGrp`);
+
+	int $priority = (int)ikhvValue($ctxCmd, "priorityH", $toolName, "1");
+	if (`intSliderGrp -exists priority`)
+		catchQuiet(`intSliderGrp -edit -value $priority -enable (!$auto) priority`);
+
+	float $weight = (float)ikhvValue($ctxCmd, "weightH", $toolName, "1.0");
+	if (`floatSliderGrp -exists handleWeight`)
+		catchQuiet(`floatSliderGrp -edit -value $weight handleWeight`);
+
+	float $poWeight = (float)ikhvValue($ctxCmd, "poWeightH", $toolName, "1.0");
+	if (`floatSliderGrp -exists handlePOWeight`)
+		catchQuiet(`floatSliderGrp -edit -value $poWeight handlePOWeight`);
+}
+
+global proc ikHandleValues(string $toolName)
+{
+	ikhvEnsure("toolPropertySetCommon", "toolPropertyWindow1");
+	ikhvEnsure("toolPropertySelect", "toolPropertyWindow1");
+
+	string $location = "";
+	catchQuiet($location = `toolPropertyWindow -query -location`);
+	if ($location != "") {
+		if (`frameLayout -exists ($location + "|ikHandle")`)
+			catchQuiet(`setParent ($location + "|ikHandle")`);
+		else
+			catchQuiet(`setParent $location`);
+	}
+
+	if (`exists toolPropertySetCommon`)
+		catchQuiet(`toolPropertySetCommon($toolName, "", "IKHandleTool")`);
+
+	if (`frameLayout -exists ikHandleHFrame`)
+		catchQuiet(`frameLayout -edit -enable true -collapse false ikHandleHFrame`);
+
+	ikHandleHOptionValues($toolName, "ikHandleCtx");
+
+	if (`exists toolPropertySelect`)
+		catchQuiet(`toolPropertySelect("ikHandle")`);
+}

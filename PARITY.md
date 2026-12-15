@@ -7643,6 +7643,18 @@ geometry and curve switches the host commands do not take - keep their state in 
 `docs/SCRIPT_GAPS.md` records. Tests are `crates/aztek_host/tests/procs_issue_1939.rs`. The UI check could not run: this
 host has no Xvfb and no built app. Unchecked against the reference.
 
+## MEL multi-procedure scripts, batch 46 (#1937)
+
+13/12/2026. The sixteen files of #1937 are bundled: the Humanoid IK live connection operations and their state client,
+the IGES import and export option pages, the two bone and spring IK solvers, the IK handle tool page, the three joint
+display scale windows, the skin weight map import, the create render node settings, the window state save and restore,
+the render sequence output override, the Tool Settings redirect and the cache submenu ordering. The pages build their
+controls and answer their queries, the display windows drive the display scale commands, a weight map master file is
+applied to a real bind and the menu order is kept. Missing host pieces - the live connection plug-in and its client
+node, the IK solver node types, the paint context's map load, the window state query and the Tool Settings refresh - keep
+their state in option variables and report themselves, as `docs/SCRIPT_GAPS.md` records. Tests are
+`crates/aztek_host/tests/procs_issue_1937.rs`. The UI check could not run: this host has no Xvfb and no built app.
+Unchecked against the reference.
 ## MEL multi-procedure scripts, batch 49 (#1940)
 
 14/12/2026. The sixteen files of #1940 are bundled: NURBS surface reparameterization, the Attribute Editor reset,

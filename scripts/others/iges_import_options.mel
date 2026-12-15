@@ -1,0 +1,95 @@
+// iges_import_options: the IGES importer's option panel: the trim curve source, a scale factor, level mapping and a
+// Defaults button, and the option string the file options ask for.
+
+global proc int iges_import_options(string $parent, string $action, string $initialSettings, string $resultCallback)
+{
+	if ($action == "post") {
+		if ($parent != "")
+			catchQuiet(`setParent $parent`);
+
+		if (`formLayout -exists optionsBoxForm`)
+			catchQuiet(`formLayout -edit -visible false optionsBoxForm`);
+
+		columnLayout -adjustableColumn true -columnAlign "left" igesImportCol;
+
+			frameLayout -collapsable true -collapse false -label "IGES Options";
+				columnLayout -adjustableColumn true;
+
+					rowLayout -numberOfColumns 3;
+						text -label "";
+						text -label "Default trim curves";
+						optionMenuGrp igesDefaultTrimCurvesCollection;
+							menuItem -label "Parameter space";
+							menuItem -label "IGES trim flag";
+							menuItem -label "World space";
+					setParent ..;
+
+					float $scale = 1.0;
+					catchQuiet($scale = `optionVar -query igesImportScaleFactor`);
+					rowLayout -numberOfColumns 3;
+						text -label "";
+						text -label "Scale factor";
+						catchQuiet(`floatSliderGrp -minValue 0.000001 -maxValue 10.0 -fieldMinValue 0.000001 -fieldMaxValue 10.0 -field true -step 1.0 -value $scale igesImportScaleFactor`);
+					setParent ..;
+
+					rowLayout -numberOfColumns 3;
+						text -label "";
+						text -label "Level mapping";
+						int $levels = 1;
+						catchQuiet($levels = `optionVar -query igesImportLevelMapping`);
+						checkBox -value $levels -label "" igesLevelMappingOn;
+					setParent ..;
+
+				setParent ..;
+			setParent ..;
+
+			columnLayout;
+				text -label "";
+				button -label "Defaults" -command "restoreIgesImportDefaultOptions" -width 115 -height 19;
+			setParent ..;
+		setParent ..;
+
+		if (`formLayout -exists optionsBoxForm`)
+			catchQuiet(`formLayout -edit -visible true optionsBoxForm`);
+		return 1;
+	}
+
+	if ($action == "query") {
+		string $options = "";
+		int $trim = 1;
+		catchQuiet($trim = `optionMenuGrp -query -select igesDefaultTrimCurvesCollection`);
+		$options += ";defaultTrimCurves=" + $trim;
+
+		string $scale = "";
+		catchQuiet($scale = `floatSliderGrp -query -value igesImportScaleFactor`);
+		if ($scale == "")
+			catchQuiet($scale = `optionVar -query igesImportScaleFactor`);
+		$options += ";scaleFactor=" + $scale;
+
+		int $levels = 0;
+		if (`checkBox -exists igesLevelMappingOn`)
+			catchQuiet($levels = `checkBox -query -value igesLevelMappingOn`);
+		else
+			catchQuiet($levels = `optionVar -query igesImportLevelMapping`);
+		$options += ";levelMapping=" + ($levels ? "1" : "0");
+
+		if ($resultCallback != "")
+			catchQuiet(`eval($resultCallback + " \"" + $options + "\"")`);
+		return 1;
+	}
+
+	return 0;
+}
+
+global proc restoreIgesImportDefaultOptions()
+{
+	optionVar -intValue igesImportTrimCurves 1;
+	optionVar -floatValue igesImportScaleFactor 1.0;
+	optionVar -intValue igesImportLevelMapping 1;
+	if (`optionMenuGrp -exists igesDefaultTrimCurvesCollection`)
+		catchQuiet(`optionMenuGrp -edit -select 1 igesDefaultTrimCurvesCollection`);
+	if (`floatSliderGrp -exists igesImportScaleFactor`)
+		catchQuiet(`floatSliderGrp -edit -value 1.0 igesImportScaleFactor`);
+	if (`checkBox -exists igesLevelMappingOn`)
+		catchQuiet(`checkBox -edit -value true igesLevelMappingOn`);
+}

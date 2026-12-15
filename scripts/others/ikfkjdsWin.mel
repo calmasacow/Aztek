@@ -1,0 +1,43 @@
+// ikfkjdsWin: the IK/FK Joint Display Scale window: one slider that sets the size the IK/FK joints are drawn at, and a
+// Reset menu that puts it back to 1.
+
+global proc ikfkjdsReset()
+{
+	catchQuiet(`jointDisplayScale -ikfk 1.0`);
+	if (`floatSliderGrp -exists ikfkjdswidget`)
+		catchQuiet(`floatSliderGrp -edit -value 1.0 ikfkjdswidget`);
+}
+
+global proc ikfkjdsWin()
+{
+	float $value = 1.0;
+	catchQuiet($value = `jointDisplayScale -ikfk -query`);
+
+	if (`window -exists ikfkjdsWnd`) {
+		showWindow ikfkjdsWnd;
+		return;
+	}
+
+	window -retain true -title "IK/FK Joint Display Scale" -iconName "IKFK JDS" -menuBar true -height 75 ikfkjdsWnd;
+
+	menu -parent ikfkjdsWnd -label "Reset" -enable true ikfkjdsResetMenu;
+		menuItem -parent ikfkjdsResetMenu -label "100%" -command "ikfkjdsReset" ikfkjdsResetToItem;
+	setParent ikfkjdsWnd;
+
+	formLayout ikfkjdsform;
+	columnLayout ikfkjdscol;
+		floatSliderGrp -field true -minValue 0.01 -maxValue 10.0 -fieldMaxValue 1000.0
+			-value $value
+			-dragCommand "jointDisplayScale -ikfk #1"
+			-changeCommand "jointDisplayScale -ikfk #1"
+			ikfkjdswidget;
+
+		formLayout -edit
+			-attachForm ikfkjdscol top 3
+			-attachForm ikfkjdscol left 3
+			-attachForm ikfkjdscol right 3
+			-attachForm ikfkjdscol bottom 3
+			ikfkjdsform;
+
+	showWindow ikfkjdsWnd;
+}

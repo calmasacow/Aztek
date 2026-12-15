@@ -1,0 +1,73 @@
+// initToolSettings: where the Tool Settings live and how their visibility follows the preference. redirectToolSettings
+// points the tool property window at the main window's page, at the separate window's page, or nowhere; the visibility
+// callback accepts the change and then restores the panel focus and refreshes the menus that show the state.
+
+global proc redirectToolSettings(string $destination)
+{
+	global string $gToolSettingsMainWindowLocation;
+	global string $gToolSettingsMainWindowIcon;
+	global string $gToolSettingsMainWindowName;
+	global string $gToolSettingsMainWindowResetButton;
+	global string $gToolSettingsMainWindowHelpButton;
+
+	global string $gToolSettingsSeparateWindowLocation;
+	global string $gToolSettingsSeparateWindowIcon;
+	global string $gToolSettingsSeparateWindowName;
+	global string $gToolSettingsSeparateWindowResetButton;
+	global string $gToolSettingsSeparateWindowHelpButton;
+
+	string $location = "";
+	string $icon = "";
+	string $field = "";
+	string $reset = "";
+	string $help = "";
+
+	if ($destination == "Main Window") {
+		$location = $gToolSettingsMainWindowLocation;
+		$icon = $gToolSettingsMainWindowIcon;
+		$field = $gToolSettingsMainWindowName;
+		$reset = $gToolSettingsMainWindowResetButton;
+		$help = $gToolSettingsMainWindowHelpButton;
+	} else if ($destination == "Separate Window") {
+		$location = $gToolSettingsSeparateWindowLocation;
+		$icon = $gToolSettingsSeparateWindowIcon;
+		$field = $gToolSettingsSeparateWindowName;
+		$reset = $gToolSettingsSeparateWindowResetButton;
+		$help = $gToolSettingsSeparateWindowHelpButton;
+	} else if ($destination == "") {
+		$location = "";
+		$icon = "";
+		$field = "";
+	} else {
+		error ("The Tool Settings cannot be redirected to " + $destination + ".\n");
+		return;
+	}
+
+	catchQuiet(`toolPropertyWindow -edit -location $location`);
+	catchQuiet(`toolPropertyWindow -edit -icon $icon`);
+	catchQuiet(`toolPropertyWindow -edit -field $field`);
+	catchQuiet(`toolPropertyWindow -edit -resetButton $reset`);
+	catchQuiet(`toolPropertyWindow -edit -helpButton $help`);
+	optionVar -stringValue toolSettingsDestination $destination;
+}
+
+global proc int toolSettingsVisibilityStateChange(int $newState, string $layout)
+{
+	if ($newState)
+		redirectToolSettings("Main Window");
+	else
+		redirectToolSettings("");
+
+	// The state is about to change: after it has, put the panel focus back and refresh the menus.
+	string $after = "";
+	if (`exists restoreLastPanelWithFocus`)
+		$after += "restoreLastPanelWithFocus();";
+	if (`exists updateEditorToggleCheckboxes`)
+		$after += "updateEditorToggleCheckboxes();";
+	if (`exists updateMainWindowComponentState`)
+		$after += "updateMainWindowComponentState();";
+	if ($after != "")
+		catchQuiet(`evalDeferred($after)`);
+
+	return 1;
+}

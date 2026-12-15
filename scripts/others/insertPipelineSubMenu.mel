@@ -1,0 +1,91 @@
+// insertPipelineSubMenu: adds a submenu to the main window's Cache menu and keeps the menu's items in alphabetical order,
+// so a plug-in's cache menu appears in the same place however many are loaded. deletePipelineSubMenu takes one out again
+// and closes the Cache menu when it is left empty.
+
+// True when the Cache menu holds the named submenu.
+global proc int ipsMenuHas(string $subMenu)
+{
+	int $there = 0;
+	catchQuiet($there = `menuItem -exists $subMenu`);
+	return $there;
+}
+
+global proc insertPipelineSubMenu(string $subMenu, string $label, string $postMenuCommand)
+{
+	global string $gMainWindow;
+
+	if ($gMainWindow != "")
+		catchQuiet(`setParent $gMainWindow`);
+	if (!`menu -query -exists mainPipelineCacheMenu`)
+		catchQuiet(`menu -label "Cache" -tearOff true mainPipelineCacheMenu`);
+
+	catchQuiet(`setParent -menu mainPipelineCacheMenu`);
+
+	if (ipsMenuHas($subMenu))
+		return;
+
+	string $names[] = {};
+	catchQuiet($names = `menu -query -itemArray mainPipelineCacheMenu`);
+	int $count = size($names);
+	if ($count == 0 || strcmp($names[$count - 1], $subMenu) < 0) {
+		// It belongs last: add it and stop.
+		string $made = `menuItem -label $label -tearOff true -subMenu true $subMenu`;
+		catchQuiet(`menuItem -edit -postMenuCommand ($postMenuCommand + " " + $made) -postMenuCommandOnce true $made`);
+		catchQuiet(`setParent -menu ..`);
+		return;
+	}
+
+	// Keep the other menus, then put them back around the new one.
+	string $labels[];
+	int $tearOffs[];
+	int $subMenus[];
+	string $postCommands[];
+	int $once[];
+	for ($i = 0; $i < $count; $i++) {
+		catchQuiet($labels[$i] = `menuItem -query -label $names[$i]`);
+		catchQuiet($tearOffs[$i] = `menuItem -query -tearOff $names[$i]`);
+		catchQuiet($subMenus[$i] = `menuItem -query -subMenu $names[$i]`);
+		catchQuiet($postCommands[$i] = `menuItem -query -postMenuCommand $names[$i]`);
+		catchQuiet($once[$i] = `menuItem -query -postMenuCommandOnce $names[$i]`);
+	}
+
+	catchQuiet(`menu -edit -deleteAllItems mainPipelineCacheMenu`);
+
+	int $i = 0;
+	for (; $i < $count && strcmp($names[$i], $subMenu) < 0; $i++) {
+		catchQuiet(`menuItem -label $labels[$i] -tearOff $tearOffs[$i] -subMenu $subMenus[$i]
+			-postMenuCommand $postCommands[$i] -postMenuCommandOnce $once[$i] $names[$i]`);
+		if ($subMenus[$i])
+			catchQuiet(`setParent -menu ..`);
+	}
+
+	string $made = `menuItem -label $label -tearOff true -subMenu true $subMenu`;
+	catchQuiet(`menuItem -edit -postMenuCommand ($postMenuCommand + " " + $made) -postMenuCommandOnce true $made`);
+	catchQuiet(`setParent -menu ..`);
+
+	for (; $i < $count; $i++) {
+		catchQuiet(`menuItem -label $labels[$i] -tearOff $tearOffs[$i] -subMenu $subMenus[$i]
+			-postMenuCommand $postCommands[$i] -postMenuCommandOnce $once[$i] $names[$i]`);
+		if ($subMenus[$i])
+			catchQuiet(`setParent -menu ..`);
+	}
+}
+
+global proc deletePipelineSubMenu(string $subMenu)
+{
+	global string $gMainWindow;
+
+	if ($gMainWindow != "")
+		catchQuiet(`setParent $gMainWindow`);
+	if (!`menu -query -exists mainPipelineCacheMenu`)
+		return;
+
+	catchQuiet(`setParent -menu mainPipelineCacheMenu`);
+	if (ipsMenuHas($subMenu))
+		catchQuiet(`deleteUI -menuItem $subMenu`);
+
+	int $items = 0;
+	catchQuiet($items = `menu -query -numberOfItems mainPipelineCacheMenu`);
+	if ($items == 0)
+		catchQuiet(`deleteUI -menu mainPipelineCacheMenu`);
+}

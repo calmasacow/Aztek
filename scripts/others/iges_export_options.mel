@@ -1,0 +1,69 @@
+// iges_export_options: the IGES exporter's option panel: a scale factor, a Defaults button, and the option string the
+// file options ask for. The panel fills the parent layout the caller gives (the reference's options form) and hands the
+// settings back through the callback.
+
+// The option string for one value, as the reference writes it: ";name=value".
+global proc string igeoSetting(string $name, string $value)
+{
+	return ";" + $name + "=" + $value;
+}
+
+global proc int iges_export_options(string $parent, string $action, string $initialSettings, string $resultCallback)
+{
+	if ($action == "post") {
+		if ($parent != "")
+			catchQuiet(`setParent $parent`);
+
+		// The caller's form is hidden while its controls are rebuilt.
+		if (`formLayout -exists optionsBoxForm`)
+			catchQuiet(`formLayout -edit -visible false optionsBoxForm`);
+
+		columnLayout -adjustableColumn true -columnAlign "left" igesExportCol;
+
+			frameLayout -collapsable true -collapse false -label "IGES Options";
+				columnLayout -adjustableColumn true;
+
+					float $scale = 1.0;
+					catchQuiet($scale = `optionVar -query igesExportScaleFactor`);
+					rowLayout -numberOfColumns 3;
+						text -label "";
+						text -label "Scale factor";
+						catchQuiet(`floatSliderGrp -minValue 0.000001 -maxValue 10.0 -fieldMinValue 0.000001 -fieldMaxValue 10.0 -field true -step 1.0 -value $scale iges_expScaleFactor`);
+					setParent ..;
+
+				setParent ..;
+			setParent ..;
+
+			columnLayout;
+				text -label "";
+				button -label "Defaults" -command "restoreIgesExportDefaultOptions" -width 115 -height 19;
+			setParent ..;
+
+		setParent ..;
+
+		if (`formLayout -exists optionsBoxForm`)
+			catchQuiet(`formLayout -edit -visible true optionsBoxForm`);
+		return 1;
+	}
+
+	if ($action == "query") {
+		string $options = "";
+		string $scale = "";
+		catchQuiet($scale = `floatSliderGrp -query -value iges_expScaleFactor`);
+		if ($scale == "")
+			catchQuiet($scale = `optionVar -query igesExportScaleFactor`);
+		$options += igeoSetting("scaleFactor", $scale);
+		if ($resultCallback != "")
+			catchQuiet(`eval($resultCallback + " \"" + $options + "\"")`);
+		return 1;
+	}
+
+	return 0;
+}
+
+global proc restoreIgesExportDefaultOptions()
+{
+	optionVar -floatValue igesExportScaleFactor 1.0;
+	if (`floatSliderGrp -exists iges_expScaleFactor`)
+		catchQuiet(`floatSliderGrp -edit -value 1.0 iges_expScaleFactor`);
+}
