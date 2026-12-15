@@ -98,7 +98,7 @@ global proc copySkinWeightsOptions()
             menuItem -label "Name";
             menuItem -label "None";
     }
-    checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Normalize" copySkinWeightsNormalize;
+    checkBoxGrp -numberOfCheckBoxes 1 -columnWidth 2 110 -label "" -label1 "Normalize" copySkinWeightsNormalize;
 
     if ($template)
         setUITemplate -popTemplate;
