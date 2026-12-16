@@ -149,8 +149,8 @@ fn duplicate_references_take_the_stored_reference_options() {
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("referenced.ma");
     ok(&mut c, "polyCube -n issue1936RefCube;");
-    ok(&mut c, &format!("file -rename \"{}\"; file -save -type mayaAscii; file -new -force;", file.display()));
-    ok(&mut c, &format!("file -reference -namespace issue1936Ref \"{}\";", file.display()));
+    ok(&mut c, &format!("file -rename \"{}\"; file -save -type mayaAscii; file -new -force;", file.to_string_lossy().replace('\\', "/")));
+    ok(&mut c, &format!("file -reference -namespace issue1936Ref \"{}\";", file.to_string_lossy().replace('\\', "/")));
     ok(&mut c, "select -replace issue1936Ref:issue1936RefCube;");
     ok(&mut c, "duplicateReference(0, \"\");");
     let selected = ok(&mut c, "ls -selection;");
@@ -188,7 +188,7 @@ fn the_skin_weight_map_writes_a_master_file_and_the_exported_weights() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let master = dir.join("hero.weightMap");
-    assert_eq!(num(&mut c, &format!("exportSkinWeightMap(0, \"{}\", \"png\");", master.display())), 1);
+    assert_eq!(num(&mut c, &format!("exportSkinWeightMap(0, \"{}\", \"png\");", master.to_string_lossy().replace('\\', "/"))), 1);
     let body = std::fs::read_to_string(&master).expect("the master weight map is written");
     assert!(body.contains("issue1936SkinCube"), "{body}");
     assert!(body.contains("issue1936Joint1") && body.contains("issue1936Joint2"), "{body}");
@@ -199,7 +199,7 @@ fn the_skin_weight_map_writes_a_master_file_and_the_exported_weights() {
     assert!(std::fs::read_to_string(&map).unwrap().contains("deformerWeight"));
     // A selection with no skin reports why it cannot export.
     ok(&mut c, "select -clear; polyCube -n issue1936PlainCube; select -r issue1936PlainCube;");
-    assert!(err(&mut c, &format!("exportSkinWeightMap(0, \"{}\", \"png\");", master.display())).contains("skinned"));
+    assert!(err(&mut c, &format!("exportSkinWeightMap(0, \"{}\", \"png\");", master.to_string_lossy().replace('\\', "/"))).contains("skinned"));
     std::fs::remove_dir_all(&dir).ok();
 }
 

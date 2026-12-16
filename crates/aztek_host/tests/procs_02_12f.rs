@@ -89,7 +89,7 @@ fn check_names(c: &mut Core) {
     for name in names {
         let what = ok(c, &format!("whatIs {name};"));
         let text = what.as_str().unwrap_or("");
-        assert!(text.contains("Mel procedure"), "whatIs {name} gave {what}");
+        assert!(text.starts_with("Procedure found in: "), "whatIs {name} gave {what}");
     }
 }
 

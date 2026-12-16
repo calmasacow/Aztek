@@ -211,7 +211,7 @@ fn the_character_map_export_writes_a_file() {
     );
     let dir = std::env::temp_dir().join(unique);
     std::fs::create_dir_all(&dir).expect("the test's own directory");
-    let path = dir.join("charMap1920.mel").to_string_lossy().into_owned();
+    let path = dir.join("charMap1920.mel").to_string_lossy().replace('\\', "/");
     assert_eq!(
         int(&mut c, &format!("exportCharacterMap(\"{path}\", \"mel\");")),
         1

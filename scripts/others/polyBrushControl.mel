@@ -130,11 +130,6 @@ proc string pbUvText(int $at)
 // selection type carries it, with the other component kinds turned off.
 proc pbPickMask(string $kind)
 {
-    if (`exists setComponentPickMask`) {
-        catchQuiet(eval("setComponentPickMask \"" + $kind + "\" true"));
-        return;
-    }
-
     string $flag = "";
     if ($kind == "Line")
         $flag = "polymeshEdge";

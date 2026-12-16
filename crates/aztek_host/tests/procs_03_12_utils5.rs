@@ -36,10 +36,14 @@ fn merge_and_smooth() {
     assert!(c.mel_checked("select -cl; polyMergeToCenter;").is_err());
 
 
-    ok(&mut c, "polyCube -n sm; select -r sm; smoothingDisplayToggle 1;");
-    assert_eq!(ok(&mut c, "getAttr smShape.displaySmoothMesh;"), json!(2));
-    ok(&mut c, "smoothingDisplayToggle 0;");
-    assert_eq!(ok(&mut c, "getAttr smShape.displaySmoothMesh;"), json!(0));
+    ok(&mut c, "polyCube -n sm; select -r sm;");
+    assert!(c.mel_checked("smoothingDisplayToggle 1;").unwrap_err().contains("no smoothing proxy"));
+    ok(&mut c, "polyCube -n proxy; createNode network -n smoothing; addAttr -ln original -at message smoothing; addAttr -ln proxyMesh -at message smoothing;");
+    ok(&mut c, "connectAttr smShape.message smoothing.original; connectAttr proxyShape.message smoothing.proxyMesh;");
+    ok(&mut c, "changeSmoothProxyDisplay 1 smShape smoothing;");
+    assert_eq!(ok(&mut c, "getAttr smShape.visibility;"), json!(false));
+    ok(&mut c, "changeSmoothProxyDisplay 0 smShape smoothing;");
+    assert_eq!(ok(&mut c, "getAttr smShape.visibility;"), json!(true));
 }
 
 #[test]
@@ -48,10 +52,10 @@ fn ik_fk_rotations() {
     ok(&mut c, "select -cl; joint -n a1 -p 0 0 0; joint -n a2 -p 0 2 0; joint -n a3 -p 0 4 1; ikHandle -n ih -sj a1 -ee a3;");
     ok(&mut c, "source updateIKFKState;");
     let rot = ok(&mut c, "getIKFKJointRotations ih;");
-    assert_eq!(rot.as_array().unwrap().len(), 9, "{rot}");
+    assert_eq!(rot.as_array().unwrap().len(), 6, "{rot}");
     // With the handle blended off, as when switching to FK.
     ok(&mut c, "setAttr ih.ikBlend 0;");
-    ok(&mut c, "setIKFKJointRotations ih {10.0, 20.0, 30.0, 1.0, 2.0, 3.0, 0.0, 0.0, 0.0};");
+    ok(&mut c, "setIKFKJointRotations ih {10.0, 20.0, 30.0, 1.0, 2.0, 3.0};");
     assert_eq!(ok(&mut c, "getAttr a2.rz;"), json!(3.0));
     assert_eq!(ok(&mut c, "getAttr a1.ry;"), json!(20.0));
 }

@@ -186,13 +186,13 @@ fn the_open_workspace_check_uses_the_directory_state() {
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("workspace.mel"), "// workspace\n").unwrap();
     ok(&mut c, "source initOpenWorkspace; source initResources;");
-    assert_eq!(ok(&mut c, &format!("initOpenWorkspace(\"{}\", 1);", dir.display())), json!(1));
+    assert_eq!(ok(&mut c, &format!("initOpenWorkspace(\"{}\", 1);", dir.to_string_lossy().replace('\\', "/"))), json!(1));
     assert_eq!(ok(&mut c, "initOpenWorkspace(\"/no/such/workspace\", 1);"), json!(0));
     let res = dir.join("res.mel");
     std::fs::write(&res, "global proc issue1884Resource() { return 7; }\n").unwrap();
-    ok(&mut c, &format!("initResources(\"{}\");", res.display()));
+    ok(&mut c, &format!("initResources(\"{}\");", res.to_string_lossy().replace('\\', "/")));
     assert_eq!(ok(&mut c, "issue1884Resource();"), json!(7));
-    ok(&mut c, &format!("initResources(\"{}\");", res.display()));
+    ok(&mut c, &format!("initResources(\"{}\");", res.to_string_lossy().replace('\\', "/")));
     let _ = std::fs::remove_dir_all(&dir);
 }
 

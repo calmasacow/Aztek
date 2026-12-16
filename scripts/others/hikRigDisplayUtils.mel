@@ -402,10 +402,10 @@ global proc int hikIsRigAuxiliaryNodesVisible(string $character, int $auxType)
 // input query keeps the value in an option variable, rig input when a rig exists.
 proc int hduInputType(string $character)
 {
-    int $input = 0;
+    int $input = -1;
     if (`exists hikGetInputType`)
         catchQuiet($input = `hikGetInputType $character`);
-    else {
+    if ($input == -1) {
         if (`optionVar -exists ("hikInputType_" + $character)`)
             catchQuiet($input = `optionVar -query ("hikInputType_" + $character)`);
         else

@@ -207,7 +207,7 @@ fn the_localization_and_cache_helpers_run() {
         text(&mut c, "unLocalizedUIComponentLabel(\"No Translation\");"),
         "No Translation"
     );
-    assert_eq!(text(&mut c, "unconvert(\"/tmp/a.ma\");"), "/tmp/a.ma");
+    assert_eq!(text(&mut c, "unconvert(\"/tmp/a.ma\");"), "/tmp/a.ma".replace('/', std::path::MAIN_SEPARATOR_STR));
     let cache = text(&mut c, "uniqueCacheName(\"object\", \".mcfi\");");
     assert!(cache.starts_with("hidden1"), "{cache}");
     ok(&mut c, "unloadRenderLayerFilters();");

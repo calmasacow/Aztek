@@ -221,11 +221,6 @@ proc peStoreLayout(string $label)
 {
     if ($label == "")
         return;
-    if (peExists("updatePanelLayoutFromCurrent")) {
-        catchQuiet(eval("updatePanelLayoutFromCurrent \"" + $label + "\""));
-        return;
-    }
-
     string $config = peMakeConfig($label);
     panelConfiguration -edit -removeAllPanels $config;
     for ($index = 1; $index <= 4; $index++) {

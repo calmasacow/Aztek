@@ -113,12 +113,12 @@ fn movie_lookup_tries_each_suffix_and_reports_a_missing_movie() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("quickStart")).unwrap();
     std::fs::write(dir.join("quickStart/hero.mp4"), b"movie").unwrap();
-    ok(&mut c, &format!("putenv \"MAYA_MOVIE_DIR\" \"{}\";", dir.display()));
+    ok(&mut c, &format!("putenv \"MAYA_MOVIE_DIR\" \"{}\";", dir.to_string_lossy().replace('\\', "/")));
     assert_eq!(
         text(&mut c, "findMovieWithSuffix(\"/tmp/nowhere\", \"hero\", {\".mov\", \".mp4\"});"),
         ""
     );
-    let found = text(&mut c, &format!("findMovieWithSuffix(\"{}/quickStart\", \"hero\", {{\".mov\", \".mp4\"}});", dir.display()));
+    let found = text(&mut c, &format!("findMovieWithSuffix(\"{}/quickStart\", \"hero\", {{\".mov\", \".mp4\"}});", dir.to_string_lossy().replace('\\', "/")));
     assert!(found.ends_with("hero.mp4"), "{found}");
     assert!(err(&mut c, "runMovie(\"missingMovie\");").contains("cannot find"));
     std::fs::remove_dir_all(&dir).ok();

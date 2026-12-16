@@ -13,7 +13,7 @@ global proc NComponentPaintCallback(string $attr)
 	makePaintable -activate true "nComponent" ($attribute + "PerVertex");
 	string $component = getNComponentToEdit(1);
 	if ($component != "")
-		artAttrPaintInstSelectAllDN("nComponent", "nComponent." + $component + "." + $attribute + "PerVertex");
+		artAttrPaintInstSelectAllDN("nComponent", $component + "." + $attribute + "PerVertex");
 	else
 		warning "No nComponent was found to paint.";
 }

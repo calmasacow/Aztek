@@ -381,7 +381,11 @@ pub fn parse(g: &Graph, items: &[String]) -> Result<Vec<Member>, String> {
             continue;
         }
         // An attribute plug: channel sets hold these, as "pCube1.translateX" or "blendShape1.weight[0]".
-        if item.contains('.') {
+        // On a surface, .v[0] is an isoparm even though v also aliases visibility.
+        let is_isoparm = item.strip_suffix(".v[0]").is_some_and(|name| {
+            g.find(name).ok().flatten().and_then(|n| crate::surfaces::as_surface(g, n)).is_some()
+        });
+        if item.contains('.') && !is_isoparm {
             if let Ok(p) = g.plug(item) {
                 let full = g.plug_name(&p);
                 let prefix = format!("{}.", g.path(p.node));

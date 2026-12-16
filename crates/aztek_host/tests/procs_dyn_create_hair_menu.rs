@@ -10,5 +10,7 @@ fn hair_menu_and_submenus_build() {
  ok(&mut c,"menu -label \"Start\" startMenu; HairStartPositionMenu \"startMenu\"; menu -label \"Rest\" restMenu; HairRestPositionMenu \"restMenu\";");
  ok(&mut c,"menu -label \"Constraint\" constraintMenu; HairCreateConstraintMenu \"constraintMenu\"; menu -label \"Convert\" convertMenu; HairConvertSelectionMenu \"convertMenu\";");
  ok(&mut c,"menu -label \"Classic\" classicMenu; HairClassicMenu \"classicMenu\"; assignNewHairSystem;");
- assert_eq!(ok(&mut c,"optionVar -query dynHairLastAssignedSystem;"),Value::String("".into()));
+ assert_eq!(ok(&mut c,"size(`ls -type hairSystem`);"),Value::from(0));
+ ok(&mut c,"createNode follicle -n hairFollicle; select -r hairFollicle; assignNewHairSystem;");
+ assert_eq!(ok(&mut c,"size(`ls -type hairSystem`);"),Value::from(1));
 }

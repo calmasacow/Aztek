@@ -10,5 +10,5 @@ global proc artAttrPaintInstSelectAllDN(string $nodeType, string $plug)
     string $wanted = ($plug == "") ? "" : ($nodeType + "." + $plug);
     if ($current == $wanted)
         return;
-    catchQuiet(`artAttrCtx -edit -paintAllSelectedAttribute $wanted $context`);
+    catchQuiet(`artAttrCtx -edit -attrSelected $wanted $context`);
 }

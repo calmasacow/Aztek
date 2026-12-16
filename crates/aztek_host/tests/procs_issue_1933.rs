@@ -539,7 +539,7 @@ fn batch_render_writes_the_exported_scene_and_prompts_in_the_render_folder() {
     let file = dir.join("scene.mb");
     let started = ok(
         &mut c,
-        &format!("startBatch(\"{}\", \"mayaBinary\");", file.display()),
+        &format!("startBatch(\"{}\", \"mayaBinary\");", file.to_string_lossy().replace('\\', "/")),
     );
     assert_eq!(started.as_i64(), Some(1));
     assert!(file.exists(), "the exported scene is written");
@@ -547,7 +547,7 @@ fn batch_render_writes_the_exported_scene_and_prompts_in_the_render_folder() {
     assert_eq!(num(&mut c, "optionVar -q batchRenderSession_started;"), 1);
     assert_eq!(
         text(&mut c, "optionVar -q batchRenderSession_scene;"),
-        file.display().to_string()
+        file.to_string_lossy().replace('\\', "/")
     );
 
     // No file name and a folder that cannot be written are failures, not a silent success.

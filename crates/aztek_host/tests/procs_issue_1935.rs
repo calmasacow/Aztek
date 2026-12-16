@@ -304,7 +304,8 @@ fn clip_export_checks_the_file_and_type_then_writes_the_clip() {
     assert!(err(&mut c, "clipEditorExportClip(\"/tmp/opencode/nowhere.ma\", \"ma\");").contains("select the clips"));
 
     ok(&mut c, "select -r exportHero;");
-    let file = "/tmp/opencode/procs_1935_export.ma".to_string();
+    let file = std::env::temp_dir().join(format!("procs_1935_export_{}.ma", std::process::id()))
+        .to_string_lossy().replace('\\', "/");
     std::fs::remove_file(&file).ok();
     assert_eq!(int(&mut c, &format!("clipEditorExportClip(\"{file}\", \"ma\");")), 1);
     assert!(std::path::Path::new(&file).is_file(), "the exported file is written");
@@ -385,7 +386,8 @@ fn a_saved_clip_file_imports_its_clips() {
     ok(&mut c, "source \"doImportClipArgList\";");
     ok(&mut c, "polyCube -n importSrc; setKeyframe -at tx -t 1 -v 0 importSrc; setKeyframe -at tx -t 12 -v 6 importSrc;");
     ok(&mut c, "character -n savedHero importSrc.tx; clip -n savedWalk -s 1 -e 12 savedHero;");
-    let file = "/tmp/opencode/procs_1935_import.ma".to_string();
+    let file = std::env::temp_dir().join(format!("procs_1935_import_{}.ma", std::process::id()))
+        .to_string_lossy().replace('\\', "/");
     std::fs::remove_file(&file).ok();
     ok(&mut c, &format!("file -rename \"{file}\"; file -save -type \"mayaAscii\";"));
     assert!(std::path::Path::new(&file).is_file(), "the scene is saved");

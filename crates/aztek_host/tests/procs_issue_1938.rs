@@ -171,16 +171,17 @@ fn the_frame_checker_command_is_assembled_from_the_name() {
     assert!(!single.contains("-n"), "{single}");
 
     // A sequence names the padded frame, the range and the rate. Two files give the range.
-    ok(
-        &mut c,
-        "int $f = `fopen \"/tmp/1938shot.1001.png\" \"w\"`; fprint $f \"x\"; fclose $f;
-         int $g = `fopen \"/tmp/1938shot.1003.png\" \"w\"`; fprint $g \"x\"; fclose $g;",
-    );
-    ok(&mut c, "launchFcheckCmd(\"/tmp/1938shot.1001.png\", 1);");
+    let dir = std::env::temp_dir().join(format!("aztek_frames_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    for frame in [1001, 1003] {
+        std::fs::write(dir.join(format!("1938shot.{frame}.png")), b"x").unwrap();
+    }
+    let first = dir.join("1938shot.1001.png").to_string_lossy().replace('\\', "/");
+    ok(&mut c, &format!("launchFcheckCmd(\"{first}\", 1);"));
     let sequence = text(&mut c, "optionVar -query launchFcheckLastCommand;");
     assert!(sequence.contains("-n 1001 1003 1 -r "), "{sequence}");
     assert!(sequence.contains("1938shot.@@@@.png"), "{sequence}");
-    ok(&mut c, "sysFile -delete \"/tmp/1938shot.1001.png\"; sysFile -delete \"/tmp/1938shot.1003.png\";");
+    std::fs::remove_dir_all(dir).unwrap();
 
     // A name with no frame number cannot be a sequence.
     let err = c.mel_checked("launchFcheckCmd(\"/tmp/1938shot.png\", 1);").unwrap_err();

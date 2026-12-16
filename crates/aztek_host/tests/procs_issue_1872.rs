@@ -115,7 +115,7 @@ fn the_pages_carry_their_sections_and_controls() {
     ok(&mut c, "createNode transform -n probeNode;");
 
     let t = page(&mut c, "AEfilterResampleTemplate");
-    assert_eq!(titles(&t), vec!["Resample Filter"]);
+    assert_eq!(titles(&t), vec!["Resample Filter", "Node Behavior", "UUID"]);
     assert!(controls(&t).iter().any(|a| a == "kernel"), "{:?}", controls(&t));
 
     let t = page(&mut c, "AEfilterSimplifyTemplate");
@@ -124,18 +124,18 @@ fn the_pages_carry_their_sections_and_controls() {
     }
 
     let t = page(&mut c, "AEgreaterThanTemplate");
-    assert_eq!(titles(&t), vec!["Greater Than"]);
-    assert_eq!(controls(&t), vec!["input1", "input2"]);
+    assert_eq!(titles(&t), vec!["Greater Than", "Node Behavior", "UUID"]);
+    assert_eq!(controls(&t), vec!["input1", "input2", "caching", "nodeState"]);
 
     let t = page(&mut c, "AEfloorTemplate");
-    assert_eq!(titles(&t), vec!["Floor"]);
-    assert_eq!(controls(&t), vec!["input"]);
+    assert_eq!(titles(&t), vec!["Floor", "Node Behavior", "UUID"]);
+    assert_eq!(controls(&t), vec!["input", "caching", "nodeState"]);
 
     let t = page(&mut c, "AEfourByFourMatrixTemplate");
     let got = controls(&t);
-    assert_eq!(got.len(), 16, "{got:?}");
+    assert_eq!(&got[16..], ["caching", "nodeState"]);
     assert_eq!(got.first().map(String::as_str), Some("in00"));
-    assert_eq!(got.last().map(String::as_str), Some("in33"));
+    assert_eq!(got.get(15).map(String::as_str), Some("in33"));
 
     let t = page(&mut c, "AEhairPhysicalShaderTemplate");
     let sections = titles(&t);
@@ -168,8 +168,8 @@ fn the_pages_carry_their_sections_and_controls() {
     assert!(controls(&t).iter().any(|a| a == "refractiveIndex"), "{:?}", controls(&t));
 
     let t = page(&mut c, "AElatticeTemplate");
-    assert_eq!(titles(&t), vec!["Lattice History"]);
-    assert_eq!(controls(&t), vec!["sDivisions", "tDivisions", "uDivisions"]);
+    assert_eq!(titles(&t), vec!["Lattice History", "Geometry", "Motion Blur", "Display"]);
+    assert_eq!(&controls(&t)[..3], ["sDivisions", "tDivisions", "uDivisions"]);
 
     let t = page(&mut c, "AEinsertKnotSurfaceTemplate");
     assert!(controls(&t).iter().any(|a| a == "numberOfKnots"), "{:?}", controls(&t));

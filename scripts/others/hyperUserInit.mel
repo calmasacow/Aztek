@@ -117,7 +117,7 @@ global proc edgeDimmedDblClickCallback(string $editor, string $edge)
 {
     if (`exists minorNodesWindow`)
         eval("minorNodesWindow");
-    else if (`exists connectWindow`) {
+    if (!`window -exists minorNodesWindow` && `exists connectWindow`) {
         hyperUserEnsureConnectWindow();
         connectWindow(0, "", "");
     }

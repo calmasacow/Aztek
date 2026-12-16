@@ -110,11 +110,11 @@ proc performPolyBridgeEdge_optionBox()
         -changeCommand "updatePolyBridgeEdgeUI" polyBridgeEdgeTypeRadio;
     radioButtonGrp -label "Direction:" -numberOfRadioButtons 2 -labelArray2 "Automatic" "Custom"
         -changeCommand "updateDirections" PolyBridgeEdgeDirectionOptionRadio;
-    rowColumnLayout -numberOfColumns 2 -columnWidth1 70;
-        text " ";
+    rowColumnLayout -numberOfColumns 2 -columnWidth 1 70;
+        text -label " ";
         radioButtonGrp -label "Source direction:" -numberOfRadioButtons 2 -labelArray2 "+" "-"
             PolyBridgeEdgeSourceDirOptionRadio;
-        text " ";
+        text -label " ";
         radioButtonGrp -label "Target direction:" -numberOfRadioButtons 2 -labelArray2 "+" "-"
             PolyBridgeEdgeTargetDirOptionRadio;
     setParent ..;

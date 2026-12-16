@@ -11,6 +11,8 @@ global proc connectWindowWith(string $fromNode, string $toNode)
 		optionVar -intValue "connectWindowLeftToRight" $leftToRight;
 	string $left = ($leftToRight != 0) ? $fromNode : $toNode;
 	string $right = ($leftToRight != 0) ? $toNode : $fromNode;
+	if (!`window -exists connectWindow` && `exists connectWindow`)
+		connectWindow(0, "", "");
 	if (`exists connectWindowReplaceLeft`) {
 		connectWindowReplaceLeft $left;
 		connectWindowReplaceRight $right;

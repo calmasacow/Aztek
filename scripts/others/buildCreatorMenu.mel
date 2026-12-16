@@ -9,7 +9,6 @@ global proc buildCreatorMenu(string $parent)
         optionVar -stringValue "buildCreatorMenu_parent" $parent;
         return;
     }
-    catchQuiet(`menu -edit -deleteAllItems $parent`);
     setParent -menu $parent;
     menuItem -label "Create" -command "optionVar -stringValue \"buildCreatorMenu_last\" \"Create\";";
     menuItem -label "Edit" -command "optionVar -stringValue \"buildCreatorMenu_last\" \"Edit\";";

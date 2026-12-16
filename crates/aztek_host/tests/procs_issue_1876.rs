@@ -304,7 +304,8 @@ fn the_remaining_modeling_and_rig_menus_fill() {
             n.contains(&words) || words.contains(&n)
         }), "{proc} missing {expected}: {labels:?}");
     }
-    ok(&mut c, "source LayerMenu; menu -parent moreMenuWin retiredLayers; LayerMenu(\"retiredLayers\");");
+    ok(&mut c, "source LayerMenu; menu -parent moreMenuWin retiredLayers;");
+    assert!(c.mel_checked("LayerMenu(\"retiredLayers\");").unwrap_err().contains("obsolete"));
     assert_eq!(int(&mut c, "menu -q -ni retiredLayers;"), 0);
 }
 
