@@ -545,6 +545,68 @@ fn asked(a: &Args, name: &str) -> bool {
     a.has(name) || a.get("queried").and_then(Value::as_array).is_some_and(|q| q.iter().any(|x| x.as_str() == Some(name)))
 }
 
+fn clip_character_for(s: &Session, clip: &str) -> Option<String> {
+    let v = aztek_scene::characters::trax(&s.graph, &s.current_characters);
+    for c in v["characters"].as_array().into_iter().flatten() {
+        if c["clips"].as_array().is_some_and(|list| list.iter().any(|k| k.get("name").and_then(Value::as_str) == Some(clip))) {
+            if let Some(path) = c.get("path").and_then(Value::as_str) {
+                return Some(path.to_string());
+            }
+        }
+    }
+    None
+}
+
+fn set_clip_selection_vars(s: &mut Session, pairs: &[(String, String)]) {
+    if pairs.is_empty() {
+        s.option_vars.remove("clipEditorSelectedClips");
+    } else {
+        let arr: Vec<Value> = pairs.iter().map(|(ch, cl)| json!({"character": ch, "clip": cl})).collect();
+        let raw = Value::Array(arr).to_string();
+        s.option_vars.insert("clipEditorSelectedClips".into(), json!(raw));
+    }
+}
+
+fn parse_clip_selection_arg(s: &Session, v: &Value) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    match v {
+        Value::String(n) => {
+            if let Some(ch) = clip_character_for(s, n) {
+                out.push((ch, n.clone()));
+            } else if let Some((ch, cl)) = n.split_once('\t').or_else(|| n.split_once('|')) {
+                out.push((ch.to_string(), cl.to_string()));
+            } else {
+                out.push((String::new(), n.clone()));
+            }
+        }
+        Value::Array(items) => {
+            // [character, clip] is one pair; a list of pairs or clip names is several.
+            if items.len() == 2 && items.iter().all(Value::is_string) {
+                let a0 = items[0].as_str().unwrap_or("");
+                let a1 = items[1].as_str().unwrap_or("");
+                if s.graph.find(a0).ok().flatten().is_some_and(|id| aztek_scene::characters::is_character(&s.graph, id)) && clip_character_for(s, a1).as_deref() == Some(a0) {
+                    out.push((a0.to_string(), a1.to_string()));
+                    return out;
+                }
+            }
+            for item in items {
+                match item {
+                    Value::String(n) => {
+                        if let Some(ch) = clip_character_for(s, n) {
+                            out.push((ch, n.clone()));
+                        } else {
+                            out.push((String::new(), n.clone()));
+                        }
+                    }
+                    _ => out.extend(parse_clip_selection_arg(s, item)),
+                }
+            }
+        }
+        _ => {}
+    }
+    out
+}
+
 /// clipEditor: opens the Trax Editor, the panel that shows a character's scheduled clips. Queries list the characters,
 /// the track heights and the clip style; edits set the panel's style/snap and send it frame and selection requests.
 fn clip_editor(s: &mut Session, a: &Args) -> CmdResult {
@@ -589,6 +651,7 @@ fn clip_editor(s: &mut Session, a: &Args) -> CmdResult {
         s.option_vars.insert(key.into(), a.get(if key == "clipEditorAutoFit" { "autoFit" } else { "autoFitTime" }).cloned().unwrap_or(json!(true)));
     }
     if a.bool("deselectAll") {
+        set_clip_selection_vars(s, &[]);
         crate::core::push_ui_request("TraxDeselectAll".to_string());
     }
     if a.bool("frameAll") {
@@ -600,11 +663,17 @@ fn clip_editor(s: &mut Session, a: &Args) -> CmdResult {
             crate::core::push_ui_request(format!("TraxFrameRange|{}|{}", vals[0], vals[1]));
         }
     }
-    if let Some(n) = a.get("selectClip").and_then(Value::as_str) {
-        crate::core::push_ui_request(format!("TraxSelectClip|{n}"));
+    if let Some(v) = a.get("selectClip") {
+        let pairs = parse_clip_selection_arg(s, v);
+        set_clip_selection_vars(s, &pairs);
+        if let Some((_, n)) = pairs.first() {
+            crate::core::push_ui_request(format!("TraxSelectClip|{n}"));
+        }
     }
     if let Some(n) = a.get("highlightedClip").and_then(Value::as_str) {
         s.option_vars.insert("clipEditorHighlightedClip".into(), json!(n));
+        let pairs = parse_clip_selection_arg(s, &json!(n));
+        set_clip_selection_vars(s, &pairs);
         crate::core::push_ui_request(format!("TraxHighlightClip|{n}"));
     }
     if let Some(Value::Array(v)) = a.get("selectBlend").or_else(|| a.get("highlightedBlend")) {

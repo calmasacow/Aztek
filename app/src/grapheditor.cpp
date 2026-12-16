@@ -984,7 +984,9 @@ void CurveCanvas::mousePressEvent(QMouseEvent* e) {
         }
         if (best >= 0) {
             const double t = std::round(g.x());
-            QJsonObject call{{"args", plugs_of_curve(curves_[best].curve)}, {"time", t}};
+            QJsonArray plugs = plugs_of_curve(curves_[best].curve);
+            if (plugs.isEmpty() && curves_[best].clipCurve) plugs.append(curves_[best].curve);
+            QJsonObject call{{"args", plugs}, {"time", t}};
             if (g_curve_tool == "insert") call["insert"] = true;
             else call["value"] = g.y();
             exec("setKeyframe", call);
@@ -2963,11 +2965,15 @@ void GraphEditor::build_menus(QVBoxLayout* v) {
         for (const CurveView& c : canvas_->curves()) {
             if (!names.contains(c.curve) && !c.visible) continue;
             if (!names.isEmpty() && !names.contains(c.curve)) continue;
-            if (!c.plug.isEmpty()) plugs.append(c.plug);
+            if (c.clipCurve) plugs.append(c.curve);
+            else if (!c.plug.isEmpty()) plugs.append(c.plug);
         }
         if (plugs.isEmpty()) {
-            for (const CurveView& c : canvas_->curves())
-                if (c.visible && !c.plug.isEmpty()) plugs.append(c.plug);
+            for (const CurveView& c : canvas_->curves()) {
+                if (!c.visible) continue;
+                if (c.clipCurve) plugs.append(c.curve);
+                else if (!c.plug.isEmpty()) plugs.append(c.plug);
+            }
         }
         if (plugs.isEmpty()) return;
         exec("pasteKey", QJsonObject{{"args", plugs}, {"option", "merge"}});
@@ -3689,6 +3695,15 @@ void GraphEditor::build_menus(QVBoxLayout* v) {
     plain_action(help, "Maya Home Page", [] { QDesktopServices::openUrl(QUrl("https://srlegrand.github.io/Aztek/")); });
 }
 
+QStringList GraphEditor::selectedCurves() const {
+    QStringList out;
+    if (panel_) {
+        out = panel_->selected_curves().values();
+        out.sort();
+    }
+    return out;
+}
+
 QVector<CurveView> GraphEditor::curves_from_json(const QJsonObject& r, QStringList* key_list) const {
     QVector<CurveView> curves;
     for (const QJsonValue& ov : r["objects"].toArray()) {
@@ -3721,6 +3736,7 @@ QVector<CurveView> GraphEditor::curves_from_json(const QJsonObject& r, QStringLi
                 view.weightLock.append(ka.size() > 12 ? ka[12].toBool() : false);
             }
             view.plug = c["plug"].toString();
+            view.clipCurve = c.contains("clip") || c.contains("clips");
             if (c.contains("curveType")) view.curveType = c["curveType"].toString();
             else view.curveType = ask("nodeType", QJsonObject{{"args", QJsonArray{view.curve}}}).toString();
             view.drivenKey = view.curveType.startsWith("animCurveU");
@@ -4006,7 +4022,17 @@ void GraphEditor::refresh() {
     QString range = QString("%1:%2:%3").arg(QString::number(lo, 'g', 17), QString::number(hi, 'g', 17), QString::number(step, 'g', 17));
     if (!show_layer_weight_) range += ":hideLayerWeight";
     QJsonObject r;
-    if (!auto_load_) {
+    const QJsonArray traxSelection = query("traxSelection").toArray();
+    const bool clipMode = !traxSelection.isEmpty();
+    QString clipKey;
+    for (const QJsonValue& v : traxSelection) {
+        const QJsonObject o = v.toObject();
+        clipKey += o["character"].toString() + "|" + o["clip"].toString() + "|" + o["source"].toString() + ";";
+    }
+    if (clipMode) {
+        // Clip curves are a view of their own: leave the manual/auto scene object list alone.
+        r = query("animCurves", range).toObject();
+    } else if (!auto_load_) {
         if (load_armed_) {
             QJsonObject selR = query("animCurves", range).toObject();
             QStringList qnodes;
@@ -4151,7 +4177,34 @@ void GraphEditor::refresh() {
     for (const CurveView& c : curves) liveCurves.insert(c.curve);
     pinned_.intersect(liveCurves);
     panel_->set_pinned(pinned_);
+    const bool responseClipMode = r["clipMode"].toBool();
+    bool initializeClipSelection = false;
+    if (responseClipMode && (!in_clip_mode_ || clip_selection_key_ != clipKey)) {
+        if (!in_clip_mode_) {
+            // Snapshot before set_objects intersects the selection against the clip curves, whose names differ.
+            pre_clip_selection_ = panel_->selected_curves();
+            in_clip_mode_ = true;
+        }
+        clip_selection_key_ = clipKey;
+        initializeClipSelection = true;
+    }
     panel_->set_objects(objects);
+    if (responseClipMode) {
+        if (initializeClipSelection) {
+            QSet<QString> clipCurves;
+            for (const CurveView& cv : curves) clipCurves.insert(cv.curve);
+            if (!clipCurves.isEmpty() && panel_->selected_curves() != clipCurves) panel_->select_curves(clipCurves);
+        }
+    } else if (in_clip_mode_) {
+        in_clip_mode_ = false;
+        clip_selection_key_.clear();
+        QSet<QString> restore;
+        for (const QString& curve : pre_clip_selection_) {
+            if (liveCurves.contains(curve)) restore.insert(curve);
+        }
+        if (panel_->selected_curves() != restore) panel_->select_curves(restore);
+        pre_clip_selection_.clear();
+    }
     // Show Animated Shapes controls whether one, all or no animated shapes are listed per object; expand carrying nodes for All/One.
     panel_->set_show_animated_shapes(animated_shapes_);
     if (animated_shapes_ == 2) {

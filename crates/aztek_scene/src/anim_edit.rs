@@ -435,6 +435,21 @@ enum PasteBase {
     Merge,
 }
 
+/// The one clipboard entry satisfying a predicate, or None when there are none or several.
+fn unique_entry<'a>(entries: &'a [ClipEntry], mut pred: impl FnMut(&ClipEntry) -> bool) -> Option<&'a ClipEntry> {
+    let mut found = None;
+    for entry in entries {
+        if !pred(entry) {
+            continue;
+        }
+        if found.is_some() {
+            return None;
+        }
+        found = Some(entry);
+    }
+    found
+}
+
 fn paste_mode(o: &str) -> CmdResult<(PasteBase, u8)> {
     // The second value: 0 as copied, 1 scaled to fit the target range, 2 cut to the target range's length.
     Ok(match o {
@@ -470,8 +485,32 @@ fn paste_keys(s: &mut Session, a: &Args) -> CmdResult {
         let mut b = a.clone();
         b.flags.insert("selected".into(), json!(true));
         curves_for(s, &b, "pasteKey")?.into_iter().enumerate().map(|(i, (p, c))| (i, p, Some(c))).collect()
-    } else {
+    } else if a.named().is_empty() {
         anim::targets(s, a, "pasteKey")?.into_iter().enumerate().map(|(i, p)| (i, p, None)).collect()
+    } else {
+        // Named arguments can be curve nodes (the Graph Editor's clip curves), channel plugs or objects.
+        let mut out: Vec<(usize, PlugRef, Option<NodeId>)> = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        for name in a.named() {
+            let curve = s.graph.find(&name).ok().flatten().filter(|&id| anim::is_curve(&s.graph, id));
+            if let Some(c) = curve {
+                let p = anim::driven_by(&s.graph, c).first().copied().unwrap_or(PlugRef::new(c, anim::OUTPUT as i32));
+                if seen.insert((p.node, p.attr, p.component, p.element)) {
+                    let i = out.len();
+                    out.push((i, p, Some(c)));
+                }
+            } else {
+                let mut b = a.clone();
+                b.positional = vec![json!(name)];
+                for p in anim::targets(s, &b, "pasteKey")? {
+                    if seen.insert((p.node, p.attr, p.component, p.element)) {
+                        let i = out.len();
+                        out.push((i, p, None));
+                    }
+                }
+            }
+        }
+        out
     };
     if targets.is_empty() {
         if use_keys || a.has("animLayer") {
@@ -513,6 +552,30 @@ fn paste_keys(s: &mut Session, a: &Args) -> CmdResult {
         }
         targets = kept;
     }
+    // A member plug under a clip channel has no scene curve of its own: in clip mode it pastes to the selected
+    // clip's source curve (the Graph Editor passes the curve itself, while scripts may still pass the plug).
+    let clip_curves: Vec<(PlugRef, NodeId)> = {
+        let selected = crate::characters::selected_trax_clips(&s.graph, s);
+        if selected.is_empty() {
+            Vec::new()
+        } else {
+            crate::characters::selected_clip_curve_entries(&s.graph, &selected).into_iter().map(|e| (e.plug, e.curve)).collect()
+        }
+    };
+    let clip_curve_for = |p: &PlugRef| -> Option<NodeId> {
+        let mut found: Option<NodeId> = None;
+        for (plug, c) in &clip_curves {
+            if plug != p {
+                continue;
+            }
+            match found {
+                None => found = Some(*c),
+                Some(prev) if prev != *c => return None,
+                _ => {}
+            }
+        }
+        found
+    };
     let time_range = anim::range_flag(a, "time")?;
     let float_range = anim::range_flag(a, "float")?;
     let index: Option<usize> = match a.get("index") {
@@ -539,19 +602,37 @@ fn paste_keys(s: &mut Session, a: &Args) -> CmdResult {
         }
         let g = &mut s.graph;
         let (node, attr) = (short_name(g, p.node), anim::channel_name(g, p));
+        let existing = layer_curve.or_else(|| anim::curve_of(g, p)).or_else(|| clip_curve_for(p));
+        // A clip curve can be named by its hidden curve path (Graph Editor copies) or its canonical clip id
+        // (Dope Sheet copies); accept either identity for same-curve paste.
+        let target_identities: Vec<String> = existing
+            .map(|c| {
+                let mut ids = vec![g.path(c)];
+                if crate::characters::is_clip_curve(g, c) {
+                    if let Some(id) = crate::characters::clip_curve_identity(g, c) {
+                        ids.push(id);
+                    }
+                }
+                ids
+            })
+            .unwrap_or_default();
         // Which clipboard entry goes here.
         let entry = if by_name {
             clip.entries.iter().find(|e| e.node == node && e.attr == attr)
         } else if by_attr {
             clip.entries.iter().find(|e| e.node == node && e.attr == attr).or_else(|| clip.entries.iter().find(|e| e.attr == attr))
         } else {
-            clip.entries.iter().find(|e| e.attr == attr).or_else(|| if clip.entries.len() == 1 { clip.entries.first() } else { None }).or(clip.entries.get(i))
+            let same_curve = clip.entries.iter().find(|e| target_identities.iter().any(|id| id == &e.curve));
+            same_curve
+                .or_else(|| unique_entry(&clip.entries, |e| e.node == node && e.attr == attr))
+                .or_else(|| if clip.entries.len() == 1 { clip.entries.first() } else { None })
+                .or_else(|| unique_entry(&clip.entries, |e| e.attr == attr))
+                .or(clip.entries.get(i))
         };
         let Some(entry) = entry else { continue };
         if entry.keys.is_empty() {
             continue;
         }
-        let existing = layer_curve.or_else(|| anim::curve_of(g, p));
         let unitless = existing.is_some_and(|c| unitless_input(g, c));
         let (range, offset) = if unitless { (float_range, fo) } else { (time_range, to) };
         // The paste time: the range's start, the key at -index, or the current time.
@@ -599,7 +680,7 @@ fn paste_keys(s: &mut Session, a: &Args) -> CmdResult {
                 continue;
             }
         }
-        let Some(curve) = layer_curve.or_else(|| anim::curve_of(g, p)) else { continue };
+        let Some(curve) = layer_curve.or_else(|| anim::curve_of(g, p)).or_else(|| clip_curve_for(p)) else { continue };
         let mut k = keys_of(g, curve);
         if fresh {
             k.keys.clear();

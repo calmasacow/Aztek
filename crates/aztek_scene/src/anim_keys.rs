@@ -91,6 +91,12 @@ impl KeyPick {
 }
 
 fn delete_curve(s: &mut Session, curve: NodeId, plug: PlugRef) -> CmdResult<()> {
+    if crate::characters::is_clip_curve(&s.graph, curve) {
+        let mut k = anim::keys_of(&s.graph, curve);
+        k.keys.clear();
+        anim::set_keys(&mut s.graph, curve, k)?;
+        return Ok(());
+    }
     let v = anim::plug_scalar(&mut s.graph, &plug);
     s.graph.delete_node(curve)?;
     // Left with nothing driving it, the channel keeps the value it had; in a layer the blend node carries on.
@@ -104,6 +110,14 @@ fn delete_curve(s: &mut Session, curve: NodeId, plug: PlugRef) -> CmdResult<()> 
 // setKeyframe
 
 fn set_keyframe(s: &mut Session, a: &Args) -> CmdResult {
+    let mut clip_curves: Vec<NodeId> = Vec::new();
+    for name in aztek_ops::objects(s, a) {
+        if let Ok(Some(id)) = s.graph.find(&name) {
+            if crate::characters::is_clip_curve(&s.graph, id) && !clip_curves.contains(&id) {
+                clip_curves.push(id);
+            }
+        }
+    }
     let mut plugs = anim::targets(s, a, "setKeyframe")?;
     if a.positional.is_empty() && !a.has("attribute") && !a.bool("query") && !a.bool("edit") && a.string("hierarchy", "none") == "none" {
         let targets = crate::hik_rig::prepare_key(s);
@@ -165,6 +179,24 @@ fn set_keyframe(s: &mut Session, a: &Args) -> CmdResult {
                 anim::set_keys(&mut s.graph, c, k)?;
             }
         }
+        for c in &clip_curves {
+            let mut k = anim::keys_of(&s.graph, *c);
+            let mut changed = false;
+            for &t in &times {
+                if let Some(e) = k.keys.iter_mut().find(|e| (e.t - t).abs() < 1e-6) {
+                    if a.bool("query") {
+                        out.push(json!(e.breakdown));
+                    } else if let Some(b) = breakdown {
+                        e.breakdown = b;
+                        changed = true;
+                        out.push(json!(b));
+                    }
+                }
+            }
+            if changed {
+                anim::set_keys(&mut s.graph, *c, k)?;
+            }
+        }
         return Ok(if a.bool("query") { Value::Array(out) } else { json!(out.len()) });
     }
     let animated = a.bool("animated");
@@ -175,6 +207,67 @@ fn set_keyframe(s: &mut Session, a: &Args) -> CmdResult {
     let opt_on = |s: &Session, n: &str| s.option_vars.get(n).is_some_and(|v| v.as_f64().is_some_and(|x| x != 0.0) || v.as_bool() == Some(true));
     let preserve = a.get("preserveCurveShape").and_then(Value::as_bool).unwrap_or_else(|| opt_on(s, "keySetPreserveCurveShape"));
     let mut n = 0;
+    for c in &clip_curves {
+        let curve = *c;
+        if anim::curve_locked(&s.graph, curve) {
+            continue;
+        }
+        let unit = aztek_ops::units::factor(anim::curve_unit(&s.graph, curve));
+        let mut k = anim::keys_of(&s.graph, curve);
+        for &t in &times {
+            let shape_insert = insert
+                || (preserve
+                    && value.is_none()
+                    && k.keys.len() >= 2
+                    && !k.keys.iter().any(|e| (e.t - t).abs() < 1e-6)
+                    && t > k.keys[0].t
+                    && t < k.keys[k.keys.len() - 1].t);
+            if shape_insert {
+                let before = k.clone();
+                if k.insert(t) {
+                    if !adjust {
+                        for e in k.keys.iter_mut() {
+                            if let Some(b) = before.keys.iter().find(|b| (b.t - e.t).abs() < 1e-9) {
+                                *e = *b;
+                            }
+                        }
+                    }
+                    if let (Some(b), Some(e)) = (breakdown, k.keys.iter_mut().find(|e| (e.t - t).abs() < 1e-6)) {
+                        e.breakdown = b;
+                    }
+                    anim::set_keys(&mut s.graph, curve, k.clone())?;
+                    n += 1;
+                }
+                continue;
+            }
+            let v = value.map(|x| if aztek_ops::units::user_call() { x * unit } else { x });
+            if let Some(e) = k.keys.iter_mut().find(|e| (e.t - t).abs() < 1e-6) {
+                if let Some(v) = v {
+                    e.v = v;
+                }
+                if let Some(x) = itt {
+                    e.itt = x;
+                }
+                if let Some(x) = ott {
+                    e.ott = x;
+                }
+                if let Some(b) = breakdown {
+                    e.breakdown = b;
+                }
+            } else {
+                let r = anim::range();
+                let v = v.unwrap_or_else(|| k.eval(t, anim::Infinity::Constant, anim::Infinity::Constant));
+                let mut key = anim::Key::new(t, v, itt.unwrap_or(r.default_in), ott.unwrap_or(r.default_out));
+                if let Some(b) = breakdown {
+                    key.breakdown = b;
+                }
+                k.keys.push(key);
+                k.sort();
+            }
+            anim::set_keys(&mut s.graph, curve, k.clone())?;
+            n += 1;
+        }
+    }
     let mut solved: std::collections::HashMap<(NodeId, i32, u64), glam::DVec3> = Default::default();
     for p in plugs {
         if respect && !anim::is_keyable(&s.graph, &p) {

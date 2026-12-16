@@ -779,6 +779,12 @@ pub fn is_curve(g: &Graph, id: NodeId) -> bool {
 }
 
 pub fn keys_of(g: &Graph, curve: NodeId) -> Keys {
+    if crate::characters::is_clip_curve(g, curve) {
+        let mut k = crate::characters::clip_curve_keys(g, curve).unwrap_or_default();
+        let weighted = g.node(curve).is_some_and(|n| n.data().bool(WEIGHTED)) || k.weighted;
+        k.weighted = weighted;
+        return k;
+    }
     match g.node(curve).map(|n| n.data().value(KEYS)) {
         Some(PlugValue::Data(Some(k))) => {
             let mut k = k.as_any().downcast_ref::<Keys>().cloned().unwrap_or_default();
@@ -790,6 +796,14 @@ pub fn keys_of(g: &Graph, curve: NodeId) -> Keys {
 }
 
 pub fn set_keys(g: &mut Graph, curve: NodeId, k: Keys) -> CmdResult<()> {
+    if crate::characters::is_clip_curve(g, curve) {
+        crate::characters::write_clip_curve_keys(g, curve, &k)?;
+        let weighted = k.weighted;
+        let data: Arc<dyn crate::plug::Data> = Arc::new(k);
+        g.set_value(PlugRef::new(curve, KEYS as i32), PlugValue::Data(Some(data)))?;
+        g.set_value(PlugRef::new(curve, WEIGHTED as i32), PlugValue::Bool(weighted))?;
+        return Ok(());
+    }
     let data: Arc<dyn crate::plug::Data> = Arc::new(k);
     g.set_value(PlugRef::new(curve, KEYS as i32), PlugValue::Data(Some(data.clone())))?;
     // Curves under quaternion interpolation each keep a copy of the others' keys: connecting them would be a cycle.
@@ -836,6 +850,9 @@ pub fn curve_of(g: &Graph, p: &PlugRef) -> Option<NodeId> {
 
 /// The channels a curve drives, through mute and blend nodes.
 pub fn driven_by(g: &Graph, curve: NodeId) -> Vec<PlugRef> {
+    if crate::characters::is_clip_curve(g, curve) {
+        return crate::characters::clip_curve_plug(g, curve).into_iter().collect();
+    }
     let mut out = Vec::new();
     for d in g.destinations(&PlugRef::new(curve, OUTPUT as i32)) {
         out.extend(crate::anim_layers::final_plugs(g, d));
@@ -1697,7 +1714,7 @@ fn register_edit_keys(c: &mut Commands<Session>) {
                             keep
                         });
                         n += idx.len();
-                        if k.keys.is_empty() {
+                        if k.keys.is_empty() && !crate::characters::is_clip_curve(&s.graph, curve) {
                             let drives = driven_by(&s.graph, curve);
                             let vals: Vec<(PlugRef, f64)> = drives.iter().map(|p| (*p, plug_scalar(&mut s.graph, p))).collect();
                             s.graph.delete_node(curve)?;

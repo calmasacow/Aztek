@@ -6128,6 +6128,9 @@ pub fn write_text(s: &mut Session, file_name: &str, only: Option<&[NodeId]>) -> 
             continue;
         }
         let Some(n) = w.s.graph.node(id) else { continue };
+        if crate::characters::is_clip_curve(&w.s.graph, id) {
+            continue;
+        }
         let t = n.type_arc().clone();
         let ty = t.name.as_str();
         if w.dag_written(id) {

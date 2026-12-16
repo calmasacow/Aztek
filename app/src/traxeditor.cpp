@@ -1,5 +1,6 @@
 #include "traxeditor.h"
 #include "host.h"
+#include <QJsonDocument>
 
 #include <QAction>
 #include <QComboBox>

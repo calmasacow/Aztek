@@ -187,7 +187,7 @@ pub fn outliner(core: &Core, arg: &str) -> Value {
                 Vec::new()
             };
             out.push(json!({"name": n.name(), "path": g.path(id), "type": n.ty().name, "icon": "set", "selected": sel.contains(&id), "visible": true, "intermediate": false, "children": members}));
-        } else if all_nodes && !n.ty().dag && !n.ty().is_a("objectSet") {
+        } else if all_nodes && !n.ty().dag && !n.ty().is_a("objectSet") && !aztek_scene::characters::is_clip_curve(g, id) {
             // DAG Objects Only off: every other node too (a skin's bind pose, materials, history, time1), as the
             // reference lists them.
             out.push(json!({"name": n.name(), "path": g.path(id), "type": n.ty().name, "icon": "dgNode", "selected": sel.contains(&id), "visible": true, "intermediate": false, "children": []}));
@@ -220,6 +220,122 @@ pub(crate) fn channel_state(g: &Graph, p: &PlugRef) -> &'static str {
     ""
 }
 
+/// The selected clips in the Trax Editor, as the Graph Editor sees them: scheduled clips only.
+pub fn trax_selection(core: &Core) -> Value {
+    let g = &core.s.graph;
+    let clips: Vec<Value> = aztek_scene::characters::selected_trax_clips(g, &core.s)
+        .into_iter()
+        .map(|c| json!({"character": c.character_path, "clip": c.clip_name, "source": c.source, "index": c.index}))
+        .collect();
+    Value::Array(clips)
+}
+
+/// Clip curves for the Graph Editor: the source curves of the selected Trax clips, in the clip's own time, marked with
+/// the clips each belongs to. None when no clip is selected.
+fn clip_anim_curves(core: &Core, start: f64, end: f64, step: f64) -> Option<Value> {
+    use aztek_scene::anim;
+    let g = &core.s.graph;
+    let selected = aztek_scene::characters::selected_trax_clips(g, &core.s);
+    if selected.is_empty() {
+        return None;
+    }
+    let entries = aztek_scene::characters::selected_clip_curve_entries(g, &selected);
+    let mut objects: Vec<Value> = Vec::new();
+    let mut node_pos: Vec<(String, usize)> = Vec::new();
+    for e in entries {
+        let node_path = g.path(e.plug.node);
+        let oi = match node_pos.iter().find(|(path, _)| *path == node_path).map(|(_, i)| *i) {
+            Some(i) => i,
+            None => {
+                let i = objects.len();
+                objects.push(json!({"node": node_path.clone(), "curves": []}));
+                node_pos.push((node_path, i));
+                i
+            }
+        };
+        let c = e.curve;
+        let k = anim::keys_of(g, c);
+        let (pre, post) = (g.node(c).map(|n| n.data().int(anim::PRE)).unwrap_or(0), g.node(c).map(|n| n.data().int(anim::POST)).unwrap_or(0));
+        let inf = |i: i64| match i {
+            1 => anim::Infinity::Linear,
+            3 => anim::Infinity::Cycle,
+            4 => anim::Infinity::CycleRelative,
+            5 => anim::Infinity::Oscillate,
+            _ => anim::Infinity::Constant,
+        };
+        let unit_kind = anim::curve_unit(g, c);
+        let unit = aztek_ops::units::factor(unit_kind);
+        let keys: Vec<Value> = (0..k.keys.len())
+            .map(|i| {
+                let (si, so) = k.slopes(i);
+                let key = &k.keys[i];
+                let f = anim::fps() / 3.0;
+                let (ix, iy) = k.tangent_xy(i, false);
+                let (ox, oy) = k.tangent_xy(i, true);
+                let key_v = aztek_ops::units::to_user(unit_kind, key.v);
+                let (si, so, iy, oy) = (si / unit, so / unit, iy / unit, oy / unit);
+                json!([key.t, key_v, si, so, key.itt.name(), key.ott.name(), key.breakdown, ix * f, iy / 3.0, ox * f, oy / 3.0, key.tan_lock, key.weight_lock, key.tick])
+            })
+            .collect();
+        let mut samples = Vec::new();
+        let mut t = start;
+        while t <= end + 1e-9 {
+            samples.push(json!([t, aztek_ops::units::to_user(unit_kind, k.eval(t, inf(pre), inf(post)))]));
+            t += step;
+        }
+        let a = g.attr(&e.plug);
+        let channel = if e.plug.component >= 0 { a.child_names[e.plug.component as usize].clone() } else { a.name.clone() };
+        let short_channel = if e.plug.component >= 0 { a.child_short[e.plug.component as usize].clone() } else { a.short_name.clone() };
+        let clip_label = e.clips.join(", ");
+        let channel = format!("{channel} ({clip_label})");
+        let short_channel = format!("{short_channel} ({clip_label})");
+        let custom = {
+            let (long, short) = if e.plug.component >= 0 { (a.child_names[e.plug.component as usize].clone(), a.child_short[e.plug.component as usize].clone()) } else { (a.name.clone(), a.short_name.clone()) };
+            let curve_name = g.node(c).map(|n| n.name().to_string()).unwrap_or_default();
+            [long, short, curve_name].iter().filter(|x| !x.is_empty()).find_map(|x| aztek_scene::draw_style::curve_color(x))
+        };
+        let own = g.node(c).and_then(|n| {
+            let ty = n.ty();
+            let on = ty.attr_index("useCurveColor")?;
+            if !n.data().bool(on) {
+                return None;
+            }
+            let v = n.data().vec3(ty.attr_index("curveColor")?);
+            Some([v.x, v.y, v.z])
+        });
+        let curve_type = g.node(c).map(|n| n.ty().name.clone()).unwrap_or_default();
+        let locked = g.is_locked(&e.plug);
+        let mut entry = json!({
+            "curve": g.path(c),
+            "channel": channel,
+            "shortChannel": short_channel,
+            "plug": g.plug_name(&e.plug),
+            "component": e.plug.component,
+            "keys": keys,
+            "samples": samples,
+            "weighted": k.weighted,
+            "buffer": [],
+            "curveType": curve_type,
+            "locked": locked,
+            "muted": false,
+            "clip": e.clips.first().cloned().unwrap_or_default(),
+            "clips": e.clips,
+            "source": e.source,
+            "sourceStart": e.source_start,
+            "sourceEnd": e.source_end,
+            "character": g.path(e.character),
+        });
+        if let Some(rgb) = own.or(custom) {
+            entry["rgb"] = json!(rgb);
+        }
+        if let Some(arr) = objects[oi]["curves"].as_array_mut() {
+            arr.push(entry);
+        }
+    }
+    let names: Vec<String> = selected.iter().map(|c| c.clip_name.clone()).collect();
+    Some(json!({"time": anim::frame(g), "objects": objects, "clips": names, "clipMode": true}))
+}
+
 /// The animation curves on the selected objects, for the graph editor: keys with their actual slopes, and the curve
 /// sampled over [start, end].
 pub fn anim_curves(core: &Core, arg: &str) -> Value {
@@ -237,6 +353,11 @@ pub fn anim_curves(core: &Core, arg: &str) -> Value {
             for name in rest.split(',').filter(|n| !n.is_empty()) {
                 explicit.push(name.to_string());
             }
+        }
+    }
+    if explicit.is_empty() {
+        if let Some(v) = clip_anim_curves(core, start, end, step) {
+            return v;
         }
     }
     let mut out = Vec::new();
@@ -384,6 +505,7 @@ pub fn trax(core: &Core) -> Value {
     v["clipStyle"] = core.s.option_vars.get("clipEditorClipStyle").cloned().unwrap_or(json!("absolute"));
     v["snapTime"] = core.s.option_vars.get("clipEditorSnapTime").cloned().unwrap_or(json!(true));
     v["sounds"] = aztek_scene::sound::trax(&core.s.graph);
+    v["selectedClips"] = trax_selection(core);
     v
 }
 
