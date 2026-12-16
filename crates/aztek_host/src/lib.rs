@@ -525,6 +525,7 @@ pub extern "C" fn aztek_query(what: *const c_char, arg: *const c_char) -> *mut c
                 Value::Null
             }
             "animCurves" => query::anim_curves(c, &arg),
+            "clipAnimCurves" => query::dope_clip_anim_curves(c, &arg),
             "trax" => query::trax(c),
             "timeSliderCurves" => {
                 let g = &c.s.graph;

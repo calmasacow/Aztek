@@ -72,6 +72,16 @@ QJsonArray plugs_of_curve(const QString& curve) {
     return ask("listConnections", QJsonObject{{"args", QJsonArray{curve}}, {"plugs", true}, {"destination", true}, {"source", false}}).toArray();
 }
 
+bool is_clip_curve(const QString& curve) { return curve.startsWith("clip:"); }
+
+bool refs_are_clip(const QJsonArray& refs) {
+    for (const QJsonValue& v : refs) {
+        const QJsonArray pair = v.toArray();
+        if (!pair.isEmpty() && pair.at(0).isString() && is_clip_curve(pair.at(0).toString())) return true;
+    }
+    return false;
+}
+
 QString shape_name(const QString& path) { return path.section('|', -1); }
 
 QString format_number(double v) {
@@ -1155,8 +1165,19 @@ void DopeCanvas::mousePressEvent(QMouseEvent* e) {
     if (g_dope_tool == "set" || g_dope_tool == "insert") {
         int r = row_at(e->position().y());
         if (r >= 0 && r < rows_.size() && rows_[r].data) {
+            const QStringList rowCurves = editable_row_curves(r);
+            QJsonArray clipCurves;
+            for (const QString& c : rowCurves) if (is_clip_curve(c)) clipCurves.append(c);
+            if (!clipCurves.isEmpty()) {
+                double t = std::round(t_of(e->position().x()));
+                last_insert_t_ = t;
+                mode_ = Mode::Insert;
+                exec("clipKeys", QJsonObject{{"curves", clipCurves}, {"insert", true}, {"time", t}});
+                emit edited();
+                return;
+            }
             QJsonArray plugs;
-            for (const QString& c : editable_row_curves(r))
+            for (const QString& c : rowCurves)
                 for (const QJsonValue& v : plugs_of_curve(c)) plugs.append(v);
             if (!plugs.isEmpty()) {
                 double t = std::round(t_of(e->position().x()));
@@ -1276,12 +1297,20 @@ void DopeCanvas::mouseMoveEvent(QMouseEvent* e) {
             double t = std::round(t_of(pos.x()));
             if (std::abs(t - last_insert_t_) > 1e-6) {
                 last_insert_t_ = t;
-                QJsonArray plugs;
-                for (const QString& c : editable_row_curves(r))
-                    for (const QJsonValue& v : plugs_of_curve(c)) plugs.append(v);
-                if (!plugs.isEmpty()) {
-                    exec("setKeyframe", QJsonObject{{"args", plugs}, {"time", t}, {"insert", true}});
+                const QStringList rowCurves = editable_row_curves(r);
+                QJsonArray clipCurves;
+                for (const QString& c : rowCurves) if (is_clip_curve(c)) clipCurves.append(c);
+                if (!clipCurves.isEmpty()) {
+                    exec("clipKeys", QJsonObject{{"curves", clipCurves}, {"insert", true}, {"time", t}});
                     emit edited();
+                } else {
+                    QJsonArray plugs;
+                    for (const QString& c : rowCurves)
+                        for (const QJsonValue& v : plugs_of_curve(c)) plugs.append(v);
+                    if (!plugs.isEmpty()) {
+                        exec("setKeyframe", QJsonObject{{"args", plugs}, {"time", t}, {"insert", true}});
+                        emit edited();
+                    }
                 }
             }
         }
@@ -1342,7 +1371,8 @@ void DopeCanvas::mouseReleaseEvent(QMouseEvent* e) {
                     moved.insert({s.first, s.second + (locked_curves_.contains(s.first) ? 0.0 : drag_frames_)});
                 sel_ = moved;
                 update();
-                exec("editKeys", QJsonObject{{"keys", refs}, {"timeOffset", drag_frames_}});
+                if (refs_are_clip(refs)) exec("clipKeys", QJsonObject{{"keys", refs}, {"timeOffset", drag_frames_}});
+                else exec("editKeys", QJsonObject{{"keys", refs}, {"timeOffset", drag_frames_}});
                 emit edited();
             }
         } else if (collapse_click_ && !click_target_.isEmpty()) {
@@ -1360,16 +1390,32 @@ void DopeCanvas::mouseReleaseEvent(QMouseEvent* e) {
             curveSet.insert(s.first);
         }
         if (std::abs(scale_factor_ - 1.0) > 1e-9 && !oldSel.isEmpty()) {
-            ask("selectKey", QJsonObject{{"clear", true}});
-            for (const auto& k : oldSel) ask("selectKey", QJsonObject{{"args", QJsonArray{k.first}}, {"addTo", true}, {"time", k.second}});
-            QSet<QPair<QString, double>> moved = lockedSel;
-            for (const auto& s : oldSel) moved.insert({s.first, scale_pivot_ + (s.second - scale_pivot_) * scale_factor_});
-            sel_ = moved;
-            QJsonArray curves;
-            for (const QString& c : curveSet) curves.append(c);
-            update();
-            exec("scaleKey", QJsonObject{{"args", curves}, {"selected", true}, {"timeScale", scale_factor_}, {"timePivot", scale_pivot_}});
-            emit edited();
+            const bool clipSel = !oldSel.isEmpty() && is_clip_curve(oldSel.first().first);
+            if (clipSel) {
+                QJsonArray refs;
+                for (const auto& k : oldSel) {
+                    const auto& list = keys_.value(k.first);
+                    for (int i = 0; i < list.size(); ++i)
+                        if (std::abs(list[i].t - k.second) < 1e-6) { refs.append(QJsonArray{k.first, i}); break; }
+                }
+                QSet<QPair<QString, double>> moved = lockedSel;
+                for (const auto& s : oldSel) moved.insert({s.first, scale_pivot_ + (s.second - scale_pivot_) * scale_factor_});
+                sel_ = moved;
+                update();
+                exec("clipKeys", QJsonObject{{"keys", refs}, {"timeScale", scale_factor_}, {"timePivot", scale_pivot_}});
+                emit edited();
+            } else {
+                ask("selectKey", QJsonObject{{"clear", true}});
+                for (const auto& k : oldSel) ask("selectKey", QJsonObject{{"args", QJsonArray{k.first}}, {"addTo", true}, {"time", k.second}});
+                QSet<QPair<QString, double>> moved = lockedSel;
+                for (const auto& s : oldSel) moved.insert({s.first, scale_pivot_ + (s.second - scale_pivot_) * scale_factor_});
+                sel_ = moved;
+                QJsonArray curves;
+                for (const QString& c : curveSet) curves.append(c);
+                update();
+                exec("scaleKey", QJsonObject{{"args", curves}, {"selected", true}, {"timeScale", scale_factor_}, {"timePivot", scale_pivot_}});
+                emit edited();
+            }
         }
     }
     mode_ = Mode::None;
@@ -1515,7 +1561,8 @@ void DopeCanvas::commit_key_edit() {
     if (list[idx].v == v) return;
     QJsonArray refs;
     refs.append(QJsonArray{curve, idx});
-    exec("editKeys", QJsonObject{{"keys", refs}, {"value", v}});
+    if (is_clip_curve(curve)) exec("clipKeys", QJsonObject{{"keys", refs}, {"value", v}});
+    else exec("editKeys", QJsonObject{{"keys", refs}, {"value", v}});
     emit edited();
 }
 
@@ -1555,7 +1602,8 @@ void DopeCanvas::keyPressEvent(QKeyEvent* e) {
                 if (locked_curves_.contains(s.first)) lockedSel.insert(s);
             sel_ = lockedSel;
             update();
-            exec("editKeys", QJsonObject{{"keys", refs}, {"delete", true}});
+            if (refs_are_clip(refs)) exec("clipKeys", QJsonObject{{"keys", refs}, {"delete", true}});
+            else exec("editKeys", QJsonObject{{"keys", refs}, {"delete", true}});
             emit edited();
         }
     } else if (plain && e->key() == Qt::Key_A) {
@@ -1774,6 +1822,9 @@ DopeSheet::DopeSheet(QWidget* parent) : QWidget(parent) {
     connect(Host::get(), &Host::sceneChanged, this, [this] {
         if (isVisible() && !suppress_scene_refresh_) refresh();
     });
+    connect(Host::get(), &Host::traxSelectionChanged, this, [this] {
+        if (isVisible() && !suppress_scene_refresh_) refresh();
+    });
     connect(canvas_, &DopeCanvas::edited, this, [this] { refresh(); });
     connect(canvas_, &DopeCanvas::selectionChanged, this, [this] {
         if (syncing_selection_) return;
@@ -1847,7 +1898,8 @@ void DopeSheet::showEvent(QShowEvent* e) {
             refresh();
             if (first_frame_) {
                 first_frame_ = false;
-                if (play_max_ > play_min_) canvas_->frame_playback_range();
+                if (clip_mode_) canvas_->frame_all();
+                else if (play_max_ > play_min_) canvas_->frame_playback_range();
                 else canvas_->frame_all();
             }
             if (canvas_) canvas_->setFocus();
@@ -1932,6 +1984,7 @@ QList<QPair<QString, int>> DopeSheet::selected_refs() const {
 }
 
 QJsonArray DopeSheet::target_plugs() const {
+    if (clip_mode_) return QJsonArray();
     QSet<QString> curves = target_curves();
     QJsonArray out;
     QSet<QString> seen;
@@ -1950,13 +2003,15 @@ QJsonArray DopeSheet::target_plugs() const {
 
 bool DopeSheet::sync_selection() {
     auto keys = canvas_->selected_times();
-    ask("selectKey", QJsonObject{{"clear", true}});
-    for (const auto& k : keys) ask("selectKey", QJsonObject{{"args", QJsonArray{k.first}}, {"addTo", true}, {"time", k.second}});
+    if (!clip_mode_) {
+        ask("selectKey", QJsonObject{{"clear", true}});
+        for (const auto& k : keys) ask("selectKey", QJsonObject{{"args", QJsonArray{k.first}}, {"addTo", true}, {"time", k.second}});
+    }
     return !keys.isEmpty();
 }
 
 void DopeSheet::set_scene_key_selection() {
-    if (!canvas_) return;
+    if (!canvas_ || clip_mode_) return;
     auto keys = canvas_->selected_times();
     ask("selectKey", QJsonObject{{"clear", true}});
     for (const auto& k : keys) ask("selectKey", QJsonObject{{"args", QJsonArray{k.first}}, {"addTo", true}, {"time", k.second}});
@@ -2029,7 +2084,23 @@ QJsonObject DopeSheet::run_curves(const QString& range) const {
 
 void DopeSheet::refresh() {
     if (!canvas_ || !outliner_) return;
-    QJsonObject r = run_curves("1:0:1");
+    const QJsonArray selected_clips = Host::get()->trax_selection();
+    clip_mode_ = !selected_clips.isEmpty();
+    clip_selected_count_ = selected_clips.size();
+    QJsonObject r;
+    if (clip_mode_) {
+        const QByteArray arg = QJsonDocument(selected_clips).toJson(QJsonDocument::Compact);
+        r = query("clipAnimCurves", QString::fromUtf8(arg)).toObject();
+        if (r["matched"].toInt(0) <= 0) {
+            clip_mode_ = false;
+            clip_selected_count_ = 0;
+            r = run_curves("1:0:1");
+        } else if (!r.contains("objects")) {
+            r = QJsonObject{{"time", time_}, {"objects", QJsonArray()}};
+        }
+    } else {
+        r = run_curves("1:0:1");
+    }
     time_ = r["time"].toDouble(1);
     objects_.clear();
     keys_.clear();
@@ -2038,7 +2109,11 @@ void DopeSheet::refresh() {
         const QJsonObject oo = ov.toObject();
         DopeObjectData obj;
         obj.path = oo["node"].toString();
-        obj.name = obj.path.section('|', -1);
+        obj.name = oo["name"].toString().isEmpty() ? obj.path.section('|', -1) : oo["name"].toString();
+        obj.rowId = oo["rowId"].toString();
+        obj.clipSource = oo["clipSource"].toString();
+        obj.clipCharacter = oo["clipCharacter"].toString();
+        for (const QJsonValue& nv : oo["clips"].toArray()) obj.clipNames << nv.toString();
         for (const QJsonValue& cv : oo["curves"].toArray()) {
             const QJsonObject co = cv.toObject();
             DopeCurveData c;
@@ -2055,6 +2130,10 @@ void DopeSheet::refresh() {
             if (c.curveType.isEmpty()) c.curveType = ask("nodeType", QJsonObject{{"args", QJsonArray{c.curve}}}).toString();
             c.locked = co["locked"].toBool();
             c.muted = co["muted"].toBool();
+            c.clipSource = co["clipSource"].toString();
+            c.clipCharacter = co["clipCharacter"].toString();
+            c.sourceMember = co["sourceMember"].toInt(-1);
+            for (const QJsonValue& nv : co["clips"].toArray()) c.clipNames << nv.toString();
             for (const QJsonValue& kv : co["keys"].toArray()) {
                 const QJsonArray ka = kv.toArray();
                 DopeKey k;
@@ -2099,7 +2178,7 @@ void DopeSheet::refresh() {
     auto is_shape_type = [](const QString& t) {
         return t == "mesh" || t.startsWith("nurbs") || t.contains("subdiv") || t == "lattice" || t == "camera" || t == "locator";
     };
-    for (int i = 0; i < loaded.size(); ++i) {
+    for (int i = 0; i < loaded.size() && !clip_mode_; ++i) {
         DopeObjectData& shape = loaded[i];
         if (!is_shape_type(shape.type)) continue;
         const QJsonArray parents = ask("listRelatives", QJsonObject{{"args", QJsonArray{shape.path}}, {"parent", true}, {"fullPath", true}}).toArray();
@@ -2119,6 +2198,20 @@ void DopeSheet::refresh() {
     refresh_playback_range();
     load_channel_sets();
     rebuild_rows();
+    if (clip_mode_) {
+        QStringList names;
+        for (const QJsonValue& v : selected_clips) {
+            const QJsonObject o = v.toObject();
+            names << o["character"].toString() + "|" + o["clip"].toString();
+        }
+        const QString key = names.join(',');
+        if (key != clip_view_key_) {
+            clip_view_key_ = key;
+            if (canvas_) canvas_->frame_all();
+        }
+    } else {
+        clip_view_key_.clear();
+    }
     if (auto_frame_ && canvas_) {
         if (canvas_->selected_keys().isEmpty()) canvas_->frame_all();
         else canvas_->frame_selection();
@@ -2133,8 +2226,17 @@ QString DopeSheet::channel_label(const DopeCurveData& c) const {
 }
 
 QString DopeSheet::object_label(const DopeObjectData& o) const {
-    if (display_checks_.contains("showNamespace")) return o.name;
-    return o.name.section(':', -1);
+    QString label = display_checks_.contains("showNamespace") ? o.name : o.name.section(':', -1);
+    return label + clip_suffix(o);
+}
+
+QString DopeSheet::object_key(const DopeObjectData& o) const {
+    return o.rowId.isEmpty() ? o.path : o.rowId;
+}
+
+QString DopeSheet::clip_suffix(const DopeObjectData& o) const {
+    if (!clip_mode_ || clip_selected_count_ <= 1 || o.clipNames.isEmpty()) return {};
+    return " [" + o.clipNames.join(", ") + "]";
 }
 
 QVector<const DopeObjectData*> DopeSheet::object_order() const {
@@ -2394,10 +2496,14 @@ void DopeSheet::rebuild_rows() {
     if (!outliner_ || !canvas_) return;
     rows_.clear();
     const auto order = object_order();
+    auto clip_suffix_names = [&](const QStringList& names) -> QString {
+        if (!clip_mode_ || clip_selected_count_ <= 1 || names.isEmpty()) return {};
+        return " [" + names.join(", ") + "]";
+    };
     QVector<const DopeCurveData*> displayed;
     for (const DopeObjectData* op : order) {
         const DopeObjectData& o = *op;
-        if (!object_matches_filters(o) || hidden_objects_.contains(o.path)) continue;
+        if (!object_matches_filters(o) || hidden_objects_.contains(object_key(o))) continue;
         for (const DopeCurveData* c : display_curves(o)) displayed.append(c);
     }
     QStringList displayedCurves;
@@ -2461,7 +2567,7 @@ void DopeSheet::rebuild_rows() {
                 QList<QPair<QString, QStringList>> children;
                 for (const DopeCurveData* c : displayed) {
                     if (!curves.contains(c->curve)) continue;
-                    const QString lab = channel_label(*c);
+                    const QString lab = channel_label(*c) + clip_suffix_names(c->clipNames);
                     bool found = false;
                     for (auto& child : children) {
                         if (child.first == lab) { child.second << c->curve; found = true; break; }
@@ -2519,7 +2625,8 @@ void DopeSheet::rebuild_rows() {
                 if (collapsed_sets_.contains(s.id) || !display_checks_.contains("setMembers")) continue;
                 for (const DopeObjectData* op : order) {
                     const DopeObjectData& o = *op;
-                    if (!object_matches_filters(o) || hidden_objects_.contains(o.path)) continue;
+                    const QString okey = object_key(o);
+                    if (!object_matches_filters(o) || hidden_objects_.contains(okey)) continue;
                     QStringList member;
                     QVector<const DopeCurveData*> memberCurves;
                     for (const DopeCurveData* c : display_curves(o)) {
@@ -2530,9 +2637,9 @@ void DopeSheet::rebuild_rows() {
                     if (member.isEmpty()) continue;
                     DopeRow so;
                     so.kind = DopeRow::Kind::ChannelSetObject;
-                    so.key = "setobj:" + s.id + ":" + o.path;
+                    so.key = "setobj:" + s.id + ":" + okey;
                     so.label = object_label(o);
-                    so.path = o.path;
+                    so.path = okey;
                     so.node = o.path;
                     so.color = s.color;
                     so.depth = 2;
@@ -2548,9 +2655,9 @@ void DopeSheet::rebuild_rows() {
                         DopeRow sc;
                         sc.kind = DopeRow::Kind::ChannelSetChannel;
                         sc.key = "setch:" + s.id + ":" + c->curve;
-                        sc.label = channel_label(*c);
+                        sc.label = channel_label(*c) + clip_suffix_names(c->clipNames);
                         sc.node = o.path;
-                        sc.path = o.path;
+                        sc.path = okey;
                         sc.plug = c->plug;
                         sc.attrName = c->attrName;
                         sc.color = s.color;
@@ -2572,22 +2679,23 @@ void DopeSheet::rebuild_rows() {
     if (object_section_expanded_) {
         for (const DopeObjectData* op : order) {
             const DopeObjectData& o = *op;
-            if (!object_matches_filters(o) || hidden_objects_.contains(o.path)) continue;
+            const QString okey = object_key(o);
+            if (!object_matches_filters(o) || hidden_objects_.contains(okey)) continue;
             const auto curves = display_curves(o);
             DopeRow orow;
             orow.kind = DopeRow::Kind::ObjectRow;
-            orow.key = "obj:" + o.path;
+            orow.key = "obj:" + okey;
             orow.label = object_label(o);
-            orow.path = o.path;
+            orow.path = okey;
             orow.node = o.path;
             orow.color = kObjectColor;
             orow.depth = 1;
             orow.data = true;
             orow.textX = 75;
             orow.hasAttrs = true;
-            orow.attrsExpanded = !collapsed_attrs_.contains(o.path);
+            orow.attrsExpanded = !collapsed_attrs_.contains(okey);
             orow.hasShapes = !o.animatedShapes.isEmpty();
-            orow.shapesExpanded = expanded_shapes_.contains(o.path);
+            orow.shapesExpanded = expanded_shapes_.contains(okey);
             for (const DopeCurveData* c : curves) {
                 orow.curves << c->curve;
                 orow.locked = orow.locked || c->locked;
@@ -2598,10 +2706,10 @@ void DopeSheet::rebuild_rows() {
                 for (const DopeCurveData* c : curves) {
                     DopeRow cr;
                     cr.kind = DopeRow::Kind::ChannelRow;
-                    cr.key = "ch:" + o.path + ":" + c->curve;
-                    cr.label = channel_label(*c);
+                    cr.key = "ch:" + okey + ":" + c->curve;
+                    cr.label = channel_label(*c) + clip_suffix_names(c->clipNames);
                     cr.node = o.path;
-                    cr.path = o.path;
+                    cr.path = okey;
                     cr.plug = c->plug;
                     cr.attrName = c->attrName;
                     cr.color = kObjectColor;
@@ -2622,9 +2730,9 @@ void DopeSheet::rebuild_rows() {
                 for (const QString& sp : shapes) {
                     DopeRow sr;
                     sr.kind = DopeRow::Kind::ShapeRow;
-                    sr.key = "shape:" + sp;
+                    sr.key = "shape:" + okey + ":" + sp;
                     sr.label = shape_name(sp);
-                    sr.path = sp;
+                    sr.path = okey + "::" + sp;
                     sr.node = o.path;
                     sr.color = kObjectColor;
                     sr.depth = 3;
@@ -2818,6 +2926,7 @@ void DopeSheet::on_row_clicked(int row, Qt::KeyboardModifiers mods, DopePart par
         return;
     }
     if (part == DopePart::Lock || part == DopePart::Mute) {
+        if (clip_mode_) return;
         QJsonArray plugs;
         bool allOn = true;
         bool any = false;
@@ -2827,7 +2936,7 @@ void DopeSheet::on_row_clicked(int row, Qt::KeyboardModifiers mods, DopePart par
             any = !plugs.isEmpty();
         } else {
             for (const DopeObjectData& o : objects_) {
-                if ((r.kind == DopeRow::Kind::ObjectRow || r.kind == DopeRow::Kind::ChannelSetObject) && o.path != r.path) continue;
+                if ((r.kind == DopeRow::Kind::ObjectRow || r.kind == DopeRow::Kind::ChannelSetObject) && object_key(o) != r.path) continue;
                 for (const DopeCurveData& c : o.curves) {
                     if (!r.curves.contains(c.curve) || c.plug.isEmpty()) continue;
                     plugs.append(c.plug);
@@ -2971,6 +3080,16 @@ void DopeSheet::on_rows_dragged(int origin_row, int current_row, Qt::KeyboardMod
 
 void DopeSheet::edit_cut(bool options) {
     if (!sync_selection()) return;
+    if (clip_mode_) {
+        QJsonArray refs;
+        for (const auto& r : selected_refs()) refs.append(QJsonArray{r.first, r.second});
+        if (refs.isEmpty()) return;
+        suppress_scene_refresh_ = true;
+        exec("clipKeys", QJsonObject{{"keys", refs}, {"cut", true}});
+        suppress_scene_refresh_ = false;
+        refresh();
+        return;
+    }
     QString option = "keys";
     if (options) {
         QDialog d(this);
@@ -2998,6 +3117,13 @@ void DopeSheet::edit_cut(bool options) {
 
 void DopeSheet::edit_copy(bool options) {
     if (!sync_selection()) return;
+    if (clip_mode_) {
+        QJsonArray refs;
+        for (const auto& r : selected_refs()) refs.append(QJsonArray{r.first, r.second});
+        if (refs.isEmpty()) return;
+        exec("clipKeys", QJsonObject{{"keys", refs}, {"copy", true}});
+        return;
+    }
     bool independent = false;
     if (options) {
         QDialog d(this);
@@ -3020,8 +3146,15 @@ void DopeSheet::edit_copy(bool options) {
 }
 
 void DopeSheet::edit_paste(bool options) {
-    QJsonArray plugs = target_plugs();
-    if (plugs.isEmpty()) return;
+    QJsonArray clipCurves;
+    QJsonArray plugs;
+    if (clip_mode_) {
+        for (const QString& c : target_curves()) clipCurves.append(c);
+        if (clipCurves.isEmpty()) return;
+    } else {
+        plugs = target_plugs();
+        if (plugs.isEmpty()) return;
+    }
     QString option = "merge";
     double timeOffset = 0.0, valueOffset = 0.0;
     if (options) {
@@ -3049,13 +3182,24 @@ void DopeSheet::edit_paste(bool options) {
         valueOffset = vo->value();
     }
     suppress_scene_refresh_ = true;
-    exec("pasteKey", QJsonObject{{"args", plugs}, {"option", option}, {"timeOffset", timeOffset}, {"valueOffset", valueOffset}});
+    if (clip_mode_) exec("clipKeys", QJsonObject{{"curves", clipCurves}, {"paste", true}, {"option", option}, {"timeOffset", timeOffset}, {"valueOffset", valueOffset}});
+    else exec("pasteKey", QJsonObject{{"args", plugs}, {"option", option}, {"timeOffset", timeOffset}, {"valueOffset", valueOffset}});
     suppress_scene_refresh_ = false;
     refresh();
 }
 
 void DopeSheet::edit_delete(bool options) {
     if (!sync_selection()) return;
+    if (clip_mode_) {
+        QJsonArray refs;
+        for (const auto& r : selected_refs()) refs.append(QJsonArray{r.first, r.second});
+        if (refs.isEmpty()) return;
+        suppress_scene_refresh_ = true;
+        exec("clipKeys", QJsonObject{{"keys", refs}, {"delete", true}});
+        suppress_scene_refresh_ = false;
+        refresh();
+        return;
+    }
     bool keepClipboard = false;
     if (options) {
         QDialog d(this);
@@ -3106,6 +3250,22 @@ void DopeSheet::edit_snap(bool options) {
     QList<QPair<QString, double>> oldSel = canvas_->selected_times();
     QSet<QPair<QString, double>> newSel;
     for (const auto& k : oldSel) newSel.insert({k.first, tm > 0 ? std::round(k.second / tm) * tm : k.second});
+    if (clip_mode_) {
+        QJsonArray refs;
+        for (const auto& k : oldSel) {
+            const auto& list = keys_.value(k.first);
+            for (int i = 0; i < list.size(); ++i)
+                if (std::abs(list[i].t - k.second) < 1e-6) { refs.append(QJsonArray{k.first, i}); break; }
+        }
+        canvas_->set_selected_keys(newSel, false);
+        suppress_scene_refresh_ = true;
+        QJsonObject call{{"keys", refs}, {"timeMultiple", tm}};
+        if (vm > 0) call["valueMultiple"] = vm;
+        exec("clipKeys", call);
+        suppress_scene_refresh_ = false;
+        refresh();
+        return;
+    }
     canvas_->set_selected_keys(newSel, false);
     QJsonArray args;
     for (const QString& c : target_curves()) args.append(c);
@@ -3200,24 +3360,27 @@ void DopeSheet::build_channels_menu(QMenu* menu) {
 }
 
 void DopeSheet::build_keys_menu(QMenu* menu) {
-    plain_action(menu, "Convert to Key", [this] {
+    auto convert_breakdown = [this](bool on) {
         if (!sync_selection()) return;
+        if (clip_mode_) {
+            QJsonArray refs;
+            for (const auto& r : selected_refs()) refs.append(QJsonArray{r.first, r.second});
+            if (refs.isEmpty()) return;
+            suppress_scene_refresh_ = true;
+            exec_quiet("clipKeys", QJsonObject{{"keys", refs}, {"breakdown", on}});
+            suppress_scene_refresh_ = false;
+            refresh();
+            return;
+        }
         QJsonArray args;
         for (const QString& c : target_curves()) args.append(c);
         suppress_scene_refresh_ = true;
-        exec_quiet("keyframe", QJsonObject{{"args", args}, {"selected", true}, {"edit", true}, {"breakdown", false}, {"animation", "keys"}});
+        exec_quiet("keyframe", QJsonObject{{"args", args}, {"selected", true}, {"edit", true}, {"breakdown", on}, {"animation", "keys"}});
         suppress_scene_refresh_ = false;
         refresh();
-    });
-    plain_action(menu, "Convert to Breakdown", [this] {
-        if (!sync_selection()) return;
-        QJsonArray args;
-        for (const QString& c : target_curves()) args.append(c);
-        suppress_scene_refresh_ = true;
-        exec_quiet("keyframe", QJsonObject{{"args", args}, {"selected", true}, {"edit", true}, {"breakdown", true}, {"animation", "keys"}});
-        suppress_scene_refresh_ = false;
-        refresh();
-    });
+    };
+    plain_action(menu, "Convert to Key", [convert_breakdown] { convert_breakdown(false); });
+    plain_action(menu, "Convert to Breakdown", [convert_breakdown] { convert_breakdown(true); });
     plain_action(menu, "Add Inbetween", [this] { add_inbetween(1); });
     plain_action(menu, "Remove Inbetween", [this] { add_inbetween(-1); });
     unavailable_action(menu, "Mute Key");
@@ -3282,7 +3445,8 @@ void DopeSheet::build_keys_menu(QMenu* menu) {
         if (refs.isEmpty()) return;
         begin_undo();
         suppress_scene_refresh_ = true;
-        exec("editKeys", QJsonObject{{"keys", refs}, {"delete", true}});
+        if (clip_mode_) exec("clipKeys", QJsonObject{{"keys", refs}, {"delete", true}});
+        else exec("editKeys", QJsonObject{{"keys", refs}, {"delete", true}});
         if (!single) {
             QJsonArray shiftRefs;
             for (const QString& c : affected) {
@@ -3295,8 +3459,10 @@ void DopeSheet::build_keys_menu(QMenu* menu) {
                     ++idx;
                 }
             }
-            if (!shiftRefs.isEmpty())
-                exec("editKeys", QJsonObject{{"keys", shiftRefs}, {"timeOffset", start - end}});
+            if (!shiftRefs.isEmpty()) {
+                if (clip_mode_) exec("clipKeys", QJsonObject{{"keys", shiftRefs}, {"timeOffset", start - end}});
+                else exec("editKeys", QJsonObject{{"keys", shiftRefs}, {"timeOffset", start - end}});
+            }
         }
         end_undo();
         suppress_scene_refresh_ = false;
@@ -3304,6 +3470,7 @@ void DopeSheet::build_keys_menu(QMenu* menu) {
         refresh();
     });
     opt_action(removeKey, "Redundant Keys", [this] {
+        if (clip_mode_) return;
         QSet<QString> curves = target_curves();
         if (curves.isEmpty()) return;
         QJsonArray args;
@@ -3637,7 +3804,8 @@ void DopeSheet::build_toolbar(QVBoxLayout* v) {
         canvas_->set_selected_keys(moved, false);
         syncing_selection_ = false;
         suppress_scene_refresh_ = true;
-        exec("editKeys", QJsonObject{{"keys", keys}, {"time", x}});
+        if (clip_mode_) exec("clipKeys", QJsonObject{{"keys", keys}, {"time", x}});
+        else exec("editKeys", QJsonObject{{"keys", keys}, {"time", x}});
         suppress_scene_refresh_ = false;
         frame_field_->clearFocus();
         refresh();
@@ -3652,7 +3820,8 @@ void DopeSheet::build_toolbar(QVBoxLayout* v) {
         QJsonArray keys;
         for (const auto& r : refs) keys.append(QJsonArray{r.first, r.second});
         suppress_scene_refresh_ = true;
-        exec("editKeys", QJsonObject{{"keys", keys}, {"value", x}});
+        if (clip_mode_) exec("clipKeys", QJsonObject{{"keys", keys}, {"value", x}});
+        else exec("editKeys", QJsonObject{{"keys", keys}, {"value", x}});
         suppress_scene_refresh_ = false;
         value_field_->clearFocus();
         refresh();
@@ -3781,7 +3950,8 @@ void DopeSheet::offset_keys_dialog() {
         canvas_->set_selected_keys(moved, false);
     }
     suppress_scene_refresh_ = true;
-    exec("editKeys", QJsonObject{{"keys", refs}, {"timeOffset", dt->value()}, {"valueOffset", dv->value()}});
+    if (clip_mode_) exec("clipKeys", QJsonObject{{"keys", refs}, {"timeOffset", dt->value()}, {"valueOffset", dv->value()}});
+    else exec("editKeys", QJsonObject{{"keys", refs}, {"timeOffset", dt->value()}, {"valueOffset", dv->value()}});
     suppress_scene_refresh_ = false;
     refresh();
 }
@@ -3798,6 +3968,20 @@ void DopeSheet::scale_keys_dialog() {
     if (!sync_selection()) return;
     QSet<QPair<QString, double>> moved;
     for (const auto& k : oldSel) moved.insert({k.first, pivot + (k.second - pivot) * factor});
+    if (clip_mode_) {
+        QJsonArray refs;
+        for (const auto& k : oldSel) {
+            const auto& list = keys_.value(k.first);
+            for (int i = 0; i < list.size(); ++i)
+                if (std::abs(list[i].t - k.second) < 1e-6) { refs.append(QJsonArray{k.first, i}); break; }
+        }
+        canvas_->set_selected_keys(moved, false);
+        suppress_scene_refresh_ = true;
+        exec("clipKeys", QJsonObject{{"keys", refs}, {"timeScale", factor}, {"timePivot", pivot}});
+        suppress_scene_refresh_ = false;
+        refresh();
+        return;
+    }
     canvas_->set_selected_keys(moved, false);
     QJsonArray cs;
     for (const QString& c : target_curves()) cs.append(c);
@@ -3818,7 +4002,8 @@ void DopeSheet::delete_keys_matching(const std::function<bool(const QString&, do
     }
     if (refs.isEmpty()) return;
     suppress_scene_refresh_ = true;
-    exec("editKeys", QJsonObject{{"keys", refs}, {"delete", true}});
+    if (clip_mode_) exec("clipKeys", QJsonObject{{"keys", refs}, {"delete", true}});
+    else exec("editKeys", QJsonObject{{"keys", refs}, {"delete", true}});
     suppress_scene_refresh_ = false;
     refresh();
 }
@@ -3836,6 +4021,7 @@ void DopeSheet::add_inbetween(int dir) {
     if (dir > 0) {
         // Add a breakdown key halfway between each selected key and the next key on its curve.
         QList<QPair<QString, double>> added;
+        QList<QPair<QString, double>> clipAdded;
         const auto selected = canvas_ ? canvas_->selected_times() : QList<QPair<QString, double>>();
         for (const QString& curve : curves) {
             const auto& list = keys_.value(curve);
@@ -3863,15 +4049,24 @@ void DopeSheet::add_inbetween(int dir) {
                     if (!exists && !mids.contains(mid)) mids << mid;
                 }
             }
+            if (clip_mode_) {
+                for (double mid : mids) clipAdded.append({curve, mid});
+                continue;
+            }
             const QString plug = plug_for(curve);
             if (plug.isEmpty()) continue;
             for (double mid : mids) added.append({plug, mid});
         }
-        if (added.isEmpty()) return;
+        if (added.isEmpty() && clipAdded.isEmpty()) return;
         suppress_scene_refresh_ = true;
         begin_undo();
-        for (const auto& a : added)
-            exec("setKeyframe", QJsonObject{{"args", QJsonArray{a.first}}, {"time", a.second}, {"breakdown", true}, {"insert", true}});
+        if (clip_mode_) {
+            for (const auto& a : clipAdded)
+                exec("clipKeys", QJsonObject{{"curves", QJsonArray{a.first}}, {"insert", true}, {"time", a.second}, {"breakdown", true}});
+        } else {
+            for (const auto& a : added)
+                exec("setKeyframe", QJsonObject{{"args", QJsonArray{a.first}}, {"time", a.second}, {"breakdown", true}, {"insert", true}});
+        }
         end_undo();
         suppress_scene_refresh_ = false;
         refresh();
@@ -3901,7 +4096,8 @@ void DopeSheet::add_inbetween(int dir) {
     }
     if (refs.isEmpty()) return;
     suppress_scene_refresh_ = true;
-    exec("editKeys", QJsonObject{{"keys", refs}, {"delete", true}});
+    if (clip_mode_) exec("clipKeys", QJsonObject{{"keys", refs}, {"delete", true}});
+    else exec("editKeys", QJsonObject{{"keys", refs}, {"delete", true}});
     suppress_scene_refresh_ = false;
     refresh();
 }
@@ -3995,7 +4191,7 @@ void DopeSheet::on_row_context(int row, const QPoint& globalPos) {
     });
     menu.addSeparator();
     plain_action(&menu, "Collapse All Attributes", [this] {
-        for (const DopeObjectData& o : objects_) collapsed_attrs_.insert(o.path);
+        for (const DopeObjectData& o : objects_) collapsed_attrs_.insert(object_key(o));
         rebuild_rows();
     });
     plain_action(&menu, "Expand All Attributes", [this] {

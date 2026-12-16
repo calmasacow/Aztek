@@ -377,3 +377,253 @@ fn baked_curves_name_their_character_for_import_to_characters() {
     near(at(&mut s, "pCube1.tx", 6.0), 5.0, "the baked curves found their character");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Source clip animation shown and edited by the Dope Sheet (issue #2007)
+
+fn clip_query(s: &Session, clips: &[(&str, &str)]) -> Value {
+    let selection: Vec<Value> = clips.iter().map(|(character, clip)| json!({"character": character, "clip": clip})).collect();
+    aztek_scene::characters::clip_anim_curves(&s.graph, &selection)
+}
+
+fn clip_curve_channel(s: &Session, clips: &[(&str, &str)], channel: &str) -> Value {
+    for o in clip_query(s, clips)["objects"].as_array().unwrap() {
+        for c in o["curves"].as_array().unwrap() {
+            if c["channel"] == json!(channel) {
+                return c.clone();
+            }
+        }
+    }
+    panic!("no clip curve for channel {channel}");
+}
+
+fn clip_key_pairs(curve: &Value) -> Vec<(f64, f64)> {
+    curve["keys"].as_array().unwrap().iter().map(|k| (k[0].as_f64().unwrap(), k[1].as_f64().unwrap())).collect()
+}
+
+#[test]
+fn clip_query_shows_source_keys_in_the_clip_time_and_keeps_no_selection_empty() {
+    let mut s = Session::new();
+    walk(&mut s);
+    // The scheduled clip starts at 5, but the source keeps its own frames 1..11.
+    run(&mut s, "clipSchedule", json!({"args": ["heroScheduler"], "edit": true, "name": "walk", "start": 5.0}));
+    assert_eq!(clip_query(&s, &[])["objects"], json!([]));
+    let q = clip_query(&s, &[("hero", "walk")]);
+    assert_eq!(q["objects"].as_array().unwrap().len(), 1);
+    let obj = &q["objects"][0];
+    assert_eq!(obj["node"], json!("pCube1"));
+    assert_eq!(obj["clips"], json!(["walk"]));
+    let c = clip_curve_channel(&s, &[("hero", "walk")], "translateX");
+    assert_eq!(c["clips"], json!(["walk"]));
+    assert_eq!(c["clipSource"], json!("walkSource"));
+    assert_eq!(clip_key_pairs(&c), vec![(1.0, 0.0), (11.0, 10.0)]);
+    let id = c["curve"].as_str().unwrap();
+    assert_eq!(aztek_scene::characters::parse_clip_curve_id(id), Some(("hero".into(), "walkSource".into(), 0)));
+}
+
+#[test]
+fn clip_keys_edits_write_back_to_the_source_and_play_through_the_clip() {
+    let mut s = Session::new();
+    walk(&mut s);
+    let id = clip_curve_channel(&s, &[("hero", "walk")], "translateX")["curve"].as_str().unwrap().to_string();
+    // Add a key inside the source clip.
+    run(&mut s, "clipKeys", json!({"curves": [id], "insert": true, "time": 6, "value": 7}));
+    let c = clip_curve_channel(&s, &[("hero", "walk")], "translateX");
+    assert_eq!(clip_key_pairs(&c), vec![(1.0, 0.0), (6.0, 7.0), (11.0, 10.0)]);
+    near(at(&mut s, "pCube1.tx", 6.0), 7.0, "clip plays the inserted source key");
+
+    // Move key index 1 two frames later and give it value 9; playback at 8 reads 9.
+    run(&mut s, "clipKeys", json!({"keys": [[id, 1]], "timeOffset": 2.0, "value": 9.0}));
+    let c = clip_curve_channel(&s, &[("hero", "walk")], "translateX");
+    assert_eq!(clip_key_pairs(&c), vec![(1.0, 0.0), (8.0, 9.0), (11.0, 10.0)]);
+    near(at(&mut s, "pCube1.tx", 8.0), 9.0, "moved key plays in the clip");
+
+    // Retime keys 0 and 1 about 1 by 2: times become 1 and 15.
+    run(&mut s, "clipKeys", json!({"keys": [[id, 0], [id, 1]], "timeScale": 2.0, "timePivot": 1.0}));
+    let c = clip_curve_channel(&s, &[("hero", "walk")], "translateX");
+    assert_eq!(clip_key_pairs(&c), vec![(1.0, 0.0), (11.0, 10.0), (15.0, 9.0)]);
+
+    // Delete the last key; it disappears from the source and the clip.
+    run(&mut s, "clipKeys", json!({"keys": [[id, 2]], "delete": true}));
+    let c = clip_curve_channel(&s, &[("hero", "walk")], "translateX");
+    assert_eq!(clip_key_pairs(&c), vec![(1.0, 0.0), (11.0, 10.0)]);
+}
+
+#[test]
+fn shared_source_edits_reach_every_instance_and_independent_duplicates_stay_apart() {
+    let mut s = Session::new();
+    walk(&mut s);
+    // A second scheduled clip instances the same source; a duplicate gets its own source copy.
+    run(&mut s, "clipSchedule", json!({"args": ["heroScheduler"], "edit": true, "instance": "walkSource", "name": "walkB", "start": 20.0}));
+    let dup = run(&mut s, "clip", json!({"args": ["hero"], "name": "walk", "duplicate": true, "startTime": 40.0}));
+    assert_eq!(dup, json!(["walk1"]));
+    let id = clip_curve_channel(&s, &[("hero", "walk")], "translateX")["curve"].as_str().unwrap().to_string();
+    run(&mut s, "clipKeys", json!({"curves": [id], "insert": true, "time": 6, "value": 77}));
+    run(&mut s, "clipKeys", json!({"keys": [[id, 1]], "value": 42}));
+    // Both walk and walkB read the edited source; the independent duplicate keeps the old value.
+    near(at(&mut s, "pCube1.tx", 6.0), 42.0, "original clip sees source edit");
+    near(at(&mut s, "pCube1.tx", 25.0), 42.0, "shared source instance sees edit");
+    near(at(&mut s, "pCube1.tx", 45.0), 5.0, "independent duplicate keeps its source copy");
+}
+
+#[test]
+fn multiple_selected_clips_union_curves_share_common_sources_and_mark_clip_names() {
+    let mut s = Session::new();
+    walk(&mut s);
+    run(&mut s, "clipSchedule", json!({"args": ["heroScheduler"], "edit": true, "instance": "walkSource", "name": "walkB", "start": 20.0}));
+    // Shared source selected twice: one curve entry carrying both clip names.
+    let q = clip_query(&s, &[("hero", "walk"), ("hero", "walkB")]);
+    let objs = q["objects"].as_array().unwrap();
+    assert_eq!(objs.len(), 1);
+    assert_eq!(objs[0]["clips"], json!(["walk", "walkB"]));
+    let shared_tx = clip_curve_channel(&s, &[("hero", "walk"), ("hero", "walkB")], "translateX");
+    assert_eq!(shared_tx["clips"], json!(["walk", "walkB"]));
+    // An independent duplicate is a separate curve and stays marked with its own clip.
+    run(&mut s, "clip", json!({"args": ["hero"], "name": "walk", "duplicate": true, "startTime": 40.0}));
+    let q = clip_query(&s, &[("hero", "walk"), ("hero", "walk1")]);
+    let objs = q["objects"].as_array().unwrap();
+    assert_eq!(objs.len(), 2);
+    assert_eq!(objs[0]["clips"], json!(["walk"]));
+    assert_eq!(objs[1]["clips"], json!(["walk1"]));
+    let tx_walk = clip_curve_channel(&s, &[("hero", "walk")], "translateX");
+    let tx_dup = clip_curve_channel(&s, &[("hero", "walk1")], "translateX");
+    assert_ne!(tx_walk["curve"], tx_dup["curve"]);
+}
+
+#[test]
+fn clip_keys_snap_breakdown_and_clipboard_work_on_the_source() {
+    let mut s = Session::new();
+    walk(&mut s);
+    let id = clip_curve_channel(&s, &[("hero", "walk")], "translateX")["curve"].as_str().unwrap().to_string();
+    run(&mut s, "clipKeys", json!({"curves": [id], "insert": true, "time": 6, "value": 5}));
+    // Snap the middle key to a 5-frame and 2-value grid: 6 -> 5, 5 -> 6.
+    run(&mut s, "clipKeys", json!({"keys": [[id, 1]], "timeMultiple": 5.0, "valueMultiple": 2.0}));
+    let c = clip_curve_channel(&s, &[("hero", "walk")], "translateX");
+    assert_eq!(clip_key_pairs(&c), vec![(1.0, 0.0), (5.0, 6.0), (11.0, 10.0)]);
+    // Make it a breakdown.
+    run(&mut s, "clipKeys", json!({"keys": [[id, 1]], "breakdown": true}));
+    let c = clip_curve_channel(&s, &[("hero", "walk")], "translateX");
+    assert_eq!(c["keys"][1][6], json!(true));
+    // Copy it and paste at the current frame.
+    run(&mut s, "clipKeys", json!({"keys": [[id, 1]], "copy": true}));
+    run(&mut s, "currentTime", json!({"args": [20]}));
+    run(&mut s, "clipKeys", json!({"curves": [id], "paste": true}));
+    let c = clip_curve_channel(&s, &[("hero", "walk")], "translateX");
+    assert!(clip_key_pairs(&c).iter().any(|(t, v)| (*t - 20.0).abs() < 1e-6 && (*v - 6.0).abs() < 1e-6), "{:?}", clip_key_pairs(&c));
+}
+
+#[test]
+fn clip_keys_insert_after_deleting_every_key_does_not_panic() {
+    let mut s = Session::new();
+    walk(&mut s);
+    let id = clip_curve_channel(&s, &[("hero", "walk")], "translateX")["curve"].as_str().unwrap().to_string();
+    // Delete both keys together: the source curve is now empty for this member.
+    run(&mut s, "clipKeys", json!({"keys": [[id, 0], [id, 1]], "delete": true}));
+    let c = clip_curve_channel(&s, &[("hero", "walk")], "translateX");
+    assert!(c["keys"].as_array().unwrap().is_empty());
+    // Insert without an explicit value on the now-empty curve; this used to panic in eval_inside.
+    run(&mut s, "clipKeys", json!({"curves": [id], "insert": true, "time": 6}));
+    let c = clip_curve_channel(&s, &[("hero", "walk")], "translateX");
+    let keys = clip_key_pairs(&c);
+    assert_eq!(keys.len(), 1);
+    assert!((keys[0].0 - 6.0).abs() < 1e-6);
+    let inserted = keys[0].1;
+    assert!(inserted.is_finite());
+    near(at(&mut s, "pCube1.tx", 6.0), inserted, "playback reads the inserted default key");
+}
+
+#[test]
+fn clip_keys_copy_paste_keeps_independent_values_for_same_member_curves() {
+    let modes = ["merge", "insert", "replace", "replaceCompletely"];
+    for mode in modes {
+        let mut s = Session::new();
+        walk(&mut s);
+        // An independent duplicate has its own source clip but the same member node/attribute.
+        assert_eq!(run(&mut s, "clip", json!({"args": ["hero"], "name": "walk", "duplicate": true, "startTime": 40.0})), json!(["walk1"]));
+        let id_walk = clip_curve_channel(&s, &[("hero", "walk")], "translateX")["curve"].as_str().unwrap().to_string();
+        let id_dup = clip_curve_channel(&s, &[("hero", "walk1")], "translateX")["curve"].as_str().unwrap().to_string();
+        assert_ne!(id_walk, id_dup);
+        run(&mut s, "clipKeys", json!({"curves": [id_walk], "insert": true, "time": 6, "value": 3.0}));
+        run(&mut s, "clipKeys", json!({"curves": [id_dup], "insert": true, "time": 6, "value": 9.0}));
+        // Copy index 1 (frame 6) from both source curves in one call.
+        run(&mut s, "clipKeys", json!({"keys": [[id_walk, 1], [id_dup, 1]], "copy": true}));
+        // Paste at source frame 8 onto the same two curve ids in the same order.
+        run(&mut s, "clipKeys", json!({"curves": [id_walk, id_dup], "paste": true, "time": 8.0, "option": mode}));
+        let walk_keys = clip_key_pairs(&clip_curve_channel(&s, &[("hero", "walk")], "translateX"));
+        let dup_keys = clip_key_pairs(&clip_curve_channel(&s, &[("hero", "walk1")], "translateX"));
+        let at8 = |pairs: &[(f64, f64)]| pairs.iter().find(|(t, _)| (t - 8.0).abs() < 1e-6).map(|(_, v)| *v);
+        assert_eq!(at8(&walk_keys), Some(3.0), "walk source paste in mode {mode}: {walk_keys:?}");
+        assert_eq!(at8(&dup_keys), Some(9.0), "duplicate source paste in mode {mode}: {dup_keys:?}");
+    }
+}
+
+#[test]
+fn clip_keys_paste_modes_keep_the_displaced_key_and_pasted_value() {
+    let expected_inserted = vec![(1.0, 0.0), (6.0, 7.0), (7.0, 3.0), (12.0, 10.0)];
+    for option in ["insert", "scaleInsert", "fitInsert"] {
+        let mut s = Session::new();
+        walk(&mut s);
+        let id = clip_curve_channel(&s, &[("hero", "walk")], "translateX")["curve"].as_str().unwrap().to_string();
+        run(&mut s, "clipKeys", json!({"curves": [id], "insert": true, "time": 6.0, "value": 3.0}));
+        run(&mut s, "clipKeys", json!({"keys": [[id, 1]], "copy": true}));
+        run(&mut s, "currentTime", json!({"args": [6.0]}));
+        run(&mut s, "clipKeys", json!({"curves": [id], "paste": true, "option": option, "valueOffset": 4.0, "timeOffset": 0.0}));
+        let pairs = clip_key_pairs(&clip_curve_channel(&s, &[("hero", "walk")], "translateX"));
+        assert_eq!(pairs, expected_inserted, "paste mode {option}");
+    }
+    // The remaining Dope Sheet paste modes still match ordinary pasteKey without a target range.
+    for (option, expected) in [
+        ("replace", vec![(1.0, 0.0), (6.0, 7.0), (11.0, 10.0)]),
+        ("scaleReplace", vec![(1.0, 0.0), (6.0, 7.0), (11.0, 10.0)]),
+        ("fitReplace", vec![(1.0, 0.0), (6.0, 7.0), (11.0, 10.0)]),
+        ("merge", vec![(1.0, 0.0), (6.0, 7.0), (11.0, 10.0)]),
+        ("scaleMerge", vec![(1.0, 0.0), (6.0, 7.0), (11.0, 10.0)]),
+        ("fitMerge", vec![(1.0, 0.0), (6.0, 7.0), (11.0, 10.0)]),
+        ("replaceCompletely", vec![(6.0, 7.0)]),
+    ] {
+        let mut s = Session::new();
+        walk(&mut s);
+        let id = clip_curve_channel(&s, &[("hero", "walk")], "translateX")["curve"].as_str().unwrap().to_string();
+        run(&mut s, "clipKeys", json!({"curves": [id], "insert": true, "time": 6.0, "value": 3.0}));
+        run(&mut s, "clipKeys", json!({"keys": [[id, 1]], "copy": true}));
+        run(&mut s, "currentTime", json!({"args": [6.0]}));
+        run(&mut s, "clipKeys", json!({"curves": [id], "paste": true, "option": option, "valueOffset": 4.0, "timeOffset": 0.0}));
+        let pairs = clip_key_pairs(&clip_curve_channel(&s, &[("hero", "walk")], "translateX"));
+        assert_eq!(pairs, expected, "paste mode {option}");
+    }
+}
+
+#[test]
+fn clip_keys_snap_keeps_colliding_unselected_neighbour_without_merge() {
+    let mut s = Session::new();
+    walk(&mut s);
+    let id = clip_curve_channel(&s, &[("hero", "walk")], "translateX")["curve"].as_str().unwrap().to_string();
+    run(&mut s, "clipKeys", json!({"curves": [id], "insert": true, "time": 10.8, "value": 77.0}));
+    // Select only the inserted key at 10.8; snapping it to frame 11 would land on the unselected key at 11.
+    run(&mut s, "clipKeys", json!({"keys": [[id, 1]], "timeMultiple": 1.0}));
+    let pairs = clip_key_pairs(&clip_curve_channel(&s, &[("hero", "walk")], "translateX"));
+    assert_eq!(pairs, vec![(1.0, 0.0), (10.8, 77.0), (11.0, 10.0)]);
+}
+
+#[test]
+fn clip_and_scene_key_clipboards_round_trip_between_editors() {
+    let mut s = Session::new();
+    walk(&mut s);
+    let id = clip_curve_channel(&s, &[("hero", "walk")], "translateX")["curve"].as_str().unwrap().to_string();
+    // Clip -> scene: copy the second clip source key (frame 11, value 10) and pasteKey it onto an ordinary curve.
+    run(&mut s, "clipKeys", json!({"keys": [[id, 1]], "copy": true}));
+    run(&mut s, "polyCube", json!({"name": "box"}));
+    run(&mut s, "currentTime", json!({"args": [5.0]}));
+    run(&mut s, "pasteKey", json!({"args": ["box.tx"]}));
+    assert_eq!(run(&mut s, "keyframe", json!({"args": ["box.tx"], "query": true, "queried": ["timeChange"]})), json!([5.0]));
+    assert_eq!(run(&mut s, "keyframe", json!({"args": ["box.tx"], "query": true, "queried": ["valueChange"]})), json!([10.0]));
+    // Scene -> clip: copy an ordinary curve key and paste it into the clip source through clipKeys.
+    run(&mut s, "setKeyframe", json!({"args": ["box.tx"], "time": 2.0, "value": 42.0}));
+    run(&mut s, "copyKey", json!({"args": ["box.tx"], "time": 2.0}));
+    run(&mut s, "clipKeys", json!({"curves": [id], "paste": true, "time": 8.0, "option": "merge"}));
+    let pairs = clip_key_pairs(&clip_curve_channel(&s, &[("hero", "walk")], "translateX"));
+    assert!(
+        pairs.iter().any(|(t, v)| (*t - 8.0).abs() < 1e-6 && (*v - 42.0).abs() < 1e-6),
+        "clip source after pasting from the scene clipboard: {pairs:?}"
+    );
+}

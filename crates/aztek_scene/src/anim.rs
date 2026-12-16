@@ -401,6 +401,9 @@ impl Keys {
     /// The curve between its first and last key.
     pub(crate) fn eval_inside(&self, t: f64, weighted: bool) -> f64 {
         let ks = &self.keys;
+        if ks.is_empty() {
+            return 0.0;
+        }
         let i = ks.partition_point(|k| k.t <= t);
         if i == 0 {
             return ks[0].v;

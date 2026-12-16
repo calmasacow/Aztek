@@ -79,6 +79,10 @@ struct DopeCurveData {
     QVector<DopeKey> keys;
     bool locked = false;
     bool muted = false;
+    // Set when the curve is a selected Trax clip's source curve: its clip name(s) and source.
+    QString clipSource, clipCharacter;
+    QStringList clipNames;
+    int sourceMember = -1;
 };
 struct DopeObjectData {
     QString path, name, type;
@@ -87,6 +91,9 @@ struct DopeObjectData {
     QVector<DopeCurveData> curves;
     QHash<QString, QVector<DopeCurveData>> shapeCurves;
     QSet<QString> keyableAttrs, visibleAttrs, userDefinedAttrs;
+    // Set when the object row comes from selected Trax clips: unique row id per clip source, and its clip name(s).
+    QString rowId, clipSource, clipCharacter;
+    QStringList clipNames;
 };
 struct DopeChannelSetData {
     QString id, name;
@@ -259,6 +266,9 @@ private:
     QJsonObject run_curves(const QString& range) const;
     QString channel_label(const DopeCurveData& c) const;
     QString object_label(const DopeObjectData& o) const;
+    QString object_key(const DopeObjectData& o) const;
+    QString clip_suffix(const DopeObjectData& o) const;
+    bool clip_mode() const { return clip_mode_; }
     QVector<const DopeObjectData*> object_order() const;
     QVector<const DopeCurveData*> display_curves(const DopeObjectData& o) const;
     void begin_undo();
@@ -380,6 +390,9 @@ private:
     bool syncing_selection_ = false;
     bool splitter_initialized_ = false;
     bool suppress_scene_refresh_ = false;
+    bool clip_mode_ = false;
+    int clip_selected_count_ = 0;
+    QString clip_view_key_;
 };
 
 } // namespace az

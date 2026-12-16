@@ -910,6 +910,537 @@ pub(crate) fn key_in_clip(g: &mut Graph, p: &PlugRef, clip_name: &str, t: f64, v
     Ok(false)
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// Source clip animation as the Dope Sheet shows and edits it
+
+/// The prefix of a source-clip curve id: the Dope Sheet uses these ids to show a selected clip's source curves in the
+/// clip's own time and to write key edits back to the source.
+pub const CLIP_CURVE_PREFIX: &str = "clip:";
+
+/// A source-clip curve id: the character path, the source clip name and the member element, so clips sharing a source
+/// resolve to the same curve and independent duplicates stay separate.
+pub fn clip_curve_id(character: &str, source: &str, member: i32) -> String {
+    format!("{}{}", CLIP_CURVE_PREFIX, json!([character, source, member]))
+}
+
+/// Splits a source-clip curve id back into its character path, source clip and member element.
+pub fn parse_clip_curve_id(id: &str) -> Option<(String, String, i32)> {
+    let rest = id.strip_prefix(CLIP_CURVE_PREFIX)?;
+    let parts: Vec<Value> = serde_json::from_str(rest).ok()?;
+    Some((parts.first()?.as_str()?.to_string(), parts.get(1)?.as_str()?.to_string(), parts.get(2)?.as_i64()? as i32))
+}
+
+/// The canonical clip curve id of a hidden clip curve node path, when the node carries the clip curve marker.
+/// A Graph Editor copy records that node path, while a Dope Sheet copy records the canonical id; both paste in
+/// either editor.
+pub fn clip_curve_identity_from_path(g: &Graph, path: &str) -> Option<String> {
+    let id = g.find(path).ok().flatten()?;
+    let n = g.node(id)?;
+    let at = n.ty().attr_index("clipCurveData")?;
+    let v: Value = serde_json::from_str(&n.data().string(at)).ok()?;
+    let character = v.get("character")?.as_u64()? as NodeId;
+    g.node(character)?;
+    Some(clip_curve_id(&g.path(character), v.get("source")?.as_str()?, v.get("member")?.as_i64()? as i32))
+}
+
+#[derive(Clone, Debug)]
+struct DopeClipCurveRef {
+    lib: NodeId,
+    source: String,
+    member: i32,
+    char_node: NodeId,
+}
+
+fn resolve_clip_curve(g: &Graph, id: &str) -> Option<DopeClipCurveRef> {
+    let (character, source, member) = parse_clip_curve_id(id)?;
+    let char_node = g.find(&character).ok().flatten()?;
+    if !is_character(g, char_node) {
+        return None;
+    }
+    let lib = library_of(g, char_node)?;
+    Some(DopeClipCurveRef { lib, source, member, char_node })
+}
+
+fn dope_clip_curve_plug(g: &Graph, r: &DopeClipCurveRef) -> Option<PlugRef> {
+    let member = member_list(g, r.char_node).into_iter().find(|m| m.0 == r.member)?;
+    member_plug(g, r.char_node, &member)
+}
+
+fn clip_curve_unit(g: &Graph, r: &DopeClipCurveRef) -> aztek_ops::units::Unit {
+    dope_clip_curve_plug(g, r).map(|p| g.attr(&p).unit).unwrap_or(aztek_ops::units::Unit::None)
+}
+
+fn dope_clip_curve_keys(g: &Graph, r: &DopeClipCurveRef) -> Keys {
+    let sources = node_json(g, r.lib, LIB_SOURCES);
+    sources
+        .get(&r.source)
+        .and_then(|s| s.get("curves"))
+        .and_then(|c| c.get(&r.member.to_string()))
+        .map(Keys::from_json)
+        .unwrap_or_default()
+}
+
+fn set_clip_curve_keys(g: &mut Graph, r: &DopeClipCurveRef, keys: &Keys) -> CmdResult<()> {
+    let mut sources = node_json(g, r.lib, LIB_SOURCES);
+    let Some(entry) = sources.get_mut(&r.source).and_then(|s| s.get_mut("curves")).and_then(Value::as_object_mut) else {
+        fail!("clipKeys: no source clip named {}", r.source);
+    };
+    entry.insert(r.member.to_string(), crate::plug::Data::to_json(keys));
+    set_json(g, r.lib, LIB_SOURCES, sources)
+}
+
+/// The selected clips' source animation for the Dope Sheet. `selection` holds objects with `character` and `clip`
+/// names (in selection order). Every selected clip's source curves are included; clips sharing a source share one
+/// curve entry, marked with all their clip names. Keys stay in the source clip's own time.
+pub fn clip_anim_curves(g: &Graph, selection: &[Value]) -> Value {
+    #[derive(Clone)]
+    struct CurveOut {
+        id: String,
+        member: i32,
+        plug: Option<PlugRef>,
+        keys: Keys,
+        clips: Vec<String>,
+    }
+    struct ObjectOut {
+        character: String,
+        source: String,
+        node: NodeId,
+        clips: Vec<String>,
+        curves: Vec<CurveOut>,
+    }
+    let mut groups: Vec<ObjectOut> = Vec::new();
+    let mut matched = 0usize;
+    for item in selection {
+        let Some(character) = item.get("character").and_then(Value::as_str) else { continue };
+        let Some(clip_name) = item.get("clip").and_then(Value::as_str) else { continue };
+        let Some(c) = g.find(character).ok().flatten().filter(|&c| is_character(g, c)) else { continue };
+        let Some(sched) = scheduler_of(g, c) else { continue };
+        let clips_json = node_json(g, sched, SCHED_CLIPS);
+        let Some(clip) = clips_json.as_array().and_then(|v| v.iter().find(|k| k.get("name").and_then(Value::as_str) == Some(clip_name))) else { continue };
+        let source = clip.get("source").and_then(Value::as_str).unwrap_or("").to_string();
+        let Some(lib) = library_of(g, c) else { continue };
+        let sources = node_json(g, lib, LIB_SOURCES);
+        let Some(curves) = sources.get(&source).and_then(|s| s.get("curves")).and_then(Value::as_object) else { continue };
+        matched += 1;
+        let character_path = g.path(c);
+        for (member_key, keys_json) in curves {
+            let Ok(member) = member_key.parse::<i32>() else { continue };
+            let Some(m) = member_list(g, c).into_iter().find(|m| m.0 == member) else { continue };
+            let Some(plug) = member_plug(g, c, &m) else { continue };
+            let node = plug.node;
+            let id = clip_curve_id(&character_path, &source, member);
+            let gi = match groups.iter().position(|o| o.character == character_path && o.source == source && o.node == node) {
+                Some(i) => i,
+                None => {
+                    groups.push(ObjectOut { character: character_path.clone(), source: source.clone(), node, clips: Vec::new(), curves: Vec::new() });
+                    groups.len() - 1
+                }
+            };
+            if !groups[gi].clips.iter().any(|x| x == clip_name) {
+                groups[gi].clips.push(clip_name.to_string());
+            }
+            if let Some(curve) = groups[gi].curves.iter_mut().find(|x| x.id == id) {
+                if !curve.clips.iter().any(|x| x == clip_name) {
+                    curve.clips.push(clip_name.to_string());
+                }
+            } else {
+                groups[gi].curves.push(CurveOut { id, member, plug: Some(plug), keys: Keys::from_json(keys_json), clips: vec![clip_name.to_string()] });
+            }
+        }
+    }
+    let mut objects = Vec::new();
+    for group in groups {
+        let Some(n) = g.node(group.node) else { continue };
+        let node_path = g.path(group.node);
+        let mut curves = Vec::new();
+        for curve in group.curves {
+            let Some(p) = curve.plug else { continue };
+            let a = g.attr(&p);
+            let channel = if p.component >= 0 { a.child_names[p.component as usize].clone() } else { a.name.clone() };
+            let short_channel = if p.component >= 0 { a.child_short[p.component as usize].clone() } else { a.short_name.clone() };
+            let unit_kind = a.unit;
+            let uf = aztek_ops::units::factor(unit_kind);
+            let k = curve.keys;
+            let keys: Vec<Value> = (0..k.keys.len())
+                .map(|i| {
+                    let (si, so) = k.slopes(i);
+                    let key = &k.keys[i];
+                    let f = anim::fps() / 3.0;
+                    let (ix, iy) = k.tangent_xy(i, false);
+                    let (ox, oy) = k.tangent_xy(i, true);
+                    let key_v = aztek_ops::units::to_user(unit_kind, key.v);
+                    json!([
+                        key.t, key_v, si / uf, so / uf, key.itt.name(), key.ott.name(), key.breakdown,
+                        ix * f, iy / 3.0, ox * f, oy / 3.0, key.tan_lock, key.weight_lock, key.tick
+                    ])
+                })
+                .collect();
+            let curve_type = if a.name.starts_with("rotate") { "animCurveTA" } else if a.name.starts_with("scale") || a.name == "visibility" { "animCurveTU" } else { "animCurveTL" };
+            curves.push(json!({
+                "curve": curve.id,
+                "channel": channel,
+                "shortChannel": short_channel,
+                "plug": g.plug_name(&p),
+                "component": p.component,
+                "keys": keys,
+                "locked": g.is_locked(&p),
+                "muted": false,
+                "curveType": curve_type,
+                "clips": Value::Array(curve.clips.iter().map(|x| json!(x)).collect()),
+                "clipSource": group.source,
+                "clipCharacter": group.character,
+                "sourceMember": curve.member,
+            }));
+        }
+        if curves.is_empty() {
+            continue;
+        }
+        let row_id = format!("{}::{}::{}", group.character, group.source, node_path);
+        objects.push(json!({
+            "node": node_path,
+            "name": n.name(),
+            "type": n.ty().name,
+            "rowId": row_id,
+            "clips": Value::Array(group.clips.iter().map(|x| json!(x)).collect()),
+            "clipSource": group.source,
+            "clipCharacter": group.character,
+            "curves": curves,
+        }));
+    }
+    json!({"objects": objects, "matched": matched})
+}
+
+#[derive(Clone)]
+struct ClipKeyTarget {
+    id: String,
+    idx: Vec<usize>,
+}
+
+fn parse_clip_key_targets(list: &[Value]) -> CmdResult<Vec<ClipKeyTarget>> {
+    let mut out: Vec<ClipKeyTarget> = Vec::new();
+    for e in list {
+        let (Some(name), Some(i)) = (e.get(0).and_then(Value::as_str), e.get(1).and_then(Value::as_u64)) else {
+            fail!("clipKeys: bad key {e}")
+        };
+        match out.iter_mut().find(|t| t.id == name) {
+            Some(t) => t.idx.push(i as usize),
+            None => out.push(ClipKeyTarget { id: name.to_string(), idx: vec![i as usize] }),
+        }
+    }
+    Ok(out)
+}
+
+/// `clipKeys`: edits the source clip keys the Dope Sheet shows for selected clips. Keys are `[[curve, index], ...]`
+/// with the curve ids the clipAnimCurves query returns; edits write the source clip itself, so every scheduled instance
+/// of that source plays the edited animation. Independent duplicates have their own source and stay untouched.
+fn clip_keys(s: &mut Session, a: &Args) -> CmdResult {
+    let user = aztek_ops::units::user_call();
+    let dt = a.float("timeOffset", 0.0);
+    let dv_in = a.float("valueOffset", 0.0);
+    let value_in = a.get("value").and_then(Value::as_f64);
+    let time_in = a.get("time").and_then(Value::as_f64);
+    let itt = a.get("inTangentType").and_then(Value::as_str).and_then(anim::Tangent::parse);
+    let ott = a.get("outTangentType").and_then(Value::as_str).and_then(anim::Tangent::parse);
+    let breakdown = a.get("breakdown").and_then(Value::as_bool);
+    let delete = a.bool("delete");
+    let copy = a.bool("copy") || a.bool("cut");
+    let cut = a.bool("cut");
+    let paste = a.bool("paste");
+    let insert = a.bool("insert");
+    let time_scale = a.get("timeScale").and_then(Value::as_f64);
+    let time_pivot = a.float("timePivot", 0.0);
+    let value_scale = a.get("valueScale").and_then(Value::as_f64);
+    let value_pivot = a.float("valuePivot", 0.0);
+    let time_multiple = a.get("timeMultiple").and_then(Value::as_f64).unwrap_or(0.0);
+    let value_multiple = a.get("valueMultiple").and_then(Value::as_f64).unwrap_or(0.0);
+    let merge_duplicates = a.bool("mergeDuplicate");
+    let curves: Vec<String> = a
+        .get("curves")
+        .and_then(Value::as_array)
+        .map(|v| v.iter().filter_map(Value::as_str).map(str::to_string).collect())
+        .unwrap_or_default();
+    let targets = match a.get("keys").and_then(Value::as_array) {
+        Some(list) => parse_clip_key_targets(list)?,
+        None => Vec::new(),
+    };
+    let mut n = 0usize;
+
+    // Insert keys on whole curves: the Dope Sheet's insert tool and Add Inbetween.
+    if insert {
+        let t = a.get("time").and_then(Value::as_f64).unwrap_or_else(|| anim::frame(&s.graph));
+        let inserted_value = a.get("value").and_then(Value::as_f64);
+        for id in &curves {
+            let Some(r) = resolve_clip_curve(&s.graph, id) else { fail!("clipKeys: no clip curve named {id}") };
+            let mut k = dope_clip_curve_keys(&s.graph, &r);
+            let unit = clip_curve_unit(&s.graph, &r);
+            let val = inserted_value.map(|v| if user { aztek_ops::units::to_stored(unit, v) } else { v });
+            let existing = k.keys.iter().position(|x| (x.t - t).abs() < 1e-6);
+            if let Some(i) = existing {
+                if let Some(v) = val {
+                    k.keys[i].v = v;
+                }
+                if let Some(b) = breakdown {
+                    k.keys[i].breakdown = b;
+                }
+                n += 1;
+            } else {
+                let rng = anim::range();
+                // A curve emptied by deleting its keys has nothing to interpolate: key the member channel's current
+                // value, or zero when the member no longer resolves. (eval_inside also returns 0 for an empty curve.)
+                let fallback = if val.is_none() && k.keys.is_empty() {
+                    s.graph.evaluate();
+                    match dope_clip_curve_plug(&s.graph, &r) {
+                        Some(p) => anim::plug_scalar(&mut s.graph, &p),
+                        None => 0.0,
+                    }
+                } else {
+                    0.0
+                };
+                let value = val.unwrap_or_else(|| if k.keys.is_empty() { fallback } else { k.eval_inside(t, k.weighted) });
+                let key = anim::Key::new(t, value, rng.default_in, rng.default_out);
+                k.keys.push(key);
+                k.keys.sort_by(|x, y| x.t.total_cmp(&y.t));
+                if let Some(b) = breakdown {
+                    if let Some(e) = k.keys.iter_mut().find(|x| (x.t - t).abs() < 1e-6) {
+                        e.breakdown = b;
+                    }
+                }
+                n += 1;
+            }
+            set_clip_curve_keys(&mut s.graph, &r, &k)?;
+        }
+        return Ok(json!(n));
+    }
+
+    // Paste the key clipboard onto clip curves.
+    if paste {
+        let cb = s.key_clipboard.clone();
+        if cb.entries.is_empty() {
+            fail!("clipKeys: the clipboard is empty");
+        }
+        let option = a.string("option", "merge");
+        let now = a.get("time").and_then(Value::as_f64).unwrap_or_else(|| anim::frame(&s.graph));
+        let f_offset = a.float("valueOffset", 0.0);
+        let t_offset = a.float("timeOffset", 0.0);
+        let upper = a.get("includeUpperBound").and_then(Value::as_bool).unwrap_or(true);
+        let span = (cb.end - cb.start).max(0.0);
+        let mut pasted = 0usize;
+        for id in a.get("curves").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str) {
+            let Some(r) = resolve_clip_curve(&s.graph, id) else { fail!("clipKeys: no clip curve named {id}") };
+            let Some(p) = dope_clip_curve_plug(&s.graph, &r) else { continue };
+            let attr = anim::channel_name(&s.graph, &p);
+            let node = crate::anim_edit::short_name(&s.graph, p.node);
+            // A clip copy records its exact source curve: two independent clips can share the same member node and
+            // attribute name, so matching by name alone would paste the first clip's keys onto both. Only fall back
+            // to name matching when the copied curve differs from the paste target (cross-curve paste or graph copy).
+            let entry = cb
+                .entries
+                .iter()
+                .find(|e| e.curve == id || clip_curve_identity_from_path(&s.graph, &e.curve).as_deref() == Some(id))
+                .or_else(|| cb.entries.iter().find(|e| e.attr == attr && e.node == node))
+                .or_else(|| cb.entries.iter().find(|e| e.attr == attr))
+                .or_else(|| if cb.entries.len() == 1 { cb.entries.first() } else { None });
+            let Some(entry) = entry else { continue };
+            if entry.keys.is_empty() {
+                continue;
+            }
+            let unit = clip_curve_unit(&s.graph, &r);
+            let vo = if user { f_offset * aztek_ops::units::factor(unit) } else { f_offset };
+            let mut k = dope_clip_curve_keys(&s.graph, &r);
+            let base = now + t_offset;
+            // No target range is given for clip paste, so the scale/fit insert and replace options land like their
+            // plain forms, as ordinary pasteKey does without a range.
+            match option.as_str() {
+                "merge" | "scaleMerge" | "fitMerge" => {}
+                "replaceCompletely" => k.keys.clear(),
+                "insert" | "scaleInsert" | "fitInsert" => {
+                    let shift = span + 1.0;
+                    for x in k.keys.iter_mut() {
+                        if x.t >= base - 1e-6 {
+                            x.t += shift;
+                        }
+                    }
+                }
+                "replace" | "scaleReplace" | "fitReplace" => k.keys.retain(|x| x.t < base - 1e-6 || (if upper { x.t > base + span + 1e-6 } else { x.t >= base + span - 1e-6 })),
+                other => fail!("clipKeys: unknown paste option {other}"),
+            }
+            for key in &entry.keys {
+                let mut nk = *key;
+                nk.t = base + (key.t - cb.start);
+                nk.v += vo;
+                k.keys.retain(|x| (x.t - nk.t).abs() > 1e-6);
+                k.keys.push(nk);
+            }
+            k.keys.sort_by(|x, y| x.t.total_cmp(&y.t));
+            set_clip_curve_keys(&mut s.graph, &r, &k)?;
+            pasted += 1;
+        }
+        return Ok(json!(pasted));
+    }
+
+    let mut clipboard = if copy { Some(crate::anim_edit::KeyClipboard::default()) } else { None };
+    let (mut clip_lo, mut clip_hi) = (f64::MAX, f64::MIN);
+    for target in &targets {
+        let Some(r) = resolve_clip_curve(&s.graph, &target.id) else { fail!("clipKeys: no clip curve named {}", target.id) };
+        let mut k = dope_clip_curve_keys(&s.graph, &r);
+        let unit = clip_curve_unit(&s.graph, &r);
+        if copy {
+            let keys_here: Vec<anim::Key> = target.idx.iter().filter_map(|&i| k.keys.get(i).copied()).collect();
+            if !keys_here.is_empty() {
+                let p = dope_clip_curve_plug(&s.graph, &r);
+                let node = p.map(|p| crate::anim_edit::short_name(&s.graph, p.node)).unwrap_or_default();
+                let attr = p.map(|p| anim::channel_name(&s.graph, &p)).unwrap_or_else(|| r.member.to_string());
+                for key in &keys_here {
+                    clip_lo = clip_lo.min(key.t);
+                    clip_hi = clip_hi.max(key.t);
+                }
+                if let Some(cb) = clipboard.as_mut() {
+                    n += keys_here.len();
+                    cb.entries.push(crate::anim_edit::ClipEntry { curve: target.id.clone(), node, attr, keys: keys_here, pre: 0, post: 0, rot_interp: 0 });
+                }
+            }
+        }
+        if cut || delete {
+            let mut i = 0usize;
+            k.keys.retain(|_| {
+                let keep = !target.idx.contains(&i);
+                i += 1;
+                keep
+            });
+            n += target.idx.len();
+            set_clip_curve_keys(&mut s.graph, &r, &k)?;
+            continue;
+        }
+        if copy {
+            continue;
+        }
+        let sc = time_scale.unwrap_or(1.0);
+        let scaling = time_scale.is_some() || value_scale.is_some();
+        let snapping = time_multiple.abs() > 1e-12 || value_multiple.abs() > 1e-12;
+        if !scaling && !snapping && !copy {
+            let vu = aztek_ops::units::factor(unit);
+            let dv = if user { dv_in * vu } else { dv_in };
+            let value = value_in.map(|v| if user { v * vu } else { v });
+            let before = k.keys.clone();
+            for &i in &target.idx {
+                let Some(key) = k.keys.get_mut(i) else { continue };
+                if let Some(b) = breakdown {
+                    key.breakdown = b;
+                }
+                if let Some(t) = time_in {
+                    key.t = t;
+                } else if dt != 0.0 {
+                    key.t += dt;
+                }
+                if let Some(v) = value {
+                    key.v = v;
+                } else if dv != 0.0 {
+                    key.v += dv;
+                }
+                if let Some(t) = itt {
+                    key.itt = t;
+                }
+                if let Some(t) = ott {
+                    key.ott = t;
+                }
+                n += 1;
+            }
+            if (time_in.is_some() || dt != 0.0) && target.idx.len() < k.keys.len() {
+                crate::anim_edit::retime_breakdowns(&before, &mut k.keys);
+            }
+            let moved: Vec<anim::Key> = target.idx.iter().filter_map(|&i| k.keys.get(i).copied()).collect();
+            let mut rest: Vec<anim::Key> = k.keys.iter().enumerate().filter(|(i, _)| !target.idx.contains(i)).map(|(_, key)| *key).collect();
+            rest.retain(|rkey| !moved.iter().any(|m| (m.t - rkey.t).abs() < 1e-6));
+            rest.extend(moved);
+            k.keys = rest;
+            k.keys.sort_by(|x, y| x.t.total_cmp(&y.t));
+        } else if scaling {
+            let vu = aztek_ops::units::factor(unit);
+            let dv = if user { dv_in * vu } else { dv_in };
+            let value = value_in.map(|v| if user { v * vu } else { v });
+            for &i in &target.idx {
+                let Some(key) = k.keys.get_mut(i) else { continue };
+                if let Some(s) = time_scale {
+                    key.t = time_pivot + (key.t - time_pivot) * s;
+                }
+                if let Some(vs) = value_scale {
+                    key.v = value_pivot + (key.v - value_pivot) * vs;
+                    let ratio = vs / sc.abs().max(1e-9);
+                    key.in_slope *= ratio;
+                    key.out_slope *= ratio;
+                }
+                if let Some(v) = value {
+                    key.v = v;
+                } else if dv != 0.0 {
+                    key.v += dv;
+                }
+                n += 1;
+            }
+            k.keys.sort_by(|x, y| x.t.total_cmp(&y.t));
+        } else if snapping {
+            let vu = aztek_ops::units::factor(unit);
+            let vm = if user { value_multiple * vu } else { value_multiple };
+            let mut picked: Vec<usize> = target.idx.iter().copied().filter(|&i| i < k.keys.len()).collect();
+            picked.sort_unstable();
+            picked.dedup();
+            let mut drop: Vec<usize> = Vec::new();
+            // As keyframe snapKey: a snapped key may not pass or overwrite a neighbour unless merging duplicates is
+            // asked for. Earlier snapped keys are the neighbours the later ones see.
+            for i in 0..k.keys.len() {
+                if !picked.contains(&i) {
+                    continue;
+                }
+                if vm.abs() > 1e-12 {
+                    k.keys[i].v = (k.keys[i].v / vm).round() * vm;
+                }
+                n += 1;
+                if time_multiple <= 0.0 {
+                    continue;
+                }
+                let t = (k.keys[i].t / time_multiple).round() * time_multiple;
+                let prev = (0..i).rev().find(|j| !drop.contains(j)).map(|j| k.keys[j].t);
+                let next = k.keys.get(i + 1).map(|x| x.t);
+                let past_prev = prev.is_some_and(|p| t < p - 1e-6);
+                let past_next = next.is_some_and(|q| t > q + 1e-6);
+                let on_prev = prev.is_some_and(|p| (t - p).abs() < 1e-6);
+                let on_next = next.is_some_and(|q| (t - q).abs() < 1e-6 && (q / time_multiple - (q / time_multiple).round()).abs() < 1e-9);
+                if past_prev || past_next {
+                    continue;
+                }
+                if on_prev || on_next {
+                    if merge_duplicates {
+                        k.keys[i].t = t;
+                        if on_prev {
+                            // The later key wins, as with keys moved onto others.
+                            if let Some(j) = (0..i).rev().find(|j| !drop.contains(j)) {
+                                drop.push(j);
+                            }
+                        }
+                    }
+                    continue;
+                }
+                k.keys[i].t = t;
+            }
+            let mut i = 0;
+            k.keys.retain(|_| {
+                let keep = !drop.contains(&i);
+                i += 1;
+                keep
+            });
+            k.sort();
+        }
+        set_clip_curve_keys(&mut s.graph, &r, &k)?;
+    }
+    if let Some(mut cb) = clipboard {
+        if !cb.entries.is_empty() {
+            cb.start = clip_lo;
+            cb.end = clip_hi;
+            s.key_clipboard = cb;
+        }
+    }
+    Ok(json!(n))
+}
+
 /// The character and scheduler holding the scheduled clip `name`, and its index.
 fn clip_owner(g: &Graph, name: &str) -> Option<(NodeId, NodeId, usize)> {
     let chars: Vec<NodeId> = g.nodes().into_iter().filter(|&n| is_character(g, n)).collect();
@@ -2037,6 +2568,38 @@ pub fn register(c: &mut Commands<Session>) {
         .flag(f("sourceClipName", "scn", ArgType::Bool, "Query: the source clip of the clip -ci or -n names."))
         .flag(f("character", "ch", ArgType::Bool, "Query: the characters the scheduler plays."))
         .flag(f("shiftIndex", "shi", ArgType::Any, "With -shift: the clips to move, by index, more than once for several.").multi(1)),
+    );
+
+    c.register(
+        Cmd::new(
+            "clipKeys",
+            "Edit keys in source clips shown by the Dope Sheet: -keys [[curve, index], ...] with the source-clip curve ids the clipAnimCurves query gives, \
+             or -curves [...] with -insert. Moves, sets, retimes, snaps, copies, pastes and deletes keys in the source, so the scheduled clips play them.",
+            clip_keys,
+        )
+        .flag(f("keys", "k", ArgType::List, "The keys: [[curve, index], ...]."))
+        .flag(f("curves", "c", ArgType::List, "Source-clip curve ids to insert on or paste onto."))
+        .flag(f("timeOffset", "dt", ArgType::Float, "Frames to move them by."))
+        .flag(f("valueOffset", "dv", ArgType::Float, "Value to move them by."))
+        .flag(f("time", "t", ArgType::Float, "Frame to put them at, or to insert at."))
+        .flag(f("value", "v", ArgType::Float, "Value to give them, or to insert."))
+        .flag(f("inTangentType", "itt", ArgType::String, "Tangent into them.").choices(anim::Tangent::NAMES))
+        .flag(f("outTangentType", "ott", ArgType::String, "Tangent out of them.").choices(anim::Tangent::NAMES))
+        .flag(f("breakdown", "bd", ArgType::Bool, "Make them breakdowns, or normal keys."))
+        .flag(f("delete", "del", ArgType::Bool, "Remove them."))
+        .flag(f("insert", "i", ArgType::Bool, "Insert keys on the named curves at -time."))
+        .flag(f("timeScale", "ts", ArgType::Float, "Scale their times about -timePivot."))
+        .flag(f("timePivot", "tp", ArgType::Float, "Pivot for -timeScale."))
+        .flag(f("valueScale", "vs", ArgType::Float, "Scale their values about -valuePivot."))
+        .flag(f("valuePivot", "vp", ArgType::Float, "Pivot for -valueScale."))
+        .flag(f("timeMultiple", "tm", ArgType::Float, "Snap their times to this multiple."))
+        .flag(f("valueMultiple", "vm", ArgType::Float, "Snap their values to this multiple."))
+        .flag(f("mergeDuplicate", "md", ArgType::Bool, "Let a snapped key merge onto a neighbour at the same time."))
+        .flag(f("copy", "cp", ArgType::Bool, "Copy the selected keys to the key clipboard."))
+        .flag(f("cut", "ct", ArgType::Bool, "Copy the selected keys to the key clipboard and delete them."))
+        .flag(f("paste", "pst", ArgType::Bool, "Paste the key clipboard onto -curves."))
+        .flag(f("option", "o", ArgType::String, "Paste mode: merge (default), insert, replace or replaceCompletely."))
+        .flag(f("includeUpperBound", "iub", ArgType::Bool, "Whether a paste replace range's end counts.")),
     );
 
     c.register(

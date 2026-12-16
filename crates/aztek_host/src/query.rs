@@ -363,6 +363,18 @@ pub fn anim_curves(core: &Core, arg: &str) -> Value {
     json!({"time": anim::frame(g), "objects": out})
 }
 
+
+/// The Dope Sheet's source-clip animation: `arg` is JSON of the selected clips (objects with `character` and `clip`
+/// names). Each selected clip contributes the curves of its source clip in the source clip's own time; clips sharing a
+/// source share the curve and carry all their clip names.
+pub fn dope_clip_anim_curves(core: &Core, arg: &str) -> Value {
+    let selection: Vec<Value> = serde_json::from_str(arg).unwrap_or_default();
+    let mut v = aztek_scene::characters::clip_anim_curves(&core.s.graph, &selection);
+    v["time"] = json!(aztek_scene::anim::frame(&core.s.graph));
+    v["clipMode"] = json!(true);
+    v
+}
+
 /// The Trax Editor's scene snapshot: the characters, their scheduled clips and source-clip names, the current time and
 /// the panel's option-var settings.
 pub fn trax(core: &Core) -> Value {

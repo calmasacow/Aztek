@@ -529,7 +529,7 @@ fn cut_key(s: &mut Session, a: &Args) -> CmdResult {
             }
             let g = &s.graph;
             let (pre, post) = g.node(*c).map(|n| (n.data().int(PRE), n.data().int(POST))).unwrap_or((0, 0));
-            clip.entries.push(crate::anim_edit::ClipEntry { node: crate::anim_edit::short_name(g, p.node), attr: anim::channel_name(g, p), keys, pre, post, rot_interp: g.node(*c).map(|x| x.data().int(anim::ROT_INTERP)).unwrap_or(0) });
+            clip.entries.push(crate::anim_edit::ClipEntry { curve: g.path(*c), node: crate::anim_edit::short_name(g, p.node), attr: anim::channel_name(g, p), keys, pre, post, rot_interp: g.node(*c).map(|x| x.data().int(anim::ROT_INTERP)).unwrap_or(0) });
         }
         if !clip.entries.is_empty() {
             clip.start = lo;
