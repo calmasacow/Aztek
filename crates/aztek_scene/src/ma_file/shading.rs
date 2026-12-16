@@ -119,7 +119,7 @@ impl Build<'_> {
                 let k = parse_path(&c.src_attr).last().and_then(|s| s.range).map_or(0, |r| r.0);
                 let count = crate::components::mesh_of(g, shape).map_or(0, |m| m.face_capacity());
                 match file_group_faces(doc, c.src, k, count) {
-                    Some(ids) if !ids.is_empty() => Member { node: shape, kind: ComponentMode::Face, ids },
+                    Some(ids) if !ids.is_empty() => Member { node: shape, kind: ComponentMode::Face, ids, plug: None },
                     _ => Member::object(shape),
                 }
             } else {

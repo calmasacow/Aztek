@@ -852,7 +852,7 @@ pub(crate) fn prune(s: &mut Session, a: &aztek_ops::Args, cmd: &str) -> CmdResul
             .filter(|&p| inp.point_valid(p) && (inp.position(p) - out.position(p)).length() < 1e-7)
             .collect();
         if !still.is_empty() {
-            cut.push(crate::object_sets::Member { node: mesh, kind: crate::components::ComponentMode::Vertex, ids: still });
+            cut.push(crate::object_sets::Member { node: mesh, kind: crate::components::ComponentMode::Vertex, ids: still, plug: None });
         }
     }
     if !cut.is_empty() {

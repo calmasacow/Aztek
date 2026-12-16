@@ -256,9 +256,9 @@ pub fn anim_curves(core: &Core, arg: &str) -> Value {
             }
         }
     } else {
+        // An explicit list names the nodes to query as written: shapes stay shapes, so shape animation curves are found.
         for name in &explicit {
             if let Ok(Some(id)) = g.find(name) {
-                let id = if g.node(id).is_some_and(|n| n.ty().dag && !n.ty().is_a("transform")) { aztek_scene::dag::transform_of(g, id) } else { id };
                 if !nodes.contains(&id) {
                     nodes.push(id);
                 }
@@ -301,7 +301,7 @@ pub fn anim_curves(core: &Core, arg: &str) -> Value {
                     let (ox, oy) = k.tangent_xy(i, true);
                     let key_v = aztek_ops::units::to_user(unit_kind, key.v);
                     let (si, so, iy, oy) = (si / unit, so / unit, iy / unit, oy / unit);
-                    json!([key.t, key_v, si, so, key.itt.name(), key.ott.name(), key.breakdown, ix * f, iy / 3.0, ox * f, oy / 3.0, key.tan_lock, key.weight_lock])
+                    json!([key.t, key_v, si, so, key.itt.name(), key.ott.name(), key.breakdown, ix * f, iy / 3.0, ox * f, oy / 3.0, key.tan_lock, key.weight_lock, key.tick])
                 })
                 .collect();
             let mut samples = Vec::new();
@@ -313,9 +313,10 @@ pub fn anim_curves(core: &Core, arg: &str) -> Value {
             }
             let a = g.attr(&p);
             let channel = if p.component >= 0 { a.child_names[p.component as usize].clone() } else { a.name.clone() };
-            let channel = match &layer {
-                Some(l) => format!("{channel} ({l})"),
-                None => channel,
+            let short_channel = if p.component >= 0 { a.child_short[p.component as usize].clone() } else { a.short_name.clone() };
+            let (channel, short_channel) = match &layer {
+                Some(l) => (format!("{channel} ({l})"), format!("{short_channel} ({l})")),
+                None => (channel, short_channel),
             };
             // What the buffer holds, sampled the same way.
             let mut buffer = Vec::new();
@@ -348,7 +349,7 @@ pub fn anim_curves(core: &Core, arg: &str) -> Value {
             let curve_type = g.node(c).map(|n| n.ty().name.clone()).unwrap_or_default();
             let locked = g.is_locked(&p);
             let muted = g.source(&p).is_some_and(|s| g.node(s.node).is_some_and(|n| n.ty().name == "mute" && n.data().bool(aztek_scene::anim_filter::MUTE_MUTE)));
-            let mut entry = json!({"curve": g.path(c), "channel": channel, "plug": g.plug_name(&p), "component": p.component, "keys": keys, "samples": samples, "weighted": k.weighted, "buffer": buffer, "curveType": curve_type, "locked": locked, "muted": muted});
+            let mut entry = json!({"curve": g.path(c), "channel": channel, "shortChannel": short_channel, "plug": g.plug_name(&p), "component": p.component, "keys": keys, "samples": samples, "weighted": k.weighted, "buffer": buffer, "curveType": curve_type, "locked": locked, "muted": muted});
             let weight = aztek_scene::anim_layers::is_layer(g, id) && p.attr == aztek_scene::anim_layer_nodes::L_WEIGHT as i32;
             if let Some(rgb) = own.or(custom).or_else(|| weight.then_some([0.72, 0.49, 0.88])) {
                 entry["rgb"] = json!(rgb);

@@ -7683,6 +7683,46 @@ rebuild, scripted Attribute Editor, movie player, container presets, scripted Hy
 contexts, nParticle attributes or renderer registry, so those paths keep their state in option variables, use the
 available rebuild and native editor commands, or report the missing command, as `docs/SCRIPT_GAPS.md` records. Tests
 are `crates/aztek_host/tests/procs_issue_1940.rs`. Unchecked against the reference.
+## Dope Sheet editor rework (#2025)
+
+15/12/2026. The Dope Sheet editor window was rebuilt against the reference Dope Sheet: its Edit, View, Channels, Keys,
+List, Show and Help menus with their submenus, option boxes, check states and shortcuts (A/F/G/T, Q/W/R, H/J,
+Ctrl+Z/Ctrl+Y, Ctrl+F, F1); the toolbar icons drawn in the reference's visual language, Frame and Value fields,
+frame/view buttons, hierarchy, autoload/load, time snap and the open Graph/Dope Sheet/Time Editor buttons; the resizable
+outliner with Summary, Channel Sets and Object Selection sections, object/channel rows, channel-set renaming, mute and
+lock toggles, key markers and context menus. Its contents select like the Graph Editor outliner inside each section
+(plain, Ctrl and Shift clicks, Ctrl+Shift ranges and click-drag runs), with section headers collapsing rather than
+taking part in selection; and the time ruler, playhead, grid, row shading, key ticks, selected-key highlight, key
+values, marquee, move, scale, insert, scrub, pin/pan, dolly/zoom and snapping on the canvas. Consecutive keys on a
+curve with the same value are joined by a one-pixel line in the key colour across the row centre, as the reference
+shows them. Zoomed in far enough that keys show their values, double-clicking a key's value edits it inline; Enter or
+focus loss applies the value through `editKeys`, and Escape cancels. Keys can be
+cut, copied, pasted, deleted, snapped, scaled, converted to or from breakdowns, offset, baked, inbetweened, ripple
+deleted, simplified and selected by unsnapped time; lock/mute, frame fields, selection attributes and search work
+through the host commands. The outliner context menus carry the reference's Hide In Outliner, Reference, Scene
+Assembly, Channel Sets, Asset, Display, Show and Render Setup entries and submenus; Display keeps the reference's
+display toggles, and Show contains the Objects and Attributes filters.
+
+Channel sets are scene `objectSet` nodes annotated `customChannelSet` with their `channelSetColorIndex` /
+`channelSetColor` and ordered attribute-plug members, as the reference stores them. `sets` and `object_sets` accept
+attribute plugs including array attributes (such as `blendShape1.weight[0]`) in `-add`, `-rm`, `-q`, `-im`, `-am` and
+scene data, and `.ma` save/open keeps the annotation, colour and plug members. The bundled `customChannelSets`
+procedures work on them, and the Dope Sheet's Channel Sets menu creates, deletes, renames (double-click or its inline
+field), adds and removes selection, selects members recursively through nested sets, resets colours and
+imports/exports the reference's JSON channel-set format. Multi-command edits (channel-set creation/import/colour
+reset, lock/mute, bake, inbetweens and ripple delete) are grouped under one undo chunk. The expanded Dope Sheet
+Summary shows channels grouped by transform attribute, Show Animated Shapes follows the animated shapes, Display's
+Channel Names/Sort Order/Attribute Order and Show Namespace/Attributes/Set Members/Mute settings change the outliner,
+and Frame All ignores hidden or filtered keys. `query::anim_curves` gained explicit node lists, curve type/locked/muted
+metadata, short channel names, tick state and user-unit keys and samples; `editKeys` converts value edits and offsets
+from the current units. The `aztek_scene` library tests and the `aztek_host` anim, sets, Dope Sheet and Graph Editor
+procedure tests pass, and the editor was exercised interactively against the live reference window. Mute Key/Unmute
+Key (host keys have no mute state) and the Time Editor button stay unavailable with a tooltip; menu items for host
+features the editor does not have (reference export, asset contents, render-layer search, scene-assembly nodes, and
+outliner display options with nothing behind them in Aztek) are present and disabled. Ripple Delete follows the
+reference: it removes keys in the selected range and slides later keys back to the range start. Option boxes are
+separately clickable and open options dialogs (Cut, Copy, Paste, Delete, Snap, Scale, Bake, Offset and tool settings).
+`.ma` writing still omits component members of object sets with a warning.
 
 ## Graph Editor interface rework (15/12/2026)
 

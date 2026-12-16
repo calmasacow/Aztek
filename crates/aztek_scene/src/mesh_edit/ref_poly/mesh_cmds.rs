@@ -569,7 +569,7 @@ fn combined_shading(g: &mut Graph, shapes: &[NodeId], combined: NodeId) -> CmdRe
         return crate::shading::assign(g, by_group[0].0, &[crate::object_sets::Member::object(combined)]);
     }
     for (sg, faces) in by_group {
-        crate::shading::assign(g, sg, &[crate::object_sets::Member { node: combined, kind: K::Face, ids: faces }])?;
+        crate::shading::assign(g, sg, &[crate::object_sets::Member { node: combined, kind: K::Face, ids: faces, plug: None }])?;
     }
     Ok(())
 }
@@ -837,7 +837,7 @@ fn transfer_qe(s: &mut Session, a: &Args) -> CmdResult {
         let g = &mut s.graph;
         let target = crate::deform::mesh_fed_by(g, n);
         let count = target.and_then(|m| crate::modifiers::cage(g, m)).map(|m| (0..m.point_capacity()).filter(|&p| m.point_valid(p)).count()).unwrap_or(0);
-        let all = || target.map(|m| crate::object_sets::Member { node: m, kind: K::Vertex, ids: (0..count as u32).collect() });
+        let all = || target.map(|m| crate::object_sets::Member { node: m, kind: K::Vertex, ids: (0..count as u32).collect(), plug: None });
         if asked("dumpInfo") {
             return Ok(if target.is_some() { json!([0, count, count]) } else { json!([]) });
         }
@@ -852,7 +852,7 @@ fn transfer_qe(s: &mut Session, a: &Args) -> CmdResult {
                 ids.sort_unstable();
                 ids.dedup();
                 if !ids.is_empty() {
-                    out.push(crate::object_sets::Member { node: m, kind: K::Vertex, ids });
+                    out.push(crate::object_sets::Member { node: m, kind: K::Vertex, ids, plug: None });
                 }
             }
             return Ok(json!(crate::object_sets::format(g, &out)));

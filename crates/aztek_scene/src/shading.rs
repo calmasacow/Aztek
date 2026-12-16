@@ -511,7 +511,7 @@ pub fn assign(g: &mut Graph, sg: NodeId, list: &[Member]) -> CmdResult<()> {
             // Some faces leave a group that shades the whole mesh: it keeps the rest.
             if after.iter().any(|x| x.node == m.node && x.kind == ComponentMode::Object) {
                 after.retain(|x| !(x.node == m.node && x.kind == ComponentMode::Object));
-                after.push(Member { node: m.node, kind: ComponentMode::Face, ids: all_faces(g, m.node) });
+                after.push(Member { node: m.node, kind: ComponentMode::Face, ids: all_faces(g, m.node), plug: None });
             }
             for x in after.iter_mut().filter(|x| x.node == m.node && x.kind == ComponentMode::Face) {
                 x.ids.retain(|i| m.ids.binary_search(i).is_err());
@@ -547,7 +547,7 @@ pub fn unassign(g: &mut Graph, sg: NodeId, list: &[Member]) -> CmdResult<()> {
         }
         if after.iter().any(|x| x.node == m.node && x.kind == ComponentMode::Object) {
             after.retain(|x| !(x.node == m.node && x.kind == ComponentMode::Object));
-            after.push(Member { node: m.node, kind: ComponentMode::Face, ids: all_faces(g, m.node) });
+            after.push(Member { node: m.node, kind: ComponentMode::Face, ids: all_faces(g, m.node), plug: None });
         }
         for x in after.iter_mut().filter(|x| x.node == m.node && x.kind == ComponentMode::Face) {
             x.ids.retain(|i| m.ids.binary_search(i).is_err());
@@ -1695,7 +1695,7 @@ pub fn copy_to_pieces(g: &mut Graph, from: NodeId, pieces: &[(NodeId, Vec<u32>)]
             let m = if used.len() == 1 && by_group[k].len() == faces.len() {
                 Member::object(*piece)
             } else {
-                Member { node: *piece, kind: ComponentMode::Face, ids: std::mem::take(&mut by_group[k]) }
+                Member { node: *piece, kind: ComponentMode::Face, ids: std::mem::take(&mut by_group[k]), plug: None }
             };
             assign(g, sg, &[m])?;
         }

@@ -37,11 +37,38 @@ pub struct Member {
     pub node: NodeId,
     pub kind: ComponentMode,
     pub ids: Ids,
+    /// An attribute of the node, as its suffix after the node name: "translateX". Channel sets hold these.
+    pub plug: Option<String>,
 }
 
 impl Member {
     pub fn object(node: NodeId) -> Self {
-        Member { node, kind: ComponentMode::Object, ids: Vec::new() }
+        Member { node, kind: ComponentMode::Object, ids: Vec::new(), plug: None }
+    }
+}
+
+/// Whether member `held` covers `wanted`: a whole-object member covers every member of its node, a plug only
+/// itself, and component members match by kind (any shared id, or every wanted id with `all_ids`).
+pub fn covers(held: &Member, wanted: &Member, all_ids: bool) -> bool {
+    if held.node != wanted.node {
+        return false;
+    }
+    if held.plug.is_some() || wanted.plug.is_some() {
+        if held.plug.is_some() {
+            return held.plug == wanted.plug;
+        }
+        return held.kind == ComponentMode::Object;
+    }
+    if held.kind == ComponentMode::Object {
+        return true;
+    }
+    if held.kind != wanted.kind {
+        return false;
+    }
+    if all_ids {
+        wanted.ids.iter().all(|i| held.ids.contains(i))
+    } else {
+        wanted.ids.iter().any(|i| held.ids.contains(i))
     }
 }
 
@@ -60,11 +87,12 @@ struct Entry {
     bound: Mutex<Binding>,
     kind: ComponentMode,
     ids: Ids,
+    plug: Option<String>,
 }
 
 impl Clone for Entry {
     fn clone(&self) -> Self {
-        Entry { bound: Mutex::new(self.bound.lock().unwrap().clone()), kind: self.kind, ids: self.ids.clone() }
+        Entry { bound: Mutex::new(self.bound.lock().unwrap().clone()), kind: self.kind, ids: self.ids.clone(), plug: self.plug.clone() }
     }
 }
 
@@ -111,6 +139,9 @@ impl SetMembers {
             if e.kind != ComponentMode::Object {
                 m[kind_key(e.kind)] = json!(e.ids);
             }
+            if let Some(plug) = &e.plug {
+                m["plug"] = json!(plug);
+            }
             list.push(m);
         }
         json!({"kind": MEMBERS_KIND, "members": list})
@@ -120,7 +151,7 @@ impl SetMembers {
         let mut out = SetMembers::default();
         for m in j.get("members").and_then(Value::as_array).into_iter().flatten() {
             let Some(name) = m.get("node").and_then(Value::as_str) else { continue };
-            let mut e = Entry { bound: Mutex::new(Binding { name: name.into(), ..Default::default() }), kind: ComponentMode::Object, ids: Vec::new() };
+            let mut e = Entry { bound: Mutex::new(Binding { name: name.into(), ..Default::default() }), kind: ComponentMode::Object, ids: Vec::new(), plug: m.get("plug").and_then(Value::as_str).map(str::to_string) };
             for k in crate::components::ALL_KINDS {
                 if let Some(ids) = m.get(kind_key(k)).and_then(Value::as_array) {
                     e.kind = k;
@@ -144,7 +175,7 @@ impl Data for SetMembers {
         self.json_with(Some(g))
     }
     fn bytes(&self) -> usize {
-        64 + self.entries.iter().map(|e| std::mem::size_of::<Entry>() + e.bound.lock().unwrap().name.len() + e.ids.len() * 4).sum::<usize>()
+        64 + self.entries.iter().map(|e| std::mem::size_of::<Entry>() + e.bound.lock().unwrap().name.len() + e.ids.len() * 4 + e.plug.as_ref().map_or(0, String::len)).sum::<usize>()
     }
     fn as_any(&self) -> &dyn Any {
         self
@@ -210,7 +241,7 @@ fn resolve(g: &Graph, set: NodeId) -> Vec<Member> {
     let Some(n) = g.node(set) else { return Vec::new() };
     let ns = n.namespace().to_string();
     with_stored(g, set, |s| {
-        s.entries.iter().filter_map(|e| bind(g, &ns, e).map(|node| Member { node, kind: e.kind, ids: e.ids.clone() })).collect()
+        s.entries.iter().filter_map(|e| bind(g, &ns, e).map(|node| Member { node, kind: e.kind, ids: e.ids.clone(), plug: e.plug.clone() })).collect()
     })
     .unwrap_or_default()
 }
@@ -243,6 +274,7 @@ fn store(g: &mut Graph, set: NodeId, list: &[Member]) -> CmdResult<()> {
             bound: Mutex::new(Binding { id: m.node, name: g.path(m.node), referenced: n.reference_id() != 0 }),
             kind: m.kind,
             ids: m.ids.clone(),
+            plug: m.plug.clone(),
         });
     }
     g.set_value(PlugRef::new(set, MEMBERS as i32), PlugValue::Data(Some(Arc::new(d))))?;
@@ -250,8 +282,8 @@ fn store(g: &mut Graph, set: NodeId, list: &[Member]) -> CmdResult<()> {
 }
 
 fn merged(mut list: Vec<Member>, extra: &[Member]) -> Vec<Member> {
-    // Where each node and kind already is in the list: a set of thousands is merged in one pass, not one per member.
-    let key = |m: &Member| (m.node, std::mem::discriminant(&m.kind));
+    // Where each node, kind and plug already is in the list: a set of thousands is merged in one pass, not one per member.
+    let key = |m: &Member| (m.node, std::mem::discriminant(&m.kind), m.plug.clone());
     let mut at: std::collections::HashMap<_, usize> = std::collections::HashMap::with_capacity(list.len() + extra.len());
     for (i, m) in list.iter().enumerate() {
         at.entry(key(m)).or_insert(i);
@@ -322,7 +354,7 @@ pub fn from_selection(g: &Graph) -> Vec<Member> {
     if mode != ComponentMode::Object {
         for (&node, ids) in components::selected_all(g, mode) {
             if !ids.is_empty() && g.node(node).is_some() {
-                out.push(Member { node, kind: mode, ids: ids.clone() });
+                out.push(Member { node, kind: mode, ids: ids.clone(), plug: None });
             }
         }
     }
@@ -348,6 +380,16 @@ pub fn parse(g: &Graph, items: &[String]) -> Result<Vec<Member>, String> {
             out.push(Member::object(n));
             continue;
         }
+        // An attribute plug: channel sets hold these, as "pCube1.translateX" or "blendShape1.weight[0]".
+        if item.contains('.') {
+            if let Ok(p) = g.plug(item) {
+                let full = g.plug_name(&p);
+                let prefix = format!("{}.", g.path(p.node));
+                let suffix = full.strip_prefix(&prefix).unwrap_or(&full).to_string();
+                out = merged(out, &[Member { node: p.node, kind: ComponentMode::Object, ids: Vec::new(), plug: Some(suffix) }]);
+                continue;
+            }
+        }
         // A parameter has a point of its own: curve1.u[0.5].
         let dot = item[..item.find('[').unwrap_or(item.len())].rfind('.');
         let open = item[dot.unwrap_or(0)..].find('[').map(|i| i + dot.unwrap_or(0));
@@ -366,7 +408,7 @@ pub fn parse(g: &Graph, items: &[String]) -> Result<Vec<Member>, String> {
             if suffix != "cv" {
                 let inner = &item[open + 1..item.len() - 1];
                 if let Some(ids) = crate::nurbs_components::parse_surface(g, sh, suffix, inner) {
-                    out = merged(out, &[Member { node: sh, kind: ComponentMode::Vertex, ids }]);
+                    out = merged(out, &[Member { node: sh, kind: ComponentMode::Vertex, ids, plug: None }]);
                     continue;
                 }
             }
@@ -376,7 +418,7 @@ pub fn parse(g: &Graph, items: &[String]) -> Result<Vec<Member>, String> {
             let Some(ids) = crate::surfaces::parse_cv_ranges(g, sh, &item[open + 1..item.len() - 1]) else {
                 return Err(format!("bad component range in {item}"));
             };
-            out = merged(out, &[Member { node: sh, kind: ComponentMode::Vertex, ids }]);
+            out = merged(out, &[Member { node: sh, kind: ComponentMode::Vertex, ids, plug: None }]);
             continue;
         }
         // A curve's CVs are its vertex components.
@@ -384,7 +426,7 @@ pub fn parse(g: &Graph, items: &[String]) -> Result<Vec<Member>, String> {
             if suffix != "cv" {
                 let inner = &item[open + 1..item.len() - 1];
                 if let Some(ids) = crate::nurbs_components::parse_curve(g, c, suffix, inner) {
-                    out = merged(out, &[Member { node: c, kind: ComponentMode::Vertex, ids }]);
+                    out = merged(out, &[Member { node: c, kind: ComponentMode::Vertex, ids, plug: None }]);
                     continue;
                 }
             }
@@ -403,7 +445,7 @@ pub fn parse(g: &Graph, items: &[String]) -> Result<Vec<Member>, String> {
                     }
                 },
             };
-            out = merged(out, &[Member { node: c, kind: ComponentMode::Vertex, ids: (first..=last).collect() }]);
+            out = merged(out, &[Member { node: c, kind: ComponentMode::Vertex, ids: (first..=last).collect(), plug: None }]);
             continue;
         }
         if let Some(pn) = crate::components::point_node(g, n) {
@@ -414,7 +456,7 @@ pub fn parse(g: &Graph, items: &[String]) -> Result<Vec<Member>, String> {
                 _ => None,
             };
             let Some(ids) = ids else { return Err(format!("bad component range in {item}")) };
-            out = merged(out, &[Member { node: pn, kind: ComponentMode::Vertex, ids }]);
+            out = merged(out, &[Member { node: pn, kind: ComponentMode::Vertex, ids, plug: None }]);
             continue;
         }
         let Some(n) = crate::components::as_mesh(g, n) else {
@@ -432,7 +474,7 @@ pub fn parse(g: &Graph, items: &[String]) -> Result<Vec<Member>, String> {
         if kind == ComponentMode::VertexFace {
             // vtxFace[points][faces]: the corners of those faces at those points.
             let ids = vtx_face_ids(g, n, range).ok_or_else(|| format!("bad component range in {item}"))?;
-            out = merged(out, &[Member { node: n, kind, ids }]);
+            out = merged(out, &[Member { node: n, kind, ids, plug: None }]);
             continue;
         }
         if range == "*" {
@@ -440,7 +482,7 @@ pub fn parse(g: &Graph, items: &[String]) -> Result<Vec<Member>, String> {
                 Some(m) => crate::components::all_ids(&m, kind),
                 None => Vec::new(),
             };
-            out = merged(out, &[Member { node: n, kind, ids }]);
+            out = merged(out, &[Member { node: n, kind, ids, plug: None }]);
             continue;
         }
         let parse_index = |s: &str| if s.bytes().all(|b| b.is_ascii_digit()) && !s.is_empty() { s.parse::<u32>().ok() } else { None };
@@ -452,7 +494,7 @@ pub fn parse(g: &Graph, items: &[String]) -> Result<Vec<Member>, String> {
         if last < first {
             return Err(format!("bad component range in {item}"));
         }
-        out = merged(out, &[Member { node: n, kind, ids: (first..=last).collect() }]);
+        out = merged(out, &[Member { node: n, kind, ids: (first..=last).collect(), plug: None }]);
     }
     Ok(out)
 }
@@ -480,6 +522,10 @@ pub fn format(g: &Graph, list: &[Member]) -> Vec<String> {
     let mut out = Vec::new();
     for m in list {
         if g.node(m.node).is_none() {
+            continue;
+        }
+        if let Some(plug) = &m.plug {
+            out.push(format!("{}.{}", g.path(m.node), plug));
             continue;
         }
         let path = if m.kind == ComponentMode::Object { g.path(m.node) } else { crate::components::display_path(g, m.node) };
@@ -530,7 +576,7 @@ pub fn add(g: &mut Graph, set: NodeId, list: &[Member]) -> CmdResult<()> {
         return crate::shading::assign(g, set, list);
     }
     for m in list {
-        if m.kind == ComponentMode::Object && g.node(m.node).is_some_and(is_set) && (m.node == set || holds_set(g, m.node, set)) {
+        if m.kind == ComponentMode::Object && m.plug.is_none() && g.node(m.node).is_some_and(is_set) && (m.node == set || holds_set(g, m.node, set)) {
             fail!("sets: {} would hold itself", g.path(set));
         }
     }
@@ -594,7 +640,7 @@ pub(crate) fn append_objects_raw(g: &mut Graph, set: NodeId, extra: &[NodeId]) -
     }
     for &id in extra {
         let Some(n) = g.node(id) else { continue };
-        d.entries.push(Entry { bound: Mutex::new(Binding { id, name: g.path(id), referenced: n.reference_id() != 0 }), kind: ComponentMode::Object, ids: Vec::new() });
+        d.entries.push(Entry { bound: Mutex::new(Binding { id, name: g.path(id), referenced: n.reference_id() != 0 }), kind: ComponentMode::Object, ids: Vec::new(), plug: None });
     }
     g.set_value(PlugRef::new(set, MEMBERS as i32), PlugValue::Data(Some(Arc::new(d))))?;
     Ok(())
@@ -615,6 +661,10 @@ pub fn remove(g: &mut Graph, set: NodeId, list: &[Member]) -> CmdResult<()> {
     let before = resolve(g, set);
     let mut after = before.clone();
     for r in list {
+        if let Some(plug) = &r.plug {
+            after.retain(|m| !(m.node == r.node && m.plug.as_ref() == Some(plug)));
+            continue;
+        }
         if r.kind == ComponentMode::Object {
             after.retain(|m| m.node != r.node);
             continue;
