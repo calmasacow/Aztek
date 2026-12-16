@@ -1,5 +1,7 @@
 //! The MEL language, written from the reference's documented behaviour.
 
+mod support;
+use support::mel_path;
 use aztek_host::Core;
 use serde_json::{json, Value};
 
@@ -23,6 +25,14 @@ fn printed(src: &str) -> Vec<String> {
 fn failure(src: &str) -> String {
     let mut c = Core::new();
     c.mel_checked(src).expect_err(src)
+}
+
+#[test]
+fn paths_round_trip_through_mel() {
+    for path in [r"C:\Users\new\temp\rig files\café.ma", r"\\server\share\scene.ma", "a\"b\tc\nd\r"] {
+        let literal = mel_path(std::path::Path::new(path));
+        assert_eq!(val(&format!("{literal};")), json!(path.replace(std::path::MAIN_SEPARATOR, "/")));
+    }
 }
 
 #[test]

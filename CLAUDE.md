@@ -54,6 +54,13 @@ released by srlegrand at https://github.com/srlegrand/Aztek. PARITY.md holds the
 - Licence: MIT-0 (LICENSE). Keep the README, website, Cargo.toml and packaging saying the same. Copies of the repo on any
   other host are welcome: the README, the website and the About box say so; keep them saying it.
 
+## Paths in MEL tests
+
+MEL reads backslashes as escapes. A Windows path such as `C:\new\test.ma` can acquire a newline and a tab.
+In `crates/aztek_host/tests`, declare `mod support;` and use `format!("file -open {};", support::mel_path(&path))`.
+The helper supplies the quotes. Keep the original `Path` for filesystem calls. Create fixtures under
+`std::env::temp_dir()` and run `python3 tools/ci/check-mel-paths.py` before pushing.
+
 ## Layout
 
 - `crates/aztek_core` prefs, paths. `aztek_undo` undo stack. `aztek_ops` command layer (CommandDef, flags, execute).

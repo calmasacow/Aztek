@@ -6,6 +6,8 @@
 //! volume binding, snapMode's settings, softMod's flags, softSelect's curves, spaceLocator -q and -e,
 //! substituteGeometry's options, symbolCheckBox's images, symmetricModelling's seam curve and text -dropRectCallback.
 
+mod support;
+use support::mel_path;
 use aztek_host::Core;
 use serde_json::{json, Value};
 
@@ -227,9 +229,9 @@ fn channel_sets_round_trip_through_maya_ascii() {
     ok(&mut c, "sets -empty -n cs -t customChannelSet;");
     ok(&mut c, "sets -e -coi 2 cs;");
     ok(&mut c, "sets -add cs b.translateX b.translateY;");
-    ok(&mut c, &format!("file -rename \"{}\"; file -save -type \"mayaAscii\";", path.display()));
+    ok(&mut c, &format!("file -rename {}; file -save -type \"mayaAscii\";", mel_path(&path)));
     let mut r = Core::new();
-    ok(&mut r, &format!("file -f -open \"{}\";", path.display()));
+    ok(&mut r, &format!("file -f -open {};", mel_path(&path)));
     assert_eq!(strs(&ok(&mut r, "sets -q -t cs;")), vec!["customChannelSet"]);
     assert_eq!(num(&ok(&mut r, "sets -q -coi cs;")), 2.0);
     assert_eq!(strs(&ok(&mut r, "sets -q cs;")), vec!["b.translateX", "b.translateY"]);
@@ -246,9 +248,9 @@ fn nested_channel_set_keeps_member_order_through_maya_ascii() {
     ok(&mut c, "sets -empty -n parentSet -t customChannelSet;");
     ok(&mut c, "sets -add parentSet b.translateX child b.translateY;");
     assert_eq!(strs(&ok(&mut c, "sets -q parentSet;")), vec!["b.translateX", "child", "b.translateY"]);
-    ok(&mut c, &format!("file -rename \"{}\"; file -save -type \"mayaAscii\";", path.display()));
+    ok(&mut c, &format!("file -rename {}; file -save -type \"mayaAscii\";", mel_path(&path)));
     let mut r = Core::new();
-    ok(&mut r, &format!("file -f -open \"{}\";", path.display()));
+    ok(&mut r, &format!("file -f -open {};", mel_path(&path)));
     assert_eq!(strs(&ok(&mut r, "sets -q parentSet;")), vec!["b.translateX", "child", "b.translateY"]);
     let _ = std::fs::remove_file(&path);
 }

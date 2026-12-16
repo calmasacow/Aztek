@@ -3,6 +3,8 @@
 //! rendering, blend shape creation and target swapping, character map export, the one-click flame flow,
 //! GPU cache export and hair disk caching.
 
+mod support;
+use support::mel_path;
 use aztek_host::Core;
 use serde_json::Value;
 
@@ -211,16 +213,17 @@ fn the_character_map_export_writes_a_file() {
     );
     let dir = std::env::temp_dir().join(unique);
     std::fs::create_dir_all(&dir).expect("the test's own directory");
-    let path = dir.join("charMap1920.mel").to_string_lossy().replace('\\', "/");
+    let path = dir.join("charMap1920.mel");
+    let literal = mel_path(&path);
     assert_eq!(
-        int(&mut c, &format!("exportCharacterMap(\"{path}\", \"mel\");")),
+        int(&mut c, &format!("exportCharacterMap({literal}, \"mel\");")),
         1
     );
-    assert!(std::path::Path::new(&path).exists());
-    ok(&mut c, &format!("int $file = `fopen \"{path}\" \"a\"`; printCharacterArrays($file, \"mapCharA1920\", \"mapCharB1920\"); fclose $file;"));
+    assert!(path.exists());
+    ok(&mut c, &format!("int $file = `fopen {literal} \"a\"`; printCharacterArrays($file, \"mapCharA1920\", \"mapCharB1920\"); fclose $file;"));
     ok(
         &mut c,
-        &format!("doExportCharacterMapArgList(\"1\", {{\"{path}\"}});"),
+        &format!("doExportCharacterMapArgList(\"1\", {{{literal}}});"),
     );
     let _ = std::fs::remove_file(&path);
     let _ = std::fs::remove_dir(&dir);

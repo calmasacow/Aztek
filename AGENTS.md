@@ -1,6 +1,13 @@
 If you are not a maintainer of srlegrand/Aztek (you have no push access to it), stop here and follow CONTRIBUTING.md:
 work from a fork, send a pull request, and don't push to `main` or close issues. The protocol below is for maintainers.
 
+## Paths in MEL tests
+
+MEL reads backslashes as escapes. A Windows path such as `C:\new\test.ma` can acquire a newline and a tab.
+In `crates/aztek_host/tests`, declare `mod support;` and use `format!("file -open {};", support::mel_path(&path))`.
+The helper supplies the quotes. Keep the original `Path` for filesystem calls. Create fixtures under
+`std::env::temp_dir()` and run `python3 tools/ci/check-mel-paths.py` before pushing.
+
 ## Python API: 1.0 from the C++, 2.0 frozen
 
 Python API 1.0 (`aztek.OpenMaya`, `aztek.OpenMayaAnim`, `aztek.OpenMayaMPx`, `aztek.OpenMayaUI`,

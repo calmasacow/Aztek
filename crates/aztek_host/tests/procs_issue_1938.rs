@@ -8,6 +8,8 @@
 //! checker, paint program, Type plug-in or tool kit, the procedure keeps its state and reports itself, and the limit is in
 //! `docs/SCRIPT_GAPS.md`.
 
+mod support;
+use support::mel_path;
 use aztek_host::Core;
 use serde_json::Value;
 
@@ -176,8 +178,9 @@ fn the_frame_checker_command_is_assembled_from_the_name() {
     for frame in [1001, 1003] {
         std::fs::write(dir.join(format!("1938shot.{frame}.png")), b"x").unwrap();
     }
-    let first = dir.join("1938shot.1001.png").to_string_lossy().replace('\\', "/");
-    ok(&mut c, &format!("launchFcheckCmd(\"{first}\", 1);"));
+    let first = dir.join("1938shot.1001.png");
+    let literal = mel_path(&first);
+    ok(&mut c, &format!("launchFcheckCmd({literal}, 1);"));
     let sequence = text(&mut c, "optionVar -query launchFcheckLastCommand;");
     assert!(sequence.contains("-n 1001 1003 1 -r "), "{sequence}");
     assert!(sequence.contains("1938shot.@@@@.png"), "{sequence}");

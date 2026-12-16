@@ -2,6 +2,8 @@
 //! presets, Hypergraph state, the sculpt reset, curve knot selection, preset blending, panel renderers, nParticle
 //! setup, shelf labels, the Rendering shelf, material soloing, and the UV sculpt and UV tweak tool pages.
 
+mod support;
+use support::mel_path;
 use aztek_host::Core;
 use serde_json::Value;
 
@@ -113,12 +115,12 @@ fn movie_lookup_tries_each_suffix_and_reports_a_missing_movie() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("quickStart")).unwrap();
     std::fs::write(dir.join("quickStart/hero.mp4"), b"movie").unwrap();
-    ok(&mut c, &format!("putenv \"MAYA_MOVIE_DIR\" \"{}\";", dir.to_string_lossy().replace('\\', "/")));
+    ok(&mut c, &format!("putenv \"MAYA_MOVIE_DIR\" {};", mel_path(&dir)));
     assert_eq!(
         text(&mut c, "findMovieWithSuffix(\"/tmp/nowhere\", \"hero\", {\".mov\", \".mp4\"});"),
         ""
     );
-    let found = text(&mut c, &format!("findMovieWithSuffix(\"{}/quickStart\", \"hero\", {{\".mov\", \".mp4\"}});", dir.to_string_lossy().replace('\\', "/")));
+    let found = text(&mut c, &format!("findMovieWithSuffix({}, \"hero\", {{\".mov\", \".mp4\"}});", mel_path(&dir.join("quickStart"))));
     assert!(found.ends_with("hero.mp4"), "{found}");
     assert!(err(&mut c, "runMovie(\"missingMovie\");").contains("cannot find"));
     std::fs::remove_dir_all(&dir).ok();

@@ -6,6 +6,8 @@
 //! paths are checked instead of assumed. Where the host has no attribute or command, the procedure keeps the
 //! documented empty or failure form; the gap is in `docs/SCRIPT_GAPS.md`.
 
+mod support;
+use support::mel_path;
 use aztek_host::Core;
 use serde_json::Value;
 
@@ -539,7 +541,7 @@ fn batch_render_writes_the_exported_scene_and_prompts_in_the_render_folder() {
     let file = dir.join("scene.mb");
     let started = ok(
         &mut c,
-        &format!("startBatch(\"{}\", \"mayaBinary\");", file.to_string_lossy().replace('\\', "/")),
+        &format!("startBatch({}, \"mayaBinary\");", mel_path(&file)),
     );
     assert_eq!(started.as_i64(), Some(1));
     assert!(file.exists(), "the exported scene is written");

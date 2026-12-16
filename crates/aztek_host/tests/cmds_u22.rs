@@ -3,6 +3,8 @@
 use std::io::{Read, Write};
 use std::time::{Duration, Instant};
 
+#[cfg(unix)]
+mod support;
 use aztek_host::Core;
 use serde_json::{json, Value};
 
@@ -274,8 +276,8 @@ fn command_port_settings() {
 fn command_port_on_a_unix_socket() {
     let mut c = Core::new();
     let path = std::env::temp_dir().join(format!("aztek_u22_{}", std::process::id()));
-    let name = path.to_string_lossy().to_string();
-    ok(&mut c, &format!("commandPort -n \"{name}\";"));
+    let name = support::mel_path(&path);
+    ok(&mut c, &format!("commandPort -n {name};"));
     assert!(path.exists());
     let p2 = path.clone();
     let h = std::thread::spawn(move || {
@@ -291,7 +293,7 @@ fn command_port_on_a_unix_socket() {
         std::thread::sleep(Duration::from_millis(5));
     }
     assert_eq!(h.join().unwrap(), "sockNode\n\0");
-    ok(&mut c, &format!("commandPort -cl -n \"{name}\";"));
+    ok(&mut c, &format!("commandPort -cl -n {name};"));
     assert!(!path.exists());
 }
 

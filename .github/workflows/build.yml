@@ -76,6 +76,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
+      - name: Check paths in MEL tests
+        run: python3 tools/ci/check-mel-paths.py
       - name: Compile
         run: tools/check_kit.sh
 
