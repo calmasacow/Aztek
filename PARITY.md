@@ -7782,3 +7782,27 @@ Show Results, Clip Time, Lock Play Range Shades, Channel Sets, Color Preferences
 Select Attributes/Create/Delete Entry, Find Menu, Highlight What's New and Node and Attribute Reference, plus the
 outliner context submenus not yet built. Verified against the live Maya 2026 Graph Editor on the sample scene and by
 building the `aztek` app target; the app has no automated C++ interface test for this window.
+
+## UV Editor interface rework (16/12/2026)
+
+The UV Editor window was rebuilt against the reference software: complete Edit, Create, Select, Cut/Sew, Modify, Tools,
+View, Image, Textures, UV Sets and Help menus with the reference's submenus, shortcuts, separators, check/radio states,
+option-box squares and `Not implemented yet` tooltips on unavailable entries; a single reference-style icon toolbar
+with drawn-from-scratch icons in `app/src/uv_icons.cpp`; reference canvas palette (light `#A1A1A1` canvas, `#535353`
+grid, light UV wireframes and red/green/blue U/V axes); and the full UV Toolkit sidebar with Selection, Pinning, Select
+By Type, Soft Selection, Transform, Create, Cut and Sew, Unfold, Align and Snap, Arrange and Layout, and a resizable
+UV Sets splitter whose title stays visible when collapsed.
+
+The Transform > Move pad matches the reference 3x3 arrangement (corner brackets, cardinal chevrons, central value field
+and preset triangle) and is bound to the arrow keys; its U/V fields follow the selection centre, edit one axis at a
+time, and honour Retain Component Spacing and Step Snap. Pivot editing uses D/Insert, X-held grid snapping and V-held
+vertex snapping, remains placed when edit mode is left, moves with the selection as the active manipulator, and resets
+when the selection is cleared or replaced. Shift+right-click and Ctrl+right-click marking menus reproduce the reference
+radial wheels and expanded lists in layout and position. UV set switching, rename and delete preserve construction
+history and no longer create `createUVSet` nodes; explicit create/duplicate still do. `texPropagateUVSet` copies real UV
+contents safely across mesh topology and preserves history, and `texMultiStitchCmd` implements order-aware Stitch
+Together. Two picky review passes fixed Move U/V editing, pivot synchronisation/reset, Clear Selection, multi-mesh UV set
+operations, UV Sets list refresh safety, direction/Step Snap/Retain semantics, filters, option-box tooltips, Measure,
+selection HUD/counters, resets and icon collisions. Verified by `aztek_scene`/`aztek_host` UV tests (including
+`crates/aztek_host/tests/uv_sets.rs`) and the offscreen UI suite `tools/ui_checks/uv_editor.py build/aztek`, with the
+reference software scripts and live captures.

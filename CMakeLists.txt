@@ -112,6 +112,7 @@ add_executable(aztek WIN32
   app/src/grapheditor.cpp
   app/src/graph_icons.cpp
   app/src/uveditor.cpp
+  app/src/uv_icons.cpp
   app/src/referenceeditor.cpp
   app/src/usdui.cpp
   app/src/fbxui.cpp

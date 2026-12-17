@@ -4,19 +4,30 @@
 #include <QHash>
 #include <QStringList>
 class QComboBox;
+class QToolButton;
+class QDoubleSpinBox;
+class QSlider;
+class QCheckBox;
 #include <QImage>
 #include <QJsonArray>
 #include <array>
+#include <functional>
 #include <QJsonObject>
 #include <QPointF>
 #include <QPolygonF>
 #include <QSet>
 #include <QVector>
+#include <QToolBar>
+#include <QToolButton>
 #include <QWidget>
 
 class QMenuBar;
+class QAction;
 
 namespace az {
+
+// The distinct option action of a UV Editor menu item, when it has one (uvtoolkit.cpp).
+std::function<void()> uv_menu_option_action(QAction* action);
 
 struct UvMesh {
     QString path;
@@ -53,12 +64,29 @@ public:
     QPointF selection_center() const;
     // The selected UVs' bounds (empty when none).
     QRectF selection_bounds() const;
+    // The active selection's center, or all shown UVs' center in object mode.
+    QPointF display_center() const;
     // Edit Pivot: a click in the editor puts the pivot the Transform section turns and scales about.
     bool editing_pivot = false;
     bool has_pivot = false;
     QPointF pivot_uv;
+    // The single pivot source of truth: the manual pivot when set, otherwise the selection or UV-area preset.
+    QPointF pivot() const;
+    void set_pivot(QPointF uv);
+    void set_editing_pivot(bool on);
+    int pivot_preset() const { return pivot_preset_; }
+    void set_pivot_preset(int preset);
+    bool pivot_use_uv_area() const { return pivot_use_uv_area_; }
+    void set_pivot_use_uv_area(bool on);
+    QRectF pivot_area() const { return pivot_area_; }
+    void set_pivot_area(const QRectF& area);
+    void reset_pivot();
     // Every UV of the meshes shown selected, or with invert those not selected now.
     void select_all_uvs(bool invert);
+    // Select > Clear: drops the local UV selection, the edited pivot and the scene selection.
+    void clear_uv_selection();
+    // Cut/Sew > Split: separates the selected UVs along the edges around them.
+    void split_selected();
     bool show_checker = false;
     // The material's image behind the UVs; what Image > Display Image turns off.
     bool show_image = true;
@@ -67,14 +95,14 @@ public:
     void share_uv_selection();
     // Takes the scene's selection type without setting it back.
     void follow_mode(const QString& m);
-    bool shaded = true;
+    bool shaded = false;
     // View and Image menu switches.
     bool show_distortion = false, show_shell_borders = false, show_texture_borders = true, show_grid = true;
-    // View > Heads-Up Display > UV Statistics: shells, UVs, faces and what is picked, at the top left (#108).
-    bool show_uv_stats = false;
+    // View > Heads-Up Display: the statistics and UV position readouts at the top left.
+    bool show_uv_stats = true, show_uv_position = true;
     bool dim_image = false, image_unfiltered = false, image_ratio = false, pixel_snap = false;
     // 0 RGB, 1 RGBA, 2 Alpha.
-    int image_channels = 1;
+    int image_channels = 0;
     // Image Range: the part of the image shown, 0 to 1 of its values.
     double image_lo = 0.0, image_hi = 1.0;
     // The image's exposure (stops), gamma and how strongly it shows (Dim's slider).
@@ -84,6 +112,12 @@ public:
     void undo_view(bool redo);
 signals:
     void picked();
+    void nudgeRequested(int dx, int dy);
+    void symmetrizeRequested();
+    void stepSnapPressRequested();
+    void stepSnapReleaseRequested();
+    void editingPivotChanged(bool on);
+    void pivotChanged();
 protected:
     void paintEvent(QPaintEvent*) override;
     void mousePressEvent(QMouseEvent*) override;
@@ -94,6 +128,8 @@ protected:
     void keyReleaseEvent(QKeyEvent*) override;
     void mouseDoubleClickEvent(QMouseEvent*) override;
     void contextMenuEvent(QContextMenuEvent*) override;
+    void focusOutEvent(QFocusEvent*) override;
+    void leaveEvent(QEvent*) override;
     void mode_menu(QPoint global, Qt::KeyboardModifiers mods = Qt::NoModifier);
 private:
     QImage image_;
@@ -108,9 +144,30 @@ private:
     QPointF image_repeat_{1, 1}, image_offset_{0, 0};
     QPointF to_screen(QPointF uv) const;
     QPointF to_uv(QPointF p) const;
+    double grid_step() const { return scale_ > 150 ? 0.1 : 1.0; }
+    QPointF snap_pivot(QPointF pos) const;
+    bool pivot_drag_ = false;
+    int pivot_preset_ = 4;
+    bool pivot_use_uv_area_ = false;
+    QRectF pivot_area_{0.0, 0.0, 1.0, 1.0};
+    bool x_held_ = false, v_held_ = false, j_held_ = false;
+    QPointF drag_anchor_uv_;
+    bool drag_anchor_valid_ = false;
+    bool move_snap_on_ = false;
+    double move_snap_value_ = 0.0;
+    bool rotate_snap_on_ = false;
+    double rotate_snap_value_ = 0.0;
+    bool scale_snap_on_ = false;
+    double scale_snap_value_ = 0.0;
+    QPointF pivot_at_press_;
     // Selected maps per mesh, from the local UV selection or the scene's components.
     QHash<int, QSet<int>> active_maps() const;
+    // Signature of the selection a manual pivot belongs to; a change drops a stale manual pivot.
+    QString selection_key() const;
+    void sync_pivot_to_selection();
+    QString pivot_sel_key_;
     void pick(QPointF pos, QPointF to, bool rect, Qt::KeyboardModifiers mods);
+    void cancel_canvas_manipulator();
     void tool_press(QMouseEvent* e);
     void pick_lasso(Qt::KeyboardModifiers mods);
     void pick_path(QPointF pos);
@@ -118,7 +175,6 @@ private:
     int handle_at(QPointF pos) const;
 
     QVector<UvMesh> meshes_;
-    QString scene_mode_ = "object";
     // The scene's selection type it follows: object until the scene goes to components (#99).
     QString mode_ = "object";
     QString tool_ = "move";
@@ -145,7 +201,7 @@ private:
     QJsonArray stroke_;
     double brush_px_ = 40;
     bool b_held_ = false;
-    QPointF hover_;
+    QPointF hover_{-1e18, -1e18};
     bool is_brush() const { return tool_.startsWith("brush:"); }
     void brush_apply(bool final);
     QPolygonF lasso_;
@@ -176,16 +232,47 @@ private:
     QWidget* build_menu_bar();
     // Snap Together on the two UVs picked: the second's shell onto the first, or the other way.
     void snap_together(bool b_to_a);
+    // Stitch Together: texMultiStitch on the open UV edges, A to B or B to A.
+    void stitch_together(bool b_to_a);
     void assign_checker();
     void camera_projection();
     void symmetrize();
     QWidget* toolkit_ = nullptr;
     UvCanvas* canvas_ = nullptr;
     QHash<QString, QAction*> mode_buttons_;
-    QHash<QString, QAction*> tool_buttons_;
     void show_tool(const QString& t);
-    ::QComboBox* uv_set_ = nullptr;
-    QString uv_mesh_;
+    void sync_ui();
+    void sync_toolkit_controls();
+    void begin_step_snap_hold();
+    void end_step_snap_hold();
+    void reset_ui();
+    bool step_snap_held_ = false;
+    bool tex_move_snap_before_ = false, tex_rotate_snap_before_ = false, tex_scale_snap_before_ = false;
+    bool move_snap_before_ = false, rotate_snap_before_ = false, scale_snap_before_ = false;
+    void refresh_uv_sets_list();
+    // Toolbar, menu and toolkit controls kept in sync with the canvas.
+    QAction* wireframe_act_ = nullptr;
+    QAction* shaded_act_ = nullptr;
+    QAction* distortion_act_ = nullptr;
+    QAction* shell_borders_act_ = nullptr;
+    QAction* texture_borders_act_ = nullptr;
+    QAction* grid_act_ = nullptr;
+    QAction* display_image_act_ = nullptr;
+    QAction* checker_act_ = nullptr;
+    QAction* dim_act_ = nullptr;
+    QAction* unfiltered_act_ = nullptr;
+    QAction* image_ratio_act_ = nullptr;
+    QAction* pixel_snap_act_ = nullptr;
+    QAction* bake_act_ = nullptr;
+    QAction* toolbar_act_ = nullptr;
+    QToolButton* channel_button_ = nullptr;
+    QVector<QAction*> channel_actions_;
+    QToolButton* pipeline_button_ = nullptr;
+    QSlider* dim_slider_ = nullptr;
+    QDoubleSpinBox* exposure_field_ = nullptr;
+    QDoubleSpinBox* gamma_field_ = nullptr;
+    QComboBox* view_transform_ = nullptr;
+    QMenuBar* menu_bar_ = nullptr;
 };
 
 } // namespace az

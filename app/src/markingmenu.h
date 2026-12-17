@@ -29,6 +29,16 @@ struct MarkItem {
     // The option box at the right end, as the reference's items have: released over it, this runs instead (#183).
     std::function<void()> option = {};
     QIcon icon = {};
+    // Hover tooltip (the reference's runtime command annotation).
+    QString tip = {};
+    // Exact radial width when the reference's font gives a different advance than ours (0 = measured).
+    int width = 0;
+    // A menu section label, drawn as a divider label rather than a selectable row.
+    bool section = false;
+    // An option box that has no option action yet: drawn dimmed and does nothing when clicked.
+    bool optionBox = false;
+    bool optionEnabled = true;
+    QString optionTip = QStringLiteral("Not implemented yet");
 };
 
 class MarkingMenu : public QWidget {
@@ -57,6 +67,8 @@ private:
     QRect option_box(int i) const;
     void open_sub(int i);
     QList<QRect> rules_;
+    QRect list_bg_;
+    bool compass_ = false;
     QList<MarkItem> items_;
     QList<QRect> rects_;
     QPoint center_;

@@ -805,13 +805,23 @@ pub fn register(c: &mut Commands<Session>) {
             if !a.bool("boundingBox2d") && !a.bool("boundingBoxComponent2d") {
                 return prev(s, a);
             }
-            let list = query_faces(s, a, "polyEvaluate")?;
+            let flag = if a.bool("boundingBox2d") { "boundingBox2d" } else { "boundingBoxComponent2d" };
+            let targets = uv_ops::targets(s, a, "polyEvaluate")?;
             let (mut lo, mut hi) = (DVec2::splat(f64::MAX), DVec2::splat(f64::MIN));
-            for (_, m, faces) in &list {
-                let corners = corners_of_faces(m, faces);
-                let (x, y) = bounds_of(m, &corners);
-                lo = lo.min(x);
-                hi = hi.max(y);
+            for (node, t) in targets {
+                let Some(m) = crate::modifiers::cage(&mut s.graph, node) else { continue };
+                let path = crate::components::display_path(&s.graph, crate::dag::transform_of(&s.graph, node));
+                match uv_ops::evaluate(&m, &t, flag, -1, &path) {
+                    Value::Array(v) if v.len() == 2 => {
+                        let u = v[0].as_array().cloned().unwrap_or_default();
+                        let w = v[1].as_array().cloned().unwrap_or_default();
+                        if u.len() >= 2 && w.len() >= 2 {
+                            lo = lo.min(DVec2::new(u[0].as_f64().unwrap_or(f64::MAX), w[0].as_f64().unwrap_or(f64::MAX)));
+                            hi = hi.max(DVec2::new(u[1].as_f64().unwrap_or(f64::MIN), w[1].as_f64().unwrap_or(f64::MIN)));
+                        }
+                    }
+                    _ => {}
+                }
             }
             if lo.x > hi.x {
                 fail!("polyEvaluate: no UVs to bound");

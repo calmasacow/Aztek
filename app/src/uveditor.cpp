@@ -3,6 +3,7 @@
 #include "aztek.h"
 #include "host.h"
 #include "icons.h"
+#include "uv_icons.h"
 #include "markingmenu.h"
 #include <QMenuBar>
 #include <QPointer>
@@ -23,6 +24,13 @@
 #include <QTimer>
 #include <QSlider>
 #include <QDateTime>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QFocusEvent>
+#include <QFrame>
+#include <QHBoxLayout>
+#include <QLineEdit>
+#include <QSignalBlocker>
 #include <QToolBar>
 #include <QVBoxLayout>
 #include <QWheelEvent>
@@ -46,6 +54,27 @@ static QStringList id_runs(QList<int> ids) {
     return parts;
 }
 
+// Number of ids an "mesh.map[0:3]" run names, and its component kind.
+static int run_count(const QString& text, QString* kind = nullptr) {
+    const int open = text.lastIndexOf('[');
+    const int close = text.lastIndexOf(']');
+    if (kind) {
+        const int dot = text.lastIndexOf('.', open);
+        *kind = dot >= 0 && open > dot ? text.mid(dot + 1, open - dot - 1) : QString();
+    }
+    if (open < 0 || close < open) return 0;
+    const QString inside = text.mid(open + 1, close - open - 1);
+    const QStringList parts = inside.split(':');
+    if (parts.size() == 2) {
+        bool ok1 = false, ok2 = false;
+        const int a = parts[0].toInt(&ok1), b = parts[1].toInt(&ok2);
+        if (ok1 && ok2) return std::abs(b - a) + 1;
+    }
+    bool ok = false;
+    parts[0].toInt(&ok);
+    return ok ? 1 : 0;
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Canvas
 
@@ -65,7 +94,6 @@ QPointF UvCanvas::to_uv(QPointF p) const {
 }
 
 void UvCanvas::set_data(const QJsonObject& d) {
-    scene_mode_ = d["mode"].toString();
     meshes_.clear();
     for (const QJsonValue& mv : d["meshes"].toArray()) {
         QJsonObject o = mv.toObject();
@@ -106,20 +134,45 @@ void UvCanvas::set_data(const QJsonObject& d) {
         }
         meshes_.append(m);
     }
+    // A mesh no longer shown has no local pick: drop its stale uv_sel_ entry so Select All / sharing never reselects it.
+    QStringList stale;
+    for (auto it = uv_sel_.begin(); it != uv_sel_.end(); ++it) {
+        bool live = false;
+        for (const UvMesh& m : meshes_) live = live || m.path == it.key();
+        if (!live) stale << it.key();
+    }
+    for (const QString& k : stale) uv_sel_.remove(k);
     if (!framed_ && !meshes_.isEmpty()) {
         framed_ = true;
         center_ = QPointF(0.5, 0.5);
         scale_ = qMin(width(), height()) * 0.85;
     }
+    // An edited pivot belongs to the selection it was placed for: a replaced, cleared or externally changed selection
+    // drops it; an object-mode refresh with the same selection keeps it.
+    sync_pivot_to_selection();
     update();
 }
 
 void UvCanvas::set_mode(const QString& m) {
     mode_ = m;
+    if (m == "object") cancel_canvas_manipulator();
     // The selection type is the scene's, shared with the views. Object mode shows the shells alone, no UV points (#99).
     if (m == "face" || m == "edge" || m == "uv" || m == "object" || m == "vertex") exec("selectMode", QJsonObject{{"args", QJsonArray{m}}});
     else if (m == "shell") exec("selectType", QJsonObject{{"meshUVShell", true}});
     update();
+}
+
+// Object Mode has no on-canvas UV manipulator: drop an active pivot drag or edit-pivot and take back any preview.
+void UvCanvas::cancel_canvas_manipulator() {
+    pivot_drag_ = false;
+    if (drag_ == Mode::Drag) {
+        if (applied_) {
+            aztek_retract();
+            applied_ = false;
+        }
+        drag_ = Mode::None;
+    }
+    if (editing_pivot) set_editing_pivot(false);
 }
 
 QStringList UvCanvas::mesh_paths() const {
@@ -129,6 +182,7 @@ QStringList UvCanvas::mesh_paths() const {
 }
 
 void UvCanvas::select_all_uvs(bool invert) {
+    const QString old_key = selection_key();
     for (const UvMesh& m : meshes_) {
         QSet<int>& s = uv_sel_[m.path];
         QSet<int> next;
@@ -136,20 +190,174 @@ void UvCanvas::select_all_uvs(bool invert) {
             if (!invert || !s.contains(i)) next.insert(i);
         s = next;
     }
-    if (mode_ != "uv" && mode_ != "shell") mode_ = "uv";
+    if (mode_ != "uv" && mode_ != "shell") {
+        mode_ = "uv";
+        exec("selectMode", QJsonObject{{"args", QJsonArray{"uv"}}});
+    }
+    // Select All (and an inverted selection that changes the selection) starts a new selection: drop its old pivot.
+    if (!invert || active_maps().isEmpty() || selection_key() != old_key) {
+        const bool had = has_pivot;
+        has_pivot = false;
+        pivot_drag_ = false;
+        if (had) emit pivotChanged();
+    }
+    pivot_sel_key_ = selection_key();
     update();
     emit picked();
 }
 
+void UvCanvas::clear_uv_selection() {
+    uv_sel_.clear();
+    has_pivot = false;
+    pivot_drag_ = false;
+    pivot_sel_key_.clear();
+    pick_hist_.clear();
+    if (editing_pivot) set_editing_pivot(false);
+    // Clear the scene selection as Select > Clear does, so the editor does not reload the old UVs on refresh.
+    exec("select", QJsonObject{{"clear", true}});
+    Host::get()->poke();
+    update();
+}
+
+QPointF UvCanvas::pivot() const {
+    if (has_pivot) return pivot_uv;
+    QRectF b;
+    if (pivot_use_uv_area_) {
+        b = pivot_area_;
+    } else {
+        b = selection_bounds();
+        if (b.isNull()) return QPointF(-1e9, -1e9);
+    }
+    const int k = qBound(0, pivot_preset_, 8);
+    const double x = b.left() + b.width() * (k % 3) * 0.5;
+    const double y = b.bottom() - b.height() * (k / 3) * 0.5;
+    return QPointF(x, y);
+}
+
+void UvCanvas::set_pivot(QPointF uv) {
+    pivot_uv = uv;
+    has_pivot = true;
+    pivot_sel_key_ = selection_key();
+    update();
+    emit pivotChanged();
+}
+
+void UvCanvas::set_editing_pivot(bool on) {
+    if (on && mode_ == "object") {
+        if (!editing_pivot) emit editingPivotChanged(false);
+        return;
+    }
+    if (editing_pivot == on) return;
+    editing_pivot = on;
+    pivot_drag_ = false;
+    setCursor(on ? Qt::CrossCursor : Qt::ArrowCursor);
+    update();
+    emit editingPivotChanged(on);
+}
+
+void UvCanvas::set_pivot_preset(int preset) {
+    pivot_preset_ = qBound(0, preset, 8);
+    has_pivot = false;
+    update();
+    emit pivotChanged();
+}
+
+void UvCanvas::set_pivot_use_uv_area(bool on) {
+    pivot_use_uv_area_ = on;
+    if (on) has_pivot = false;
+    update();
+    emit pivotChanged();
+}
+
+void UvCanvas::set_pivot_area(const QRectF& area) {
+    QRectF r = area.normalized();
+    if (r.width() <= 0) r.setWidth(1e-6);
+    if (r.height() <= 0) r.setHeight(1e-6);
+    pivot_area_ = r;
+    pivot_use_uv_area_ = true;
+    has_pivot = false;
+    update();
+    emit pivotChanged();
+}
+
+void UvCanvas::reset_pivot() {
+    has_pivot = false;
+    pivot_drag_ = false;
+    pivot_sel_key_.clear();
+    pivot_preset_ = 4;
+    pivot_use_uv_area_ = false;
+    pivot_area_ = QRectF(0.0, 0.0, 1.0, 1.0);
+    set_editing_pivot(false);
+    update();
+    emit pivotChanged();
+}
+
+// Split separates every selected UV from its neighbours along the edges they share, as the reference's SplitUV does.
+void UvCanvas::split_selected() {
+    QJsonArray edges;
+    for (const UvMesh& m : meshes_) {
+        const QSet<int> maps = uv_sel_.value(m.path);
+        QSet<int> ids;
+        for (const auto& fc : m.faces) {
+            if (mode_ == "face" && m.sel_faces.contains(fc.id))
+                for (int e : fc.edges) ids.insert(e);
+            for (int k = 0; k < fc.edges.size(); ++k) {
+                if (mode_ == "edge" && m.sel_edges.contains(fc.edges[k])) ids.insert(fc.edges[k]);
+                else if (maps.contains(fc.maps[k]) || maps.contains(fc.maps[(k + 1) % fc.maps.size()])) ids.insert(fc.edges[k]);
+            }
+        }
+        for (const QString& run : id_runs(ids.values())) edges.append(QString("%1.e[%2]").arg(m.path, run));
+    }
+    if (edges.isEmpty()) {
+        // No UVs picked here: cut the edges picked in the scene.
+        for (const QJsonValue& v : ask("ls", QJsonObject{{"selection", true}, {"flatten", true}}).toArray())
+            if (v.toString().contains(".e[")) edges.append(v);
+    }
+    if (edges.isEmpty()) return;
+    exec("polyMapCut", QJsonObject{{"args", edges}});
+    Host::get()->poke();
+    update();
+}
+
+QPointF UvCanvas::snap_pivot(QPointF pos) const {
+    const QPointF uv = to_uv(pos);
+    // Snapping is key-held as in the viewport: X to the grid, V to the nearest UV vertex, free when neither is held.
+    if (x_held_) {
+        const double step = grid_step();
+        return QPointF(std::round(uv.x() / step) * step, std::round(uv.y() / step) * step);
+    }
+    if (v_held_) {
+        double best = 14.0;
+        QPointF snap;
+        bool hit = false;
+        for (const UvMesh& m : meshes_)
+            for (const QPointF& p : m.maps) {
+                const double d = QLineF(to_screen(p), pos).length();
+                if (d < best) {
+                    best = d;
+                    snap = p;
+                    hit = true;
+                }
+            }
+        if (hit) return snap;
+    }
+    return uv;
+}
+
+
 void UvCanvas::follow_mode(const QString& m) {
     mode_ = m;
+    if (m == "object") cancel_canvas_manipulator();
     update();
 }
 
 void UvCanvas::share_uv_selection() {
     QJsonArray names;
-    for (auto it = uv_sel_.begin(); it != uv_sel_.end(); ++it)
-        for (const QString& run : id_runs(it.value().values())) names.append(QString("%1.map[%2]").arg(it.key(), run));
+    for (auto it = uv_sel_.begin(); it != uv_sel_.end(); ++it) {
+        QList<int> ids = it.value().values();
+        std::sort(ids.begin(), ids.end());
+        for (int id : ids) names.append(QString("%1.map[%2]").arg(it.key()).arg(id));
+    }
     if (names.isEmpty()) {
         // Nothing picked: the meshes stay, their UVs go.
         QJsonArray objs;
@@ -225,6 +433,8 @@ void UvCanvas::tool_press(QMouseEvent* e) {
             }
         if (id < 0) return;
         uv_sel_.clear();
+        has_pivot = false;
+        pivot_drag_ = false;
         uv_sel_[mesh].insert(id);
         mode_ = "uv";
         drag_ = Mode::Drag;
@@ -298,7 +508,10 @@ void UvCanvas::pick_lasso(Qt::KeyboardModifiers mods) {
         exec("select", call);
         return;
     }
-    if (!ctrl && !shift) uv_sel_.clear();
+    if (!ctrl && !shift) {
+        uv_sel_.clear();
+        has_pivot = false;
+    }
     if (mode_ != "shell") mode_ = "uv";
     // As a click: Shift toggles, Ctrl removes, Ctrl+Shift adds (#114).
     for (const UvMesh& m : meshes_)
@@ -308,6 +521,7 @@ void UvCanvas::pick_lasso(Qt::KeyboardModifiers mods) {
                 else if (shift && !ctrl && uv_sel_[m.path].contains(i)) uv_sel_[m.path].remove(i);
                 else uv_sel_[m.path].insert(i);
             }
+    sync_pivot_to_selection();
     lasso_.clear();
     emit picked();
     update();
@@ -327,6 +541,7 @@ void UvCanvas::pick_path(QPointF pos) {
     mode_ = "uv";
     if (path_mesh_ != m.path || path_map_ < 0) {
         uv_sel_.clear();
+        has_pivot = false;
         uv_sel_[m.path].insert(id);
     } else {
         // Dijkstra over the maps, by length in UV space.
@@ -361,6 +576,7 @@ void UvCanvas::pick_path(QPointF pos) {
     }
     path_mesh_ = m.path;
     path_map_ = id;
+    sync_pivot_to_selection();
     emit picked();
     update();
 }
@@ -383,10 +599,45 @@ QHash<int, QSet<int>> UvCanvas::active_maps() const {
                         s.insert(f.maps[k]);
                         s.insert(f.maps[(k + 1) % f.maps.size()]);
                     }
+        } else if (mode_ == "object") {
+            // Toolkit/menu transforms work on the whole UV set of each shown object in Object Mode.
+            for (int i = 0; i < m.maps.size(); ++i) s.insert(i);
         }
         if (!s.isEmpty()) out[mi] = s;
     }
     return out;
+}
+
+// What the current selection is, per shown mesh: paths and selected UV/face/edge/vertex ids. Used to tell whether a
+// manual pivot still belongs to the selection it was placed for.
+QString UvCanvas::selection_key() const {
+    auto ids = [](QList<int> list) {
+        std::sort(list.begin(), list.end());
+        QStringList out;
+        for (int v : list) out << QString::number(v);
+        return out.join(",");
+    };
+    QStringList parts;
+    for (const UvMesh& m : meshes_) {
+        parts << QString("%1|uv:%2|f:%3|e:%4|p:%5")
+                     .arg(m.path, ids(uv_sel_.value(m.path).values()), ids(m.sel_faces.values()),
+                          ids(m.sel_edges.values()), ids(m.sel_points.values()));
+    }
+    return parts.join(";");
+}
+
+void UvCanvas::sync_pivot_to_selection() {
+    const bool cleared = meshes_.isEmpty() || (mode_ != "object" && active_maps().isEmpty());
+    if (!has_pivot) {
+        if (cleared) pivot_sel_key_.clear();
+        return;
+    }
+    if (cleared || selection_key() != pivot_sel_key_) {
+        has_pivot = false;
+        pivot_drag_ = false;
+        pivot_sel_key_.clear();
+        emit pivotChanged();
+    }
 }
 
 QJsonArray UvCanvas::targets() const {
@@ -407,6 +658,19 @@ QPointF UvCanvas::selection_center() const {
         }
     if (lx > hx) return QPointF(-1e9, -1e9);
     return QPointF((lx + hx) / 2, (ly + hy) / 2);
+}
+
+QPointF UvCanvas::display_center() const {
+    const QRectF b = selection_bounds();
+    if (!b.isNull()) return b.center();
+    double lx = 1e18, ly = 1e18, hx = -1e18, hy = -1e18;
+    for (const UvMesh& m : meshes_)
+        for (const QPointF& p : m.maps) {
+            lx = qMin(lx, p.x()); ly = qMin(ly, p.y());
+            hx = qMax(hx, p.x()); hy = qMax(hy, p.y());
+        }
+    if (lx > hx) return QPointF(0.0, 0.0);
+    return QPointF((lx + hx) * 0.5, (ly + hy) * 0.5);
 }
 
 QRectF UvCanvas::selection_bounds() const {
@@ -482,18 +746,16 @@ void UvCanvas::set_image(const QString& path, QPointF repeat, QPointF offset) {
 
 void UvCanvas::paintEvent(QPaintEvent*) {
     QPainter p(this);
-    p.fillRect(rect(), QColor(64, 64, 64));
-    // The 0-1 square: checker or plain, with the tenths grid.
+    // The reference's light grey canvas, with its grey tenths grid, dark numbers and red/green/blue axes.
+    p.fillRect(rect(), QColor(161, 161, 161));
     QRectF unit(to_screen(QPointF(0, 1)), to_screen(QPointF(1, 0)));
     if (show_checker) {
         int n = 8;
         for (int i = 0; i < n; ++i)
             for (int j = 0; j < n; ++j) {
                 QRectF c(unit.left() + unit.width() * i / n, unit.top() + unit.height() * j / n, unit.width() / n, unit.height() / n);
-                p.fillRect(c, (i + j) % 2 ? QColor(150, 150, 150) : QColor(105, 105, 105));
+                p.fillRect(c, (i + j) % 2 ? QColor(165, 165, 165) : QColor(128, 128, 128));
             }
-    } else {
-        p.fillRect(unit, QColor(78, 78, 78));
     }
     // The image: one tile per repeat over the 0-1 square, as the material maps it.
     if (show_image && !image_.isNull() && image_repeat_.x() > 0 && image_repeat_.y() > 0) {
@@ -532,41 +794,53 @@ void UvCanvas::paintEvent(QPaintEvent*) {
         p.restore();
     }
     QPointF lo = to_uv(QPointF(0, height())), hi = to_uv(QPointF(width(), 0));
-    double step = scale_ > 150 ? 0.1 : 1.0;
-    for (double u = std::floor(lo.x() / step) * step; show_grid && u <= hi.x(); u += step) {
-        bool whole = std::abs(u - std::round(u)) < 1e-6;
-        p.setPen(whole ? QColor(40, 40, 40) : QColor(86, 86, 86));
-        double x = to_screen(QPointF(u, 0)).x();
-        p.drawLine(QPointF(x, 0), QPointF(x, height()));
+    const double step = grid_step();
+    const QColor grid_color(83, 83, 83);
+    p.setPen(QPen(grid_color, 1.0));
+    if (show_grid) {
+        for (double u = std::floor(lo.x() / step) * step; u <= hi.x() + 1e-9; u += step) {
+            const double x = std::floor(to_screen(QPointF(u, 0)).x()) + 0.5;
+            p.drawLine(QPointF(x, 0), QPointF(x, height()));
+        }
+        for (double v = std::floor(lo.y() / step) * step; v <= hi.y() + 1e-9; v += step) {
+            const double y = std::floor(to_screen(QPointF(0, v)).y()) + 0.5;
+            p.drawLine(QPointF(0, y), QPointF(width(), y));
+        }
     }
-    for (double v = std::floor(lo.y() / step) * step; show_grid && v <= hi.y(); v += step) {
-        bool whole = std::abs(v - std::round(v)) < 1e-6;
-        p.setPen(whole ? QColor(40, 40, 40) : QColor(86, 86, 86));
-        double y = to_screen(QPointF(0, v)).y();
-        p.drawLine(QPointF(0, y), QPointF(width(), y));
+    // Coordinate axes: positive U red and positive V green up to half a tile, blue elsewhere.
+    const QPointF origin = to_screen(QPointF(0, 0));
+    const double mid_u = to_screen(QPointF(0.5, 0)).x();
+    const double mid_v = to_screen(QPointF(0, 0.5)).y();
+    if (show_grid) {
+        p.setPen(QPen(QColor(0, 0, 217), 1.0));
+        p.drawLine(QPointF(origin.x(), 0), QPointF(origin.x(), qMin<double>(height(), mid_v)));
+        p.drawLine(QPointF(origin.x(), qMax<double>(mid_v, origin.y())), QPointF(origin.x(), height()));
+        p.setPen(QPen(QColor(0, 217, 0), 1.0));
+        p.drawLine(QPointF(origin.x(), qBound<double>(0, mid_v, height())), QPointF(origin.x(), qBound<double>(0, origin.y(), height())));
+        p.setPen(QPen(QColor(0, 0, 217), 1.0));
+        p.drawLine(QPointF(0, origin.y()), QPointF(qBound<double>(0, origin.x(), width()), origin.y()));
+        p.drawLine(QPointF(qBound<double>(0, mid_u, width()), origin.y()), QPointF(width(), origin.y()));
+        p.setPen(QPen(QColor(245, 0, 0), 1.0));
+        p.drawLine(QPointF(qBound<double>(0, origin.x(), width()), origin.y()), QPointF(qBound<double>(0, mid_u, width()), origin.y()));
     }
-    p.setPen(QPen(QColor(25, 25, 25), 1.5));
-    p.setBrush(Qt::NoBrush);
-    p.drawRect(unit);
     QFont f = font();
     f.setPointSizeF(qMax(6.5, f.pointSizeF() - 1));
     p.setFont(f);
-    // Grid numbers: each whole unit along the bottom and left of the view, tenths when close enough, and each UDIM
-    // tile's number (1001 for 0-1, then 1002 along U, 1011 up V) at its corner.
-    p.setPen(QColor(160, 160, 160));
+    // Grid numbers along the bottom and left, and each UDIM tile's number at its corner.
+    p.setPen(QColor(51, 51, 51));
     const QFontMetricsF fm(f);
     const double label_step = scale_ > 400 ? 0.1 : scale_ > 40 ? 1.0 : scale_ > 4 ? 10.0 : 100.0;
     auto num = [](double x) { return std::abs(x - std::round(x)) < 1e-6 ? QString::number(qRound64(x)) : QString::number(x, 'f', 1); };
     for (double u = std::ceil(lo.x() / label_step) * label_step; u <= hi.x(); u += label_step) {
         const double x = to_screen(QPointF(u, 0)).x();
-        p.drawText(QPointF(x + 2, height() - 4), num(u));
+        p.drawText(QPointF(x + 2, origin.y() - 2), num(u));
     }
     for (double v = std::ceil(lo.y() / label_step) * label_step; v <= hi.y(); v += label_step) {
         const double y = to_screen(QPointF(0, v)).y();
-        p.drawText(QPointF(3, y - 2), num(v));
+        p.drawText(QPointF(origin.x() + 2, y - 2), num(v));
     }
-    if (scale_ > 60) {
-        p.setPen(QColor(120, 120, 120));
+    if (scale_ > 60 && show_grid) {
+        p.setPen(QColor(85, 85, 85));
         for (int v = int(std::floor(lo.y())); v <= int(std::ceil(hi.y())); ++v)
             for (int u = int(std::floor(lo.x())); u <= int(std::ceil(hi.x())); ++u) {
                 if (u < 0 || u > 9 || v < 0) continue;
@@ -625,7 +899,7 @@ void UvCanvas::paintEvent(QPaintEvent*) {
                 p.setBrush(twice < 0 ? QColor(200, 60, 60, 80) : QColor(60, 105, 180, 70));
                 p.drawPolygon(poly);
             }
-            p.setPen(QPen(QColor(170, 175, 195), 1));
+            p.setPen(QPen(QColor(208, 208, 208), 1));
             p.setBrush(Qt::NoBrush);
             p.drawPolygon(poly);
         }
@@ -668,9 +942,10 @@ void UvCanvas::paintEvent(QPaintEvent*) {
             }
         }
     }
-    // The manipulator at the selection's middle.
-    QPointF c = selection_center();
-    if (c.x() > -1e8 && tool_ != "select") {
+    // The manipulator at the active pivot: the manual one, or the selection / UV-area preset. Object Mode hides the
+    // on-canvas UV manipulator (and pivot marker) while toolkit and menu transforms still work on the whole UV set.
+    QPointF c = pivot();
+    if (mode_ != "object" && c.x() > -1e8 && tool_ != "select") {
         QPointF o = to_screen(c);
         p.setRenderHint(QPainter::Antialiasing);
         if (tool_ == "move") {
@@ -711,13 +986,13 @@ void UvCanvas::paintEvent(QPaintEvent*) {
         p.setBrush(QColor(160, 90, 230));
         for (const QPointF& q : lat_pts_) p.drawRect(QRectF(to_screen(q) - QPointF(3, 3), QSizeF(6, 6)));
     }
-    if (has_pivot) {
-        // The Transform section's own pivot.
+    if (has_pivot && mode_ != "object") {
+        // The Transform section's own pivot, highlighted while Edit Pivot is active.
         const QPointF o = to_screen(pivot_uv);
         p.setRenderHint(QPainter::Antialiasing);
-        p.setPen(QPen(QColor(250, 200, 60), 1.5));
+        p.setPen(QPen(editing_pivot ? QColor(255, 120, 40) : QColor(250, 200, 60), editing_pivot ? 2.0 : 1.5));
         p.setBrush(Qt::NoBrush);
-        p.drawEllipse(o, 5, 5);
+        p.drawEllipse(o, editing_pivot ? 7 : 5, editing_pivot ? 7 : 5);
         p.drawLine(o + QPointF(-9, 0), o + QPointF(9, 0));
         p.drawLine(o + QPointF(0, -9), o + QPointF(0, 9));
     }
@@ -744,13 +1019,17 @@ void UvCanvas::paintEvent(QPaintEvent*) {
             faces += m.faces.size();
             picked += uv_sel_.value(m.path).size();
         }
-        const QStringList lines{QString("UV Shells: %1").arg(shells), QString("UVs: %1").arg(uvs), QString("Faces: %1").arg(faces), QString("Selected UVs: %1").arg(picked)};
-        p.setPen(QColor(225, 225, 225));
-        int y = 18;
-        for (const QString& l : lines) {
-            p.drawText(QPointF(10, y), l);
-            y += 15;
-        }
+        const QString line = QString("UV Shells: %1   UVs: %2   Faces: %3   Selected UVs: %4").arg(shells).arg(uvs).arg(faces).arg(picked);
+        p.setFont(f);
+        p.setPen(QColor(110, 110, 110));
+        const int tw = int(QFontMetricsF(f).horizontalAdvance(line));
+        p.drawText(QPointF(qMax(6, width() - tw - 8), height() - 8), line);
+    }
+    if (show_uv_position && rect().contains(hover_.toPoint())) {
+        const QPointF uv = to_uv(hover_);
+        p.setFont(f);
+        p.setPen(QColor(60, 60, 60));
+        p.drawText(QPointF(8, height() - 8), QString("U: %1  V: %2").arg(uv.x(), 0, 'f', 3).arg(uv.y(), 0, 'f', 3));
     }
     if (meshes_.isEmpty()) {
         p.setPen(QColor(170, 170, 170));
@@ -759,7 +1038,9 @@ void UvCanvas::paintEvent(QPaintEvent*) {
 }
 
 int UvCanvas::handle_at(QPointF pos) const {
-    QPointF c = selection_center();
+    // Object Mode has no on-canvas manipulator handles to hit.
+    if (mode_ == "object") return -1;
+    QPointF c = pivot();
     if (c.x() < -1e8 || tool_ == "select") return -1;
     QPointF o = to_screen(c);
     QPointF d = pos - o;
@@ -836,8 +1117,20 @@ void UvCanvas::pick(QPointF pos, QPointF to, bool rect, Qt::KeyboardModifiers mo
                         for (int id : fc.maps) hit[m.path].insert(id);
             }
         }
-        // A single click on UV takes the nearest across meshes only.
-        if (!shift && !ctrl) uv_sel_.clear();
+        // A single click on UV takes the nearest across meshes only, replacing the old (and its edited pivot).
+        if (!shift && !ctrl) {
+            uv_sel_.clear();
+            has_pivot = false;
+        }
+        if (hit.isEmpty()) {
+            // A click on nothing keeps the object selection as the reference's does, but drops the local UV pick and
+            // any edited pivot, so an external clear or empty click never leaves a stale pivot.
+            if (!shift && !ctrl) {
+                uv_sel_.clear();
+                has_pivot = false;
+                pivot_drag_ = false;
+            }
+        }
         for (auto it = hit.begin(); it != hit.end(); ++it) {
             QSet<int>& s = uv_sel_[it.key()];
             for (int id : it.value()) {
@@ -846,6 +1139,7 @@ void UvCanvas::pick(QPointF pos, QPointF to, bool rect, Qt::KeyboardModifiers mo
                 else s.insert(id);
             }
         }
+        sync_pivot_to_selection();
         update();
         emit picked();
         return;
@@ -902,17 +1196,26 @@ void UvCanvas::pick(QPointF pos, QPointF to, bool rect, Qt::KeyboardModifiers mo
     else if (shift) call["toggle"] = true;
     if (names.isEmpty()) {
         if (shift || ctrl) return;
-        // Nothing hit: keep the objects, drop the components.
+        // Nothing hit: keep the objects, drop the components and the edited pivot.
+        uv_sel_.clear();
+        has_pivot = false;
         QJsonArray objs;
         for (const UvMesh& m : meshes_) objs.append(m.path);
         exec("select", QJsonObject{{"args", objs}});
         exec("selectMode", QJsonObject{{"args", QJsonArray{mode_}}});
         return;
     }
+    // Replacing a face/edge/vertex selection drops a manual pivot from the previous selection.
+    if (!shift && !ctrl) {
+        has_pivot = false;
+        pivot_drag_ = false;
+    }
     exec("select", call);
+    sync_pivot_to_selection();
 }
 
 void UvCanvas::mousePressEvent(QMouseEvent* e) {
+    setFocus(Qt::MouseFocusReason);
     press_ = last_ = e->position();
     bool alt = e->modifiers() & Qt::AltModifier;
     if (alt && e->button() == Qt::MiddleButton) {
@@ -929,11 +1232,13 @@ void UvCanvas::mousePressEvent(QMouseEvent* e) {
         mode_menu(e->globalPosition().toPoint(), e->modifiers());
         return;
     }
-    if (e->button() == Qt::LeftButton && editing_pivot) {
-        pivot_uv = to_uv(e->position());
+    if (e->button() == Qt::LeftButton && editing_pivot && mode_ != "object") {
+        pivot_uv = snap_pivot(e->position());
         has_pivot = true;
-        editing_pivot = false;
+        pivot_sel_key_ = selection_key();
+        pivot_drag_ = true;
         update();
+        emit pivotChanged();
         return;
     }
     if (e->button() == Qt::LeftButton && tool_ == "lattice") {
@@ -974,12 +1279,40 @@ void UvCanvas::mousePressEvent(QMouseEvent* e) {
     if (e->button() == Qt::LeftButton || e->button() == Qt::MiddleButton) {
         int h = handle_at(e->position());
         bool mid = e->button() == Qt::MiddleButton;
-        if ((h >= 0 || mid) && tool_ != "select" && !active_maps().isEmpty()) {
+        if (mode_ != "object" && (h >= 0 || mid) && tool_ != "select" && !active_maps().isEmpty()) {
             drag_ = Mode::Drag;
             handle_ = mid ? (h > 0 ? h : 3) : h;
-            pivot_ = selection_center();
+            pivot_ = pivot();
+            pivot_at_press_ = pivot_;
             applied_ = false;
             drag_targets_ = targets();
+            // Step Snap from each tool's context: the drag moves, turns or scales in increments of its snap value.
+            move_snap_on_ = false;
+            move_snap_value_ = 0.0;
+            rotate_snap_on_ = false;
+            rotate_snap_value_ = 0.0;
+            scale_snap_on_ = false;
+            scale_snap_value_ = 0.0;
+            auto read_snap = [](const char* ctx, const double fallback, bool& on, double& value) {
+                const QString name = QString::fromLatin1(ctx);
+                const QJsonValue onv = ask(name, QJsonObject{{"args", QJsonArray{name}}, {"query", true}, {"queried", QJsonArray{"snap"}}});
+                const QJsonValue val = ask(name, QJsonObject{{"args", QJsonArray{name}}, {"query", true}, {"queried", QJsonArray{"snapValue"}}});
+                on = onv.isBool() ? onv.toBool() : (onv.isDouble() && onv.toDouble() != 0.0);
+                value = val.isDouble() ? val.toDouble() : fallback;
+            };
+            if (tool_ == "move" || tool_ == "tweak") read_snap("texMoveContext", 0.10, move_snap_on_, move_snap_value_);
+            else if (tool_ == "rotate") read_snap("texRotateContext", 15.0, rotate_snap_on_, rotate_snap_value_);
+            else if (tool_ == "scale") read_snap("texScaleContext", 1.0, scale_snap_on_, scale_snap_value_);
+            // The selected UV nearest the press is the point grid and vertex snapping move to the target.
+            drag_anchor_valid_ = false;
+            double best = 1e30;
+            const auto am = active_maps();
+            for (int mi = 0; mi < meshes_.size(); ++mi)
+                for (int id : am.value(mi)) {
+                    const QPointF uv = meshes_[mi].maps[id];
+                    const double d = QLineF(to_screen(uv), e->position()).length();
+                    if (d < best) { best = d; drag_anchor_uv_ = uv; drag_anchor_valid_ = true; }
+                }
             return;
         }
         if (e->button() == Qt::LeftButton) drag_ = Mode::Marquee;
@@ -993,21 +1326,68 @@ void UvCanvas::drag_to(QPointF pos, bool final) {
     QPointF d = to_uv(pos) - to_uv(press_);
     double px = pos.x() - press_.x();
     if (tool_ == "move" || tool_ == "tweak") {
+        // Key-held snapping, as in the viewport: X snaps the moved point to the grid, V to another UV vertex.
+        if ((x_held_ || v_held_) && drag_anchor_valid_) {
+            const QPointF target = drag_anchor_uv_ + d;
+            if (x_held_) {
+                const double step = grid_step();
+                const QPointF snapped(std::round(target.x() / step) * step, std::round(target.y() / step) * step);
+                d += snapped - target;
+            } else {
+                const auto am = active_maps();
+                double best = 16.0 / scale_;
+                QPointF hit;
+                bool got = false;
+                for (int mi = 0; mi < meshes_.size(); ++mi)
+                    for (int i = 0; i < meshes_[mi].maps.size(); ++i) {
+                        if (am.value(mi).contains(i)) continue;
+                        const double dist = QLineF(meshes_[mi].maps[i], target).length();
+                        if (dist < best) { best = dist; hit = meshes_[mi].maps[i]; got = true; }
+                    }
+                if (got) d += hit - target;
+            }
+        }
         if (handle_ == 1) d.setY(0);
         if (handle_ == 2) d.setX(0);
+        if (move_snap_on_ && move_snap_value_ > 0) {
+            const double s = move_snap_value_;
+            d.setX(std::round(d.x() / s) * s);
+            d.setY(std::round(d.y() / s) * s);
+        }
+        // A placed pivot moves with the selection when the selection is moved.
+        if (has_pivot) {
+            pivot_uv = pivot_at_press_ + d;
+            emit pivotChanged();
+            update();
+        }
         if (std::abs(d.x()) < 1e-9 && std::abs(d.y()) < 1e-9) return;
         call["u"] = d.x();
         call["v"] = d.y();
     } else if (tool_ == "rotate") {
         double a = -px * 0.5;
+        if (rotate_snap_on_ && rotate_snap_value_ > 0.0) {
+            const double st = rotate_snap_value_;
+            a = std::round(a / st) * st;
+        }
         if (std::abs(a) < 1e-9) return;
         call["angle"] = a;
         call["pivotU"] = pivot_.x();
         call["pivotV"] = pivot_.y();
     } else if (tool_ == "scale") {
         double s = std::exp(px * 0.01);
-        call["scaleU"] = handle_ == 2 ? 1.0 : s;
-        call["scaleV"] = handle_ == 1 ? 1.0 : s;
+        if (scale_snap_on_ && scale_snap_value_ > 0.0) {
+            // The reference scale manip snaps the additive scale delta (factor - 1), so the identity stays 1.0
+            // even when the step does not divide 1 (e.g. step 2 at 0 or 1 px).
+            const double st = scale_snap_value_;
+            const double delta = std::floor((s - 1.0) / st + 0.5) * st;
+            s = 1.0 + delta;
+            if (std::abs(s) < 1e-9) s = 1.0;
+        }
+        const double su = handle_ == 2 ? 1.0 : s;
+        const double sv = handle_ == 1 ? 1.0 : s;
+        if (std::abs(su - 1.0) < 1e-12 && std::abs(sv - 1.0) < 1e-12) return;
+        call["scaleU"] = su;
+        call["scaleV"] = sv;
         call["pivotU"] = pivot_.x();
         call["pivotV"] = pivot_.y();
     }
@@ -1034,11 +1414,43 @@ void UvCanvas::brush_apply(bool final) {
 
 void UvCanvas::keyReleaseEvent(QKeyEvent* e) {
     if (e->key() == Qt::Key_B && !e->isAutoRepeat()) b_held_ = false;
+    if (e->key() == Qt::Key_X && !e->isAutoRepeat()) x_held_ = false;
+    if (e->key() == Qt::Key_V && !e->isAutoRepeat()) v_held_ = false;
+    if (e->key() == Qt::Key_J && !e->isAutoRepeat() && j_held_) {
+        j_held_ = false;
+        emit stepSnapReleaseRequested();
+        return;
+    }
     QWidget::keyReleaseEvent(e);
+}
+
+void UvCanvas::focusOutEvent(QFocusEvent* e) {
+    if (j_held_) {
+        j_held_ = false;
+        emit stepSnapReleaseRequested();
+    }
+    b_held_ = x_held_ = v_held_ = false;
+    QWidget::focusOutEvent(e);
+}
+
+void UvCanvas::leaveEvent(QEvent* e) {
+    hover_ = QPointF(-1e18, -1e18);
+    update();
+    QWidget::leaveEvent(e);
 }
 
 void UvCanvas::mouseMoveEvent(QMouseEvent* e) {
     QPointF pos = e->position();
+    hover_ = pos;
+    if (show_uv_position) update();
+    if (pivot_drag_) {
+        pivot_uv = snap_pivot(pos);
+        has_pivot = true;
+        hover_ = pos;
+        update();
+        last_ = pos;
+        return;
+    }
     QPointF d = pos - last_;
     switch (drag_) {
     case Mode::Pan:
@@ -1085,6 +1497,15 @@ void UvCanvas::mouseMoveEvent(QMouseEvent* e) {
 }
 
 void UvCanvas::mouseReleaseEvent(QMouseEvent* e) {
+    if (pivot_drag_) {
+        pivot_drag_ = false;
+        pivot_uv = snap_pivot(e->position());
+        has_pivot = true;
+        pivot_sel_key_ = selection_key();
+        emit pivotChanged();
+        update();
+        return;
+    }
     if (drag_ == Mode::Lasso) {
         pick_lasso(e->modifiers());
     } else if (drag_ == Mode::Marquee) {
@@ -1149,13 +1570,48 @@ void UvCanvas::keyPressEvent(QKeyEvent* e) {
         exec("undo");
         return;
     }
+    if (ctrl && shift && e->key() == Qt::Key_A) {
+        select_all_uvs(false);
+        return;
+    }
+    if (ctrl && shift && e->key() == Qt::Key_I) {
+        select_all_uvs(true);
+        return;
+    }
+    if (!(e->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier))) {
+        if (e->key() == Qt::Key_Up) { emit nudgeRequested(0, 1); return; }
+        if (e->key() == Qt::Key_Down) { emit nudgeRequested(0, -1); return; }
+        if (e->key() == Qt::Key_Left) { emit nudgeRequested(-1, 0); return; }
+        if (e->key() == Qt::Key_Right) { emit nudgeRequested(1, 0); return; }
+    }
     if (e->key() == Qt::Key_B && !e->isAutoRepeat()) {
         b_held_ = true;
         return;
     }
-    if (e->key() == Qt::Key_Insert) {
-        // Edit Pivot on and off, as the reference's Insert.
-        editing_pivot = !editing_pivot;
+    if (e->key() == Qt::Key_X && !e->isAutoRepeat()) {
+        x_held_ = true;
+        return;
+    }
+    if (e->key() == Qt::Key_V && !e->isAutoRepeat()) {
+        v_held_ = true;
+        return;
+    }
+    if ((e->key() == Qt::Key_D || e->key() == Qt::Key_Insert) && !e->isAutoRepeat()) {
+        // Edit Pivot on and off, as the reference's D and Insert keys. Leaving it leaves the pivot where it was put.
+        if (mode_ == "object") {
+            set_editing_pivot(false);
+            return;
+        }
+        set_editing_pivot(!editing_pivot);
+        return;
+    }
+    if (e->key() == Qt::Key_J && !e->isAutoRepeat() &&
+        !(e->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier | Qt::ShiftModifier))) {
+        // J is hold-to-snap: pressed holds Step Snap on for Move, Rotate and Scale; releasing puts it back.
+        if (!j_held_) {
+            j_held_ = true;
+            emit stepSnapPressRequested();
+        }
         return;
     }
     switch (e->key()) {
@@ -1172,9 +1628,10 @@ void UvCanvas::keyPressEvent(QKeyEvent* e) {
     case Qt::Key_E: set_tool("rotate"); return;
     case Qt::Key_R: set_tool("scale"); return;
     case Qt::Key_F8: set_mode(mode_ == "object" ? "uv" : "object"); return;
+    case Qt::Key_F9: set_mode("vertex"); return;
     case Qt::Key_F10: set_mode("edge"); return;
     case Qt::Key_F11: set_mode("face"); return;
-    case Qt::Key_F12: set_mode(e->modifiers() & Qt::ShiftModifier ? "shell" : "uv"); return;
+    case Qt::Key_F12: set_mode((e->modifiers() & (Qt::AltModifier | Qt::ShiftModifier)) ? "shell" : "uv"); return;
     default: QWidget::keyPressEvent(e);
     }
 }
@@ -1195,13 +1652,40 @@ static QList<MarkItem> mark_items(QMenu* menu) {
             continue;
         }
         if (!a->isVisible()) continue;
+        if (a->property("section").toBool()) {
+            MarkItem m;
+            m.label = a->text().remove('&');
+            m.section = true;
+            m.enabled = false;
+            m.tip = a->toolTip();
+            out.append(m);
+            rule = false;
+            continue;
+        }
         MarkItem m;
         m.label = a->text().remove('&');
         m.enabled = a->isEnabled();
         m.checkable = a->isCheckable();
         m.checked = a->isChecked();
+        m.icon = a->icon();
+        m.tip = !a->toolTip().isEmpty() ? a->toolTip() : a->statusTip();
+        if (!m.enabled && m.tip.isEmpty()) m.tip = QStringLiteral("Not implemented yet");
         m.separator = rule;
         rule = false;
+        if (a->property("optionBox").toBool()) {
+            m.optionBox = true;
+            const bool optionOn = a->property("optionEnabled").toBool();
+            auto fn = optionOn ? uv_menu_option_action(a) : std::function<void()>{};
+            if (optionOn && fn) {
+                m.option = [fn, keep = QPointer<QAction>(a)] {
+                    if (keep || fn) fn();
+                };
+                m.optionEnabled = true;
+            } else {
+                m.optionEnabled = false;
+                m.optionTip = QStringLiteral("Not implemented yet");
+            }
+        }
         if (QMenu* sub = a->menu()) {
             emit sub->aboutToShow();
             m.sub = mark_items(sub);
@@ -1218,26 +1702,101 @@ static QList<MarkItem> mark_items(QMenu* menu) {
 
 // The right button's marking menus, up as the button goes down so a press-drag-release picks, as the reference's
 // (#113). Right: the component types round the cursor, Object Mode with them (#99), the editor's menus below.
-// Shift+right: the same. Ctrl+Shift+right: symmetry, the two selection styles, Highlight Backfaces and Soft Select
-// round it; selection and transform constraints and the selection options below.
+// Shift+right: the UV shell reference menu (mapping, flip, unfold, optimize, layout, align, rotate and the shell tools).
+// Ctrl+right: selection conversion, constraints and Select By Type. Ctrl+Shift+right: symmetry and constraints.
 void UvCanvas::mode_menu(QPoint global, Qt::KeyboardModifiers mods) {
-    auto item = [](const QString& label, int dir, std::function<void()> fn, bool on = false, bool box = false) {
+    auto item = [](const QString& label, int dir, std::function<void()> fn, bool on = false, bool box = false,
+                   bool enabled = true, const QString& tip = {}, const QIcon& icon = {}) {
         MarkItem m;
         m.label = label;
         m.dir = dir;
         m.fn = std::move(fn);
         m.checked = on;
         m.checkable = box;
+        m.enabled = enabled;
+        m.tip = tip;
+        m.icon = icon;
         return m;
     };
-    auto sub = [](const QString& label, int dir, const QList<MarkItem>& items) {
+    auto opt = [&](const QString& label, int dir, std::function<void()> fn, bool enabled = true, const QString& tip = {}, const QIcon& icon = {}, bool option_available = false) {
+        MarkItem m = item(label, dir, fn, false, false, enabled, tip, icon);
+        m.optionBox = true;
+        m.optionEnabled = enabled && option_available;
+        if (m.optionEnabled) m.option = m.fn;
+        return m;
+    };
+    auto sub = [](const QString& label, int dir, const QList<MarkItem>& items, const QString& tip = {}, const QIcon& icon = {}) {
         MarkItem m;
         m.label = label;
         m.dir = dir;
         m.sub = items;
+        m.tip = tip;
+        m.icon = icon;
         return m;
     };
-    QList<MarkItem> items;
+    auto rule = [](MarkItem m) { m.separator = true; return m; };
+    auto unavailable = [&](const QString& label, int dir = -1) {
+        return item(label, dir, {}, false, false, false, QStringLiteral("Not implemented yet"));
+    };
+    auto do_cmd = [this](const QString& c, const QJsonObject& call = QJsonObject()) {
+        QJsonObject args = call;
+        const QJsonArray t = targets();
+        if (!t.isEmpty() && !args.contains("args")) args["args"] = t;
+        if (c == "polyFlipUV" || (c == "polyEditUV" && args.contains("angle"))) {
+            const QPointF p = pivot();
+            if (p.x() < -1e8) return;
+            args["usePivot"] = true;
+            args["pivotU"] = p.x();
+            args["pivotV"] = p.y();
+        }
+        exec(c, args);
+        Host::get()->poke();
+    };
+    auto run_cmd = [do_cmd](const QString& c, const QJsonObject& call = QJsonObject()) {
+        return std::function<void()>([do_cmd, c, call] { do_cmd(c, call); });
+    };
+    auto tool_fn = [this](const QString& t) { return [this, t] { set_tool(t); Host::get()->poke(); }; };
+    auto pick_type = [this](const QString& type, const QString& mode) {
+        return [this, type, mode] {
+            QJsonArray meshes;
+            for (const QString& m : mesh_paths()) meshes.append(m);
+            if (meshes.isEmpty()) return;
+            const QJsonArray got = ask("texSelectByType", QJsonObject{{"args", meshes}, {"type", type}}).toArray();
+            exec("select", got.isEmpty() ? QJsonObject{{"args", meshes}} : QJsonObject{{"args", got}});
+            set_mode(mode);
+            Host::get()->poke();
+        };
+    };
+    auto overlap = [this](bool over) {
+        return [this, over] {
+            QJsonArray meshes;
+            for (const QString& m : mesh_paths()) meshes.append(m);
+            if (meshes.isEmpty()) return;
+            const QJsonArray got = ask("polyUVOverlap", QJsonObject{{"args", meshes}, {over ? "overlappingComponents" : "nonOverlappingComponents", true}}).toArray();
+            exec("select", got.isEmpty() ? QJsonObject{{"args", meshes}} : QJsonObject{{"args", got}});
+            set_mode("face");
+            Host::get()->poke();
+        };
+    };
+    auto convert_to = [this](const QString& kind) {
+        return [this, kind] {
+            exec("convertSelection", QJsonObject{{"args", QJsonArray{kind}}});
+            Host::get()->poke();
+        };
+    };
+    auto rotate_uv = [this](double angle) {
+        const QPointF p = pivot();
+        if (p.x() < -1e8) return;
+        QJsonObject call{{"angle", angle}, {"pivotU", p.x()}, {"pivotV", p.y()}};
+        const QJsonArray t = targets();
+        if (!t.isEmpty()) call["args"] = t;
+        exec("polyEditUV", call);
+        Host::get()->poke();
+    };
+    auto mel_cmd = [](const QString& src) {
+        return [src] { mel_action(src); Host::get()->poke(); };
+    };
+
     if ((mods & Qt::ControlModifier) && (mods & Qt::ShiftModifier)) {
         auto sym = [](const char* flag) { return ask("symmetricModelling", QJsonObject{{"query", true}, {"queried", QJsonArray{flag}}}); };
         int at = 0;
@@ -1278,19 +1837,211 @@ void UvCanvas::mode_menu(QPoint global, Qt::KeyboardModifiers mods) {
                             item("Use Constraints...", -1, [] { mel("PolygonSelectionConstraints;"); })};
         MarkItem opts = item("Select Options", -1, [] { mel("PreferencesWindow;"); });
         opts.separator = true;
-        items = {sub("Symmetry", 0, symmetry),
-                 item("Pick/Marquee", 6, click_drag(false), !drag, true),
-                 item("Drag/Marquee", 2, click_drag(true), drag, true),
-                 item("Highlight Backfaces", 3, [backs] { exec_quiet("selectPref", QJsonObject{{"preSelectBackfacing", !backs}}); }, backs, true),
-                 sub("Soft Select", 4, soft_items),
-                 sub("Selection Constraints", -1, sel),
-                 sub("Transform Constraints", -1, xf),
-                 opts};
+        MarkingMenu::show_at(global, {sub("Symmetry", 0, symmetry),
+                                      item("Pick/Marquee", 6, click_drag(false), !drag, true),
+                                      item("Drag/Marquee", 2, click_drag(true), drag, true),
+                                      item("Highlight Backfaces", 3, [backs] { exec_quiet("selectPref", QJsonObject{{"preSelectBackfacing", !backs}}); }, backs, true),
+                                      sub("Soft Select", 4, soft_items),
+                                      sub("Selection Constraints", -1, sel),
+                                      sub("Transform Constraints", -1, xf),
+                                      opts});
+        return;
+    }
+
+    // Shift+right: the UV shell marking menu.
+    if ((mods & Qt::ShiftModifier) && !(mods & Qt::ControlModifier)) {
+        const QIcon ic_opt = uv_icon("tk_opt", 16);
+        const QIcon ic_auto = uv_icon("tk_create_auto", 16);
+        const QIcon ic_norm = uv_icon("tk_create_normal", 16);
+        const QIcon ic_planar = uv_icon("tk_create_planar", 16);
+        const QIcon ic_unfold = uv_icon("tk_unfold", 16);
+        const QIcon ic_layout = uv_icon("tk_layout", 16);
+        auto planar = run_cmd("polyProjection", QJsonObject{{"type", "planar"}, {"mapDirection", "b"}});
+        auto normal = run_cmd("polyProjection", QJsonObject{{"type", "planar"}, {"mapDirection", "n"}});
+        auto automatic = run_cmd("polyAutoProjection");
+        QList<MarkItem> mapping{opt("Planar Mapping", -1, planar, true, "Create UV texture coordinates for the selected object, using a planar projection shape. Best suited for surfaces that are relatively flat or completely visible from a single camera angle", ic_planar),
+                                opt("Normal-Based Mapping", -1, normal, true, "Create UV texture coordinates for the current selection by creating a planar projection based on the average vector of its face normals", ic_norm),
+                                opt("Automatic Mapping", -1, automatic, true, "Create UV texture coordinates for the selected object or faces by automatically finding the best UV placement using simultaneous projections from multiple planes", ic_auto)};
+        QList<MarkItem> unfold{opt("Unfold", -1, run_cmd("u3dUnfold"), true, "Unwrap the selected objects or shells for better texture space distribution and to remove overlap", ic_unfold),
+                               item("Unfold Along U", -1, run_cmd("unfold", QJsonObject{{"optimizeAxis", 1}})),
+                               item("Unfold Along V", -1, run_cmd("unfold", QJsonObject{{"optimizeAxis", 2}}))};
+        QList<MarkItem> layout{opt("Layout UV", -1, run_cmd("u3dLayout"), true, "Automatically move, rotate and scale UV shells to maximize the usage of UV texture space", ic_layout),
+                               item("Layout Along U", -1, run_cmd("texLayoutAlong", QJsonObject{{"direction", "u"}})),
+                               item("Layout Along V", -1, run_cmd("texLayoutAlong", QJsonObject{{"direction", "v"}}))};
+        QList<MarkItem> align{
+            item("Max V", -1, run_cmd("texAlignShells", QJsonObject{{"alignTo", "top"}}), false, false, true, "Align the selected UVs to the maximum V", uv_icon("tk_align_top", 16)),
+            item("Center V", -1, run_cmd("texAlignShells", QJsonObject{{"alignTo", "centerV"}}), false, false, true, "Align the selected UVs to the center V", uv_icon("tk_align_mid_v", 16)),
+            item("Min V", -1, run_cmd("texAlignShells", QJsonObject{{"alignTo", "bottom"}}), false, false, true, "Align the selected UVs to the minimum V", uv_icon("tk_align_bottom", 16)),
+            item("Linear Align", -1, run_cmd("texLinearAlignUVs"), false, false, true, "Align UVs or shell borders along a common linear path", uv_icon("tk_linear_align", 16)),
+            item("Min U", -1, run_cmd("texAlignShells", QJsonObject{{"alignTo", "left"}}), false, false, true, "Align the selected UVs to the minimum U", uv_icon("tk_align_left", 16)),
+            item("Center U", -1, run_cmd("texAlignShells", QJsonObject{{"alignTo", "centerU"}}), false, false, true, "Align the selected UVs to the center U", uv_icon("tk_align_mid_u", 16)),
+            item("Max U", -1, run_cmd("texAlignShells", QJsonObject{{"alignTo", "right"}}), false, false, true, "Align the selected UVs to the maximum U", uv_icon("tk_align_right", 16))};
+        QList<MarkItem> rotate_shell{
+            item("Rotate Clockwise", -1, [rotate_uv] { rotate_uv(-90.0); }, false, false, true, "Rotate the selected UVs 90 degrees clockwise", uv_icon("tk_rotate_cw", 16)),
+            item("Rotate Counterclockwise", -1, [rotate_uv] { rotate_uv(90.0); }, false, false, true, "Rotate the selected UVs 90 degrees counterclockwise", uv_icon("tk_rotate_ccw", 16))};
+        const QIcon ic_gather = uv_icon("tk_gather", 16);
+        const QIcon ic_orient = uv_icon("tk_orient", 16);
+        const QIcon ic_rand = uv_icon("tk_randomize", 16);
+        const QIcon ic_snapstack = uv_icon("tk_snap_stack", 16);
+        const QIcon ic_stack = uv_icon("tk_stack", 16);
+        const QIcon ic_stackorient = uv_icon("tk_stack_orient", 16);
+        const QIcon ic_stacksim = uv_icon("tk_stack_similar", 16);
+        const QIcon ic_unstack = uv_icon("tk_unstack", 16);
+        QList<MarkItem> dist_shells{
+            item("Right", -1, run_cmd("texDistributeShells", QJsonObject{{"direction", "right"}, {"spacing", 0.0}})),
+            item("Left", -1, run_cmd("texDistributeShells", QJsonObject{{"direction", "left"}, {"spacing", 0.0}})),
+            item("Up", -1, run_cmd("texDistributeShells", QJsonObject{{"direction", "up"}, {"spacing", 0.0}})),
+            item("Down", -1, run_cmd("texDistributeShells", QJsonObject{{"direction", "down"}, {"spacing", 0.0}})),
+            rule(item("Towards Target", -1, run_cmd("texDistributeShellsToTarget")))};
+        QList<MarkItem> tools{
+            opt("Cut Tool", -1, tool_fn("cut"), true, "Interactively split UVs by dragging along edges", uv_icon("tk_cut_tool", 16)),
+            opt("Sew Tool", -1, tool_fn("sew"), true, "Interactively weld UVs together by dragging along edges", uv_icon("tk_cut_sew_tool", 16)),
+            rule(opt("Optimize Tool", -1, tool_fn("brush:optimize"), true, "Interactively untangle and relax the spacing between UVs", uv_icon("tk_opt_tool", 16))),
+            opt("Unfold Tool", -1, tool_fn("brush:unfold"), true, "Interactively unwrap a UV mesh and reduce overlaps", uv_icon("tk_unfold_tool", 16)),
+            rule(opt("Grab Tool", -1, tool_fn("brush:grab"), true, "Interactively move UVs under the tool cursor", uv_icon("tk_grab", 16))),
+            opt("Lattice Tool", -1, tool_fn("lattice"), true, "Modify the layout of multiple components using a lattice deformer", uv_icon("tk_lattice", 16)),
+            opt("Pin Tool", -1, tool_fn("brush:pin"), true, "Interactively lock UVs to prevent further modification", uv_icon("tk_pin_tool", 16)),
+            opt("Pinch Tool", -1, tool_fn("brush:pinch"), true, "Interactively pull UVs in towards the center of the tool cursor", uv_icon("tk_pinch", 16)),
+            opt("Smear Tool", -1, tool_fn("brush:smear"), true, "Interactively pull UVs tangent to their original surface position", uv_icon("tk_smear", 16)),
+            opt("Symmetrize Tool", -1, [this] { emit symmetrizeRequested(); }, true, "Interactively mirror UVs across an axis using topological symmetry", uv_icon("tk_symmetrize", 16))};
+        QList<MarkItem> pinning{
+            opt("Pin Selection", -1, run_cmd("polyPinUV", QJsonObject{{"value", 1.0}}), true, "Lock the selected UVs so they do not move", uv_icon("tk_pin", 16)),
+            item("Inverse Pinning", -1, run_cmd("polyPinUV", QJsonObject{{"value", 1.0}, {"unpinned", true}}), false, false, true, "Invert the pinning of the selected UVs", uv_icon("tk_pin_invert", 16)),
+            item("Unpin Selection", -1, run_cmd("polyPinUV", QJsonObject{{"value", 0.0}}), false, false, true, "Unpin the selected UVs", uv_icon("tk_unpin", 16)),
+            item("Unpin All", -1, [this] {
+                QJsonArray meshes;
+                for (const QString& m : mesh_paths()) meshes.append(m);
+                if (!meshes.isEmpty()) exec("polyPinUV", QJsonObject{{"args", meshes}, {"operation", 2}});
+                Host::get()->poke();
+            }, false, false, true, "Unpin all UVs of the selected objects", uv_icon("tk_unpin_all", 16))};
+        QList<MarkItem> list{
+            opt("Auto Seams", -1, run_cmd("u3dAutoSeam", QJsonObject{{"splitShells", 0.5}}), true, "Automatically select and cut seams for the selected objects or shells", uv_icon("tk_cut_autoseam", 16)),
+            rule(opt("Match Grid", -1, run_cmd("texMatchGrid", QJsonObject{{"gridU", 16.0}, {"gridV", 16.0}}), true, "Move selected components to the nearest grid intersection in texture space", uv_icon("tk_match_grid", 16))),
+            opt("Match UVs", -1, run_cmd("texMatchUVs", QJsonObject{{"tolerance", 0.01}}), true, "Move selected UVs to their nearest neighbors", uv_icon("tk_match_uvs", 16)),
+            opt("Normalize", -1, run_cmd("polyNormalizeUV", QJsonObject{{"normalizeType", 1}}), true, "Scale selected components to fit within 0-1 texture space", uv_icon("tk_normalize", 16)),
+            opt("Straighten Border", -1, run_cmd("polyStraightenUVBorder"), true, "Untangle the border of a UV texture shell, such as an edge that loops around itself; select two consecutive UVs and a third one to define the border to be straightened", uv_icon("tk_straighten_border", 16)),
+            opt("Straighten UVs", -1, run_cmd("texStraightenUVs", QJsonObject{{"angle", 30.0}}), true, "Straighten UV edge loops along U and/or V", uv_icon("tk_straighten_uv", 16)),
+            opt("Unitize", -1, run_cmd("polyForceUV", QJsonObject{{"unitize", true}}), true, "Place the UVs of the selected faces on the boundary of the 0 to 1 texture space", uv_icon("tk_normalize", 16)),
+            rule(sub("Distribute Shells", -1, dist_shells, "Distribute the selected UV shells evenly")),
+            item("Gather Shells", -1, run_cmd("texGatherShells"), false, false, true, "Return all selected UV shells outside the default UV range (0-1) back to the default range", ic_gather),
+            item("Orient Shells", -1, run_cmd("texOrientShells"), false, false, true, "Orient selected UV shells to run parallel with the most adjacent U or V axis", ic_orient),
+            opt("Randomize Shells", -1, run_cmd("texRandomizeShells", QJsonObject{{"translate", 0.1}, {"rotate", 15.0}, {"scale", 10.0}, {"seed", 1}}), true, "Randomize translation, rotation and/or scaling of UV shells", ic_rand),
+            item("Snap and Stack Shells", -1, run_cmd("texSnapStackShells"), false, false, true, "Snap and stack multiple shells using selected components on each shell", ic_snapstack),
+            item("Stack Shells", -1, run_cmd("texStackShells"), false, false, true, "Stack selected UV shells on top of each other", ic_stack),
+            item("Stack and Orient Shells", -1, [run_cmd] { run_cmd("texStackShells")(); run_cmd("texOrientShells")(); }, false, false, true, "Stack and orient selected UV shells on top of each other", ic_stackorient),
+            opt("Stack Similar Shells", -1, run_cmd("polyUVStackSimilarShells"), true, "Stack only selected UV shells that are identical in topology and shape on top of each other (Shift + LMB: Options)", ic_stacksim),
+            opt("Unstack Shells", -1, run_cmd("texUnstackShells"), true, "Unstack selected UV shells and pack them together", ic_unstack),
+            rule(sub("Tools", -1, tools)),
+            rule(sub("Pinning", -1, pinning))};
+        QList<MarkItem> items{
+            sub("Mapping", 0, mapping),
+            item("Flip Along V", 1, run_cmd("polyFlipUV", QJsonObject{{"flipType", 1}, {"local", true}, {"cutUV", 1}}), false, false, true, "Flip the position of the selected components horizontally or vertically"),
+            opt("Optimize", 2, run_cmd("u3dOptimize"), true, "Automatically move UVs for better texture space distribution", ic_opt),
+            sub("Align Shells", 3, align),
+            sub("Rotate Shell", 4, rotate_shell),
+            sub("Layout", 5, layout),
+            sub("Unfold", 6, unfold),
+            item("Flip Along U", 7, run_cmd("polyFlipUV", QJsonObject{{"flipType", 0}, {"local", true}, {"cutUV", 1}}), false, false, true, "Flip the position of the selected components horizontally or vertically")};
+        items += list;
+        const QHash<QString, int> widths{{"Mapping", 94}, {"Flip Along V", 112}, {"Optimize", 98}, {"Align Shells", 108},
+                                         {"Rotate Shell", 110}, {"Layout", 84}, {"Unfold", 82}, {"Flip Along U", 110}};
+        for (MarkItem& m : items)
+            if (widths.contains(m.label)) m.width = widths.value(m.label);
         MarkingMenu::show_at(global, items);
         return;
     }
+
+    // Ctrl+right: the UV selection conversion menu.
+    if ((mods & Qt::ControlModifier) && !(mods & Qt::ShiftModifier)) {
+        QList<MarkItem> to_edges{
+            item("To Edges", -1, convert_to("edge")),
+            unavailable("To Edge Perimeter"),
+            unavailable("To Edge Loop"),
+            unavailable("To Edge Ring"),
+            unavailable("To Contained Edges")};
+        QList<MarkItem> grow_sub{
+            item("Grow", -1, [] { exec("growSelection"); Host::get()->poke(); }, false, false, true, "Grow the selection", uv_icon("grow", 16)),
+            item("Grow Along Loop", -1, [] { exec("growSelection", QJsonObject{{"alongLoop", true}}); Host::get()->poke(); }, false, false, true, "Grow the selection along edge loops", uv_icon("grow_along_loop", 16))};
+        QList<MarkItem> shrink_sub{
+            item("Shrink", -1, [] { exec("shrinkSelection"); Host::get()->poke(); }, false, false, true, "Shrink the selection", uv_icon("shrink", 16)),
+            item("Shrink Along Loop", -1, [] { exec("shrinkSelection", QJsonObject{{"alongLoop", true}}); Host::get()->poke(); }, false, false, true, "Shrink the selection along edge loops", uv_icon("shrink_along_loop", 16))};
+        QList<MarkItem> to_faces{
+            item("To Faces", -1, convert_to("face")),
+            unavailable("To Connected Faces"),
+            unavailable("To Contained Faces"),
+            unavailable("To Face Perimeter"),
+            unavailable("To Face Path")};
+        QList<MarkItem> to_uvs{
+            item("To UVs", -1, convert_to("uv")),
+            unavailable("To UV Perimeter"),
+            unavailable("To UV Edge Loop")};
+        QList<MarkItem> to_vertices{item("To Vertices", -1, convert_to("vertex")), unavailable("To Vertex Perimeter")};
+        // Selection Constraints radio state, queried from polySelectConstraint.
+        auto qflag = [](const char* f) {
+            const QJsonValue v = ask("polySelectConstraint", QJsonObject{{"query", true}, {"queried", QJsonArray{f}}});
+            return v.isBool() ? v.toBool() : v.toInt() != 0;
+        };
+        const int ufo = ask("polySelectConstraint", QJsonObject{{"query", true}, {"queried", QJsonArray{"uvFaceOrientation"}}}).toInt();
+        const bool bo = qflag("border"), ubs = qflag("uvBorderSelection"), ulp = qflag("uvEdgeLoopPropagation"),
+                   urp = qflag("uvEdgeRingPropagation"), uvs = qflag("uv");
+        const bool off = !ufo && !bo && !ubs && !ulp && !urp && !uvs;
+        auto sel_constraint = [](int idx) {
+            QJsonObject call{{"border", false}, {"uv", false}, {"uvEdgeLoopPropagation", false}, {"uvEdgeRingPropagation", false},
+                             {"uvBorderSelection", false}, {"uvFaceOrientation", 0}, {"uvConstraint", true}};
+            if (idx == 1) call["uvFaceOrientation"] = 2;
+            if (idx == 1 || idx == 2) call["mode"] = 1;
+            if (idx == 3) call["border"] = true;
+            if (idx == 4) call["uvBorderSelection"] = true;
+            if (idx == 5) call["uvEdgeLoopPropagation"] = true;
+            if (idx == 6) call["uvEdgeRingPropagation"] = true;
+            if (idx == 7) call["uv"] = true;
+            exec_quiet("polySelectConstraint", call);
+            Host::get()->poke();
+        };
+        QList<MarkItem> sel_cons{
+            item("Off", -1, [sel_constraint] { sel_constraint(0); }, off, true),
+            item("Back-Facing", -1, [sel_constraint] { sel_constraint(1); }, ufo == 2, true),
+            item("Front-Facing", -1, [sel_constraint] { sel_constraint(2); }, ufo == 1, true),
+            item("Geometry Borders", -1, [sel_constraint] { sel_constraint(3); }, bo, true),
+            item("Texture Borders", -1, [sel_constraint] { sel_constraint(4); }, ubs, true),
+            item("UV Edge Loop", -1, [sel_constraint] { sel_constraint(5); }, ulp, true),
+            item("UV Edge Ring", -1, [sel_constraint] { sel_constraint(6); }, urp, true),
+            item("UV Shell", -1, [sel_constraint] { sel_constraint(7); }, uvs, true)};
+        const QString xc = ask("xformConstraint", QJsonObject{{"query", true}}).toString("none");
+        QList<MarkItem> xf{
+            item("Off", -1, [] { exec_quiet("xformConstraint", QJsonObject{{"type", "none"}}); Host::get()->poke(); }, xc != "edge", true),
+            item("Edge", -1, [] { exec_quiet("xformConstraint", QJsonObject{{"type", "edge"}}); Host::get()->poke(); }, xc == "edge", true)};
+        QList<MarkItem> items{
+            sub("To Edges", 0, to_edges),
+            sub("Grow Selection", 1, grow_sub),
+            sub("To UVs", 2, to_uvs),
+            item("To UV Shell", 3, mel_cmd("polySelectBorderShell 0;")),
+            sub("To Faces", 4, to_faces),
+            item("To UV Shell Border", 5, mel_cmd("polySelectBorderShell 1;")),
+            sub("To Vertices", 6, to_vertices),
+            sub("Shrink Selection", 7, shrink_sub),
+            item("Select All", -1, [this] { select_all_uvs(false); }, false, false, true, "Select all"),
+            item("Clear Selection", -1, [this] { clear_uv_selection(); }, false, false, true, "Clear Selection"),
+            item("Inverse Selection", -1, [this] { select_all_uvs(true); }, false, false, true, "Invert selection"),
+            rule(sub("Selection Constraints", -1, sel_cons)),
+            sub("Transform Constraints", -1, xf),
+            rule(item("Select Back-Facing", -1, pick_type("backFacing", "face"), false, false, true, "Select all back-facing (using counterclockwise winding order) components for the current selection", uv_icon("tk_sel_back", 16))),
+            item("Select Front-Facing", -1, pick_type("frontFacing", "face"), false, false, true, "Select all front-facing (using clockwise winding order) components for the current selection", uv_icon("tk_sel_front", 16)),
+            item("Select Overlapping", -1, overlap(true), false, false, true, "Select all components that share the same UV space", uv_icon("tk_sel_overlap", 16)),
+            item("Select Non-Overlapping", -1, overlap(false), false, false, true, "Select all components that do not share the same UV space", uv_icon("tk_sel_nonoverlap", 16)),
+            item("Select Texture Borders", -1, pick_type("textureBorders", "uv"), false, false, true, "Select all components on the borders of UV shells", uv_icon("tk_sel_border", 16)),
+            item("Select Unmapped Faces", -1, pick_type("unmapped", "face"), false, false, true, "Select all components with no UV mapping", uv_icon("tk_sel_unmapped", 16)),
+            rule(item("Shortest Edge Path Tool", -1, [this] { set_tool("path"); }, false, false, true, "Select shortest edge path between two selected vertices or UVs"))};
+        const QHash<QString, int> widths{{"To Edges", 96}, {"Grow Selection", 126}, {"To UVs", 86}, {"To UV Shell", 108},
+                                         {"To Faces", 96}, {"To UV Shell Border", 144}, {"To Vertices", 106}, {"Shrink Selection", 130}};
+        for (MarkItem& m : items)
+            if (widths.contains(m.label)) m.width = widths.value(m.label);
+        MarkingMenu::show_at(global, items);
+        return;
+    }
+
     auto mode = [this](const char* m) { return [this, m = QString(m)] { set_mode(m); }; };
-    items = {item("Edge", 0, mode("edge")), item("UV Shell", 7, mode("shell")), item("Vertex", 6, mode("vertex")), item("UV", 2, mode("uv")),
+    QList<MarkItem> items = {item("Edge", 0, mode("edge")), item("UV Shell", 7, mode("shell")), item("Vertex", 6, mode("vertex")), item("UV", 2, mode("uv")),
              item("Face", 4, mode("face")), item("Object Mode", 1, mode("object"))};
     if (menus)
         for (QAction* a : menus->actions())
@@ -1316,20 +2067,7 @@ void UvEditor::set_tool_everywhere(const QString& t) {
     for (UvEditor* e : uv_editors()) e->show_tool(t);
 }
 
-void UvEditor::show_tool(const QString& t) {
-    canvas_->set_tool(t);
-    QString shown = t == "shell" ? "move" : t;
-    if (QAction* a = tool_buttons_.value(shown)) {
-        a->setChecked(true);
-    } else {
-        // A tool with no button: none of the four stays lit.
-        for (QAction* b : tool_buttons_) {
-            if (b->actionGroup()) b->actionGroup()->setExclusive(false);
-            b->setChecked(false);
-            if (b->actionGroup()) b->actionGroup()->setExclusive(true);
-        }
-    }
-}
+void UvEditor::show_tool(const QString& t) { canvas_->set_tool(t); }
 
 void UvEditor::apply_flags(const QJsonObject& p) {
     if (p.contains("displayCheckered")) {
@@ -1337,10 +2075,11 @@ void UvEditor::apply_flags(const QJsonObject& p) {
         canvas_->update();
         exec_quiet("uiPref", QJsonObject{{"args", QJsonArray{"uvChecker", canvas_->show_checker}}});
         Host::get()->poke();
-        if (auto* a = findChild<QAction*>("uvCheckerAction")) a->setChecked(canvas_->show_checker);
+        sync_ui();
     }
     if (p.contains("displayUVShaded")) {
         canvas_->shaded = p["displayUVShaded"].toBool();
+        sync_ui();
         canvas_->update();
     }
     if (p["frameAll"].toBool()) canvas_->frame(false);
@@ -1355,185 +2094,327 @@ UvEditor::UvEditor(QWidget* parent) : QWidget(parent) {
         if (g_uv_tool != "move") show_tool(g_uv_tool);
     });
     setWindowTitle("UV Editor");
+    setStyleSheet("QMenu { background: #3c3c3c; color: #d6d6d6; border: 1px solid #555; }"
+                  "QMenu::item { background: transparent; padding: 4px 24px 4px 24px; }"
+                  "QMenu::item:selected { background: #5285a6; }"
+                  "QMenu::item:disabled { color: #8a8a8a; }"
+                  "QMenu::separator { height: 1px; background: #555; margin: 3px 8px; }"
+                  "QMenu::indicator { width: 11px; height: 11px; }"
+                  "QToolTip { background: #303030; color: #e0e0e0; border: 1px solid #5a5a5a; padding: 2px 4px; }");
     auto* v = new QVBoxLayout(this);
     v->setContentsMargins(0, 0, 0, 0);
     v->setSpacing(0);
     canvas_ = new UvCanvas(this);
     connect(canvas_, &UvCanvas::picked, canvas_, &UvCanvas::share_uv_selection);
-    auto* bar = new QToolBar(this);
-    auto* modes = new QActionGroup(this);
-    for (auto [label, mode] : {std::pair{"Object", "object"}, {"UV", "uv"}, {"Shell", "shell"}, {"Edge", "edge"}, {"Face", "face"}}) {
-        QAction* a = bar->addAction(label, [this, mode = QString(mode)] { canvas_->set_mode(mode); });
-        a->setCheckable(true);
-        a->setChecked(QString(mode) == "object");
-        modes->addAction(a);
-        mode_buttons_[mode] = a;
-    }
-    bar->addSeparator();
-    auto* tools = new QActionGroup(this);
-    for (auto [label, tool] : {std::pair{"select", "select"}, {"move", "move"}, {"rotate", "rotate"}, {"scale", "scale"}}) {
-        QAction* a = bar->addAction(icon(label), QString(label), [this, tool = QString(tool)] { canvas_->set_tool(tool); });
-        a->setCheckable(true);
-        a->setChecked(QString(tool) == "move");
-        tools->addAction(a);
-        tool_buttons_.insert(tool, a);
-    }
-    bar->addSeparator();
-    bar->addAction("Planar", [this] { run("polyProjection", {{"type", "planar"}, {"mapDirection", "b"}}); });
-    bar->addAction("Automatic", [this] { run("polyAutoProjection"); });
-    bar->addAction("Cylindrical", [this] { run("polyProjection", {{"type", "cylindrical"}}); });
-    bar->addAction("Spherical", [this] { run("polyProjection", {{"type", "spherical"}}); });
-    bar->addSeparator();
-    bar->addAction("Unfold", [this] { run("u3dUnfold"); });
-    bar->addAction("Layout", [this] { run("u3dLayout"); });
-    bar->addAction("Cut", [this] { run("polyMapCut"); });
-    bar->addAction("Split", [] { mel_action("SplitUV;"); });
-    bar->addAction("Sew", [this] { run("polyMapSew"); });
-    bar->addAction("Move and Sew", [this] { run("polyMapSewMove"); });
-    bar->addSeparator();
-    bar->addAction("Normalize", [this] { run("polyNormalizeUV", {{"normalizeType", 1}}); });
-    bar->addAction("Flip U", [this] { run("polyFlipUV", {{"flipType", 0}}); });
-    bar->addAction("Flip V", [this] { run("polyFlipUV", {{"flipType", 1}}); });
-    bar->addAction("-90", [this] { run("polyEditUV", {{"angle", -90.0}}); });
-    bar->addAction("+90", [this] { run("polyEditUV", {{"angle", 90.0}}); });
-    bar->addSeparator();
-    // Texel density: Get reads the selection's into the field, Set scales each shell to it, for the map size chosen.
-    auto* td = new QDoubleSpinBox(bar);
-    td->setRange(0.001, 100000.0);
-    td->setDecimals(3);
-    td->setValue(10.24);
-    td->setToolTip("Texel density: pixels per scene unit");
-    auto* map = new QComboBox(bar);
-    for (int px : {256, 512, 1024, 2048, 4096, 8192}) map->addItem(QString::number(px), px);
-    map->setCurrentIndex(2);
-    map->setToolTip("Map size, pixels");
-    bar->addWidget(new QLabel(" Texel Density ", bar));
-    bar->addWidget(td);
-    bar->addWidget(map);
-    bar->addAction("Get", [this, td, map] {
-        QJsonObject c{{"mapSize", map->currentData().toInt()}};
-        QJsonArray t = canvas_->targets();
-        if (!t.isEmpty()) c["args"] = t;
-        QJsonValue v = ask("texGetTexelDensity", c);
-        if (v.isDouble()) td->setValue(v.toDouble());
-    });
-    bar->addAction("Set", [this, td, map] { run("texSetTexelDensity", {{"texelDensity", td->value()}, {"mapSize", map->currentData().toInt()}}); });
-    bar->addSeparator();
-    QAction* display_image = bar->addAction("Image", [this](bool on) {
-        canvas_->show_image = on;
-        canvas_->update();
-    });
-    display_image->setCheckable(true);
-    display_image->setChecked(true);
-    display_image->setToolTip("Display Image: the material's texture behind the UVs");
-    // The checker shows behind the UVs here and on the meshes in the views, as the reference's does.
-    QAction* checker = bar->addAction("Checker", [this](bool on) {
-        canvas_->show_checker = on;
-        canvas_->update();
-        exec_quiet("uiPref", QJsonObject{{"args", QJsonArray{"uvChecker", on}}});
-        Host::get()->poke();
-    });
-    checker->setCheckable(true);
-    checker->setObjectName("uvCheckerAction");
-    checker->setToolTip("Checker Map: a checker on the selected meshes, here and in the views");
-    QAction* shade = bar->addAction("Shaded", [this](bool on) {
-        canvas_->shaded = on;
-        canvas_->update();
-    });
-    shade->setCheckable(true);
-    shade->setChecked(true);
-    // The reference's display bar: what draws, the image's channels and strength, exposure and gamma.
-    auto* show_bar = new QToolBar(this);
-    auto flag = [this, show_bar](const QString& label, const QString& tip, bool* f) {
-        QAction* a = show_bar->addAction(label, [this, f](bool on) {
-            *f = on;
-            canvas_->update();
-        });
-        a->setCheckable(true);
-        a->setChecked(*f);
-        a->setToolTip(tip);
-        return a;
-    };
-    flag("Distortion", "UV Distortion (7): red where the texture stretches, blue where it squeezes", &canvas_->show_distortion);
-    flag("Shell Borders", "Toggle Shell Borders (8): each shell's border in its own colour", &canvas_->show_shell_borders);
-    flag("Borders", "Texture Borders (9)", &canvas_->show_texture_borders);
-    flag("Grid", "Grid", &canvas_->show_grid);
-    flag("Pixel Snap", "Pixel Snap: moved UVs land on the image's pixel corners", &canvas_->pixel_snap);
-    show_bar->addSeparator();
-    QAction* alpha = show_bar->addAction("A", [this](bool on) {
-        canvas_->image_channels = on ? 2 : 1;
-        canvas_->update();
-    });
-    alpha->setCheckable(true);
-    alpha->setToolTip("The image's alpha channel");
-    auto* dim = new QSlider(Qt::Horizontal, show_bar);
-    dim->setRange(0, 100);
-    dim->setValue(100);
-    dim->setMaximumWidth(90);
-    dim->setToolTip("How strongly the image shows");
-    connect(dim, &QSlider::valueChanged, this, [this](int v) {
-        canvas_->image_opacity = v / 100.0;
-        canvas_->update();
-    });
-    show_bar->addWidget(dim);
-    show_bar->addSeparator();
-    auto* exposure = new QDoubleSpinBox(show_bar);
-    exposure->setRange(-20, 20);
-    exposure->setDecimals(2);
-    exposure->setSingleStep(0.1);
-    exposure->setToolTip("Exposure, in stops");
-    connect(exposure, &QDoubleSpinBox::valueChanged, this, [this](double v) {
-        canvas_->image_exposure = v;
-        canvas_->update();
-    });
-    auto* gamma = new QDoubleSpinBox(show_bar);
-    gamma->setRange(0.01, 10);
-    gamma->setDecimals(2);
-    gamma->setSingleStep(0.1);
-    gamma->setValue(1.0);
-    gamma->setToolTip("Gamma");
-    connect(gamma, &QDoubleSpinBox::valueChanged, this, [this](double v) {
-        canvas_->image_gamma = v;
-        canvas_->update();
-    });
-    show_bar->addWidget(new QLabel(" Exposure ", show_bar));
-    show_bar->addWidget(exposure);
-    show_bar->addWidget(new QLabel(" Gamma ", show_bar));
-    show_bar->addWidget(gamma);
-    // The UV set shown: the current one of the mesh worked on. Picking another makes that one current.
-    // On a bar of its own, so it is there however narrow the window is.
-    auto* tools_bar = bar;
-    bar = new QToolBar(this);
-    bar->addWidget(new QLabel(" UV Set: ", bar));
-    uv_set_ = new QComboBox(bar);
-    uv_set_->setObjectName("uvSetChoice");
-    uv_set_->setMinimumContentsLength(10);
-    uv_set_->setToolTip("The UV set shown and edited. Windows > Modeling Editors has the UV Set Editor.");
-    connect(uv_set_, &QComboBox::activated, this, [this](int) {
-        if (uv_mesh_.isEmpty()) return;
-        exec("polyUVSet", QJsonObject{{"args", QJsonArray{uv_mesh_}}, {"currentUVSet", true}, {"uvSet", uv_set_->currentText()}});
-        Host::get()->poke();
-    });
-    bar->addWidget(uv_set_);
-    bar->addSeparator();
-    bar->addWidget(show_bar);
-    toolkit_ = build_toolkit();
+    connect(canvas_, &UvCanvas::symmetrizeRequested, this, [this] { symmetrize(); });
+    connect(canvas_, &UvCanvas::stepSnapPressRequested, this, [this] { begin_step_snap_hold(); });
+    connect(canvas_, &UvCanvas::stepSnapReleaseRequested, this, [this] { end_step_snap_hold(); });
+
     QWidget* menu_bar = build_menu_bar();
     canvas_->menus = qobject_cast<QMenuBar*>(menu_bar);
     v->addWidget(menu_bar);
-    v->addWidget(tools_bar);
-    v->addWidget(bar);
+
+    // The reference's toolbar: the display icons on the left, the image controls on the right.
+    auto* tb = new QToolBar(this);
+    tb->setObjectName("uvTopToolbar");
+    tb->setFixedHeight(40);
+    tb->setIconSize(QSize(22, 22));
+    tb->setStyleSheet("QToolBar { background: #444444; border: none; spacing: 0; padding: 0; }"
+                      "QToolButton { background: transparent; border: none; padding: 0; margin: 0; }"
+                      "QToolButton:hover { background: #4d4d4d; }"
+                      "QToolButton:checked { background: #5285a6; }"
+                      "QLineEdit { background: #3a3a3a; color: #d8d8d8; border: 1px solid #343434; padding: 2px 4px; }"
+                      "QComboBox { background: #4a4a4a; color: #d8d8d8; border: none; padding: 2px 6px; }"
+                      "QDoubleSpinBox { background: #2b2b2b; color: #d8d8d8; border: none; padding: 1px 3px; }"
+                      "QComboBox:disabled, QDoubleSpinBox:disabled { color: #777777; background: #3a3a3a; }"
+                      "QSlider::groove:horizontal { height: 4px; background: #2b2b2b; border-radius: 2px; }"
+                      "QSlider::handle:horizontal { width: 9px; margin: -4px 0; background: #cfcfcf; border-radius: 2px; }");
+    auto* row = new QWidget(tb);
+    row->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    auto* rowL = new QHBoxLayout(row);
+    rowL->setContentsMargins(5, 0, 5, 0);
+    rowL->setSpacing(0);
+
+    auto* left = new QWidget(row);
+    auto* ll = new QHBoxLayout(left);
+    ll->setContentsMargins(0, 0, 0, 0);
+    ll->setSpacing(1);
+    auto make_divider = [](QWidget* parent) {
+        auto* d = new QFrame(parent);
+        d->setFixedSize(9, 22);
+        auto* dl = new QVBoxLayout(d);
+        dl->setContentsMargins(4, 1, 4, 1);
+        auto* line = new QFrame(d);
+        line->setFixedWidth(1);
+        line->setStyleSheet("background: #5a5a5a; border: none;");
+        dl->addWidget(line);
+        return d;
+    };
+    auto icon_button = [&](const QString& kind, const QString& tip, const QString& name, bool checkable) {
+        auto* b = new QToolButton(left);
+        b->setObjectName(name);
+        b->setIcon(uv_icon(kind, 22));
+        b->setIconSize(QSize(22, 22));
+        b->setFixedSize(22, 22);
+        b->setCheckable(checkable);
+        b->setToolTip(tip);
+        b->setAutoRaise(true);
+        return b;
+    };
+    QToolButton* wire = icon_button("wireframe", "Wireframe: Display UV shells in wireframe and with no shading (4)\nShift + LMB: Options", "uvTbWireframe", true);
+    QToolButton* shade = icon_button("shaded", "Shaded: Shade UV shells with semi-transparency to identify overlapped and reversed UVs (5)\nRMB: Shade using Multi-Color mode\nShift + LMB: Options", "uvTbShaded", true);
+    QToolButton* dist = icon_button("distortion", "UV Distortion: Identify areas of a UV shell that are stretched (colored red) or compressed (colored blue) (7)\nRMB: Evaluate distortion on a per-object basis\nShift + LMB: Options", "uvTbDistortion", true);
+    ll->addWidget(wire);
+    ll->addWidget(shade);
+    ll->addWidget(dist);
+    ll->addWidget(make_divider(left));
+    QToolButton* texb = icon_button("texture_borders", "Texture Borders: Emphasize texture border edges using color and thickness (9)\nShift + LMB: Options", "uvTbTextureBorders", true);
+    QToolButton* shellb = icon_button("shell_borders", "Shell Borders: Toggle the coloring of selected UV shell border edges (8)", "uvTbShellBorders", true);
+    ll->addWidget(texb);
+    ll->addWidget(shellb);
+    ll->addWidget(make_divider(left));
+    QToolButton* grid = icon_button("grid", "Grid: Display a grid in the UV Editor view\nShift + LMB: Options", "uvTbGrid", true);
+    QToolButton* iso = icon_button("isolate", "Isolate Select: View current selection in an isolated display mode (Ctrl+1)\nRMB: Options", "uvTbIsolate", true);
+    iso->setEnabled(false);
+    iso->setToolTip("Not implemented yet");
+    ll->addWidget(grid);
+    ll->addWidget(iso);
+    ll->addWidget(make_divider(left));
+    QToolButton* snap = icon_button("snapshot", "UV Snapshot: Save an image file of the current UV layout to then use as a background reference layer for texture work in an image editor", "uvTbSnapshot", false);
+    ll->addWidget(snap);
+
+    connect(wire, &QToolButton::clicked, this, [this] { canvas_->shaded = false; sync_ui(); canvas_->update(); });
+    connect(shade, &QToolButton::clicked, this, [this] { canvas_->shaded = true; sync_ui(); canvas_->update(); });
+    connect(dist, &QToolButton::toggled, this, [this](bool on) { canvas_->show_distortion = on; sync_ui(); canvas_->update(); });
+    connect(texb, &QToolButton::toggled, this, [this](bool on) { canvas_->show_texture_borders = on; sync_ui(); canvas_->update(); });
+    connect(shellb, &QToolButton::toggled, this, [this](bool on) { canvas_->show_shell_borders = on; sync_ui(); canvas_->update(); });
+    connect(grid, &QToolButton::toggled, this, [this](bool on) { canvas_->show_grid = on; sync_ui(); canvas_->update(); });
+    connect(snap, &QToolButton::clicked, this, [this] {
+        QJsonArray m;
+        for (const QString& path : canvas_->mesh_paths()) m.append(path);
+        if (m.isEmpty()) return;
+        const QString f = QFileDialog::getSaveFileName(this, "UV Snapshot", "uv_snapshot.png", "PNG (*.png)");
+        if (f.isEmpty()) return;
+        exec("select", QJsonObject{{"args", m}});
+        exec("uvSnapshot", QJsonObject{{"name", f}, {"xResolution", 2048}, {"yResolution", 2048}});
+    });
+
+    rowL->addWidget(left);
+    rowL->addStretch(1);
+
+    auto* right = new QWidget(row);
+    auto* rl = new QHBoxLayout(right);
+    rl->setContentsMargins(0, 0, 0, 0);
+    rl->setSpacing(2);
+    auto rbutton = [&](const QString& kind, const QString& tip, const QString& name, bool checkable, int sz = 22) {
+        auto* b = new QToolButton(right);
+        b->setObjectName(name);
+        b->setIcon(uv_icon(kind, sz));
+        b->setIconSize(QSize(sz, sz));
+        b->setFixedSize(sz, sz);
+        b->setCheckable(checkable);
+        b->setToolTip(tip);
+        b->setAutoRaise(true);
+        return b;
+    };
+    QToolButton* disp = rbutton("display_image", "Display Image: Show or hide the texture image (6)", "uvTbDisplayImage", true);
+    QToolButton* chk = rbutton("checker", "Checker Map: Apply a checker texture to the UV mesh\nRMB: Multi-Color mode\nCtrl + Up: Increase checker map size\nCtrl + Down: Decrease checker map size", "uvTbChecker", true);
+    auto* popup = new QToolButton(right);
+    popup->setText(QString::fromUtf8("\u25be"));
+    popup->setFixedSize(12, 22);
+    popup->setStyleSheet("QToolButton { color: #9a9a9a; border: none; background: transparent; }");
+    popup->setToolTip("Textures");
+    auto* texField = new QLineEdit(right);
+    texField->setObjectName("uvTbTextureField");
+    texField->setReadOnly(true);
+    texField->setFixedHeight(22);
+    texField->setMinimumWidth(100);
+    texField->setMaximumWidth(170);
+    texField->setToolTip("Textures: the material's texture shown behind the UVs");
+    channel_button_ = rbutton("channel_rgb", "Channel Display: Toggle between RGB, RGBA and Alpha-only channel display modes", "uvTbChannel", false);
+    QToolButton* dimb = rbutton("dim", "Image Dimming: Reduce the brightness of the currently displayed texture image to more easily view and select components in the UV view", "uvTbDim", true);
+    dim_slider_ = new QSlider(Qt::Horizontal, right);
+    dim_slider_->setRange(0, 100);
+    dim_slider_->setValue(100);
+    dim_slider_->setFixedWidth(60);
+    dim_slider_->setFixedHeight(22);
+    dim_slider_->setToolTip("Image dimming control");
+    QToolButton* unf = rbutton("unfiltered", "Unfiltered Image: Turn off pixel blurring to show exact pixel boundaries", "uvTbUnfiltered", true);
+    QToolButton* ratio = rbutton("image_ratio", "Image Ratio: Show texture space with the same ratio of width to height as the texture image", "uvTbImageRatio", true);
+    QToolButton* psnap = rbutton("pixel_snap", "Pixel Snap: Automatically snap UVs to pixel corners or centers", "uvTbPixelSnap", true);
+    QToolButton* bake = rbutton("bake", "UV Editor Baking: Bake the texture image and store it in memory\nRMB: Force texture rebake", "uvTbBake", true);
+    QToolButton* psd = rbutton("psd_update", "Update PSD Networks: Refresh all PSD textures in the current scene", "uvTbPsd", false);
+    rl->addWidget(disp);
+    rl->addWidget(chk);
+    rl->addWidget(popup);
+    rl->addWidget(texField);
+    rl->addWidget(channel_button_);
+    rl->addWidget(dimb);
+    rl->addWidget(dim_slider_);
+    rl->addWidget(make_divider(right));
+    rl->addWidget(unf);
+    rl->addWidget(ratio);
+    rl->addWidget(psnap);
+    rl->addWidget(bake);
+    rl->addWidget(psd);
+    rl->addWidget(make_divider(right));
+
+    auto* expIcon = new QToolButton(right);
+    expIcon->setIcon(uv_icon("exposure", 22));
+    expIcon->setIconSize(QSize(22, 22));
+    expIcon->setFixedSize(22, 22);
+    expIcon->setToolTip("Adjust the brightness for display.");
+    exposure_field_ = new QDoubleSpinBox(right);
+    exposure_field_->setObjectName("uvTbExposure");
+    exposure_field_->setRange(-20.0, 20.0);
+    exposure_field_->setDecimals(2);
+    exposure_field_->setSingleStep(0.1);
+    exposure_field_->setValue(0.0);
+    exposure_field_->setFixedHeight(22);
+    exposure_field_->setFixedWidth(62);
+    exposure_field_->setButtonSymbols(QAbstractSpinBox::NoButtons);
+    exposure_field_->setToolTip("Adjust the brightness for display.");
+    auto* gamIcon = new QToolButton(right);
+    gamIcon->setIcon(uv_icon("gamma", 22));
+    gamIcon->setIconSize(QSize(22, 22));
+    gamIcon->setFixedSize(22, 22);
+    gamIcon->setToolTip("Adjust the contrast, or brightness of the midtones in the image for display.");
+    gamma_field_ = new QDoubleSpinBox(right);
+    gamma_field_->setObjectName("uvTbGamma");
+    gamma_field_->setRange(0.01, 10.0);
+    gamma_field_->setDecimals(2);
+    gamma_field_->setSingleStep(0.1);
+    gamma_field_->setValue(1.0);
+    gamma_field_->setFixedHeight(22);
+    gamma_field_->setFixedWidth(62);
+    gamma_field_->setButtonSymbols(QAbstractSpinBox::NoButtons);
+    gamma_field_->setToolTip("Adjust the contrast, or brightness of the midtones in the image for display.");
+    pipeline_button_ = new QToolButton(right);
+    pipeline_button_->setObjectName("uvTbPipeline");
+    pipeline_button_->setIcon(uv_icon("pipeline_on", 22, true));
+    pipeline_button_->setIconSize(QSize(22, 22));
+    pipeline_button_->setFixedSize(22, 22);
+    pipeline_button_->setCheckable(true);
+    pipeline_button_->setChecked(false);
+    pipeline_button_->setEnabled(false);
+    pipeline_button_->setToolTip("Not implemented yet");
+    view_transform_ = new QComboBox(right);
+    view_transform_->setObjectName("uvTbViewTransform");
+    view_transform_->addItems({"ACES 1.0 SDR-video (sRGB)", "ACES 1.0 SDR-video (Rec.709)", "ACES 1.0 HDR-video (P3-D65)", "Un-tone-mapped (sRGB)", "Raw"});
+    view_transform_->setFixedHeight(22);
+    view_transform_->setMinimumWidth(160);
+    view_transform_->setEnabled(false);
+    view_transform_->setToolTip("Not implemented yet");
+    rl->addWidget(expIcon);
+    rl->addWidget(exposure_field_);
+    rl->addWidget(gamIcon);
+    rl->addWidget(gamma_field_);
+    rl->addWidget(pipeline_button_);
+    rl->addWidget(view_transform_, 1);
+    rowL->addWidget(right);
+
+    tb->addWidget(row);
+    v->addWidget(tb);
+
+    connect(disp, &QToolButton::toggled, this, [this](bool on) { canvas_->show_image = on; sync_ui(); canvas_->update(); });
+    connect(chk, &QToolButton::toggled, this, [this](bool on) {
+        canvas_->show_checker = on;
+        exec_quiet("uiPref", QJsonObject{{"args", QJsonArray{"uvChecker", on}}});
+        sync_ui();
+        canvas_->update();
+        Host::get()->poke();
+    });
+    connect(channel_button_, &QToolButton::clicked, this, [this] {
+        canvas_->image_channels = (canvas_->image_channels + 1) % 3;
+        sync_ui();
+        canvas_->update();
+    });
+    connect(dimb, &QToolButton::toggled, this, [this](bool on) { canvas_->dim_image = on; sync_ui(); canvas_->update(); });
+    connect(dim_slider_, &QSlider::valueChanged, this, [this](int val) { canvas_->image_opacity = val / 100.0; canvas_->update(); });
+    connect(unf, &QToolButton::toggled, this, [this](bool on) { canvas_->image_unfiltered = on; sync_ui(); canvas_->update(); });
+    connect(ratio, &QToolButton::toggled, this, [this](bool on) { canvas_->image_ratio = on; sync_ui(); canvas_->update(); });
+    connect(psnap, &QToolButton::toggled, this, [this](bool on) { canvas_->pixel_snap = on; sync_ui(); canvas_->update(); });
+    connect(bake, &QToolButton::toggled, this, [this](bool on) {
+        exec_quiet("uiPref", QJsonObject{{"args", QJsonArray{"uvEditorBaking", on}}});
+        sync_ui();
+        Host::get()->poke();
+    });
+    connect(psd, &QToolButton::clicked, this, [] {
+        const QJsonValue r = exec("updatePsdNetworks");
+        const QJsonArray files = r.toArray();
+        log(files.isEmpty() ? QString("// Warning: Update PSD Networks: there are no PSD networks //") : QString("// Result: %1 updated //").arg(files.size()), files.isEmpty() ? 4 : 1);
+        Host::get()->poke();
+    });
+    connect(popup, &QToolButton::clicked, this, [this, popup] {
+        if (!menu_bar_) return;
+        for (QAction* a : menu_bar_->actions())
+            if (a->text().remove('&') == "Textures" && a->menu()) {
+                QMenu* m = a->menu();
+                emit m->aboutToShow();
+                m->popup(popup->mapToGlobal(QPoint(0, popup->height())));
+                break;
+            }
+    });
+    connect(exposure_field_, &QDoubleSpinBox::valueChanged, this, [this](double val) { canvas_->image_exposure = val; canvas_->update(); });
+    connect(gamma_field_, &QDoubleSpinBox::valueChanged, this, [this](double val) { canvas_->image_gamma = val; canvas_->update(); });
+
+    toolkit_ = build_toolkit();
     // The canvas, and the UV Toolkit beside it (#108).
     auto* split = new QSplitter(Qt::Horizontal, this);
     split->addWidget(canvas_);
     split->addWidget(toolkit_);
     split->setStretchFactor(0, 1);
     split->setStretchFactor(1, 0);
+    split->setSizes({900, 289});
     v->addWidget(split, 1);
     connect(Host::get(), &Host::sceneChanged, this, [this] {
         if (isVisible()) refresh();
     });
-    resize(1060, 760);
+    resize(1280, 800);
+    canvas_->setFocus(Qt::OtherFocusReason);
+    sync_ui();
+}
+
+void UvEditor::sync_ui() {
+    auto sync_button = [this](const char* name, bool checked) {
+        if (auto* b = findChild<QToolButton*>(QString::fromLatin1(name))) {
+            QSignalBlocker hold(b);
+            b->setChecked(checked);
+        }
+    };
+    sync_button("uvTbWireframe", !canvas_->shaded);
+    sync_button("uvTbShaded", canvas_->shaded);
+    sync_button("uvTbDistortion", canvas_->show_distortion);
+    sync_button("uvTbTextureBorders", canvas_->show_texture_borders);
+    sync_button("uvTbShellBorders", canvas_->show_shell_borders);
+    sync_button("uvTbGrid", canvas_->show_grid);
+    sync_button("uvTbDisplayImage", canvas_->show_image);
+    sync_button("uvTbChecker", canvas_->show_checker);
+    sync_button("uvTbDim", canvas_->dim_image);
+    sync_button("uvTbUnfiltered", canvas_->image_unfiltered);
+    sync_button("uvTbImageRatio", canvas_->image_ratio);
+    sync_button("uvTbPixelSnap", canvas_->pixel_snap);
+    sync_button("uvTbBake", ask("uiPref", QJsonObject{{"args", QJsonArray{"uvEditorBaking"}}}).toBool());
+    if (channel_button_) {
+        const char* kind = canvas_->image_channels == 0 ? "channel_rgb" : canvas_->image_channels == 1 ? "channel_rgba" : "channel_alpha";
+        channel_button_->setIcon(uv_icon(kind, 22));
+    }
+    auto sync_act = [](QAction* a, bool checked) {
+        if (!a) return;
+        QSignalBlocker hold(a);
+        a->setChecked(checked);
+    };
+    sync_act(wireframe_act_, !canvas_->shaded);
+    sync_act(shaded_act_, canvas_->shaded);
+    sync_act(distortion_act_, canvas_->show_distortion);
+    sync_act(texture_borders_act_, canvas_->show_texture_borders);
+    sync_act(grid_act_, canvas_->show_grid);
+    sync_act(display_image_act_, canvas_->show_image);
+    sync_act(dim_act_, canvas_->dim_image);
+    sync_act(unfiltered_act_, canvas_->image_unfiltered);
+    sync_act(image_ratio_act_, canvas_->image_ratio);
+    sync_act(pixel_snap_act_, canvas_->pixel_snap);
+    for (int i = 0; i < channel_actions_.size(); ++i) sync_act(channel_actions_.at(i), i == canvas_->image_channels);
 }
 
 void UvEditor::run(const QString& cmd, const QJsonObject& call, bool on_selection) {
@@ -1541,11 +2422,21 @@ void UvEditor::run(const QString& cmd, const QJsonObject& call, bool on_selectio
     QJsonArray t = canvas_->targets();
     if (on_selection && !t.isEmpty()) c["args"] = t;
     if (cmd == "polyEditUV" && c.contains("angle")) {
-        // Turns go about the middle of what turns.
-        QJsonArray a{c["angle"]};
-        for (const QJsonValue& x : t) a.append(x);
-        exec("polyRotateUVs", QJsonObject{{"args", a}});
+        // Modify > Rotate turns about the active pivot: the edited pivot, or the selection / UV-area preset.
+        const QPointF p = canvas_->pivot();
+        if (p.x() < -1e8) return;
+        c["pivotU"] = p.x();
+        c["pivotV"] = p.y();
+        exec("polyEditUV", c);
         return;
+    }
+    if (cmd == "polyFlipUV") {
+        // Transform > Flip mirrors about the active pivot too, as its tooltip says.
+        const QPointF p = canvas_->pivot();
+        if (p.x() < -1e8) return;
+        c["usePivot"] = true;
+        c["pivotU"] = p.x();
+        c["pivotV"] = p.y();
     }
     exec(cmd, c);
 }
@@ -1556,32 +2447,97 @@ void UvEditor::refresh() {
     // The selection type is shared with the views: a view switched to UVs, UV shells, edges or faces brings the
     // editor along.
     const QString scene = data["uvShell"].toBool() ? "shell" : data["mode"].toString();
-    if (scene == "object" || scene == "uv" || scene == "shell" || scene == "edge" || scene == "face") {
-        if (QAction* a = mode_buttons_.value(scene); a && !a->isChecked()) a->setChecked(true);
+    if (scene == "object" || scene == "uv" || scene == "shell" || scene == "edge" || scene == "face" || scene == "vertex") {
+        if (scene == "object") {
+            // No Object Mode button exists in the toolkit's five-mode group: leave none of them lit.
+            QActionGroup* group = nullptr;
+            for (QAction* a : mode_buttons_) if (a->actionGroup()) { group = a->actionGroup(); break; }
+            if (group) group->setExclusive(false);
+            for (QAction* a : mode_buttons_) {
+                if (!a->isChecked()) continue;
+                QSignalBlocker hold(a);
+                a->setChecked(false);
+            }
+            if (group) group->setExclusive(true);
+        } else if (QAction* a = mode_buttons_.value(scene)) {
+            if (!a->isChecked()) {
+                QSignalBlocker hold(a);
+                a->setChecked(true);
+            }
+        }
         if (scene != canvas_->mode()) canvas_->follow_mode(scene);
     }
-    if (uv_set_ && !uv_set_->view()->isVisible()) {
-        const QJsonArray sel = state()["selection"].toArray();
-        uv_mesh_ = sel.isEmpty() ? QString() : sel.last().toString().section('.', 0, 0);
-        QStringList names;
-        QString cur;
-        if (!uv_mesh_.isEmpty()) {
-            for (const QJsonValue& x : ask("polyUVSet", QJsonObject{{"args", QJsonArray{uv_mesh_}}, {"query", true}, {"queried", QJsonArray{"allUVSets"}}}).toArray()) names << x.toString();
-            const QJsonValue c = ask("polyUVSet", QJsonObject{{"args", QJsonArray{uv_mesh_}}, {"query", true}, {"queried", QJsonArray{"currentUVSet"}}});
-            cur = c.isArray() ? c.toArray().at(0).toString() : c.toString();
+    const QJsonArray selNow = state()["selection"].toArray();
+    QString uv_mesh = selNow.isEmpty() ? QString() : selNow.last().toString().section('.', 0, 0);
+    if (auto* count = findChild<QLabel*>("uvTkSelectionCount")) {
+        int total = 0;
+        QSet<QString> kinds;
+        int objects = 0;
+        for (const QJsonValue& v : selNow) {
+            const QString item = v.toString();
+            QString kind;
+            const int n = run_count(item, &kind);
+            if (n > 0 && !kind.isEmpty()) {
+                total += n;
+                kinds.insert(kind);
+            } else {
+                ++objects;
+            }
         }
-        QStringList have;
-        for (int i = 0; i < uv_set_->count(); ++i) have << uv_set_->itemText(i);
-        if (have != names) {
-            uv_set_->clear();
-            uv_set_->addItems(names);
+        QString text = " ";
+        if (scene == "shell" && !kinds.isEmpty()) {
+            const QJsonArray shells = ask("polyEvaluate", QJsonObject{{"activeUVShells", true}}).toArray();
+            const int n = shells.isEmpty() ? total : shells.size();
+            text = n == 1 ? "1 UV shell selected" : QString("%1 UV shells selected").arg(n);
+        } else if (kinds.size() > 1) {
+            text = "Multiple components selected";
+        } else if (!kinds.isEmpty() && total > 0) {
+            const QString kind = *kinds.begin();
+            if (kind == "map") text = total == 1 ? "1 UV selected" : QString("%1 UVs selected").arg(total);
+            else if (kind == "f") text = total == 1 ? "1 face selected" : QString("%1 faces selected").arg(total);
+            else if (kind == "e") text = total == 1 ? "1 edge selected" : QString("%1 edges selected").arg(total);
+            else if (kind == "vtx") text = total == 1 ? "1 vertex selected" : QString("%1 vertices selected").arg(total);
+            else text = total == 1 ? "1 component selected" : QString("%1 components selected").arg(total);
+        } else if (!kinds.isEmpty() && total == 0) {
+            text = " ";
+        } else if (objects > 0) {
+            text = objects == 1 ? "1 object selected" : QString("%1 objects selected").arg(objects);
         }
-        uv_set_->setEnabled(!names.isEmpty());
-        if (uv_set_->currentText() != cur) uv_set_->setCurrentText(cur);
+        count->setText(text);
     }
     QJsonObject t = query("uvTexture").toObject();
     QJsonArray r = t["repeat"].toArray(), o = t["offset"].toArray();
     canvas_->set_image(t["path"].toString(), r.isEmpty() ? QPointF(1, 1) : QPointF(r.at(0).toDouble(), r.at(1).toDouble()), o.isEmpty() ? QPointF(0, 0) : QPointF(o.at(0).toDouble(), o.at(1).toDouble()));
+    refresh_uv_sets_list();
+    // The toolbar's texture field names the material's surface shader, as the reference's does.
+    if (auto* field = findChild<QLineEdit*>("uvTbTextureField")) {
+        QString shader;
+        QStringList nodes;
+        if (!uv_mesh.isEmpty()) nodes << uv_mesh;
+        for (const QString& path : canvas_->mesh_paths()) if (!nodes.contains(path)) nodes << path;
+        for (const QString& node : QStringList(nodes)) {
+            for (const QJsonValue& sh : ask("listRelatives", QJsonObject{{"args", QJsonArray{node}}, {"shapes", true}, {"fullPath", true}}).toArray())
+                if (!nodes.contains(sh.toString())) nodes << sh.toString();
+        }
+        for (const QString& node : nodes) {
+            const QJsonArray sgs = ask("listConnections", QJsonObject{{"args", QJsonArray{node}}, {"type", "shadingEngine"}}).toArray();
+            for (const QJsonValue& sg : sgs) {
+                const QJsonArray mats = ask("listConnections", QJsonObject{{"args", QJsonArray{sg.toString() + ".surfaceShader"}}}).toArray();
+                if (!mats.isEmpty()) { shader = mats.first().toString().section('.', 0, 0); break; }
+            }
+            if (!shader.isEmpty()) break;
+        }
+        if (shader.isEmpty() && !t["path"].toString().isEmpty()) shader = QFileInfo(t["path"].toString()).completeBaseName();
+        field->setText(shader);
+    }
+    sync_toolkit_controls();
+    if (toolbar_act_) {
+        if (auto* tb = findChild<QToolBar*>("uvTopToolbar")) {
+            QSignalBlocker hold(toolbar_act_);
+            toolbar_act_->setChecked(tb->isVisible());
+        }
+    }
+    sync_ui();
     canvas_->update();
 }
 

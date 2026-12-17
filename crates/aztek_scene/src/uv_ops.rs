@@ -824,25 +824,47 @@ pub fn fit_projection(g: &mut Graph, node: NodeId, m: &Mesh, faces: &[Index], ty
     Ok(())
 }
 
+fn uv_state_of(d: &NodeData) -> String {
+    d.ty().attr_index("uvState").map(|i| d.string(i).to_string()).unwrap_or_default()
+}
+
+fn finish_uv_output(d: &mut NodeData, mut m: Mesh, state: &str) {
+    if !state.trim().is_empty() {
+        crate::history::apply_uv_state(&mut m, state);
+    }
+    d.set_output(OUT, PlugValue::Mesh(Some(Arc::new(m))));
+}
+
+fn finish_uv_output_ptr(d: &mut NodeData, input: Arc<Mesh>, state: &str) {
+    if state.trim().is_empty() {
+        d.set_output(OUT, PlugValue::Mesh(Some(input)));
+    } else {
+        let mut m = (*input).clone();
+        crate::history::apply_uv_state(&mut m, state);
+        d.set_output(OUT, PlugValue::Mesh(Some(Arc::new(m))));
+    }
+}
+
 impl NodeBehavior for UvEditNode {
     fn compute(&mut self, _ctx: &EvalContext, d: &mut NodeData) {
         let Some(input) = d.mesh(IN).cloned() else {
             d.set_output(OUT, PlugValue::Mesh(None));
             return;
         };
+        let uv_state = uv_state_of(d);
         // HasNoEffect: the mesh passes through.
         if crate::history_qe::node_state(d) == 1 {
-            d.set_output(OUT, PlugValue::Mesh(Some(input)));
+            finish_uv_output_ptr(d, input, &uv_state);
             return;
         }
         // polyTransfer: what it copies, taken from the other mesh as it is now.
         if let Some(m) = crate::poly_tail::uv_node_live(d, &input) {
-            d.set_output(OUT, PlugValue::Mesh(Some(Arc::new(m))));
+            finish_uv_output(d, m, &uv_state);
             return;
         }
         // Settings changed since the edit was made: made again from them.
         if let Some(m) = crate::poly_model::live_uv(d, &input) {
-            d.set_output(OUT, PlugValue::Mesh(Some(Arc::new(m))));
+            finish_uv_output(d, m, &uv_state);
             return;
         }
         // Moved from where the projection fitted: reproject from the attributes.
@@ -851,7 +873,7 @@ impl NodeBehavior for UvEditNode {
             if !fitted.is_empty() && fitted != projection_state(d) {
                 let mut m = (*input).clone();
                 reproject(d, ty, &mut m);
-                d.set_output(OUT, PlugValue::Mesh(Some(Arc::new(m))));
+                finish_uv_output(d, m, &uv_state);
                 return;
             }
         }
@@ -860,12 +882,12 @@ impl NodeBehavior for UvEditNode {
             _ => None,
         };
         let Some(e) = edit.filter(|e| !e.uvs.is_empty() || !e.seams.is_empty()) else {
-            d.set_output(OUT, PlugValue::Mesh(Some(input)));
+            finish_uv_output_ptr(d, input, &uv_state);
             return;
         };
         let mut m = (*input).clone();
         e.apply(&mut m);
-        d.set_output(OUT, PlugValue::Mesh(Some(Arc::new(m))));
+        finish_uv_output(d, m, &uv_state);
     }
     fn as_any(&self) -> &dyn Any {
         self
@@ -1149,8 +1171,9 @@ impl NodeBehavior for AutoProjNode {
             d.set_output(OUT, PlugValue::Mesh(None));
             return;
         };
+        let uv_state = uv_state_of(d);
         if matches!(crate::history_qe::node_state(d), 1 | 4) {
-            d.set_output(OUT, PlugValue::Mesh(Some(input)));
+            finish_uv_output_ptr(d, input, &uv_state);
             return;
         }
         if matches!(crate::history_qe::node_state(d), 2 | 5) {
@@ -1162,7 +1185,7 @@ impl NodeBehavior for AutoProjNode {
             let mut m = (*input).clone();
             let faces: Vec<Index> = crate::history::parse_components(d.string(AUTO_FACES)).into_iter().collect();
             auto_project(&mut m, &faces, &o);
-            d.set_output(OUT, PlugValue::Mesh(Some(Arc::new(m))));
+            finish_uv_output(d, m, &uv_state);
             return;
         }
         let edit = match d.value(EDIT) {
@@ -1173,7 +1196,7 @@ impl NodeBehavior for AutoProjNode {
         if let Some(e) = edit {
             e.apply(&mut m);
         }
-        d.set_output(OUT, PlugValue::Mesh(Some(Arc::new(m))));
+        finish_uv_output(d, m, &uv_state);
     }
     fn as_any(&self) -> &dyn Any {
         self
@@ -1289,6 +1312,14 @@ fn register_types_now() {
                 // After the projection's attributes, whose places are fixed.
                 own.extend(crate::poly_tail::uv_node_attrs(name));
                 own.extend(crate::poly_tail::sph_attrs(name));
+                own.push(AttrDef {
+                    name: "uvState".into(),
+                    ty: PlugType::String,
+                    default_value: PlugValue::String(String::new()),
+                    flags: flags::INPUT | flags::STORABLE | flags::HIDDEN,
+                    doc: "UV set switches, renames, deletes and propagated sets applied after this node's edit.".into(),
+                    ..Default::default()
+                });
                 own
             },
             create: Some(if *name == "polyAutoProj" { Arc::new(|| Box::new(AutoProjNode) as Box<dyn NodeBehavior>) } else { Arc::new(move || Box::new(UvEditNode { projection }) as Box<dyn NodeBehavior>) }),
@@ -2302,7 +2333,17 @@ pub(crate) fn evaluate(m: &Mesh, t: &Target, flag: &str, shell: i64, what: &str)
         }
         "boundingBox2d" | "boundingBoxComponent2d" => {
             let faces = target_faces(m, t, &tp);
-            let corners: Vec<Index> = if flag == "boundingBox2d" { (0..m.corner_capacity()).filter(|&c| m.corner_valid(c)).collect() } else { corners_of(m, &tp, &faces, &t.maps) };
+            let corners: Vec<Index> = if flag == "boundingBox2d" {
+                (0..m.corner_capacity()).filter(|&c| m.corner_valid(c)).collect()
+            } else if !t.maps.is_empty() && t.faces.is_empty() {
+                // Selected UVs only, not every corner of the faces those UVs lie on.
+                let mut cs: Vec<Index> = t.maps.iter().filter_map(|&i| tp.maps.get(i as usize)).flatten().copied().collect();
+                cs.sort_unstable();
+                cs.dedup();
+                cs
+            } else {
+                corners_of(m, &tp, &faces, &t.maps)
+            };
             let (mut lo, mut hi) = ([f64::MAX; 2], [f64::MIN; 2]);
             for c in corners {
                 let q = uv_of(uv, c);
