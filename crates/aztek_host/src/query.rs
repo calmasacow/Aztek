@@ -131,6 +131,7 @@ fn outliner_node_with(g: &Graph, id: NodeId, shapes: bool, show_intermediate: bo
         "path": g.path(id),
         "type": n.ty().name,
         "icon": icon,
+        "uuid": n.uuid(),
         "usdShape": usd_shape_of(g, id),
         "referenced": n.reference_id() != 0,
         "selected": sel.contains(&id),

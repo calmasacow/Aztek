@@ -36,6 +36,13 @@ namespace az {
 
 namespace {
 
+// A rename changes paths. Keep expansion on the node, leaving path-only rows such as USD prims alone.
+QString expansion_key(QTreeWidgetItem* item) {
+    const QString uuid = item->data(0, Qt::UserRole + 3).toString();
+    return uuid.isEmpty() ? item->data(0, Qt::UserRole).toString() : uuid;
+}
+
+
 // A tint picked for a dark list, kept readable on a light one (#115): the same hue, dark enough for the list's base.
 QColor readable(const QColor& c) {
     const QColor base = qApp->palette().color(QPalette::Base);
@@ -280,15 +287,14 @@ Outliner::Outliner(QWidget* parent) : Panel(parent) {
     lay->addWidget(tree_, 1);
     connect(tree_, &QTreeWidget::itemSelectionChanged, this, &Outliner::selection_changed);
     connect(tree_, &QTreeWidget::itemExpanded, this, [this](QTreeWidgetItem* it) {
-        const QString path = it->data(0, Qt::UserRole).toString();
-        expanded_.insert(path);
+        expanded_.insert(expansion_key(it));
         // Prims are listed when asked for: a stage can hold far more than a tree should build.
         if (!updating_ && it->childCount() == 1 && it->child(0)->data(0, Qt::UserRole).toString().isEmpty()) QTimer::singleShot(0, this, [this] {
             last_shape_.clear();
             refresh();
         });
     });
-    connect(tree_, &QTreeWidget::itemCollapsed, this, [this](QTreeWidgetItem* it) { expanded_.remove(it->data(0, Qt::UserRole).toString()); });
+    connect(tree_, &QTreeWidget::itemCollapsed, this, [this](QTreeWidgetItem* it) { expanded_.remove(expansion_key(it)); });
     connect(tree_, &QTreeWidget::itemChanged, this, [this](QTreeWidgetItem* it, int) {
         if (updating_) return;
         QString path = it->data(0, Qt::UserRole).toString();
@@ -681,6 +687,7 @@ void Outliner::add(QTreeWidgetItem* parent, const QJsonObject& node) {
     it->setData(0, Qt::UserRole, path);
     it->setData(0, Qt::UserRole + 1, ic);
     it->setData(0, Qt::UserRole + 2, node["type"].toString());
+    it->setData(0, Qt::UserRole + 3, node["uuid"].toString());
     if (node["material"].toBool() || node["member"].toBool()) it->setForeground(0, readable(QColor(190, 175, 140)));
     if (show_icons_) {
         QIcon shown = icon(ic, 16);
@@ -756,7 +763,7 @@ void Outliner::add(QTreeWidgetItem* parent, const QJsonObject& node) {
         }
     }
     if (node["selected"].toBool()) it->setSelected(true);
-    if (expanded_.contains(path)) it->setExpanded(true);
+    if (expanded_.contains(expansion_key(it))) it->setExpanded(true);
     if (!filter.isEmpty()) {
         // Glob search: *arm*, or plain text anywhere in the name.
         QRegularExpression re(QRegularExpression::wildcardToRegularExpression(filter.contains('*') || filter.contains('?') ? filter : "*" + filter + "*"), QRegularExpression::CaseInsensitiveOption);
