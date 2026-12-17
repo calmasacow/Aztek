@@ -3566,6 +3566,10 @@ impl Viewport {
         if !self.manipulates() {
             return None;
         }
+        self.selection_pivot(s, items)
+    }
+
+    fn selection_pivot(&self, s: &mut Session, items: &[DrawItem]) -> Option<DVec3> {
         if let Some(p) = crate::ctx_cmds::manip_pivot_override() {
             if !s.graph.selection().is_empty() {
                 return Some(p);
@@ -3615,6 +3619,16 @@ impl Viewport {
             }
         }
         (n > 0.0).then(|| sum / n)
+    }
+
+    pub fn soft_circle(&mut self, s: &mut Session, items: &[DrawItem], px: DVec2) -> (DVec3, DVec3) {
+        if let Some(pivot) = self.selection_pivot(s, items) {
+            return (pivot, self.cam.dir_to_eye());
+        }
+        match self.brush_hit(s, items, px) {
+            Some((_, wp, n)) => (wp, n),
+            None => (self.place_point(px), self.cam.dir_to_eye()),
+        }
     }
 
     /// Works out the manipulator's axes for the axis orientation in Tool Settings. The move tool honours every mode; rotate

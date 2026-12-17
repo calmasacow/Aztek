@@ -384,12 +384,9 @@ impl View {
             }
         }
         self.vp.node_lines = if self.vp.tool == Tool::ShowManip && !self.brush_adjust { crate::node_manip::draw_lines(core, &self.vp, self.dpr) } else { Vec::new() };
-        // B held: the falloff's reach as a circle on the surface under the mouse.
+        // B held: show the falloff at the selection pivot, or under the mouse without a pivot.
         if let (true, Some(px)) = (self.brush_adjust, self.soft_cursor) {
-            let (centre, normal) = match self.vp.brush_hit(&core.s, &items, px) {
-                Some((_, wp, n)) => (wp, n),
-                None => (self.vp.place_point(px), self.vp.cam.dir_to_eye()),
-            };
+            let (centre, normal) = self.vp.soft_circle(&mut core.s, &items, px);
             let r = aztek_scene::soft_select::state().1;
             let (u, v) = normal.normalize_or_zero().any_orthonormal_pair();
             let at = |k: i32| centre + (u * (k as f64 / 64.0 * std::f64::consts::TAU).cos() + v * (k as f64 / 64.0 * std::f64::consts::TAU).sin()) * r;
