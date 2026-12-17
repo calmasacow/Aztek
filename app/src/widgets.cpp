@@ -254,6 +254,15 @@ OptionsDialog::OptionsDialog(const QString& command, const QString& title) : QDi
             }
             readers_.append([sbs, name](QJsonObject& o) { o[name] = QJsonArray{sbs[0]->value(), sbs[1]->value(), sbs[2]->value()}; });
             w = row;
+        } else if (kind == "searchReplace") {
+            const QJsonArray pair = dflt.toArray();
+            auto* search = new QLineEdit(pair.at(0).toString(), this);
+            auto* replace = new QLineEdit(pair.at(1).toString(), this);
+            form->addRow(r["label"].toString() + ":", search);
+            form->addRow("Replace with:", replace);
+            readers_.append([search, replace, name](QJsonObject& o) {
+                if (!search->text().isEmpty()) o[name] = QJsonArray{search->text(), replace->text()};
+            });
         } else if (kind == "axes") {
             // All, X, Y, Z: the axes left out are what the flag skips.
             auto* row = new QWidget(this);
@@ -427,6 +436,7 @@ QJsonObject OptionsDialog::collect() const {
 void OptionsDialog::store(const QJsonObject& call) const {
     QSettings s;
     s.beginGroup("options/" + command_);
+    if (command_ == "mirrorJoint" && !call.contains("searchReplace")) s.remove("searchReplace");
     for (auto it = call.begin(); it != call.end(); ++it) {
         QJsonArray wrap{it.value()};
         QString text = QString::fromUtf8(QJsonDocument(wrap).toJson(QJsonDocument::Compact));

@@ -130,7 +130,8 @@ pub fn rows(command: &str) -> Vec<Value> {
             f("weight", "Weight", 1.0),
             f("positionWeight", "POWeight", 1.0),
         ],
-        "mirrorJoint" => vec![b("mirrorXY", "Mirror across XY", false), b("mirrorYZ", "Mirror across YZ", true), b("mirrorXZ", "Mirror across XZ", false), b("mirrorBehavior", "Mirror function: Behavior", true)],
+        "mirrorJoint" => vec![b("mirrorXY", "Mirror across XY", false), b("mirrorYZ", "Mirror across YZ", true), b("mirrorXZ", "Mirror across XZ", false), b("mirrorBehavior", "Mirror function: Behavior", true),
+            json!({"flag": "searchReplace", "kind": "searchReplace", "label": "Search for", "default": ["", ""]})],
         // Deform
         "lattice" => vec![
             v3("divisions", "Divisions", [2.0, 5.0, 2.0]),
