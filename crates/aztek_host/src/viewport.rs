@@ -1978,12 +1978,12 @@ impl Viewport {
                     if !planar && !self.back {
                     if let Some((ti, tn)) = &entry.mirror_tint {
                         r.bind(gpu, Kind::Tint);
-                        r.push(gpu, &push(mvp, world, view, [0.2, 0.6, 1.0, 0.45], 2e-4, 1.0));
+                        r.push(gpu, &push(mvp, world, view, [0.2, 0.6, 1.0, 0.45], self.cam.component_bias(2e-4), 1.0));
                         r.draw(gpu, vb, Some((ti, *tn)), 0);
                     }
                     if let Some((ti, tn)) = &entry.tint {
                         r.bind(gpu, Kind::Tint);
-                        r.push(gpu, &push(mvp, world, view, [1.0, 0.45, 0.05, 0.45], 2e-4, 1.0));
+                        r.push(gpu, &push(mvp, world, view, [1.0, 0.45, 0.05, 0.45], self.cam.component_bias(2e-4), 1.0));
                         r.draw(gpu, vb, Some((ti, *tn)), 0);
                     }
                     }
@@ -2008,7 +2008,7 @@ impl Viewport {
                     let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &lv);
                     r.bind(gpu, Kind::Lines);
                     r.set_line_width(gpu, 1.0);
-                    r.push(gpu, &push(mvp, world, view, [1.0; 4], 1.5e-3 + retopo, 1.0));
+                    r.push(gpu, &push(mvp, world, view, [1.0; 4], self.cam.component_bias(1.5e-3) + retopo, 1.0));
                     r.draw(gpu, &b, None, lv.len() as u32);
                     gpu.drop_buffer(b);
                 }
@@ -2016,13 +2016,13 @@ impl Viewport {
             if let Some((lb, ln)) = entry.lines.as_ref().filter(|_| overlay.is_none() && !planar && !self.back) {
                 r.bind(gpu, if self.disp.xray_active && hilited { Kind::LinesOnTop } else { Kind::Lines });
                 r.set_line_width(gpu, if selected && mode == ComponentMode::Object { 1.5 } else { 1.0 });
-                r.push(gpu, &push(mvp, world, view, [1.0; 4], 1.5e-3 + retopo, 1.0));
+                r.push(gpu, &push(mvp, world, view, [1.0; 4], self.cam.component_bias(1.5e-3) + retopo, 1.0));
                 r.draw(gpu, lb, None, *ln);
             }
             if !planar && !self.back {
                 if let Some((pb, pn)) = &entry.points {
                     r.bind(gpu, if self.disp.xray_active && hilited { Kind::PointsOnTop } else { Kind::Points });
-                    r.push(gpu, &push(mvp, world, view, [1.0; 4], 2e-3, (5.0 * scale) as f32));
+                    r.push(gpu, &push(mvp, world, view, [1.0; 4], self.cam.component_bias(2e-3), (5.0 * scale) as f32));
                     r.draw(gpu, pb, None, *pn);
                 }
             }
@@ -3337,11 +3337,11 @@ impl Viewport {
         let mvp = self.view_proj() * it.world;
         if matches!(kind, ComponentMode::Vertex | ComponentMode::Uv | ComponentMode::VertexFace) {
             r.bind(gpu, Kind::Points);
-            r.push(gpu, &push(mvp, it.world, self.cam.view(), [1.0; 4], 2.5e-3, (7.0 * scale) as f32));
+            r.push(gpu, &push(mvp, it.world, self.cam.view(), [1.0; 4], self.cam.component_bias(2.5e-3), (7.0 * scale) as f32));
         } else {
             r.bind(gpu, Kind::Lines);
             r.set_line_width(gpu, (2.0 * scale) as f32);
-            r.push(gpu, &push(mvp, it.world, self.cam.view(), [1.0; 4], 2.5e-3, 1.0));
+            r.push(gpu, &push(mvp, it.world, self.cam.view(), [1.0; 4], self.cam.component_bias(2.5e-3), 1.0));
         }
         r.draw(gpu, &b, None, v.len() as u32);
         gpu.drop_buffer(b);

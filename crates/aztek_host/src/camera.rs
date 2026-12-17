@@ -70,6 +70,21 @@ impl Camera {
         c
     }
 
+    fn ortho_far(&self) -> f64 {
+        self.distance * 4.0 + 1e5
+    }
+
+    /// The shaders multiply reversed depth by 1 + bias. Orthographic depth is linear,
+    /// so measure the pull against the visible width instead of the whole clip range.
+    pub fn component_bias(&self, bias: f32) -> f32 {
+        if !self.ortho() {
+            return bias;
+        }
+        let zoom = self.pan_zoom.map_or(1.0, |p| p[2].max(1e-4));
+        let width = self.ortho_width / zoom;
+        (bias * (width / (self.ortho_far() - self.distance)) as f32).max(f32::EPSILON)
+    }
+
     pub fn ortho(&self) -> bool {
         self.orthographic
     }
@@ -117,7 +132,7 @@ impl Camera {
             let hw = self.ortho_width * 0.5;
             let hh = hw / aspect.max(1e-6);
             // far then near: depth runs 1 at the eye to 0 far away.
-            DMat4::orthographic_rh(-hw, hw, -hh, hh, self.distance * 4.0 + 1e5, 0.0)
+            DMat4::orthographic_rh(-hw, hw, -hh, hh, self.ortho_far(), 0.0)
         } else {
             let near = (self.distance * 0.01).clamp(0.01, 10.0);
             DMat4::perspective_infinite_reverse_rh(self.vfov(aspect), aspect, near)
