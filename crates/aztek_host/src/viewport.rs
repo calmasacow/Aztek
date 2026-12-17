@@ -4134,6 +4134,12 @@ impl Viewport {
         }
     }
 
+    /// Keep Grab at the stroke's depth, even when the pointer crosses the silhouette.
+    pub fn grab_hit(&self, px: DVec2, anchor: DVec3) -> Option<(DVec3, DVec3)> {
+        let normal = self.cam.dir_to_eye();
+        self.plane_hit(anchor, normal, px).map(|p| (p, normal))
+    }
+
     fn plane_hit(&self, pivot: DVec3, n: DVec3, px: DVec2) -> Option<DVec3> {
         let (o, d) = self.cam.ray(px, self.size());
         let den = d.dot(n);
