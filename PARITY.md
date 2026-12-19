@@ -1485,6 +1485,8 @@ the reference's order (docs/issues/107-modeling-toolkit.png).
 
 ### Joint Tool quits on Enter (17/11/2026, #106)
 
+19/12/2026 (#2045). Enter selects the first joint placed in the chain unless the tool creates an IK handle.
+
 Enter ends the joint chain (with an IK handle down it when the tool's settings make one) and, as the reference's
 does, leaves the Joint Tool for the Select tool; the help line says which tool is on (docs/issues/106-joint-tool-quits.png: the help line before and
 after Enter).
