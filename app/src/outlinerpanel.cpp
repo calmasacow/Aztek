@@ -742,7 +742,7 @@ void Outliner::add(QTreeWidgetItem* parent, const QJsonObject& node) {
     if (!stage.isEmpty() && (path.section('|', -1) != stage.section('|', -1) || node["icon"].toString().isEmpty() == false)) {
         bool shape_shown = false;
         for (const QJsonValue& c : node["children"].toArray()) shape_shown |= !c.toObject()["usdShape"].toString().isEmpty();
-        if (!shape_shown) add_prims(it, stage, "/", path);
+        if (!shape_shown) add_prims(it, stage, "/", expansion_key(it));
     }
     if (attrs_) {
         // Channels as children, Display > Attributes.
