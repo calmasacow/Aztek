@@ -5,8 +5,9 @@ Usage: uv_editor.py build/aztek
 
 Runs the app with a startup script that opens the UV Editor, then checks the toolkit hierarchy, Move U/V fields and
 Step Snap, pivot presets/Modify > Rotate and selection replacement, Clear Selection, selection counter, Measure,
-UV Sets multi-mesh edit/propagate, Auto-Load, disabled isolate/colour-management controls, toolbar reset and icon
-distinctness. Exits 0 when all checks pass.
+UV Sets multi-mesh edit/propagate, Auto-Load, disabled isolate/colour-management controls, toolbar reset, UV Soft
+Selection (toolkit linkage, B tap/drag guide, heat map, weighted edits, Pin Tool context) and icon distinctness.
+Exits 0 when all checks pass.
 """
 import os
 import subprocess
@@ -57,6 +58,14 @@ def main():
         mu = find("uvTkMoveU"); mv = find("uvTkMoveV"); retain = find("uvTkRetainSpacing")
         step = find("uvTkMoveStep"); stepmode = find("uvTkMoveSnapMode"); steptoggle = find("uvTkMoveSnapToggle")
         cnt = find("uvTkSelectionCount")
+
+        def manip_diff_pixels(tool_key=QtCore.Qt.Key_W):
+            canvas.setFocus(); QTest.keyClick(canvas, tool_key); QTest.qWait(90)
+            a = canvas.grab().toImage()
+            QTest.keyClick(canvas, QtCore.Qt.Key_Q); QTest.qWait(90)
+            b = canvas.grab().toImage()
+            QTest.keyClick(canvas, QtCore.Qt.Key_W); QTest.qWait(90)
+            return sum(1 for y in range(0, a.height(), 2) for x in range(0, a.width(), 2) if a.pixel(x, y) != b.pixel(x, y))
 
         # Hierarchy and default state.
         heads = {b.text(): b for b in win.findChildren(QtWidgets.QToolButton) if b.property("uvFold")}
@@ -835,6 +844,9 @@ def main():
         def uv_of(mesh, map_id):
             return tuple(cmds.polyEditUV("%s.map[%d]" % (mesh, map_id), query=True))
         cmds.polyCube(name="objManip")
+        cmds.select("objManip.map[0]", replace=True); QTest.qWait(250)
+        single_manip = manip_diff_pixels()
+        check("UV mode draws the canvas manipulator for a single selected UV", single_manip > 0, single_manip)
         cmds.select("objManip.map[0:3]", replace=True); QTest.qWait(250)
         canvas.setFocus()
         check("UV mode draws the canvas manipulator", yellow_manip_pixels() > 0, yellow_manip_pixels())
@@ -1229,6 +1241,180 @@ def main():
               heads["Selection"].isChecked() and not heads["Transform"].isChecked() and
               all(not heads[k].isChecked() for k in ("Cut and Sew", "Create") if k in heads) and
               find("uvTkPivot4").isChecked() and not find("uvTkEditPivot").isChecked())
+
+        # UV Soft Selection: toolkit linkage, B tap/drag, heat map, weighted UV edits and Pin Tool context.
+        if not heads["Soft Selection"].isChecked():
+            heads["Soft Selection"].click(); QTest.qWait(100)
+        soft_chk = find("uvTkSoftSelect"); soft_mode = find("uvTkSoftFalloffMode")
+        soft_rad = find("uvTkSoftRadius"); soft_curve = find("uvTkSoftCurve"); soft_reset = find("uvTkSoftResetCurve")
+        check("UV Toolkit Soft Selection controls exist",
+              soft_chk is not None and soft_mode is not None and soft_rad is not None and
+              soft_curve is not None and soft_reset is not None)
+        cmds.softSelect(softSelectEnabled=0, softSelectDistance=5.0, softSelectUVDistance=0.5, softSelectFalloff=0)
+        cmds.softSelectCurve(preset="Smooth")
+        cmds.polyPlane(name="softProbe", width=4.0, height=4.0, subdivisionsX=4, subdivisionsY=4)
+        cmds.select("softProbe", replace=True); QTest.qWait(300)
+        check("toolkit soft controls load the UV radius and state",
+              not soft_chk.isChecked() and abs(soft_rad.value() - 0.5) < 1e-4 and soft_mode.currentIndex() == 0 and
+              not soft_rad.isEnabled() and not soft_curve.isEnabled() and not soft_reset.isEnabled(),
+              (soft_chk.isChecked(), soft_rad.value(), soft_mode.currentIndex(), soft_rad.isEnabled()))
+        def soft_map_uv(mesh, i):
+            v = cmds.polyEditUV("%s.map[%d]" % (mesh, i), query=True)
+            return (v[0], v[1])
+        def soft_all_uvs(mesh, count):
+            return [soft_map_uv(mesh, i) for i in range(count)]
+        def soft_map_near(mesh, count, u, v):
+            return min(range(count), key=lambda i: (soft_map_uv(mesh, i)[0] - u) ** 2 + (soft_map_uv(mesh, i)[1] - v) ** 2)
+        soft_count = 25
+        soft_sel = soft_map_near("softProbe", soft_count, 0.0, 0.0)
+        soft_near = soft_map_near("softProbe", soft_count, 0.25, 0.0)
+        cmds.select("softProbe.map[%d]" % soft_sel, replace=True); QTest.qWait(250)
+
+        # Toolkit -> state: checkbox enables controls, mode sets the falloff, and the radius is the UV radius only.
+        soft_chk.click(); QTest.qWait(150)
+        check("toolkit checkbox turns UV soft selection on",
+              cmds.softSelect(q=True, softSelectEnabled=True) != 0 and soft_rad.isEnabled() and soft_curve.isEnabled())
+        soft_rad.setValue(0.75); soft_rad.editingFinished.emit(); QTest.qWait(150)
+        check("toolkit radius edits softSelectUVDistance, not the 3D radius",
+              abs(cmds.softSelect(q=True, softSelectUVDistance=True) - 0.75) < 1e-4 and
+              abs(cmds.softSelect(q=True, softSelectDistance=True) - 5.0) < 1e-4)
+        soft_mode.setCurrentIndex(1); soft_mode.activated.emit(1); QTest.qWait(120)
+        check("toolkit falloff mode reaches the host",
+              cmds.softSelect(q=True, softSelectFalloff=True) == 1)
+        soft_mode.setCurrentIndex(0); soft_mode.activated.emit(0); QTest.qWait(120)
+        # Curve widget follows an external curve change and Reset Curve restores Smooth in both places.
+        smooth_img = soft_curve.grab().toImage()
+        cmds.softSelectCurve(preset="Linear")
+        soft_mode.setCurrentIndex(0); soft_mode.activated.emit(0); QTest.qWait(120)
+        linear_img = soft_curve.grab().toImage()
+        check("falloff curve widget follows curve changes", smooth_img != linear_img)
+        soft_reset.click(); QTest.qWait(150)
+        reset_curve_img = soft_curve.grab().toImage()
+        check("Reset Curve restores Smooth and refreshes the widget",
+              cmds.softSelect(q=True, softSelectCurve=True) == "1,0,2,0,1,2" and reset_curve_img == smooth_img)
+        soft_rad.setValue(0.5); soft_rad.editingFinished.emit(); QTest.qWait(120)
+
+        # B tap toggles soft selection in the UV Editor and updates the toolkit checkbox.
+        soft_chk.click(); QTest.qWait(120)
+        check("toolkit checkbox turns UV soft selection back off",
+              cmds.softSelect(q=True, softSelectEnabled=True) == 0)
+        cmds.select("softProbe.map[%d]" % soft_sel, replace=True); QTest.qWait(250)
+        soft_off_img = canvas.grab().toImage()
+        canvas.setFocus(); QTest.keyClick(canvas, QtCore.Qt.Key_B); QTest.qWait(180)
+        check("B tap toggles UV Soft Selection and syncs the toolkit",
+              cmds.softSelect(q=True, softSelectEnabled=True) != 0 and soft_chk.isChecked() and soft_rad.isEnabled())
+        # B pressed while a UV Toolkit field has focus still routes to the canvas, without recursing in the key filter.
+        soft_rad.setFocus(); QTest.qWait(60)
+        QTest.keyClick(soft_rad, QtCore.Qt.Key_B); QTest.qWait(180)
+        check("B from a UV toolkit field toggles UV Soft Selection and syncs the toolkit",
+              cmds.softSelect(q=True, softSelectEnabled=True) == 0 and not soft_chk.isChecked())
+        canvas.setFocus(); QTest.keyClick(canvas, QtCore.Qt.Key_B); QTest.qWait(180)
+        cmds.select("softProbe.map[%d]" % soft_sel, replace=True); QTest.qWait(250)
+        soft_manips = [manip_diff_pixels(key) for key in (QtCore.Qt.Key_W, QtCore.Qt.Key_E, QtCore.Qt.Key_R)]
+        check("Move/Rotate/Scale manipulators show for a single UV with soft selection enabled",
+              all(c > 0 for c in soft_manips), soft_manips)
+
+        # Heat map: selected UV is yellow, a falloff neighbour red at the default ramp.
+        cmds.select("softProbe.map[%d]" % soft_sel, replace=True); QTest.qWait(300)
+        cw, ch = canvas.width(), canvas.height(); csc = min(cw, ch) * 0.85
+        def soft_screen(u, v):
+            return QtCore.QPoint(int(round(cw / 2 + (u - 0.5) * csc)), int(round(ch / 2 - (v - 0.5) * csc)))
+        heat = canvas.grab().toImage()
+        def pixels_near(im, p, radius, pred):
+            n = 0
+            for yy in range(max(0, p.y() - radius), min(im.height(), p.y() + radius + 1)):
+                for xx in range(max(0, p.x() - radius), min(im.width(), p.x() + radius + 1)):
+                    c = im.pixelColor(xx, yy)
+                    if pred(c): n += 1
+            return n
+        sel_uv = soft_map_uv("softProbe", soft_sel)
+        near_uv = soft_map_uv("softProbe", soft_near)
+        sel_yellow = pixels_near(heat, soft_screen(*sel_uv), 5, lambda c: c.red() > 180 and c.green() > 180 and c.blue() < 120)
+        near_red = pixels_near(heat, soft_screen(*near_uv), 5, lambda c: c.red() > 170 and c.green() < 80 and c.blue() < 80)
+        check("soft selection draws the falloff heat map on affected UVs",
+              sel_yellow > 0 and near_red > 0 and heat != soft_off_img, (sel_yellow, near_red, heat != soft_off_img))
+        # A curve change updates the heat map too.
+        cmds.softSelectCurve(preset="Linear")
+        soft_mode.setCurrentIndex(0); soft_mode.activated.emit(0); QTest.qWait(180)
+        check("falloff heat map follows the curve", canvas.grab().toImage() != heat)
+        cmds.softSelectCurve(preset="Smooth")
+        soft_mode.setCurrentIndex(0); soft_mode.activated.emit(0); QTest.qWait(180)
+
+        # Weighted UV edit follows the curve and undoes as one step.
+        cmds.select("softProbe.map[%d]" % soft_sel, replace=True); QTest.qWait(250)
+        before_all = soft_all_uvs("softProbe", soft_count)
+        before_sel = soft_map_uv("softProbe", soft_sel)
+        before_near = soft_map_uv("softProbe", soft_near)
+        cmds.polyEditUV("softProbe.map[%d]" % soft_sel, u=0.2, v=0.0)
+        after_sel = soft_map_uv("softProbe", soft_sel)
+        after_near = soft_map_uv("softProbe", soft_near)
+        check("weighted UV edit moves the selection fully and the neighbour by the curve",
+              abs((after_sel[0] - before_sel[0]) - 0.2) < 2e-3 and
+              abs((after_near[0] - before_near[0]) - 0.1) < 2e-3,
+              (before_sel, after_sel, before_near, after_near))
+        cmds.undo(); QTest.qWait(200)
+        check("weighted UV edit is one undo step", soft_all_uvs("softProbe", soft_count) == before_all)
+
+        # B held and dragged sizes the UV radius with a canvas guide and no UV edit.
+        cmds.select("softProbe.map[%d]" % soft_sel, replace=True); QTest.qWait(250)
+        cmds.softSelect(softSelectUVDistance=0.5)
+        soft_rad.setValue(0.5); soft_rad.editingFinished.emit(); QTest.qWait(120)
+        canvas.setFocus(); QTest.qWait(60)
+        guide_off = canvas.grab().toImage()
+        QTest.keyPress(canvas, QtCore.Qt.Key_B); QTest.qWait(100)
+        guide_on = canvas.grab().toImage()
+        check("holding B shows the UV falloff radius guide", guide_on != guide_off)
+        start_uvs = soft_all_uvs("softProbe", soft_count)
+        p0 = QtCore.QPoint(cw // 2, ch // 2); p1 = p0 + QtCore.QPoint(80, 0)
+        QTest.mousePress(canvas, QtCore.Qt.LeftButton, pos=p0); QTest.qWait(50)
+        drag_ev = QtGui.QMouseEvent(QtCore.QEvent.MouseMove, QtCore.QPointF(p1), QtCore.QPointF(canvas.mapToGlobal(p1)),
+                                    QtCore.Qt.NoButton, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier)
+        QtWidgets.QApplication.sendEvent(canvas, drag_ev); QTest.qWait(120)
+        new_radius = cmds.softSelect(q=True, softSelectUVDistance=True)
+        check("B drag changes the UV radius and live toolkit value without touching 3D radius",
+              abs(new_radius - (0.5 + 80.0 / csc)) < 0.05 and
+              abs(cmds.softSelect(q=True, softSelectDistance=True) - 5.0) < 1e-4 and
+              abs(soft_rad.value() - new_radius) < 1e-3,
+              (new_radius, 0.5 + 80.0 / csc, soft_rad.value()))
+        QTest.mouseRelease(canvas, QtCore.Qt.LeftButton, pos=p1); QTest.keyRelease(canvas, QtCore.Qt.Key_B); QTest.qWait(180)
+        check("B drag does not edit UVs and does not toggle soft selection",
+              soft_all_uvs("softProbe", soft_count) == start_uvs and
+              cmds.softSelect(q=True, softSelectEnabled=True) != 0)
+        cmds.softSelect(softSelectUVDistance=0.5); soft_rad.setValue(0.5); soft_rad.editingFinished.emit(); QTest.qWait(150)
+
+        # Pin Tool keeps its B-held brush sizing instead of changing the UV soft radius or toggling soft selection.
+        if not heads["Pinning"].isChecked():
+            heads["Pinning"].click(); QTest.qWait(100)
+        pin_btns = [b for b in win.findChildren(QtWidgets.QToolButton) if b.text() == "Pin Tool" and b.isVisible()]
+        if pin_btns:
+            pin_btns[0].click(); QTest.qWait(120)
+        radius_before_pin = cmds.softSelect(q=True, softSelectUVDistance=True)
+        enabled_before_pin = cmds.softSelect(q=True, softSelectEnabled=True)
+        pin_uvs_before = soft_all_uvs("softProbe", soft_count)
+        hover_at = QtCore.QPoint(cw // 2, ch // 2)
+        hover_ev = QtGui.QMouseEvent(QtCore.QEvent.MouseMove, QtCore.QPointF(hover_at), QtCore.QPointF(canvas.mapToGlobal(hover_at)),
+                                     QtCore.Qt.NoButton, QtCore.Qt.NoButton, QtCore.Qt.NoModifier)
+        QtWidgets.QApplication.sendEvent(canvas, hover_ev); QTest.qWait(80)
+        brush_before = canvas.grab().toImage()
+        canvas.setFocus(); QTest.qWait(40)
+        QTest.keyPress(canvas, QtCore.Qt.Key_B); QTest.qWait(60)
+        QTest.mousePress(canvas, QtCore.Qt.LeftButton, pos=p0); QTest.qWait(40)
+        pin_move = QtGui.QMouseEvent(QtCore.QEvent.MouseMove, QtCore.QPointF(p1), QtCore.QPointF(canvas.mapToGlobal(p1)),
+                                     QtCore.Qt.NoButton, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier)
+        QtWidgets.QApplication.sendEvent(canvas, pin_move); QTest.qWait(100)
+        QTest.mouseRelease(canvas, QtCore.Qt.LeftButton, pos=p1); QTest.keyRelease(canvas, QtCore.Qt.Key_B); QTest.qWait(150)
+        QtWidgets.QApplication.sendEvent(canvas, hover_ev); QTest.qWait(80)
+        brush_after = canvas.grab().toImage()
+        brush_changed = sum(1 for yy in range(0, brush_before.height(), 2) for xx in range(0, brush_before.width(), 2)
+                            if brush_before.pixel(xx, yy) != brush_after.pixel(xx, yy))
+        check("Pin Tool B drag sizes its brush, not the UV soft radius or switch",
+              brush_changed > 0 and
+              abs(cmds.softSelect(q=True, softSelectUVDistance=True) - radius_before_pin) < 1e-6 and
+              cmds.softSelect(q=True, softSelectEnabled=True) == enabled_before_pin and
+              soft_all_uvs("softProbe", soft_count) == pin_uvs_before,
+              (brush_changed, cmds.softSelect(q=True, softSelectUVDistance=True), radius_before_pin))
+        canvas.setFocus(); QTest.keyClick(canvas, QtCore.Qt.Key_W); QTest.qWait(100)
+        cmds.softSelect(softSelectEnabled=0)
 
         # Distinct rendered icons for toolkit buttons.
         imgs = {}

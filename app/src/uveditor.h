@@ -61,6 +61,8 @@ public:
     void set_tool(const QString& t);
     QString tool() const { return tool_; }
     void frame(bool selected);
+    // Reads the UV soft-selection settings and weights from the host (for the heat map and the B guide).
+    void refresh_soft();
     // The UVs to act on, as polyEditUV arguments (pCube1.map[...]); falls back to the scene selection.
     QJsonArray targets() const;
     // The meshes shown, by path; the middle of what is selected (x below -1e8 when nothing is).
@@ -68,6 +70,8 @@ public:
     QPointF selection_center() const;
     // The selected UVs' bounds (empty when none).
     QRectF selection_bounds() const;
+    // Whether any UV is selected; a one-point selection has null bounds but is still a valid selection.
+    bool has_selection() const;
     // The active selection's center, or all shown UVs' center in object mode.
     QPointF display_center() const;
     // Edit Pivot: a click in the editor puts the pivot the Transform section turns and scales about.
@@ -116,6 +120,7 @@ public:
     void undo_view(bool redo);
 signals:
     void picked();
+    void softSelectionChanged();
     void nudgeRequested(int dx, int dy);
     void symmetrizeRequested();
     void snapTogetherRequested(bool b_to_a);
@@ -196,7 +201,7 @@ private:
     QPointF center_{0.5, 0.5};
     double scale_ = 400;
     bool framed_ = false;
-    enum class Mode { None, Pan, Zoom, Marquee, Drag, Lasso, Brush, BrushSize, Lattice } drag_ = Mode::None;
+    enum class Mode { None, Pan, Zoom, Marquee, Drag, Lasso, Brush, BrushSize, SoftSize, Lattice } drag_ = Mode::None;
     // The UV Lattice Tool: its box, its points (row by row from the bottom), the one dragged.
     QRectF lat_box_;
     QVector<QPointF> lat_pts_;
@@ -210,6 +215,18 @@ private:
     QPointF hover_{-1e18, -1e18};
     bool is_brush() const { return tool_.startsWith("brush:"); }
     void brush_apply(bool final);
+    // UV soft selection: shared on/off, curve and falloff mode with the viewport, UV-space radius and weights for the
+    // canvas heat map. B held shows the radius guide and dragging sizes that UV radius.
+    bool soft_enabled_ = false;
+    double soft_radius_ = 0.5;
+    QString soft_mode_ = "volume";
+    bool soft_false_color_ = true;
+    QString soft_color_curve_;
+    QHash<QString, QVector<float>> soft_weights_;
+    bool b_dragged_ = false;
+    QPointF soft_drag_start_;
+    double soft_drag_start_radius_ = 0.5;
+    bool soft_b_ctx_ = false;
     QPolygonF lasso_;
     // The path tool's last pick: mesh and map.
     QString path_mesh_;
@@ -249,6 +266,7 @@ private:
     void show_tool(const QString& t);
     void sync_ui();
     void sync_toolkit_controls();
+    std::function<void()> soft_curve_reload_;
     void begin_step_snap_hold();
     void end_step_snap_hold();
     void reset_ui();

@@ -468,6 +468,11 @@ pub fn surface_falloff() -> bool {
     PrefStore::get().string("general", FALLOFF_MODE, "volume") == "surface"
 }
 
+/// The false colour ramp as the preference stores it.
+pub fn color_curve_string() -> String {
+    PrefStore::get().string("general", COLOR_CURVE, DEFAULT_COLOR_CURVE)
+}
+
 /// Whether soft selection is on, and its radius.
 pub fn state() -> (bool, f64) {
     let p = PrefStore::get();

@@ -1780,7 +1780,8 @@ QWidget* UvEditor::build_toolkit() {
                                                     {"Texture Borders", by_type("textureBorders", "uv")},
                                                     {"Unmapped", by_type("unmapped", "face")}});
 
-    // Soft Selection, the same setting as the views'; the fields grey out while Soft Select is off.
+    // Soft Selection: the switch and falloff curve are shared with the views, while the radius is the UV Editor's own
+    // UV-space radius (softSelectUVDistance); the fields grey out while Soft Select is off.
     {
         QWidget* body = fold(v, "Soft Selection", body, true);
         auto* v = new QVBoxLayout(body);
@@ -1789,32 +1790,61 @@ QWidget* UvEditor::build_toolkit() {
         auto* top = new QHBoxLayout();
         top->addWidget(new QLabel("Soft Select:", body));
         auto* soft = new QCheckBox(body);
-        const bool soft_on = ask("softSelect", QJsonObject{{"query", true}, {"softSelectEnabled", true}}).toInt() != 0;
+        soft->setObjectName("uvTkSoftSelect");
+        const bool soft_on = ask("softSelect", QJsonObject{{"query", true}, {"queried", QJsonArray{"softSelectEnabled"}}}).toInt() != 0;
         soft->setChecked(soft_on);
         top->addWidget(soft);
         top->addStretch(1);
         v->addLayout(top);
         auto* row = new QHBoxLayout();
         auto* mode = new QComboBox(body);
+        mode->setObjectName("uvTkSoftFalloffMode");
         no_stray_wheel(mode);
         mode->addItems({"Volume", "Surface", "Global", "Object"});
-        auto* radius = number(4.50, 0.0, 1000.0, body);
-        radius->setDecimals(2);
-        radius->setValue(4.50);
+        const int soft_mode = ask("softSelect", QJsonObject{{"query", true}, {"queried", QJsonArray{"softSelectFalloff"}}}).toInt();
+        mode->setCurrentIndex(std::clamp(soft_mode, 0, 3));
+        auto* radius = number(ask("softSelect", QJsonObject{{"query", true}, {"queried", QJsonArray{"softSelectUVDistance"}}}).toDouble(0.5), 0.0, 1000.0, body);
+        radius->setObjectName("uvTkSoftRadius");
+        radius->setDecimals(4);
         row->addWidget(mode, 1);
         row->addWidget(radius);
         v->addLayout(row);
-        connect(mode, &QComboBox::activated, this, [](int i) { exec("softSelect", QJsonObject{{"softSelectFalloff", i}}); });
-        connect(radius, &QDoubleSpinBox::editingFinished, this, [radius] { exec_quiet("softSelect", QJsonObject{{"softSelectDistance", radius->value()}}); });
+        connect(mode, &QComboBox::activated, this, [this](int i) {
+            exec("softSelect", QJsonObject{{"softSelectFalloff", i}});
+            canvas_->refresh_soft();
+            sync_toolkit_controls();
+            Host::get()->poke();
+        });
+        connect(radius, &QDoubleSpinBox::editingFinished, this, [this, radius] {
+            exec_quiet("softSelect", QJsonObject{{"softSelectUVDistance", radius->value()}});
+            canvas_->refresh_soft();
+            Host::get()->poke();
+        });
+        connect(radius, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this](double v) {
+            if (!this->isVisible()) return;
+            exec_quiet("softSelect", QJsonObject{{"softSelectUVDistance", v}});
+            canvas_->refresh_soft();
+            Host::get()->poke();
+        });
         std::function<void()> reload;
-        QWidget* curve = falloff_curve(body, &reload);
+        QWidget* curve = falloff_curve(body, &reload, [this] {
+            canvas_->refresh_soft();
+            sync_toolkit_controls();
+            Host::get()->poke();
+        });
+        curve->setObjectName("uvTkSoftCurve");
         curve->setFixedHeight(90);
         v->addWidget(curve);
+        soft_curve_reload_ = reload;
         auto* reset = new QPushButton("Reset Curve", body);
+        reset->setObjectName("uvTkSoftResetCurve");
         reset->setStyleSheet("QPushButton { text-align: center; }");
-        connect(reset, &QPushButton::clicked, this, [reload] {
+        connect(reset, &QPushButton::clicked, this, [this, reload] {
             exec_quiet("softSelectCurve", QJsonObject{{"preset", "Smooth"}});
             if (reload) reload();
+            canvas_->refresh_soft();
+            sync_toolkit_controls();
+            Host::get()->poke();
         });
         v->addWidget(reset);
         auto enable_all = [mode, radius, curve, reset](bool on) {
@@ -1824,9 +1854,11 @@ QWidget* UvEditor::build_toolkit() {
             reset->setEnabled(on);
         };
         enable_all(soft_on);
-        connect(soft, &QCheckBox::toggled, this, [enable_all](bool on) {
+        connect(soft, &QCheckBox::toggled, this, [this, enable_all](bool on) {
             enable_all(on);
             exec("softSelect", QJsonObject{{"softSelectEnabled", on ? 1 : 0}});
+            canvas_->refresh_soft();
+            Host::get()->poke();
         });
     }
     }
@@ -2051,7 +2083,7 @@ QWidget* UvEditor::build_toolkit() {
         // U/V fields show the selection bounding-box center; editing one axis moves only that axis to the value.
         auto commit_uv_field = [this, mu, mvField, retain](bool is_u) {
             const QRectF b = canvas_->selection_bounds();
-            if (b.isNull()) return;
+            if (!canvas_->has_selection()) return;
             const double current = is_u ? b.center().x() : b.center().y();
             const double target = is_u ? mu->value() : mvField->value();
             const double delta = target - current;
@@ -2093,7 +2125,7 @@ QWidget* UvEditor::build_toolkit() {
             const QJsonArray t = canvas_->targets();
             if (t.isEmpty()) return;
             const QRectF b = canvas_->selection_bounds();
-            const bool valid = !b.isNull();
+            const bool valid = canvas_->has_selection();
             const QPointF center = valid ? b.center() : QPointF();
             const bool keep = retain->isChecked();
             QJsonObject call{{"args", t}};
@@ -3448,6 +3480,29 @@ void UvEditor::sync_toolkit_controls() {
             const bool on = b->property("uvStitch").toInt() == opt_int("uvTkStitchType", 0);
             if (b->isChecked() != on) { QSignalBlocker hold(b); b->setChecked(on); }
         }
+    }
+    // Soft Selection: the checkbox, falloff mode and curve follow the shared settings, and the radius follows the UV
+    // radius so B-drag or another panel's edits update the toolkit immediately.
+    if (auto* chk = findChild<QCheckBox*>("uvTkSoftSelect")) {
+        const bool on = ask("softSelect", QJsonObject{{"query", true}, {"queried", QJsonArray{"softSelectEnabled"}}}).toInt() != 0;
+        if (chk->isChecked() != on) { QSignalBlocker hold(chk); chk->setChecked(on); }
+        auto* mode = findChild<QComboBox*>("uvTkSoftFalloffMode");
+        auto* radius = findChild<QDoubleSpinBox*>("uvTkSoftRadius");
+        auto* curve = findChild<QWidget*>("uvTkSoftCurve");
+        auto* reset = findChild<QPushButton*>("uvTkSoftResetCurve");
+        if (mode) {
+            const int current = std::clamp(ask("softSelect", QJsonObject{{"query", true}, {"queried", QJsonArray{"softSelectFalloff"}}}).toInt(), 0, 3);
+            if (mode->currentIndex() != current) { QSignalBlocker hold(mode); mode->setCurrentIndex(current); }
+            mode->setEnabled(on);
+        }
+        if (radius) {
+            const double r = ask("softSelect", QJsonObject{{"query", true}, {"queried", QJsonArray{"softSelectUVDistance"}}}).toDouble(0.5);
+            if (std::abs(radius->value() - r) > 1e-9) { QSignalBlocker hold(radius); radius->setValue(r); }
+            radius->setEnabled(on);
+        }
+        if (curve) curve->setEnabled(on);
+        if (reset) reset->setEnabled(on);
+        if (soft_curve_reload_) soft_curve_reload_();
     }
 }
 

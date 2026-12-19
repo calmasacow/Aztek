@@ -19,9 +19,10 @@ class QSlider;
 
 namespace az {
 
-// Soft select's falloff curve, as Tool Settings has it, for other panels (the Modeling Toolkit). reload, when given, is
-// set to what reads the curve again after it was changed elsewhere.
-QWidget* falloff_curve(QWidget* parent, std::function<void()>* reload = nullptr);
+// Soft select's falloff curve, as Tool Settings has it, for other panels (the Modeling Toolkit and UV Toolkit). reload,
+// when given, is set to what reads the curve again after it was changed elsewhere; changed, when given, runs after a
+// drag or edit sends a new curve to the host.
+QWidget* falloff_curve(QWidget* parent, std::function<void()>* reload = nullptr, std::function<void()> changed = {});
 // A field or list that takes the mouse wheel only once clicked into; otherwise the panel around it scrolls.
 void no_stray_wheel(QWidget* w);
 

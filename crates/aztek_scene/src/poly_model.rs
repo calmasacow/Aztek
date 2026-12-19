@@ -316,7 +316,11 @@ fn call_settings(a: &Args, settings: &[Setting]) -> Args {
 fn each_live(s: &mut Session, a: &Args, cmd: &str, label: &str, node_type: &str) -> CmdResult {
     let Some(&(_, settings, run)) = live(node_type) else { fail!("{cmd}: no edit for {node_type}") };
     let targets = uv_ops::targets(s, a, cmd)?;
-    let set = call_settings(a, settings);
+    let seeds = if node_type == "polyMoveUV" { uv_ops::global_soft_seeds(&mut s.graph, &targets) } else { Vec::new() };
+    let mut set = call_settings(a, settings);
+    if !seeds.is_empty() {
+        set.flags.insert("uvSoftGlobalSeeds".into(), Value::Array(seeds.iter().map(|p| json!([p.x, p.y])).collect()));
+    }
     let g = &mut s.graph;
     g.open_chunk(label);
     let mut made = Vec::new();
@@ -661,10 +665,24 @@ fn noise(seed: u64) -> f64 {
 fn move_uv(a: &Args, m: &mut Mesh, t: &Target, tp: &UvTopo) {
     let faces = if t.whole { uv_ops::all_faces(m) } else { t.faces.clone() };
     let corners = uv_ops::corners_of(m, tp, &faces, &t.maps);
+    let seeds: Vec<DVec2> = a
+        .get("uvSoftGlobalSeeds")
+        .and_then(Value::as_array)
+        .map(|list| {
+            list.iter()
+                .filter_map(|v| {
+                    let p = v.as_array()?;
+                    Some(DVec2::new(p.first()?.as_f64()?, p.get(1)?.as_f64()?))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let (affected, weights) = uv_ops::soft_corner_weights(m, tp, &corners, &seeds);
     let tr = DVec2::new(a.float("translateU", 0.0), a.float("translateV", 0.0));
     let sc = DVec2::new(a.float("scaleU", 1.0), a.float("scaleV", 1.0));
     let pv = DVec2::new(a.float("pivotU", 0.5), a.float("pivotV", 0.5));
-    uv_ops::transform(m, &corners, tr, sc, a.float("rotationAngle", 0.0), pv);
+    uv_ops::transform_weighted(m, &affected, Some(&weights), tr, sc, a.float("rotationAngle", 0.0), pv);
+    let corners = affected;
     let r = a.float("random", 0.0);
     if r != 0.0 {
         // The same offset for every corner of a UV, so UVs stay joined.

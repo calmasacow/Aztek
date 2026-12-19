@@ -966,9 +966,8 @@ pub fn commands(core: &Core) -> Value {
     Value::Array(v)
 }
 
-/// The UV editor's view of the selected and hilited meshes: maps, faces, borders, and the components selected.
-pub fn uv_data(core: &mut Core) -> Value {
-    let g = &mut core.s.graph;
+/// The meshes the UV Editor shows: the selected objects and the shapes holding selected components.
+fn editor_meshes(g: &Graph) -> Vec<NodeId> {
     let mut meshes: Vec<NodeId> = Vec::new();
     for id in g.selection().to_vec() {
         if let Some(m) = components::as_mesh(g, id) {
@@ -990,6 +989,77 @@ pub fn uv_data(core: &mut Core) -> Value {
             }
         }
     }
+    meshes
+}
+
+/// The UV Editor's soft selection state and per-UV weights for the meshes it shows. Used by the canvas to draw the
+/// falloff heat map and to update it live while B is held and dragged.
+pub fn uv_soft(core: &mut Core) -> Value {
+    let g = &mut core.s.graph;
+    let mode = components::mode(g);
+    let falloff = aztek_scene::uv_soft::falloff_mode();
+    // Gather each shown mesh's selected UV maps first, so Global's falloff can seed from all of them.
+    let mut gathered = Vec::new();
+    for m in editor_meshes(g) {
+        let sel = |kind: ComponentMode| -> Vec<u32> {
+            components::selected_all(g, kind)
+                .iter()
+                .filter(|(n, _)| components::as_mesh(g, **n) == Some(m))
+                .flat_map(|(_, ids)| ids.iter().copied())
+                .collect()
+        };
+        let sel_faces = sel(ComponentMode::Face);
+        let sel_edges = sel(ComponentMode::Edge);
+        let sel_points = sel(ComponentMode::Vertex);
+        let sel_maps = sel(ComponentMode::Uv);
+        let Some(cage) = aztek_scene::modifiers::cage(g, m) else { continue };
+        let tp = aztek_scene::uv_ops::topo(&cage);
+        let selected = if mode == ComponentMode::Object {
+            (0..tp.maps.len() as aztek_geo::Index).collect()
+        } else {
+            aztek_scene::uv_soft::maps_for_selection(
+                &cage,
+                &tp,
+                if mode == ComponentMode::Face { &sel_faces } else { &[] },
+                if mode == ComponentMode::Edge { &sel_edges } else { &[] },
+                if mode == ComponentMode::Vertex { &sel_points } else { &[] },
+                &sel_maps,
+            )
+        };
+        let path = components::display_path(g, m);
+        gathered.push((path, cage, tp, selected));
+    }
+    let mut global_seeds = Vec::new();
+    if falloff == "global" && aztek_scene::uv_soft::enabled() {
+        for (_, cage, tp, selected) in &gathered {
+            let uv = cage.corner_attrs().get::<[f32; 2]>(aztek_scene::uv_ops::UV);
+            for &mp in selected {
+                if let Some(p) = aztek_scene::uv_soft::map_position(tp, uv, mp) {
+                    global_seeds.push(p);
+                }
+            }
+        }
+    }
+    let mut meshes = Vec::new();
+    for (path, cage, tp, selected) in gathered {
+        let weights = aztek_scene::uv_soft::weights_maps_with(&cage, &tp, &selected, &global_seeds);
+        meshes.push(json!({"path": path, "weights": weights}));
+    }
+    json!({
+        "enabled": aztek_scene::uv_soft::enabled(),
+        "radius": aztek_scene::uv_soft::uv_radius(),
+        "mode": falloff,
+        "colorCurve": aztek_scene::soft_select::color_curve_string(),
+        "falseColor": aztek_scene::soft_select::false_color_enabled(),
+        "meshes": meshes,
+    })
+}
+
+/// The UV editor's view of the selected and hilited meshes: maps, faces, borders, and the components selected.
+pub fn uv_data(core: &mut Core) -> Value {
+    let g = &mut core.s.graph;
+    let mode = components::mode(g);
+    let meshes = editor_meshes(g);
     let mut out = Vec::new();
     for m in meshes {
         let Some(mut d) = aztek_scene::uv_ops::editor_data(g, m) else { continue };

@@ -311,6 +311,8 @@ private:
     QHash<QString, RuntimeCommand> runtime_;
     QList<HotkeyBinding> hotkeys_;
     QHash<int, QString> held_;
+    // True while routing a key to a panel, so its synthetic event is delivered there without re-entering key routing.
+    bool routing_key_ = false;
     // A key held for a drag in the view: move, rotate, scale, select (marking menu), scrub, nudgeKeys.
     QString view_hold_;
     // H held: whether a click opened the menu sets, so its release doesn't also show or hide (#175).

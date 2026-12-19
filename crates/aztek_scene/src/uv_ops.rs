@@ -653,24 +653,114 @@ pub(crate) fn bounds(uv: &[[f32; 2]], corners: &[Index]) -> (DVec2, DVec2) {
 
 /// Moves, scales and turns UVs about a pivot: v' = pivot + rotate((v - pivot) * scale) + offset.
 pub fn transform(m: &mut Mesh, corners: &[Index], offset: DVec2, scale: DVec2, degrees: f64, pivot: DVec2) {
+    transform_weighted(m, corners, None, offset, scale, degrees, pivot);
+}
+
+/// The same, with per-corner soft-selection weights: a corner moves from where it is toward its transformed place by
+/// its weight, so a weight of 1 is an ordinary edit and 0 leaves it alone.
+pub fn transform_weighted(
+    m: &mut Mesh,
+    corners: &[Index],
+    weights: Option<&std::collections::HashMap<Index, f32>>,
+    offset: DVec2,
+    scale: DVec2,
+    degrees: f64,
+    pivot: DVec2,
+) {
     let (c, s) = (degrees.to_radians().cos(), degrees.to_radians().sin());
     let layer = m.corner_attrs_mut().get_or_add::<[f32; 2]>(UV);
     for &k in corners {
-        let v = (uv_of(layer, k) - pivot) * scale;
+        let from = uv_of(layer, k);
+        let v = (from - pivot) * scale;
         let v = pivot + DVec2::new(v.x * c - v.y * s, v.x * s + v.y * c) + offset;
-        layer[k as usize] = [v.x as f32, v.y as f32];
+        let w = weights.and_then(|w| w.get(&k).copied()).unwrap_or(1.0).clamp(0.0, 1.0) as f64;
+        let out = if w >= 1.0 {
+            v
+        } else if w <= 0.0 {
+            from
+        } else {
+            from + (v - from) * w
+        };
+        layer[k as usize] = [out.x as f32, out.y as f32];
     }
 }
 
+/// The selected UVs of every target mesh, as global-falloff seeds. Collected before any mesh is mutated so each
+/// target measures from all the selections, including coincident UVs on other meshes.
+pub(crate) fn global_soft_seeds(g: &mut Graph, targets: &BTreeMap<NodeId, Target>) -> Vec<DVec2> {
+    if !crate::uv_soft::enabled() || crate::soft_select::falloff_name() != "global" {
+        return Vec::new();
+    }
+    let mut seeds = Vec::new();
+    for (&mesh, t) in targets {
+        let Some(m) = crate::modifiers::cage(g, mesh) else { continue };
+        let tp = topo(&m);
+        let uv = m.corner_attrs().get::<[f32; 2]>(UV);
+        let faces = if t.whole { all_faces(&m) } else { t.faces.clone() };
+        let corners = corners_of(&m, &tp, &faces, &t.maps);
+        let mut maps: Vec<Index> = corners
+            .iter()
+            .filter_map(|&c| {
+                let mp = tp.corner_map.get(c as usize).copied().unwrap_or(INVALID);
+                (mp != INVALID).then_some(mp)
+            })
+            .collect();
+        maps.sort_unstable();
+        maps.dedup();
+        for mp in maps {
+            if let Some(p) = crate::uv_soft::map_position(&tp, uv, mp) {
+                seeds.push(p);
+            }
+        }
+    }
+    seeds
+}
+
+/// The corners a soft-selected UV edit should move and their weights: the selected corners and the nearby UVs the
+/// falloff curve reaches, looked up per corner by map.
+pub(crate) fn soft_corner_weights(
+    m: &Mesh,
+    tp: &UvTopo,
+    corners: &[Index],
+    extra_seeds: &[DVec2],
+) -> (Vec<Index>, std::collections::HashMap<Index, f32>) {
+    let mut selected_maps: Vec<Index> = corners
+        .iter()
+        .filter_map(|&c| {
+            let mp = tp.corner_map.get(c as usize).copied().unwrap_or(INVALID);
+            (mp != INVALID && (mp as usize) < tp.maps.len()).then_some(mp)
+        })
+        .collect();
+    selected_maps.sort_unstable();
+    selected_maps.dedup();
+    let weights = crate::uv_soft::weights_maps_with(m, tp, &selected_maps, extra_seeds);
+    let corner_w = crate::uv_soft::corner_weights(tp, &weights);
+    let mut affected = corners.to_vec();
+    affected.extend(corner_w.keys().copied());
+    affected.sort_unstable();
+    affected.dedup();
+    (affected, corner_w)
+}
+
 pub fn set_uv(m: &mut Mesh, corners: &[Index], u: Option<f64>, v: Option<f64>) {
+    set_uv_weighted(m, corners, None, u, v);
+}
+
+/// Absolute UV values with the same per-corner soft weights as [`transform_weighted`].
+pub fn set_uv_weighted(
+    m: &mut Mesh,
+    corners: &[Index],
+    weights: Option<&std::collections::HashMap<Index, f32>>,
+    u: Option<f64>,
+    v: Option<f64>,
+) {
     let layer = m.corner_attrs_mut().get_or_add::<[f32; 2]>(UV);
     for &k in corners {
-        if let Some(u) = u {
-            layer[k as usize][0] = u as f32;
-        }
-        if let Some(v) = v {
-            layer[k as usize][1] = v as f32;
-        }
+        let from = uv_of(layer, k);
+        let to = DVec2::new(u.unwrap_or(from.x), v.unwrap_or(from.y));
+        let w = weights.and_then(|w| w.get(&k).copied()).unwrap_or(1.0).clamp(0.0, 1.0) as f64;
+        let out = if w >= 1.0 { to } else if w <= 0.0 { from } else { from + (to - from) * w };
+        layer[k as usize] = [out.x as f32, out.y as f32];
     }
 }
 
@@ -1651,6 +1741,37 @@ pub(crate) fn each(s: &mut Session, a: &Args, cmd: &str, label: &str, node_type:
     Ok(Value::Array(made))
 }
 
+/// Like [`each`], with the global soft-selection seeds gathered across every target before any of them is edited.
+pub(crate) fn each_with_soft_seeds(
+    s: &mut Session,
+    a: &Args,
+    cmd: &str,
+    label: &str,
+    node_type: &str,
+    mut run: impl FnMut(&mut Mesh, &Target, &UvTopo, &[DVec2]),
+) -> CmdResult {
+    let targets = targets(s, a, cmd)?;
+    let seeds = global_soft_seeds(&mut s.graph, &targets);
+    let g = &mut s.graph;
+    g.open_chunk(label);
+    let mut made = Vec::new();
+    let r = (|| -> CmdResult<()> {
+        for (mesh, t) in targets {
+            let r = edit_mesh(g, mesh, node_type, |m| {
+                let tp = topo(m);
+                run(m, &t, &tp, &seeds);
+            })?;
+            if let Some(h) = r {
+                made.push(json!(g.path(h)));
+            }
+        }
+        Ok(())
+    })();
+    g.close_chunk();
+    r?;
+    Ok(Value::Array(made))
+}
+
 /// The meshes polyProjection works on: those named (by their faces or whole), else the selection's.
 fn projection_meshes(s: &mut Session, a: &Args) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
@@ -2217,18 +2338,39 @@ pub fn register(c: &mut Commands<Session>) {
                 let scale = if use_scale { DVec2::new(a.float("scaleU", 1.0), a.float("scaleV", 1.0)) } else { DVec2::ONE };
                 let angle = if use_turn { a.float("angle", 0.0) * a.float("rotateRatio", 1.0) } else { 0.0 };
                 let pivot = DVec2::new(a.float("pivotU", 0.0), a.float("pivotV", 0.0));
-                each(s, a, "polyEditUV", "Edit UVs", "polyTweakUV", |m, t, tp| {
-                    let faces = if t.whole { all_faces(m) } else { t.faces.clone() };
-                    let corners = corners_of(m, tp, &faces, &t.maps);
-                    if rel {
-                        transform(m, &corners, DVec2::new(u.unwrap_or(0.0), v.unwrap_or(0.0)), scale, angle, pivot);
-                    } else {
-                        set_uv(m, &corners, u, v);
-                        if scale != DVec2::ONE || angle != 0.0 {
-                            transform(m, &corners, DVec2::ZERO, scale, angle, pivot);
+                let targets = targets(s, a, "polyEditUV")?;
+                // Global falloff measures from every selected UV in the targets, across meshes.
+                let global_seeds = global_soft_seeds(&mut s.graph, &targets);
+                // Edit every target as one undo chunk; soft selection weights extend the affected corners around the
+                // UV selection by the falloff curve and keep the whole weighted edit in one history node.
+                let g = &mut s.graph;
+                g.open_chunk("Edit UVs");
+                let mut made = Vec::new();
+                let r = (|| -> CmdResult<()> {
+                    for (mesh, t) in targets {
+                        let r = edit_mesh(g, mesh, "polyTweakUV", |m| {
+                            let tp = topo(m);
+                            let faces = if t.whole { all_faces(m) } else { t.faces.clone() };
+                            let corners = corners_of(m, &tp, &faces, &t.maps);
+                            let (affected, corner_w) = soft_corner_weights(m, &tp, &corners, &global_seeds);
+                            if rel {
+                                transform_weighted(m, &affected, Some(&corner_w), DVec2::new(u.unwrap_or(0.0), v.unwrap_or(0.0)), scale, angle, pivot);
+                            } else {
+                                set_uv_weighted(m, &affected, Some(&corner_w), u, v);
+                                if scale != DVec2::ONE || angle != 0.0 {
+                                    transform_weighted(m, &affected, Some(&corner_w), DVec2::ZERO, scale, angle, pivot);
+                                }
+                            }
+                        })?;
+                        if let Some(h) = r {
+                            made.push(json!(g.path(h)));
                         }
                     }
-                })
+                    Ok(())
+                })();
+                g.close_chunk();
+                r?;
+                Ok(Value::Array(made))
             },
         )
         .positional("UVs (pCube1.map[0:3]), faces or meshes")

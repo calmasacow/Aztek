@@ -168,6 +168,7 @@ pub mod bookmarks;
 pub mod hair;
 pub mod uv_ops;
 pub mod uv_sets;
+pub mod uv_soft;
 pub mod fbx_export;
 pub mod fbx_import;
 pub mod fbx_options;

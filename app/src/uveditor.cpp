@@ -75,6 +75,40 @@ static int run_count(const QString& text, QString* kind = nullptr) {
     return ok ? 1 : 0;
 }
 
+// Soft selection's false-colour ramp (softSelect -scc): five numbers per point, red, green, blue, weight and
+// interpolation (0 held, otherwise linear). The same ramp the viewport uses for its falloff heat map.
+static QColor soft_ramp_color(const QString& curve, double weight) {
+    struct Point { double w, r, g, b; bool held; };
+    const QString text = curve.trimmed().isEmpty() ? QStringLiteral("0,0,0,0,1,1,0,0,0.5,1,1,1,0,1,1") : curve;
+    QVector<double> nums;
+    for (const QString& part : text.split(',', Qt::SkipEmptyParts)) {
+        bool ok = false;
+        const double v = part.trimmed().toDouble(&ok);
+        if (ok) nums.append(v);
+    }
+    QVector<Point> pts;
+    for (int i = 0; i + 4 < nums.size(); i += 5)
+        pts.append(Point{nums[i + 3], nums[i], nums[i + 1], nums[i + 2], int(nums[i + 4]) == 0});
+    if (pts.isEmpty()) pts.append(Point{0.0, 0.0, 0.0, 0.0, false});
+    if (pts.size() == 1) pts.append(Point{1.0, pts[0].r, pts[0].g, pts[0].b, false});
+    std::sort(pts.begin(), pts.end(), [](const Point& a, const Point& b) { return a.w < b.w; });
+    const double x = std::clamp(weight, 0.0, 1.0);
+    auto color = [](double r, double g, double b) {
+        return QColor(int(std::clamp(r, 0.0, 1.0) * 255.0 + 0.5), int(std::clamp(g, 0.0, 1.0) * 255.0 + 0.5),
+                      int(std::clamp(b, 0.0, 1.0) * 255.0 + 0.5));
+    };
+    if (x <= pts.first().w) return color(pts.first().r, pts.first().g, pts.first().b);
+    if (x >= pts.last().w) return color(pts.last().r, pts.last().g, pts.last().b);
+    for (int i = 0; i + 1 < pts.size(); ++i) {
+        const Point& a = pts[i];
+        const Point& b = pts[i + 1];
+        if (x < a.w || x > b.w) continue;
+        const double t = a.held || b.w - a.w <= 1e-9 ? 0.0 : (x - a.w) / (b.w - a.w);
+        return color(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t);
+    }
+    return color(pts.last().r, pts.last().g, pts.last().b);
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Canvas
 
@@ -152,6 +186,26 @@ void UvCanvas::set_data(const QJsonObject& d) {
     // An edited pivot belongs to the selection it was placed for: a replaced, cleared or externally changed selection
     // drops it; an object-mode refresh with the same selection keeps it.
     sync_pivot_to_selection();
+    refresh_soft();
+    update();
+}
+
+void UvCanvas::refresh_soft() {
+    const QJsonObject s = query("uvSoft").toObject();
+    if (s.isEmpty()) return;
+    soft_enabled_ = s["enabled"].toBool();
+    soft_radius_ = s["radius"].toDouble(0.5);
+    soft_mode_ = s["mode"].toString("volume");
+    soft_color_curve_ = s["colorCurve"].toString();
+    soft_false_color_ = s["falseColor"].toBool(true);
+    QHash<QString, QVector<float>> next;
+    for (const QJsonValue& mv : s["meshes"].toArray()) {
+        const QJsonObject o = mv.toObject();
+        QVector<float> w;
+        for (const QJsonValue& x : o["weights"].toArray()) w.append(float(x.toDouble()));
+        next.insert(o["path"].toString(), w);
+    }
+    soft_weights_ = next;
     update();
 }
 
@@ -228,8 +282,9 @@ QPointF UvCanvas::pivot() const {
     if (pivot_use_uv_area_) {
         b = pivot_area_;
     } else {
+        // A single selected UV gives a zero-size bounds rect, which is null in Qt but is still a valid pivot.
+        if (!has_selection()) return QPointF(-1e9, -1e9);
         b = selection_bounds();
-        if (b.isNull()) return QPointF(-1e9, -1e9);
     }
     const int k = qBound(0, pivot_preset_, 8);
     const double x = b.left() + b.width() * (k % 3) * 0.5;
@@ -371,6 +426,7 @@ void UvCanvas::share_uv_selection() {
     }
     if (mode_ == "shell") exec("selectType", QJsonObject{{"meshUVShell", true}});
     else if (mode_ == "uv") exec("selectMode", QJsonObject{{"args", QJsonArray{"uv"}}});
+    refresh_soft();
 }
 
 void UvCanvas::set_tool(const QString& t) {
@@ -391,7 +447,7 @@ void UvCanvas::set_tool(const QString& t) {
 void UvCanvas::lattice_reset() {
     lat_pts_.clear();
     QRectF b = selection_bounds();
-    if (b.isNull()) {
+    if (!has_selection()) {
         lat_box_ = QRectF();
         return;
     }
@@ -665,7 +721,7 @@ QPointF UvCanvas::selection_center() const {
 
 QPointF UvCanvas::display_center() const {
     const QRectF b = selection_bounds();
-    if (!b.isNull()) return b.center();
+    if (has_selection()) return b.center();
     double lx = 1e18, ly = 1e18, hx = -1e18, hy = -1e18;
     for (const UvMesh& m : meshes_)
         for (const QPointF& p : m.maps) {
@@ -686,6 +742,10 @@ QRectF UvCanvas::selection_bounds() const {
         }
     if (lx > hx) return QRectF();
     return QRectF(QPointF(lx, ly), QPointF(hx, hy));
+}
+
+bool UvCanvas::has_selection() const {
+    return !active_maps().isEmpty();
 }
 
 void UvCanvas::remember_view() {
@@ -936,12 +996,35 @@ void UvCanvas::paintEvent(QPaintEvent*) {
         }
         if (mode_ == "uv" || mode_ == "shell") {
             const QSet<int> s = am.value(mi);
+            const QVector<float> weights = soft_weights_.value(m.path);
+            const bool heat = soft_enabled_ && soft_false_color_ && soft_mode_ != "object" && weights.size() == m.maps.size();
             for (int i = 0; i < m.maps.size(); ++i) {
-                bool on = s.contains(i);
+                const bool on = s.contains(i);
+                const double w = heat ? std::clamp(double(weights.value(i)), 0.0, 1.0) : 0.0;
                 p.setPen(Qt::NoPen);
-                p.setBrush(on ? QColor(80, 240, 80) : QColor(190, 120, 230));
-                double r = on ? 3 : 2;
-                p.drawEllipse(to_screen(m.maps[i]), r, r);
+                if (heat && w > 0.0) {
+                    p.setBrush(soft_ramp_color(soft_color_curve_, w));
+                    const double r = on ? 3.5 : (1.8 + 1.7 * w);
+                    p.drawEllipse(to_screen(m.maps[i]), r, r);
+                } else {
+                    p.setBrush(on ? QColor(80, 240, 80) : QColor(190, 120, 230));
+                    const double r = on ? 3 : 2;
+                    p.drawEllipse(to_screen(m.maps[i]), r, r);
+                }
+            }
+        } else if (mode_ != "object" && soft_enabled_ && soft_false_color_ && soft_mode_ != "object") {
+            // The same false-colour falloff dots the viewport draws, so soft selection reads the same in every UV
+            // component mode.
+            const QVector<float> weights = soft_weights_.value(m.path);
+            if (weights.size() == m.maps.size()) {
+                p.setPen(Qt::NoPen);
+                for (int i = 0; i < m.maps.size(); ++i) {
+                    const double w = std::clamp(double(weights.value(i)), 0.0, 1.0);
+                    if (w <= 0.0) continue;
+                    p.setBrush(soft_ramp_color(soft_color_curve_, w));
+                    const double r = 1.8 + 1.7 * w;
+                    p.drawEllipse(to_screen(m.maps[i]), r, r);
+                }
             }
         }
     }
@@ -998,6 +1081,29 @@ void UvCanvas::paintEvent(QPaintEvent*) {
         p.drawEllipse(o, editing_pivot ? 7 : 5, editing_pivot ? 7 : 5);
         p.drawLine(o + QPointF(-9, 0), o + QPointF(9, 0));
         p.drawLine(o + QPointF(0, -9), o + QPointF(0, 9));
+    }
+    if (b_held_ && !is_brush()) {
+        // B held: the UV falloff radius, drawn at the selection centre (or the cursor when nothing is selected).
+        QPointF c = selection_center();
+        if (c.x() < -1e8) c = hover_.x() > -1e8 ? to_uv(hover_) : display_center();
+        const QPointF o = to_screen(c);
+        const double r = std::max(1.0, soft_radius_ * scale_);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setPen(QPen(QColor(255, 255, 80), 1.5));
+        p.setBrush(Qt::NoBrush);
+        p.drawEllipse(o, r, r);
+        const QString label = QString("UV Soft Select: %1").arg(soft_radius_, 0, 'f', 4);
+        QFont gf = font();
+        gf.setPointSizeF(qMax(7.0, gf.pointSizeF()));
+        p.setFont(gf);
+        const QFontMetricsF gfm(gf);
+        const QSizeF ls = QSizeF(gfm.horizontalAdvance(label) + 8, gfm.height() + 2);
+        QPointF at(o.x() + r * 0.707 + 6, o.y() - r * 0.707 - ls.height() - 4);
+        at.setX(std::clamp(at.x(), 4.0, std::max(4.0, width() - ls.width() - 4)));
+        at.setY(std::clamp(at.y(), 4.0, std::max(4.0, height() - ls.height() - 4)));
+        p.fillRect(QRectF(at, ls), QColor(30, 30, 30, 210));
+        p.setPen(QColor(255, 255, 80));
+        p.drawText(QRectF(at, ls), Qt::AlignCenter, label);
     }
     if (is_brush() && rect().contains(hover_.toPoint())) {
         // The brush: its reach, and a dot where it presses.
@@ -1235,6 +1341,17 @@ void UvCanvas::mousePressEvent(QMouseEvent* e) {
         mode_menu(e->globalPosition().toPoint(), e->modifiers());
         return;
     }
+    if (b_held_ && !is_brush() && (e->button() == Qt::LeftButton || e->button() == Qt::MiddleButton)) {
+        // B held: drag sizes the UV soft-selection radius, with no edit of the UVs.
+        b_dragged_ = true;
+        drag_ = Mode::SoftSize;
+        soft_drag_start_ = e->position();
+        soft_drag_start_radius_ = ask("softSelect", QJsonObject{{"query", true}, {"queried", QJsonArray{"softSelectUVDistance"}}}).toDouble(soft_radius_);
+        soft_drag_start_radius_ = std::max(soft_drag_start_radius_, 1e-4);
+        hover_ = e->position();
+        update();
+        return;
+    }
     if (e->button() == Qt::LeftButton && editing_pivot && mode_ != "object") {
         pivot_uv = snap_pivot(e->position());
         has_pivot = true;
@@ -1264,6 +1381,7 @@ void UvCanvas::mousePressEvent(QMouseEvent* e) {
     if (e->button() == Qt::LeftButton && is_brush()) {
         // B held: drag to size the brush. Otherwise a stroke.
         if (b_held_) {
+            b_dragged_ = true;
             drag_ = Mode::BrushSize;
             return;
         }
@@ -1416,6 +1534,22 @@ void UvCanvas::brush_apply(bool final) {
 }
 
 void UvCanvas::keyReleaseEvent(QKeyEvent* e) {
+    if (e->key() == Qt::Key_B && !e->isAutoRepeat() && b_held_) {
+        const bool dragged = b_dragged_;
+        b_held_ = false;
+        b_dragged_ = false;
+        if (drag_ == Mode::SoftSize || drag_ == Mode::BrushSize) drag_ = Mode::None;
+        // A tap toggles soft selection, matching the viewport's B tap; a drag sized the brush or UV radius and does not.
+        if (!dragged && soft_b_ctx_) {
+            const bool on = ask("softSelect", QJsonObject{{"query", true}, {"queried", QJsonArray{"softSelectEnabled"}}}).toInt() != 0;
+            exec("softSelect", QJsonObject{{"softSelectEnabled", on ? 0 : 1}});
+            refresh_soft();
+            emit softSelectionChanged();
+        }
+        soft_b_ctx_ = false;
+        update();
+        return;
+    }
     if (e->key() == Qt::Key_B && !e->isAutoRepeat()) b_held_ = false;
     if (e->key() == Qt::Key_X && !e->isAutoRepeat()) x_held_ = false;
     if (e->key() == Qt::Key_V && !e->isAutoRepeat()) v_held_ = false;
@@ -1433,6 +1567,10 @@ void UvCanvas::focusOutEvent(QFocusEvent* e) {
         emit stepSnapReleaseRequested();
     }
     b_held_ = x_held_ = v_held_ = false;
+    b_dragged_ = false;
+    soft_b_ctx_ = false;
+    if (drag_ == Mode::SoftSize || drag_ == Mode::BrushSize) drag_ = Mode::None;
+    update();
     QWidget::focusOutEvent(e);
 }
 
@@ -1445,7 +1583,7 @@ void UvCanvas::leaveEvent(QEvent* e) {
 void UvCanvas::mouseMoveEvent(QMouseEvent* e) {
     QPointF pos = e->position();
     hover_ = pos;
-    if (show_uv_position) update();
+    if (show_uv_position || b_held_) update();
     if (pivot_drag_) {
         pivot_uv = snap_pivot(pos);
         has_pivot = true;
@@ -1483,6 +1621,15 @@ void UvCanvas::mouseMoveEvent(QMouseEvent* e) {
         brush_px_ = qBound(4.0, brush_px_ + d.x(), 600.0);
         update();
         break;
+    case Mode::SoftSize: {
+        const double next = std::max(1e-4, soft_drag_start_radius_ + (pos.x() - soft_drag_start_.x()) / scale_);
+        exec_quiet("softSelect", QJsonObject{{"softSelectUVDistance", next}});
+        soft_radius_ = next;
+        refresh_soft();
+        emit softSelectionChanged();
+        update();
+        break;
+    }
     case Mode::Brush: {
         if (QLineF(last_, pos).length() < 2) return;
         const QPointF uv = to_uv(pos), was = to_uv(last_);
@@ -1532,6 +1679,10 @@ void UvCanvas::mouseReleaseEvent(QMouseEvent* e) {
             if (pixel_snap && !image_.isNull() && !drag_targets_.isEmpty())
                 exec("texMatchGrid", QJsonObject{{"args", drag_targets_}, {"gridU", image_.width()}, {"gridV", image_.height()}});
         }
+    } else if (drag_ == Mode::SoftSize) {
+        exec("softSelect", QJsonObject{{"softSelectUVDistance", soft_radius_}});
+        refresh_soft();
+        emit softSelectionChanged();
     }
     drag_ = Mode::None;
     update();
@@ -1588,7 +1739,15 @@ void UvCanvas::keyPressEvent(QKeyEvent* e) {
         if (e->key() == Qt::Key_Right) { emit nudgeRequested(1, 0); return; }
     }
     if (e->key() == Qt::Key_B && !e->isAutoRepeat()) {
-        b_held_ = true;
+        const bool plain = !(e->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier | Qt::ShiftModifier));
+        soft_b_ctx_ = plain;
+        if (plain) {
+            b_held_ = true;
+            b_dragged_ = false;
+            soft_drag_start_radius_ = ask("softSelect", QJsonObject{{"query", true}, {"queried", QJsonArray{"softSelectUVDistance"}}}).toDouble(soft_radius_);
+            if (hover_.x() > -1e8) soft_drag_start_ = hover_;
+            update();
+        }
         return;
     }
     if (e->key() == Qt::Key_X && !e->isAutoRepeat()) {
@@ -2210,6 +2369,7 @@ void UvEditor::apply_flags(const QJsonObject& p) {
 }
 
 UvEditor::UvEditor(QWidget* parent) : QWidget(parent) {
+    setObjectName("uvEditor");
     setCursor(Qt::ArrowCursor);
     uv_editors().append(this);
     connect(this, &QObject::destroyed, [this] { uv_editors().removeOne(this); });
@@ -2230,6 +2390,10 @@ UvEditor::UvEditor(QWidget* parent) : QWidget(parent) {
     v->setSpacing(0);
     canvas_ = new UvCanvas(this);
     connect(canvas_, &UvCanvas::picked, canvas_, &UvCanvas::share_uv_selection);
+    connect(canvas_, &UvCanvas::softSelectionChanged, this, [this] {
+        sync_toolkit_controls();
+        Host::get()->poke();
+    });
     connect(canvas_, &UvCanvas::symmetrizeRequested, this, [this] { symmetrize(); });
     connect(canvas_, &UvCanvas::snapTogetherRequested, this, [this](bool b_to_a) { snap_together(b_to_a); });
     connect(canvas_, &UvCanvas::stitchTogetherRequested, this, [this](bool b_to_a) { stitch_together(b_to_a); });
