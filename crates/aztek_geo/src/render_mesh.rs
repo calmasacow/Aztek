@@ -333,16 +333,39 @@ pub fn build_render_mesh(mesh: &Mesh, opts: &RenderMeshOptions) -> RenderMesh {
 
 /// New positions and normals for a mesh whose points moved, by the vertex to point and corner maps of an earlier
 /// `build_render_mesh`: the topology, triangles and UVs are all as they were. Much cheaper than building again.
-pub fn moved_vertices(mesh: &Mesh, vertex_point: &[Index], vertex_corner: &[Index], opts: &RenderMeshOptions) -> (Vec<Vec3>, Vec<Vec3>) {
+///
+/// Returns None when corners merged into one vertex by the earlier build no longer agree on their normal (for example
+/// a degenerate or coplanar face tilted so a split is now needed): the old vertex layout can't represent that without
+/// a full `build_render_mesh`.
+pub fn moved_vertices(
+    mesh: &Mesh,
+    vertex_point: &[Index],
+    vertex_corner: &[Index],
+    corner_vertex: &[Index],
+    opts: &RenderMeshOptions,
+) -> Option<(Vec<Vec3>, Vec<Vec3>)> {
     let stored: &[[f32; 3]] = mesh.corner_attrs().get::<[f32; 3]>(names::NORMAL);
     let computed: Vec<Vec3> = if stored.len() == mesh.corner_capacity() as usize { Vec::new() } else { corner_normals(mesh, &opts.normals) };
+    let normal_of = |c: usize| -> Option<Vec3> {
+        if computed.is_empty() {
+            stored.get(c).map(|n| Vec3::from_array(*n))
+        } else {
+            computed.get(c).copied()
+        }
+    };
+    for (c, &v) in corner_vertex.iter().enumerate() {
+        if v == INVALID {
+            continue;
+        }
+        let rep = *vertex_corner.get(v as usize)? as usize;
+        if normal_of(c)? != normal_of(rep)? {
+            return None;
+        }
+    }
     let points = mesh.positions();
-    let positions: Vec<Vec3> = vertex_point.par_iter().map(|&p| points[p as usize].as_vec3()).collect();
-    let normals: Vec<Vec3> = vertex_corner
-        .par_iter()
-        .map(|&c| if computed.is_empty() { Vec3::from_array(stored[c as usize]) } else { computed[c as usize] })
-        .collect();
-    (positions, normals)
+    let positions: Vec<Vec3> = vertex_point.iter().map(|&p| points.get(p as usize).map(|q| q.as_vec3())).collect::<Option<_>>()?;
+    let normals: Vec<Vec3> = vertex_corner.iter().map(|&c| normal_of(c as usize)).collect::<Option<_>>()?;
+    Some((positions, normals))
 }
 
 #[cfg(test)]
@@ -360,11 +383,51 @@ mod moved_tests {
         let moved = m.with_positions(m.positions().iter().map(|p| DVec3::new(p.x * 2.0, p.y + 1.0, p.z * p.z + p.x)).collect());
         assert!(m.only_points_differ(&moved));
         let again = build_render_mesh(&moved, &opts);
-        let (positions, normals) = moved_vertices(&moved, &first.vertex_point, &first.vertex_corner, &opts);
+        let (positions, normals) = moved_vertices(&moved, &first.vertex_point, &first.vertex_corner, &first.corner_vertex, &opts).expect("same split");
         assert_eq!(again.positions.len(), positions.len());
         for v in 0..positions.len() {
             assert!((positions[v] - again.positions[v]).length() < 1e-6, "{v}");
             assert!((normals[v] - again.normals[v]).length() < 1e-6, "{v}");
         }
+    }
+
+    #[test]
+    fn moved_vertices_asks_for_a_rebuild_when_a_merged_corner_needs_splitting() {
+        let pts = [DVec3::new(0., 0., 0.), DVec3::new(1., 0., 0.), DVec3::new(1., 1., 0.), DVec3::new(0., 1., 0.)];
+        let mut m = Mesh::from_polygons(&pts, &[3, 3], &[0, 1, 2, 0, 2, 3]);
+        for h in m.edge_attrs_mut().get_or_add::<bool>(names::HARD) {
+            *h = true;
+        }
+        let opts = RenderMeshOptions { max_uv_sets: 1, ..Default::default() };
+        let first = build_render_mesh(&m, &opts);
+        // The two faces are coplanar, so their corners along the hard shared edge merge into one vertex each.
+        assert!(first.positions.len() < m.corner_capacity() as usize);
+        // Tilting one face leaves the hard shared edge needing separate normals, which the old layout cannot hold.
+        let mut moved_positions = m.positions().to_vec();
+        moved_positions[1].z = 1.0;
+        let moved = m.with_positions(moved_positions);
+        assert!(m.only_points_differ(&moved));
+        assert!(moved_vertices(&moved, &first.vertex_point, &first.vertex_corner, &first.corner_vertex, &opts).is_none());
+        let full = build_render_mesh(&moved, &opts);
+        assert!(full.positions.len() > first.positions.len());
+    }
+
+    #[test]
+    fn moved_vertices_rebuilds_zero_thickness_extrusion_side_splits() {
+        let mut m = crate::primitives::make_cube(&crate::primitives::CubeOptions::default());
+        let r = crate::ops::extrude_faces(&mut m, &[1], &crate::ops::ExtrudeOptions::default());
+        let opts = RenderMeshOptions { max_uv_sets: 1, ..Default::default() };
+        let first = build_render_mesh(&m, &opts);
+        // At zero thickness the side faces are degenerate and merge with the cap's normals/vertices.
+        assert!(first.positions.len() < m.corner_capacity() as usize);
+        let mut moved_positions = m.positions().to_vec();
+        for p in m.face_points(r.faces[0]) {
+            moved_positions[p as usize].y += 1.0;
+        }
+        let moved = m.with_positions(moved_positions);
+        assert!(m.only_points_differ(&moved));
+        assert!(moved_vertices(&moved, &first.vertex_point, &first.vertex_corner, &first.corner_vertex, &opts).is_none());
+        let full = build_render_mesh(&moved, &opts);
+        assert!(full.positions.len() > first.positions.len());
     }
 }

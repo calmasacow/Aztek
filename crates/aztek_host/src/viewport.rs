@@ -211,6 +211,7 @@ struct GpuMesh {
     mesh_gen: u64,
     topology_gen: u64,
     vertex_corner: Vec<Index>,
+    corner_vertex: Vec<Index>,
     smooth: i32,
     /// The subdivided mesh smooth preview draws.
     display: Option<Arc<Mesh>>,
@@ -1373,6 +1374,7 @@ impl Viewport {
                 mesh_gen: 0,
                 topology_gen: 0,
                 vertex_corner: Vec::new(),
+                corner_vertex: Vec::new(),
                 smooth: 0,
                 display: None,
                 tris: None,
@@ -1420,10 +1422,14 @@ impl Viewport {
                     None => only_points = false,
                 }
             }
-            if only_points {
+            let moved = if only_points {
                 let opts = RenderMeshOptions { max_uv_sets: 1, ..Default::default() };
                 let shown = entry.display.clone().unwrap_or_else(|| it.mesh.clone());
-                let (positions, normals) = aztek_geo::render_mesh::moved_vertices(&shown, &entry.vertex_point, &entry.vertex_corner, &opts);
+                aztek_geo::render_mesh::moved_vertices(&shown, &entry.vertex_point, &entry.vertex_corner, &entry.corner_vertex, &opts)
+            } else {
+                None
+            };
+            if let Some((positions, normals)) = moved {
                 let verts: Vec<ShadedVertex> = positions.iter().zip(&normals).map(|(p, n)| ShadedVertex { pos: p.to_array(), nrm: n.to_array() }).collect();
                 if let Some((old, indices, count)) = entry.tris.take() {
                     gpu.drop_buffer(old);
@@ -1473,6 +1479,7 @@ impl Viewport {
                 entry.tri_faces = rm.triangle_faces.clone();
                 entry.tri_indices = rm.indices.clone();
                 entry.vertex_corner = rm.vertex_corner.clone();
+                entry.corner_vertex = rm.corner_vertex.clone();
                 entry.bvh = None;
                 entry.drawn = Some(it.mesh.clone());
                 entry.mesh_gen += 1;
