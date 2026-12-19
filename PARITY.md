@@ -7593,6 +7593,17 @@ they exist; the volume node types, input-device server, object-group plugs, cach
 host lacks keep their state in option variables or the selected character's clips, as `docs/SCRIPT_GAPS.md` records.
 Tests are `crates/aztek_host/tests/procs_issue_1935.rs`. Unchecked against the reference.
 
+## Attribute Editor pages and related nodes
+
+15/12/2026: Shared quaternion pages retain the Input and Output section and extra controls. The transform
+page applies a minimum of ten tabs when AEmaxRelatedTabs is set. Without that preference it visits all shapes.
+
+13/12/2026: The polygon pipe, smoothing, split and subdivision pages, curve projection, revolve, rigid body,
+scale constraint, solid fractal and texture deformer pages register their controls and update field availability.
+The quaternion sections expose unary and binary inputs. A transform collects its shapes and related tabs and
+ends the list with the preferred node unless the initial list has already exceeded the tab limit. The soft
+modification picker edits the weighted transform and restores it after an invalid entry.
+
 ## MEL multi-procedure scripts, batch 45 (#1936)
 
 13/12/2026. The sixteen files of #1936 are bundled: IK effector pinning and its multi-selection check, channel-box

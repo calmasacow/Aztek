@@ -1,0 +1,41 @@
+// Attribute Editor settings for polySmoothFace.
+
+global proc polySmoothFaceControls(string $nodeName)
+{
+    int $method = 0;
+    if (`objExists ($nodeName + ".method")`)
+        $method = `getAttr ($nodeName + ".method")`;
+    int $smoothUVs = 0;
+    if (`objExists ($nodeName + ".smoothUVs")`)
+        $smoothUVs = `getAttr ($nodeName + ".smoothUVs")`;
+    for ($field in {"divisions", "continuity", "smoothUVs", "keepBorder", "keepHardEdge", "propagateEdgeHardness", "keepSelectionBorder", "keepTessellation", "subdivisionType", "osdVertBoundary", "osdFvarBoundary", "osdFvarPropagateCorners", "osdSmoothTriangles", "osdCreaseMethod"})
+        editorTemplate -dimControl $nodeName $field ($method == 1);
+    for ($field in {"subdivisionLevels", "divisionsPerEdge", "pushStrength", "roundness"})
+        editorTemplate -dimControl $nodeName $field ($method == 0);
+    editorTemplate -dimControl $nodeName "keepMapBorders" (!$smoothUVs);
+}
+
+global proc AEpolySmoothFaceTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Smoothing" -collapse 0;
+    editorTemplate -addControl "method" "polySmoothFaceControls";
+    AEtRows({"divisions", "continuity"});
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Subdivision scheme" -collapse 0;
+    AEtRows({"subdivisionType", "osdVertBoundary", "osdFvarBoundary", "osdFvarPropagateCorners", "osdSmoothTriangles", "osdCreaseMethod"});
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Borders and UVs" -collapse 0;
+    AEtRows({"keepBorder", "keepHardEdge", "propagateEdgeHardness", "keepSelectionBorder", "keepTessellation"});
+    editorTemplate -addControl "smoothUVs" "polySmoothFaceControls";
+    editorTemplate -addControl "keepMapBorders";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Linear subdivision" -collapse 0;
+    AEtRows({"subdivisionLevels", "divisionsPerEdge", "pushStrength", "roundness"});
+    editorTemplate -endLayout;
+    editorTemplate -suppress "degree";
+    polySmoothFaceControls($nodeName);
+    AEpolyModifierInclude($nodeName);
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}
