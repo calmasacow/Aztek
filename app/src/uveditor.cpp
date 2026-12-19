@@ -12,8 +12,13 @@
 #include <QAbstractItemView>
 #include <QActionGroup>
 #include <QComboBox>
+#include <QCheckBox>
 #include <QContextMenuEvent>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QDoubleSpinBox>
+#include <QFormLayout>
+#include <QPushButton>
 #include <QJsonArray>
 #include <QKeyEvent>
 #include <QLabel>
@@ -140,6 +145,7 @@ void UvCanvas::set_data(const QJsonObject& d) {
             m.maps.append(QPointF(a[0].toDouble(), a[1].toDouble()));
             m.map_point.append(a[2].toInt());
         }
+        for (const QJsonValue& pv : o["pins"].toArray()) m.pins.append(pv.toDouble());
         for (const QJsonValue& fv : o["faces"].toArray()) {
             QJsonArray a = fv.toArray();
             UvMesh::Face f;
@@ -148,6 +154,11 @@ void UvCanvas::set_data(const QJsonObject& d) {
             for (const QJsonValue& x : a[2].toArray()) f.maps.append(x.toInt());
             for (const QJsonValue& x : a[3].toArray()) f.edges.append(x.toInt());
             f.area3d = a.size() > 4 ? a[4].toDouble() : 0.0;
+            if (a.size() > 5) for (const QJsonValue& w : a[5].toArray()) f.pin.append(w.toDouble());
+            if (f.pin.size() != f.maps.size()) {
+                f.pin.clear();
+                for (int id : f.maps) f.pin.append(id >= 0 && id < m.pins.size() ? m.pins[id] : 0.0);
+            }
             m.faces.append(f);
         }
         for (const QJsonValue& bv : o["borders"].toArray()) {
@@ -441,6 +452,7 @@ void UvCanvas::set_tool(const QString& t) {
     path_map_ = -1;
     if (tool_ == "lattice") lattice_reset();
     update();
+    emit toolChanged();
 }
 
 // A fresh lattice over the selected UVs, a little bigger than they are.
@@ -658,6 +670,9 @@ QHash<int, QSet<int>> UvCanvas::active_maps() const {
                         s.insert(f.maps[k]);
                         s.insert(f.maps[(k + 1) % f.maps.size()]);
                     }
+        } else if (mode_ == "vertex") {
+            for (int i = 0; i < m.maps.size() && i < m.map_point.size(); ++i)
+                if (m.sel_points.contains(m.map_point[i])) s.insert(i);
         } else if (mode_ == "object") {
             // Toolkit/menu transforms work on the whole UV set of each shown object in Object Mode.
             for (int i = 0; i < m.maps.size(); ++i) s.insert(i);
@@ -665,6 +680,25 @@ QHash<int, QSet<int>> UvCanvas::active_maps() const {
         if (!s.isEmpty()) out[mi] = s;
     }
     return out;
+}
+
+void UvCanvas::pin_stats(bool& has_selection, bool& any_selected_pinned, bool& all_selected_pinned, bool& any_pinned) const {
+    const auto am = active_maps();
+    int selected = 0, pinned = 0;
+    any_pinned = false;
+    for (int mi = 0; mi < meshes_.size(); ++mi) {
+        const UvMesh& m = meshes_[mi];
+        for (int i = 0; i < m.pins.size(); ++i)
+            if (m.pins[i] > 0.0) any_pinned = true;
+        for (int id : am.value(mi)) {
+            if (id < 0 || id >= m.pins.size()) continue;
+            ++selected;
+            if (m.pins[id] > 0.0) ++pinned;
+        }
+    }
+    has_selection = selected > 0;
+    any_selected_pinned = pinned > 0;
+    all_selected_pinned = selected > 0 && pinned == selected;
 }
 
 // What the current selection is, per shown mesh: paths and selected UV/face/edge/vertex ids. Used to tell whether a
@@ -855,6 +889,97 @@ void UvCanvas::paintEvent(QPaintEvent*) {
             for (double u = u0 - std::ceil(u0 / tu) * tu; u < ratio; u += tu)
                 p.drawImage(QRectF(to_screen(QPointF(u, v + tv)), to_screen(QPointF(u + tu * ratio, v))), shown);
         p.restore();
+    }
+    // Pinning: a cyan overlay inside pinned faces, fading across adjacent faces by per-corner pin weight,
+    // drawn under the grid, wireframe and selected UV markers so they stay on top.
+    {
+        bool anyPin = false;
+        for (const UvMesh& m : meshes_) for (double w : m.pins) if (w > 0.0) { anyPin = true; break; }
+        if (anyPin) {
+            // Reference pin gradient sampled from the capture: grey to cyan, as a source-over RGBA ramp.
+            static const QVector<QRgb> ramp = [] {
+                static const int table[26][3] = {
+                    {161, 161, 161}, {157, 164, 168}, {149, 170, 179}, {141, 175, 188}, {132, 180, 195},
+                    {123, 184, 201}, {113, 188, 206}, {103, 192, 210}, {91, 195, 213}, {77, 198, 216},
+                    {60, 201, 219}, {35, 204, 221}, {0, 206, 223}, {0, 208, 225}, {0, 210, 227},
+                    {0, 212, 228}, {0, 214, 229}, {0, 216, 231}, {0, 218, 232}, {0, 219, 233},
+                    {0, 221, 234}, {0, 222, 235}, {0, 224, 236}, {0, 225, 236}, {0, 226, 237},
+                    {0, 227, 238},
+                };
+                const double bg = 161.0;
+                QVector<QRgb> out(256);
+                out[0] = 0;
+                for (int i = 1; i < 256; ++i) {
+                    const double t = double(i) / 255.0 * 25.0;
+                    const int a = qMin(25, int(std::floor(t)));
+                    const int b = qMin(25, a + 1);
+                    const double f = t - a;
+                    const double r = table[a][0] + (table[b][0] - table[a][0]) * f;
+                    const double g = table[a][1] + (table[b][1] - table[a][1]) * f;
+                    const double bl = table[a][2] + (table[b][2] - table[a][2]) * f;
+                    // Least alpha reproducing the captured colour over the canvas grey.
+                    double alpha = 0.0;
+                    if (r < bg) alpha = qMax(alpha, (bg - r) / bg);
+                    if (g > bg) alpha = qMax(alpha, (g - bg) / (255.0 - bg));
+                    if (bl > bg) alpha = qMax(alpha, (bl - bg) / (255.0 - bg));
+                    alpha = qBound(0.0, alpha, 1.0);
+                    const double sr = alpha > 1e-9 ? qBound(0.0, (r - bg * (1.0 - alpha)) / alpha, 255.0) : 0.0;
+                    const double sg = alpha > 1e-9 ? qBound(0.0, (g - bg * (1.0 - alpha)) / alpha, 255.0) : 0.0;
+                    const double sb = alpha > 1e-9 ? qBound(0.0, (bl - bg * (1.0 - alpha)) / alpha, 255.0) : 0.0;
+                    out[i] = qPremultiply(qRgba(int(std::lround(sr)), int(std::lround(sg)), int(std::lround(sb)), int(std::lround(alpha * 255.0))));
+                }
+                return out;
+            }();
+            QImage overlay(width(), height(), QImage::Format_ARGB32_Premultiplied);
+            overlay.fill(Qt::transparent);
+            for (const UvMesh& m : meshes_) {
+                for (const UvMesh::Face& fc : m.faces) {
+                    const int n = fc.maps.size();
+                    if (n < 3 || fc.pin.size() < n) continue;
+                    bool facePin = false;
+                    for (double w : fc.pin) if (w > 0.0) { facePin = true; break; }
+                    if (!facePin) continue;
+                    QVector<QPointF> pts(n);
+                    for (int k = 0; k < n; ++k) pts[k] = to_screen(m.maps[fc.maps[k]]);
+                    auto raster = [&](const QPointF& a, const QPointF& b, const QPointF& c, double wa, double wb, double wc) {
+                        const double d = (b.y() - c.y()) * (a.x() - c.x()) + (c.x() - b.x()) * (a.y() - c.y());
+                        if (std::abs(d) < 1e-9) return;
+                        const int x0 = qBound(0, int(std::floor(qMin(a.x(), qMin(b.x(), c.x())))) - 1, overlay.width() - 1);
+                        const int x1 = qBound(0, int(std::ceil(qMax(a.x(), qMax(b.x(), c.x())))) + 1, overlay.width() - 1);
+                        const int y0 = qBound(0, int(std::floor(qMin(a.y(), qMin(b.y(), c.y())))) - 1, overlay.height() - 1);
+                        const int y1 = qBound(0, int(std::ceil(qMax(a.y(), qMax(b.y(), c.y())))) + 1, overlay.height() - 1);
+                        if (x1 < x0 || y1 < y0) return;
+                        for (int y = y0; y <= y1; ++y) {
+                            QRgb* row = reinterpret_cast<QRgb*>(overlay.scanLine(y));
+                            for (int x = x0; x <= x1; ++x) {
+                                const double px = x + 0.5, py = y + 0.5;
+                                const double l1 = ((b.y() - c.y()) * (px - c.x()) + (c.x() - b.x()) * (py - c.y())) / d;
+                                const double l2 = ((c.y() - a.y()) * (px - c.x()) + (a.x() - c.x()) * (py - c.y())) / d;
+                                const double l3 = 1.0 - l1 - l2;
+                                if (l1 < -1e-5 || l2 < -1e-5 || l3 < -1e-5) continue;
+                                const double w = qBound(0.0, l1 * wa + l2 * wb + l3 * wc, 1.0);
+                                if (w <= 0.0) continue;
+                                const QRgb src = ramp[int(w * 255.0 + 0.5)];
+                                const int sa = qAlpha(src);
+                                if (sa == 0) continue;
+                                const QRgb dst = row[x];
+                                if (qAlpha(dst) == 0) { row[x] = src; continue; }
+                                const int inv = 255 - sa;
+                                const int da = qAlpha(dst);
+                                const int oa = qBound(0, sa + da * inv / 255, 255);
+                                const int orr = qBound(0, qRed(src) + qRed(dst) * inv / 255, 255);
+                                const int og = qBound(0, qGreen(src) + qGreen(dst) * inv / 255, 255);
+                                const int ob = qBound(0, qBlue(src) + qBlue(dst) * inv / 255, 255);
+                                row[x] = qRgba(orr, og, ob, oa);
+                            }
+                        }
+                    };
+                    for (int k = 1; k + 1 < n; ++k)
+                        raster(pts[0], pts[k], pts[k + 1], fc.pin[0], fc.pin[k], fc.pin[k + 1]);
+                }
+            }
+            p.drawImage(0, 0, overlay);
+        }
     }
     QPointF lo = to_uv(QPointF(0, height())), hi = to_uv(QPointF(width(), 0));
     const double step = grid_step();
@@ -1386,6 +1511,7 @@ void UvCanvas::mousePressEvent(QMouseEvent* e) {
             return;
         }
         drag_ = Mode::Brush;
+        pin_erase_ = tool_ == "brush:pin" && (e->modifiers() & (Qt::ControlModifier | Qt::AltModifier));
         stroke_ = QJsonArray();
         const QPointF uv = to_uv(e->position());
         stroke_ << uv.x() << uv.y() << 0.0 << 0.0;
@@ -1527,7 +1653,8 @@ void UvCanvas::brush_apply(bool final) {
     QJsonArray meshes;
     for (const UvMesh& m : meshes_) meshes.append(m.path);
     if (meshes.isEmpty() || stroke_.isEmpty()) return;
-    const QJsonObject call{{"args", meshes}, {"mode", tool_.mid(6)}, {"radius", brush_px_ / scale_}, {"samples", stroke_}};
+    const QString brushMode = (tool_ == "brush:pin" && pin_erase_) ? QString("unpin") : tool_.mid(6);
+    const QJsonObject call{{"args", meshes}, {"mode", brushMode}, {"radius", brush_px_ / scale_}, {"strength", brush_strength_}, {"samples", stroke_}};
     QJsonValue r = final ? exec("texBrushUVs", call) : exec_quiet("texBrushUVs", call);
     applied_ = !final && !r.isUndefined();
     Host::get()->poke();
@@ -1670,6 +1797,7 @@ void UvCanvas::mouseReleaseEvent(QMouseEvent* e) {
     } else if (drag_ == Mode::Brush) {
         brush_apply(true);
         stroke_ = QJsonArray();
+        pin_erase_ = false;
     } else if (drag_ == Mode::Drag) {
         if (applied_) {
             aztek_retract();
@@ -2045,17 +2173,43 @@ void UvCanvas::mode_menu(QPoint global, Qt::KeyboardModifiers mods) {
                 opt("Smear Tool", -1, tool_fn("brush:smear"), true, "Interactively pull UVs tangent to their original surface position", uv_icon("tk_smear", 16)),
                 opt("Symmetrize Tool", -1, [this] { emit symmetrizeRequested(); }, true, "Interactively mirror UVs across an axis using topological symmetry", uv_icon("tk_symmetrize", 16))};
     };
+    auto pin_opt_box = [this] { emit pinOptionsRequested(); };
+    auto pin_tool_box = [this] { emit pinToolSettingsRequested(); };
     auto pinning_items = [&]() -> QList<MarkItem> {
-        return {opt("Pin Selection", -1, run_cmd("polyPinUV", QJsonObject{{"value", 1.0}}), true, "Lock the selected UVs so they do not move", uv_icon("tk_pin", 16)),
-                item("Inverse Pinning", -1, run_cmd("polyPinUV", QJsonObject{{"value", 1.0}, {"unpinned", true}}), false, false, true, "Invert the pinning of the selected UVs", uv_icon("tk_pin_invert", 16)),
-                item("Unpin Selection", -1, run_cmd("polyPinUV", QJsonObject{{"value", 0.0}}), false, false, true, "Unpin the selected UVs", uv_icon("tk_unpin", 16)),
-                item("Unpin All", -1, [this] {
-                    QJsonArray meshes;
-                    for (const QString& m : mesh_paths()) meshes.append(m);
-                    if (!meshes.isEmpty()) exec("polyPinUV", QJsonObject{{"args", meshes}, {"operation", 2}});
-                    Host::get()->poke();
-                }, false, false, true, "Unpin all UVs of the selected objects", uv_icon("tk_unpin_all", 16))};
+        bool hasSel = false, anySelPin = false, allSelPin = false, anyPin = false;
+        pin_stats(hasSel, anySelPin, allSelPin, anyPin);
+        auto pin_item = [&](const QString& label, std::function<void()> fn, bool enabled, bool checked,
+                            const QString& tip, const QIcon& icon, std::function<void()> option = {},
+                            bool checkable = false) {
+            MarkItem m = item(label, -1, std::move(fn), checked, checkable, enabled, tip, icon);
+            if (option) {
+                m.optionBox = true;
+                m.optionEnabled = enabled;
+                m.option = std::move(option);
+            }
+            return m;
+        };
+        auto pin_tool = pin_item("Pin Tool", tool_fn("brush:pin"), true, tool() == "brush:pin",
+                                 "Interactively lock UVs to prevent further modification", uv_icon("tk_pin_tool", 16),
+                                 pin_tool_box, true);
+        auto unpin_all = pin_item("Unpin All", [this] {
+            QJsonArray meshes;
+            for (const QString& m : mesh_paths()) meshes.append(m);
+            if (!meshes.isEmpty()) exec("polyPinUV", QJsonObject{{"args", meshes}, {"operation", 2}});
+            Host::get()->poke();
+        }, anyPin, !anyPin && !mesh_paths().isEmpty(), "Unpin all UVs of the selected objects", uv_icon("tk_unpin_all", 16), {}, true);
+        return {
+            pin_item("Pin Selection", run_cmd("polyPinUV", QJsonObject{{"value", 1.0}}), hasSel && !allSelPin, hasSel && allSelPin,
+                     "Lock the selected UVs so they do not move", uv_icon("tk_pin", 16), pin_opt_box, true),
+            pin_tool,
+            pin_item("Invert Pinning", run_cmd("polyPinUV", QJsonObject{{"value", 1.0}, {"unpinned", true}}), hasSel,
+                     hasSel && anySelPin && !allSelPin, "Invert the pinning of the selected UVs", uv_icon("tk_pin_invert", 16), {}, true),
+            pin_item("Unpin Selection", run_cmd("polyPinUV", QJsonObject{{"value", 0.0}}), hasSel && anySelPin,
+                     hasSel && !anySelPin, "Unpin the selected UVs", uv_icon("tk_unpin", 16), {}, true),
+            unpin_all,
+        };
     };
+
     auto apply_widths = [](QList<MarkItem>& list, const QHash<QString, int>& widths) {
         for (MarkItem& m : list)
             if (widths.contains(m.label)) m.width = widths.value(m.label);
@@ -2129,7 +2283,7 @@ void UvCanvas::mode_menu(QPoint global, Qt::KeyboardModifiers mods) {
             items += rule(sub("Pinning", -1, pinning_items()));
             apply_widths(items, {{"Move and Sew Edges", 162}, {"Straighten Shell", 128}, {"Optimize", 98}, {"Sew", 72},
                                  {"Stitch Together", 128}, {"Cut", 68}, {"Unfold", 82}, {"Orient Shell to Edges", 154}});
-            MarkingMenu::show_at(global, items);
+            MarkingMenu::show_at(global, items, window());
             return;
         }
         if (mode_ == "uv") {
@@ -2160,7 +2314,7 @@ void UvCanvas::mode_menu(QPoint global, Qt::KeyboardModifiers mods) {
             items += rule(sub("Pinning", -1, pinning_items()));
             apply_widths(items, {{"Snap", 76}, {"Straighten", 100}, {"Optimize", 98}, {"Align UVs", 98},
                                  {"Rotate UVs", 106}, {"Layout", 84}, {"Unfold", 82}, {"Normalize", 104}});
-            MarkingMenu::show_at(global, items);
+            MarkingMenu::show_at(global, items, window());
             return;
         }
         if (mode_ == "face") {
@@ -2183,7 +2337,7 @@ void UvCanvas::mode_menu(QPoint global, Qt::KeyboardModifiers mods) {
             items += rule(sub("Pinning", -1, pinning_items()));
             apply_widths(items, {{"Mapping", 94}, {"Straighten UVs", 128}, {"Optimize", 98}, {"Create UV Shell", 128},
                                  {"Rotate Faces", 116}, {"Layout", 84}, {"Unfold", 82}, {"Normalize", 104}});
-            MarkingMenu::show_at(global, items);
+            MarkingMenu::show_at(global, items, window());
             return;
         }
         if (mode_ == "vertex") {
@@ -2196,7 +2350,7 @@ void UvCanvas::mode_menu(QPoint global, Qt::KeyboardModifiers mods) {
             items += sub("Tools", -1, tools_items());
             items += rule(sub("Pinning", -1, pinning_items()));
             apply_widths(items, {{"Normalize", 104}, {"Unfold", 82}, {"Layout", 84}, {"Optimize", 98}, {"Create UV Shell", 128}});
-            MarkingMenu::show_at(global, items);
+            MarkingMenu::show_at(global, items, window());
             return;
         }
         // Shell, with Object Mode falling back to it.
@@ -2229,7 +2383,7 @@ void UvCanvas::mode_menu(QPoint global, Qt::KeyboardModifiers mods) {
         items += rule(sub("Pinning", -1, pinning_items()));
         apply_widths(items, {{"Mapping", 94}, {"Flip Along V", 112}, {"Optimize", 98}, {"Align Shells", 108},
                              {"Rotate Shell", 110}, {"Layout", 84}, {"Unfold", 82}, {"Flip Along U", 110}});
-        MarkingMenu::show_at(global, items);
+        MarkingMenu::show_at(global, items, window());
         return;
     }
 
@@ -2314,24 +2468,26 @@ void UvCanvas::mode_menu(QPoint global, Qt::KeyboardModifiers mods) {
             item("Select Texture Borders", -1, pick_type("textureBorders", "uv"), false, false, true, "Select all components on the borders of UV shells", uv_icon("tk_sel_border", 16)),
             item("Select Unmapped Faces", -1, pick_type("unmapped", "face"), false, false, true, "Select all components with no UV mapping", uv_icon("tk_sel_unmapped", 16)),
             rule(item("Shortest Edge Path Tool", -1, [this] { set_tool("path"); }, false, false, true, "Select shortest edge path between two selected vertices or UVs"))};
+        items.append(rule(sub("Pinning", -1, pinning_items(), "Pin, unpin and invert UV pinning")));
         const QHash<QString, int> widths{{"To Edges", 96}, {"Grow Selection", 126}, {"To UVs", 86}, {"To UV Shell", 108},
                                          {"To Faces", 96}, {"To UV Shell Border", 144}, {"To Vertices", 106}, {"Shrink Selection", 130}};
         for (MarkItem& m : items)
             if (widths.contains(m.label)) m.width = widths.value(m.label);
-        MarkingMenu::show_at(global, items);
+        MarkingMenu::show_at(global, items, window());
         return;
     }
 
     auto mode = [this](const char* m) { return [this, m = QString(m)] { set_mode(m); }; };
     QList<MarkItem> items = {item("Edge", 0, mode("edge")), item("UV Shell", 7, mode("shell")), item("Vertex", 6, mode("vertex")), item("UV", 2, mode("uv")),
              item("Face", 4, mode("face")), item("Object Mode", 1, mode("object"))};
+    items.append(rule(sub("Pinning", -1, pinning_items(), "Pin, unpin and invert UV pinning")));
     if (menus)
         for (QAction* a : menus->actions())
             if (QMenu* m = a->menu(); m && a->text().remove('&') != "Help") {
                 emit m->aboutToShow();
                 items.append(sub(a->text().remove('&'), -1, mark_items(m)));
             }
-    MarkingMenu::show_at(global, items);
+    MarkingMenu::show_at(global, items, window());
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -2399,6 +2555,9 @@ UvEditor::UvEditor(QWidget* parent) : QWidget(parent) {
     connect(canvas_, &UvCanvas::stitchTogetherRequested, this, [this](bool b_to_a) { stitch_together(b_to_a); });
     connect(canvas_, &UvCanvas::stepSnapPressRequested, this, [this] { begin_step_snap_hold(); });
     connect(canvas_, &UvCanvas::stepSnapReleaseRequested, this, [this] { end_step_snap_hold(); });
+    connect(canvas_, &UvCanvas::pinOptionsRequested, this, [this] { show_pin_options(); });
+    connect(canvas_, &UvCanvas::pinToolSettingsRequested, this, [this] { show_pin_tool_settings(); });
+    connect(canvas_, &UvCanvas::toolChanged, this, [this] { sync_toolkit_controls(); });
 
     QWidget* menu_bar = build_menu_bar();
     canvas_->menus = qobject_cast<QMenuBar*>(menu_bar);
@@ -2705,6 +2864,67 @@ void UvEditor::sync_ui() {
     sync_act(image_ratio_act_, canvas_->image_ratio);
     sync_act(pixel_snap_act_, canvas_->pixel_snap);
     for (int i = 0; i < channel_actions_.size(); ++i) sync_act(channel_actions_.at(i), i == canvas_->image_channels);
+}
+
+void UvEditor::show_pin_options() {
+    QDialog d(this);
+    d.setWindowTitle("Pin UVs Options");
+    d.setObjectName("uvPinOptionsDialog");
+    auto* f = new QFormLayout(&d);
+    auto* all = new QCheckBox("All selected", &d);
+    all->setObjectName("uvPinAllSelected");
+    const QJsonValue cur = ask("optionVar", QJsonObject{{"args", QJsonArray{"polyPinUVAllSelected"}}, {"query", true}});
+    all->setChecked(cur.isDouble() ? cur.toDouble() != 0.0 : !cur.isBool() || cur.toBool());
+    all->setToolTip("Pin all UVs of the selected objects");
+    connect(all, &QCheckBox::toggled, &d, [](bool on) {
+        exec_quiet("optionVar", QJsonObject{{"intValue", QJsonArray{"polyPinUVAllSelected", on ? 1 : 0}}});
+    });
+    f->addRow(all);
+    auto* box = new QDialogButtonBox(QDialogButtonBox::Close, &d);
+    connect(box, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    connect(box, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    f->addRow(box);
+    d.exec();
+}
+
+void UvEditor::show_pin_tool_settings() {
+    QDialog d(this);
+    d.setWindowTitle("Pin Tool Settings");
+    d.setObjectName("uvPinToolSettingsDialog");
+    auto* f = new QFormLayout(&d);
+    auto* radius = new QDoubleSpinBox(&d);
+    radius->setObjectName("uvPinToolRadius");
+    radius->setRange(4.0, 600.0);
+    radius->setDecimals(1);
+    radius->setValue(canvas_->brush_radius_px());
+    radius->setToolTip("Pin Tool brush radius in pixels");
+    auto* strength = new QDoubleSpinBox(&d);
+    strength->setObjectName("uvPinToolStrength");
+    strength->setRange(0.0, 1.0);
+    strength->setDecimals(2);
+    strength->setSingleStep(0.05);
+    strength->setValue(canvas_->brush_strength());
+    strength->setToolTip("Pin Tool paint strength (0-1)");
+    auto apply = [this, radius, strength] {
+        canvas_->set_brush_radius_px(radius->value());
+        canvas_->set_brush_strength(strength->value());
+        exec_quiet("optionVar", QJsonObject{{"floatValue", QJsonArray{"uvTkPinToolRadius", radius->value()}}});
+        exec_quiet("optionVar", QJsonObject{{"floatValue", QJsonArray{"uvTkPinToolStrength", strength->value()}}});
+        canvas_->update();
+    };
+    f->addRow("Radius (pixels):", radius);
+    f->addRow("Strength:", strength);
+    auto* hint = new QLabel("Hold Ctrl or Alt while stroking to remove pinning.", &d);
+    hint->setStyleSheet("QLabel { color: #a0a0a0; }");
+    f->addRow(hint);
+    auto* box = new QDialogButtonBox(QDialogButtonBox::Close, &d);
+    connect(box, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    connect(box, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    connect(radius, QOverload<double>::of(&QDoubleSpinBox::valueChanged), &d, [apply](double) { apply(); });
+    connect(strength, QOverload<double>::of(&QDoubleSpinBox::valueChanged), &d, [apply](double) { apply(); });
+    f->addRow(box);
+    d.exec();
+    canvas_->setFocus();
 }
 
 void UvEditor::run(const QString& cmd, const QJsonObject& call, bool on_selection) {

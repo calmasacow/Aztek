@@ -925,6 +925,158 @@ def main():
         check("Object Mode transforms leave the object selection intact",
               cmds.ls(sl=True, flatten=True) == ["objManip"], cmds.ls(sl=True, flatten=True))
 
+        # UV Pinning: toolkit fold, Edit/Tools menus, canvas gradient, undo/redo and options.
+        heads["Pinning"].setChecked(True); QTest.qWait(120)
+        pin_btn = find("uvTkPin"); pin_tool = find("uvTkPinTool")
+        invert_btn = find("uvTkInvertPin"); unpin_btn = find("uvTkUnpin"); unpin_all_btn = find("uvTkUnpinAll")
+        check("Pinning fold has Pin, Pin Tool, Invert, Unpin and Unpin All",
+              all(b is not None for b in (pin_btn, pin_tool, invert_btn, unpin_btn, unpin_all_btn)))
+        check("Pin Tool hints Shift+LMB Tool Settings",
+              pin_tool and "Shift + LMB" in pin_tool.toolTip() and "Tool Settings" in pin_tool.toolTip(),
+              pin_tool.toolTip() if pin_tool else None)
+        check("Pin hints Shift+LMB Options",
+              pin_btn and "Shift + LMB" in pin_btn.toolTip() and "Options" in pin_btn.toolTip(),
+              pin_btn.toolTip() if pin_btn else None)
+        edit_pin_action = find_action("Edit", "Pin Selection")
+        edit_invert_action = find_action("Edit", "Invert Pinning")
+        edit_unpin_action = find_action("Edit", "Unpin Selection")
+        edit_unpin_all_action = find_action("Edit", "Unpin All")
+        tools_pin = find_action("Tools", "Pin"); tools_pin_tool = find_action("Tools", "Pin Tool")
+        check("Edit > Pinning has all four actions",
+              all(a is not None for a in (edit_pin_action, edit_invert_action, edit_unpin_action, edit_unpin_all_action)))
+        check("Tools menu has Pin and Pin Tool", tools_pin is not None and tools_pin_tool is not None)
+
+        cmds.polyPlane(name="pinProbe", subdivisionsX=4, subdivisionsY=4)
+        patch = [6, 7, 8, 11, 12, 13, 16, 17, 18]
+        cmds.select(*["pinProbe.map[%d]" % i for i in patch], replace=True)
+        QTest.qWait(300)
+        check("Pin enabled for an unpinned UV selection and Unpin/Unpin All disabled",
+              pin_btn.isEnabled() and not unpin_btn.isEnabled() and invert_btn.isEnabled() and not unpin_all_btn.isEnabled(),
+              (pin_btn.isEnabled(), unpin_btn.isEnabled(), invert_btn.isEnabled(), unpin_all_btn.isEnabled()))
+        check("Edit Pinning actions track selection state",
+              edit_pin_action.isEnabled() and not edit_unpin_action.isEnabled() and edit_invert_action.isEnabled(),
+              (edit_pin_action.isEnabled(), edit_unpin_action.isEnabled(), edit_invert_action.isEnabled()))
+        # Shift+LMB on Pin opens the Pin UVs options dialog and syncs its optionVar.
+        pin_dialog_state = {}
+        def close_pin_dialog():
+            dlg = next((w for w in app.topLevelWidgets() if w.isVisible() and w.windowTitle() == "Pin UVs Options"), None)
+            pin_dialog_state["seen"] = dlg is not None
+            if dlg:
+                cb = dlg.findChild(QtWidgets.QCheckBox, "uvPinAllSelected")
+                pin_dialog_state["checkbox"] = cb is not None and cb.isChecked()
+                if cb: cb.setChecked(False)
+                dlg.reject()
+        QtCore.QTimer.singleShot(150, close_pin_dialog)
+        QTest.mouseClick(pin_btn, QtCore.Qt.LeftButton, QtCore.Qt.ShiftModifier, pin_btn.rect().center())
+        QTest.qWait(350)
+        check("Pin options dialog opens from Shift+LMB and edits the optionVar",
+              pin_dialog_state.get("seen") and pin_dialog_state.get("checkbox") and cmds.optionVar(query="polyPinUVAllSelected") == 0,
+              pin_dialog_state)
+        cmds.optionVar(intValue=("polyPinUVAllSelected", 1))
+
+        pin_btn.click(); QTest.qWait(350)
+        all_pins = []
+        for i in range(25):
+            v = cmds.polyPinUV("pinProbe.map[%d]" % i, query=True, value=True)
+            if isinstance(v, (list, tuple)): v = v[0]
+            all_pins.append(float(v))
+        check("Pin pins the selected UVs",
+              all(abs(all_pins[i] - 1.0) < 1e-4 for i in patch) and all(all_pins[i] == 0.0 for i in range(25) if i not in patch),
+              all_pins)
+        check("Pinning controls update after Pin",
+              (not pin_btn.isEnabled()) and unpin_btn.isEnabled() and unpin_all_btn.isEnabled() and
+              edit_unpin_action.isEnabled() and not edit_pin_action.isEnabled(),
+              (pin_btn.isEnabled(), unpin_btn.isEnabled(), unpin_all_btn.isEnabled(), edit_unpin_action.isEnabled(), edit_pin_action.isEnabled()))
+
+        def cyan_counts():
+            im = canvas.grab().toImage()
+            solid = grad = green = 0
+            for y in range(0, im.height(), 2):
+                for x in range(0, im.width(), 2):
+                    c = im.pixelColor(x, y)
+                    r, g, b = c.red(), c.green(), c.blue()
+                    if r < 20 and g > 215 and b > 225:
+                        solid += 1
+                    elif r < 145 and g > 170 and b > 185 and b > r + 30:
+                        grad += 1
+                    if g > 200 and r < 130 and b < 130 and g > b + 60:
+                        green += 1
+            return solid, grad, green
+        solid, grad, green = cyan_counts()
+        check("Canvas shows solid and graded cyan pin overlay with selected markers",
+              solid > 20 and grad > 20 and green > 10, (solid, grad, green))
+
+        cmds.undo(); QTest.qWait(300)
+        all_pins = []
+        for i in range(25):
+            v = cmds.polyPinUV("pinProbe.map[%d]" % i, query=True, value=True)
+            if isinstance(v, (list, tuple)): v = v[0]
+            all_pins.append(float(v))
+        solid_u, grad_u, _ = cyan_counts()
+        check("Undo clears pinning and the canvas overlay",
+              all(v == 0.0 for v in all_pins) and solid_u < 5 and grad_u < 5 and pin_btn.isEnabled(),
+              (all_pins, solid_u, grad_u, pin_btn.isEnabled()))
+        cmds.redo(); QTest.qWait(300)
+        solid_r, grad_r, _ = cyan_counts()
+        check("Redo restores pinning and the canvas gradient", solid_r > 20 and grad_r > 20 and not pin_btn.isEnabled(), (solid_r, grad_r))
+
+        # Pin Tool: tool action, weighted stroke, and one undo for the stroke.
+        cmds.polyPlane(name="pinBrush", subdivisionsX=4, subdivisionsY=4)
+        cmds.select("pinBrush.map[0:24]", replace=True); QTest.qWait(300)
+        find_action("Tools", "Pin Tool").trigger(); QTest.qWait(120)
+        check("Tools > Pin Tool activates Pin Tool and its checked state",
+              tools_pin_tool.isChecked() and pin_tool.isChecked(), (tools_pin_tool.isChecked(), pin_tool.isChecked()))
+        tool_dialog_state = {}
+        def close_tool_dialog():
+            dlg = next((w for w in app.topLevelWidgets() if w.isVisible() and w.windowTitle() == "Pin Tool Settings"), None)
+            tool_dialog_state["seen"] = dlg is not None
+            if dlg:
+                r = dlg.findChild(QtWidgets.QDoubleSpinBox, "uvPinToolRadius")
+                s = dlg.findChild(QtWidgets.QDoubleSpinBox, "uvPinToolStrength")
+                tool_dialog_state["fields"] = r is not None and s is not None
+                if r: r.setValue(240.0)
+                if s: s.setValue(0.5)
+                dlg.reject()
+        QtCore.QTimer.singleShot(150, close_tool_dialog)
+        QTest.mouseClick(pin_tool, QtCore.Qt.LeftButton, QtCore.Qt.ShiftModifier, pin_tool.rect().center())
+        QTest.qWait(350)
+        check("Pin Tool settings dialog opens from Shift+LMB",
+              tool_dialog_state.get("seen") and tool_dialog_state.get("fields") and
+              abs(cmds.optionVar(query="uvTkPinToolRadius") - 240.0) < 1e-6 and
+              abs(cmds.optionVar(query="uvTkPinToolStrength") - 0.5) < 1e-6, tool_dialog_state)
+        w, h = canvas.width(), canvas.height(); sc = min(w, h) * 0.85
+        def uv_screen2(u, v):
+            return QtCore.QPoint(int(round(w / 2 + (u - 0.5) * sc)), int(round(h / 2 - (v - 0.5) * sc)))
+        p0 = uv_screen2(0.5, 0.5); p1 = p0 + QtCore.QPoint(28, -18)
+        QTest.mousePress(canvas, QtCore.Qt.LeftButton, pos=p0); QTest.qWait(50)
+        ev = QtGui.QMouseEvent(QtCore.QEvent.MouseMove, QtCore.QPointF(p1), QtCore.QPointF(canvas.mapToGlobal(p1)),
+                               QtCore.Qt.NoButton, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier)
+        QtWidgets.QApplication.sendEvent(canvas, ev); QTest.qWait(60)
+        QTest.mouseRelease(canvas, QtCore.Qt.LeftButton, pos=p1); QTest.qWait(300)
+        brush_pins = []
+        for i in range(25):
+            v = cmds.polyPinUV("pinBrush.map[%d]" % i, query=True, value=True)
+            if isinstance(v, (list, tuple)): v = v[0]
+            brush_pins.append(float(v))
+        check("Pin Tool paints pin weights with a gradient",
+              any(v > 0.0 for v in brush_pins) and any(0.0 < v < 0.999 for v in brush_pins), brush_pins)
+        cmds.undo(); QTest.qWait(300)
+        brush_after = []
+        for i in range(25):
+            v = cmds.polyPinUV("pinBrush.map[%d]" % i, query=True, value=True)
+            if isinstance(v, (list, tuple)): v = v[0]
+            brush_after.append(float(v))
+        check("One undo removes the Pin Tool stroke", all(v == 0.0 for v in brush_after), brush_after)
+        # Right-click marking menu has a Pinning submenu.
+        canvas.clearFocus(); canvas.setFocus()
+        QTest.mousePress(canvas, QtCore.Qt.RightButton, QtCore.Qt.NoModifier, pos=QtCore.QPoint(w // 2, 60)); QTest.qWait(180)
+        rmenus = visible_marking_menus()
+        check("Right-click marking menu opens", len(rmenus) >= 1)
+        for m in rmenus:
+            m.close()
+        QTest.qWait(80)
+        cmds.selectMode(object=True); cmds.select("pinProbe", replace=True); QTest.qWait(200)
+
         # Object Mode draws the UVs of the selected objects only: clearing the object selection empties the canvas
         # even though the previous UV component selection is still remembered, and a newly created object replaces the
         # old UVs instead of overlapping them.
@@ -1148,23 +1300,13 @@ def main():
         iso = find_action("View", "View Selected")
         check("Isolate Select unavailable", iso is None or (not iso.isEnabled() and iso.toolTip() == "Not implemented yet"))
 
-        # UvMenu option-box hover shows Not implemented yet for an unavailable option box.
+        # UvMenu Pin Selection option box is available now and opens the Pin UVs options.
         em = top_menu("Edit"); em.aboutToShow.emit()
         pin_act = next((a for a in em.actions() if a.text().replace("&", "") == "Pin Selection"), None)
-        check("UvMenu unavailable option box is disabled",
-              pin_act is not None and bool(pin_act.property("optionBox")) and not bool(pin_act.property("optionEnabled")),
-              (pin_act is not None, bool(pin_act.property("optionBox")) if pin_act else None))
-        if pin_act:
-            em.popup(QtCore.QPoint(160, 160)); QTest.qWait(150)
-            r = em.actionGeometry(pin_act)
-            pos = QtCore.QPoint(int(r.right() - 16), int(r.center().y()))
-            ev = QtGui.QMouseEvent(QtCore.QEvent.MouseMove, QtCore.QPointF(pos), QtCore.QPointF(em.mapToGlobal(pos)),
-                                   QtCore.Qt.NoButton, QtCore.Qt.NoButton, QtCore.Qt.NoModifier)
-            QtWidgets.QApplication.sendEvent(em, ev); QTest.qWait(150)
-            tip = QtWidgets.QToolTip.text()
-            check("UvMenu unavailable option box shows Not implemented yet on hover",
-                  QtWidgets.QToolTip.isVisible() and tip == "Not implemented yet", (QtWidgets.QToolTip.isVisible(), tip))
-            em.hide(); QtWidgets.QToolTip.hideText(); QTest.qWait(80)
+        check("UvMenu Pin Selection option box is available",
+              pin_act is not None and bool(pin_act.property("optionBox")) and bool(pin_act.property("optionEnabled")),
+              (pin_act is not None, bool(pin_act.property("optionBox")) if pin_act else None,
+               bool(pin_act.property("optionEnabled")) if pin_act else None))
 
         # Toolbar defaults and reset; Checker off, loaded texture kept, toolkit fields/folds reset.
         toolbar = find("uvTopToolbar")
@@ -1304,10 +1446,14 @@ def main():
         check("B tap toggles UV Soft Selection and syncs the toolkit",
               cmds.softSelect(q=True, softSelectEnabled=True) != 0 and soft_chk.isChecked() and soft_rad.isEnabled())
         # B pressed while a UV Toolkit field has focus still routes to the canvas, without recursing in the key filter.
+        win.activateWindow(); canvas.setFocus(); QTest.qWait(80)
         soft_rad.setFocus(); QTest.qWait(60)
         QTest.keyClick(soft_rad, QtCore.Qt.Key_B); QTest.qWait(180)
         check("B from a UV toolkit field toggles UV Soft Selection and syncs the toolkit",
-              cmds.softSelect(q=True, softSelectEnabled=True) == 0 and not soft_chk.isChecked())
+              cmds.softSelect(q=True, softSelectEnabled=True) == 0 and not soft_chk.isChecked(),
+              (cmds.softSelect(q=True, softSelectEnabled=True), soft_chk.isChecked(), soft_rad.isVisible(),
+               soft_rad.hasFocus(), app.focusWidget().objectName() if app.focusWidget() else None,
+               app.activeWindow().windowTitle() if app.activeWindow() else None))
         canvas.setFocus(); QTest.keyClick(canvas, QtCore.Qt.Key_B); QTest.qWait(180)
         cmds.select("softProbe.map[%d]" % soft_sel, replace=True); QTest.qWait(250)
         soft_manips = [manip_diff_pixels(key) for key in (QtCore.Qt.Key_W, QtCore.Qt.Key_E, QtCore.Qt.Key_R)]

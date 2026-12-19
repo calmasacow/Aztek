@@ -180,7 +180,7 @@ pub struct ChartOptions<'a> {
     pub extra_seams: &'a [bool],
     /// With IslandSource::Seams, whether the mesh's own "seam" edges split.
     pub use_seam_attr: bool,
-    /// Corner pin attribute marking pinned uvs (a weight above 0.5, or true); any pinned corner pins its wedge.
+    /// Corner pin attribute marking pinned uvs (a positive weight, or true); any pinned corner pins its wedge.
     pub pin_attr: &'a str,
 }
 
@@ -394,6 +394,7 @@ pub fn build_charts(mesh: &Mesh, faces: &[Index], opts: &ChartOptions) -> Vec<Ch
     }
 
     let uv = mesh.corner_attrs().get::<[f32; 2]>(opts.uv_set);
+    // Pin weights are floats: zero unpinned, any positive weight pinned. Legacy bool pins still count.
     let pin = mesh.corner_attrs().get::<f32>(opts.pin_attr);
     let pin_bool = mesh.corner_attrs().get::<bool>(opts.pin_attr);
     // Charts own disjoint corners, so each is built on its own.
@@ -416,7 +417,7 @@ pub fn build_charts(mesh: &Mesh, faces: &[Index], opts: &ChartOptions) -> Vec<Ch
                     ch.corners.push(c);
                     ch.corner_vertex.push(v);
                     corner_vertex.insert(c, v);
-                    if pin.get(c as usize).copied().unwrap_or(0.0) > 0.5 || pin_bool.get(c as usize).copied().unwrap_or(false) {
+                    if pin.get(c as usize).copied().unwrap_or(0.0) > 0.0 || pin_bool.get(c as usize).copied().unwrap_or(false) {
                         ch.pinned[v as usize] = true;
                     }
                 }

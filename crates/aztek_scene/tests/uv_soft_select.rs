@@ -239,3 +239,29 @@ fn global_falloff_seeds_join_meshes_for_poly_edit_and_poly_move_uv() {
         close(map_uv(&mut s, "q", q_zero).0, 0.2, &format!("{command} q coincident global seed"));
     }
 }
+
+#[test]
+fn pinned_uv_inside_falloff_stays_fixed_while_unpinned_neighbour_moves() {
+    let _l = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    reset_prefs();
+    for command in ["polyEditUV", "polyMoveUV"] {
+        let mut s = Session::new();
+        run(&mut s, "polyPlane", json!({"name": "p", "width": 4.0, "height": 4.0, "subdivisionsX": 4, "subdivisionsY": 4}));
+        let sel = find_map(&mut s, "p", 25, 0.0, 0.0);
+        let pinned = find_map(&mut s, "p", 25, 0.25, 0.0);
+        let neighbour = find_map(&mut s, "p", 25, 0.0, 0.25);
+        run(&mut s, "polyPinUV", json!({"args": [format!("p.map[{pinned}]")], "value": 1.0}));
+        let sel_before = map_uv(&mut s, "p", sel);
+        let pinned_before = map_uv(&mut s, "p", pinned);
+        let neighbour_before = map_uv(&mut s, "p", neighbour);
+        let call = if command == "polyEditUV" {
+            json!({"args": [format!("p.map[{sel}]")], "u": 0.2, "v": 0.0})
+        } else {
+            json!({"args": [format!("p.map[{sel}]")], "translateU": 0.2, "translateV": 0.0, "pivotU": 0.0, "pivotV": 0.0})
+        };
+        run(&mut s, command, call);
+        close(map_uv(&mut s, "p", sel).0 - sel_before.0, 0.2, &format!("{command} selected"));
+        assert_eq!(map_uv(&mut s, "p", pinned), pinned_before, "{command} moved a pinned UV inside the falloff");
+        close(map_uv(&mut s, "p", neighbour).0 - neighbour_before.0, 0.1, &format!("{command} unpinned neighbour"));
+    }
+}

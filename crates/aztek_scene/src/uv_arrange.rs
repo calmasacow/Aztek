@@ -1276,30 +1276,46 @@ fn brush(s: &mut Session, a: &Args) -> CmdResult {
         w * w * strength
     };
     if mode == "pin" || mode == "unpin" {
-        // The UVs the stroke passes over, pinned (or unpinned) as Pin does.
+        // The UVs the stroke passes over, painted with the brush falloff and strength: pin builds weight up to
+        // the stroke's, unpin fades it away.
         let targets = uv_ops::targets(s, a, "texBrushUVs")?;
         let mut names = Vec::new();
+        let mut values: Vec<f64> = Vec::new();
         for (mesh, _) in targets {
             let Some(m) = crate::modifiers::cage(&mut s.graph, mesh) else { continue };
             let tp = uv_ops::topo(&m);
+            let pins = m.corner_attrs().get::<f32>(uv_ops::PIN);
             let path = crate::components::display_path(&s.graph, crate::dag::transform_of(&s.graph, mesh));
             for (i, cs) in tp.maps.iter().enumerate() {
                 let p = uv_at(&m, cs[0]);
-                if samples.iter().any(|x| (p - DVec2::new(x[0], x[1])).length() <= radius) {
-                    names.push(serde_json::json!(format!("{path}.map[{i}]")));
+                let d = samples.iter().map(|x| (p - DVec2::new(x[0], x[1])).length()).fold(f64::INFINITY, f64::min);
+                if d > radius {
+                    continue;
                 }
+                let w = falloff(d);
+                if w <= 0.0 {
+                    continue;
+                }
+                let old = cs.iter().map(|&c| pins.get(c as usize).copied().unwrap_or(0.0)).fold(0.0f32, f32::max);
+                let new = if mode == "pin" { old.max(w as f32) } else { old * (1.0 - w as f32) };
+                if (new - old).abs() < 1e-6 {
+                    continue;
+                }
+                names.push(serde_json::json!(format!("{path}.map[{i}]")));
+                values.push(new as f64);
             }
         }
         if names.is_empty() {
             return Ok(serde_json::json!([]));
         }
-        return s.run("polyPinUV", serde_json::json!({"args": names, "value": if mode == "pin" { 1.0 } else { 0.0 }}));
+        let value = if values.len() == 1 { serde_json::json!(values[0]) } else { serde_json::json!(values) };
+        return s.run("polyPinUV", serde_json::json!({"args": names, "value": value}));
     }
     each(s, a, "texBrushUVs", label, "polyTweakUV", |m, _t, tp| {
         let n = tp.maps.len();
         let pinned: Vec<bool> = {
-            let pin = m.corner_attrs().get::<f32>("uvPin");
-            tp.maps.iter().map(|cs| cs.iter().any(|&c| pin.get(c as usize).is_some_and(|&p| p > 0.5))).collect()
+            let pin = m.corner_attrs().get::<f32>(uv_ops::PIN);
+            tp.maps.iter().map(|cs| cs.iter().any(|&c| pin.get(c as usize).is_some_and(|&p| p > 0.0))).collect()
         };
         let mut pos: Vec<DVec2> = tp.maps.iter().map(|cs| uv_at(m, cs[0])).collect();
         let mut near: Vec<Vec<usize>> = vec![Vec::new(); n];

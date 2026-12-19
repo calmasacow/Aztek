@@ -248,6 +248,29 @@ fn hole_and_pin_history() {
 }
 
 #[test]
+fn pin_node_accumulates_and_keeps_component_selection() {
+    let mut c = Core::new();
+    ok(&mut c, "polyPlane -n p -sx 2 -sy 2;");
+    ok(&mut c, "polyPinUV -v 1 p.map[0];");
+    assert_eq!(strs(&ok(&mut c, "ls -type polyPinUV;")), vec!["polyPinUV1"]);
+    assert_eq!(ok(&mut c, "nodeType polyPinUV1;"), serde_json::json!("polyPinUV"));
+    ok(&mut c, "polyPinUV -v 1 p.map[1];");
+    assert_eq!(strs(&ok(&mut c, "ls -type polyPinUV;")), vec!["polyPinUV1"], "repeated Pin accumulates");
+    close_all(&nums(&ok(&mut c, "polyPinUV -q -v p.map[0:1];")), &[1.0, 1.0], "accumulated pins");
+
+    ok(&mut c, "polyMoveUV -tu 0.1 p.map[0];");
+    ok(&mut c, "polyPinUV -v 1 p.map[2];");
+    assert_eq!(strs(&ok(&mut c, "ls -type polyPinUV;")).len(), 2, "a geometry edit above makes a new pin node");
+
+    // A component selection pins its UVs and stays the same selection in the same mode.
+    ok(&mut c, "select -r p.vtx[0]; polyPinUV -v 0.5;");
+    assert_eq!(strs(&ok(&mut c, "ls -sl;")), vec!["p.vtx[0]"], "selection preserved");
+    assert_eq!(ok(&mut c, "selectMode -q -object;"), serde_json::json!(false));
+    let at_vtx = nums(&ok(&mut c, "polyPinUV -q -v p.vtx[0];"));
+    assert!(!at_vtx.is_empty() && at_vtx.iter().all(|v| (*v - 0.5).abs() < 1e-4), "{at_vtx:?}");
+}
+
+#[test]
 fn select_query_output_and_blind_data() {
     let mut c = Core::new();
     ok(&mut c, "polyCube -n c; select -cl;");

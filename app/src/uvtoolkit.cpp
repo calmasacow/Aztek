@@ -395,6 +395,26 @@ private:
     QLineEdit* mode_ = nullptr;
 };
 
+class UvShiftToolButton : public QToolButton {
+public:
+    explicit UvShiftToolButton(QWidget* parent = nullptr) : QToolButton(parent) {}
+    std::function<void()> shift_fn;
+protected:
+    void mouseReleaseEvent(QMouseEvent* e) override {
+        if (shift_fn && e->button() == Qt::LeftButton && (e->modifiers() & Qt::ShiftModifier)) {
+            {
+                QSignalBlocker hold(this);
+                QToolButton::mouseReleaseEvent(e);
+            }
+            setDown(false);
+            shift_fn();
+            e->accept();
+            return;
+        }
+        QToolButton::mouseReleaseEvent(e);
+    }
+};
+
 class UvAction : public QAction {
 public:
     UvAction(const QString& text, QObject* parent) : QAction(text, parent) {}
@@ -733,15 +753,24 @@ QWidget* UvEditor::build_menu_bar() {
               "Paste UVs onto the selected faces");
     uv_action(edit, "Delete", cmd("polyMapDel"), "Del", false, "Delete the selected UVs");
     uv_section(edit, "Pinning");
-    uv_action(edit, "Pin Selection", cmd("polyPinUV", QJsonObject{{"value", 1.0}}), {}, true, "Lock the selected UVs so they do not move");
-    uv_action(edit, "Invert Pinning", cmd("polyPinUV", QJsonObject{{"value", 1.0}, {"unpinned", true}}), {}, false,
-              "Invert UV pinning");
-    uv_action(edit, "Unpin Selection", cmd("polyPinUV", QJsonObject{{"value", 0.0}}), {}, false, "Unpin the selected UVs");
-    uv_action(edit, "Unpin All", [meshes] {
+    auto add_pin_action = [this](QMenu* menu, const QString& label, const QString& role, std::function<void()> fn,
+                                 bool option, const QString& tip, std::function<void()> option_fn = {}) {
+        QAction* a = uv_action(menu, label, std::move(fn), {}, option, tip, std::move(option_fn));
+        a->setCheckable(true);
+        a->setProperty("uvPinRole", role);
+        a->setObjectName(QString("uvPinMenu_%1_%2").arg(menu->title(), role));
+        return a;
+    };
+    add_pin_action(edit, "Pin Selection", "pin", cmd("polyPinUV", QJsonObject{{"value", 1.0}}), true,
+                   "Lock the selected UVs so they do not move", [this] { show_pin_options(); });
+    add_pin_action(edit, "Invert Pinning", "invert", cmd("polyPinUV", QJsonObject{{"value", 1.0}, {"unpinned", true}}), false,
+                   "Invert the pinning of the selected UVs");
+    add_pin_action(edit, "Unpin Selection", "unpin", cmd("polyPinUV", QJsonObject{{"value", 0.0}}), false, "Unpin the selected UVs");
+    add_pin_action(edit, "Unpin All", "unpinAll", [meshes] {
         const QJsonArray m = meshes();
         if (!m.isEmpty()) exec("polyPinUV", QJsonObject{{"args", m}, {"operation", 2}});
         Host::get()->poke();
-    }, {}, false, "Unpin every UV");
+    }, false, "Unpin all UVs of the selected objects");
     uv_section(edit, "Reset Settings");
     uv_action(edit, "Reset UV Editor UI", [this] { reset_ui(); }, {}, false, "Reset the UV Editor display and layout to the defaults");
 
@@ -1026,10 +1055,18 @@ QWidget* UvEditor::build_menu_bar() {
         uv_action(tools, label, [this, t] { canvas_->set_tool(t); }, {}, true);
     }
     tools->addSeparator();
-    for (auto [label, tool] : {std::pair{"Cut", "cut"}, std::pair{"Grab", "brush:grab"}, std::pair{"Pin", "brush:pin"},
+    for (auto [label, tool] : {std::pair{"Cut", "cut"}, std::pair{"Grab", "brush:grab"},
                                std::pair{"Pinch", "brush:pinch"}, std::pair{"Sew", "sew"}, std::pair{"Smear", "brush:smear"}}) {
         const QString t = tool;
         uv_action(tools, label, [this, t] { canvas_->set_tool(t); }, {}, true);
+    }
+    for (auto [label, tip] : {std::pair{"Pin", "Lock the selected UVs so they do not move"},
+                              std::pair{"Pin Tool", "Interactively lock UVs to prevent further modification"}}) {
+        QAction* a = uv_action(tools, label, [this] { canvas_->set_tool("brush:pin"); Host::get()->poke(); }, {}, true, tip,
+                               [this] { show_pin_tool_settings(); });
+        a->setCheckable(true);
+        a->setProperty("uvPinRole", "pinTool");
+        a->setObjectName(QString("uvPinTools_%1").arg(label));
     }
     uv_action(tools, "Symmetrize", [this] { symmetrize(); }, {}, true);
 
@@ -1742,23 +1779,44 @@ QWidget* UvEditor::build_toolkit() {
         growRow->addStretch(1);
         v->addLayout(growRow);
 
-    // Pinning: pinned UVs stay where they are when unfolded.
+    // Pinning: pinned UVs stay where they are when unfolded. Shift+LMB opens the option box / tool settings.
     {
         QWidget* body = fold(v, "Pinning", body, true);
         auto* g = new QGridLayout(body);
         g->setContentsMargins(2, 2, 2, 4);
         g->setSpacing(2);
-        g->addWidget(tool_btn(body, "Pin", cmd("polyPinUV", QJsonObject{{"value", 1.0}})), 0, 0);
-        g->addWidget(tool_btn(body, "Pin Tool", [this] { canvas_->set_tool("brush:pin"); }), 0, 1);
-        g->addWidget(tool_btn(body, "Invert Pinning", cmd("polyPinUV", QJsonObject{{"value", 1.0}, {"unpinned", true}})), 1, 0);
-        g->addWidget(tool_btn(body, "Unpin", cmd("polyPinUV", QJsonObject{{"value", 0.0}})), 2, 0);
-        g->addWidget(tool_btn(body, "Unpin All", [this] {
+        auto option_btn = [this, body](const QString& label, const QString& role, std::function<void()> fn, std::function<void()> shiftFn) {
+            auto* b = new UvShiftToolButton(body);
+            b->setObjectName(QString("uvTk%1").arg(label == "Pin" ? "Pin" : label == "Pin Tool" ? "PinTool" : label == "Invert Pinning" ? "InvertPin" : label == "Unpin" ? "Unpin" : "UnpinAll"));
+            b->setText(label);
+            b->setIcon(uv_icon(tk_icon_kind(label), 16));
+            b->setIconSize(QSize(16, 16));
+            b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+            b->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+            b->setFixedHeight(22);
+            b->setToolTip(tk_tip(label));
+            b->setProperty("uvPinRole", role);
+            b->shift_fn = std::move(shiftFn);
+            connect(b, &QToolButton::clicked, this, std::move(fn));
+            return b;
+        };
+        auto* pin = option_btn("Pin", "pin", cmd("polyPinUV", QJsonObject{{"value", 1.0}}), [this] { show_pin_options(); });
+        auto* pinTool = option_btn("Pin Tool", "pinTool", [this] { canvas_->set_tool("brush:pin"); Host::get()->poke(); }, [this] { show_pin_tool_settings(); });
+        pinTool->setCheckable(true);
+        auto* invert = option_btn("Invert Pinning", "invert", cmd("polyPinUV", QJsonObject{{"value", 1.0}, {"unpinned", true}}), {});
+        auto* unpin = option_btn("Unpin", "unpin", cmd("polyPinUV", QJsonObject{{"value", 0.0}}), {});
+        auto* unpinAll = option_btn("Unpin All", "unpinAll", [this] {
             QJsonArray meshes;
             for (const QString& m : canvas_->mesh_paths()) meshes.append(m);
             if (meshes.isEmpty()) return;
             exec("polyPinUV", QJsonObject{{"args", meshes}, {"operation", 2}});
             Host::get()->poke();
-        }), 2, 1);
+        }, {});
+        g->addWidget(pin, 0, 0);
+        g->addWidget(pinTool, 0, 1);
+        g->addWidget(invert, 1, 0);
+        g->addWidget(unpin, 2, 0);
+        g->addWidget(unpinAll, 2, 1);
     }
 
     // Select By Type.
@@ -3371,6 +3429,31 @@ QWidget* UvEditor::build_toolkit() {
 }
 
 
+void UvEditor::sync_pin_controls() {
+    bool hasSel = false, anySelPin = false, allSelPin = false, anyPin = false;
+    canvas_->pin_stats(hasSel, anySelPin, allSelPin, anyPin);
+    const bool hasMeshes = !canvas_->mesh_paths().isEmpty();
+    auto apply = [&](const QString& role, bool enabled, bool checked) {
+        for (QAction* a : findChildren<QAction*>()) {
+            if (a->property("uvPinRole").toString() != role) continue;
+            QSignalBlocker hold(a);
+            a->setEnabled(enabled);
+            if (a->isCheckable()) a->setChecked(checked);
+        }
+        for (QToolButton* b : findChildren<QToolButton*>()) {
+            if (b->property("uvPinRole").toString() != role) continue;
+            QSignalBlocker hold(b);
+            b->setEnabled(enabled);
+            if (b->isCheckable()) b->setChecked(checked);
+        }
+    };
+    apply("pin", hasSel && !allSelPin, hasSel && allSelPin);
+    apply("invert", hasSel, hasSel && anySelPin && !allSelPin);
+    apply("unpin", hasSel && anySelPin, hasSel && !anySelPin);
+    apply("unpinAll", anyPin, hasMeshes && !anyPin);
+    apply("pinTool", hasMeshes, canvas_->tool() == "brush:pin");
+}
+
 void UvEditor::sync_toolkit_controls() {
     auto spin_value = [](QDoubleSpinBox* sp, double v) {
         if (!sp) return;
@@ -3504,6 +3587,7 @@ void UvEditor::sync_toolkit_controls() {
         if (reset) reset->setEnabled(on);
         if (soft_curve_reload_) soft_curve_reload_();
     }
+    sync_pin_controls();
 }
 
 void UvEditor::begin_step_snap_hold() {

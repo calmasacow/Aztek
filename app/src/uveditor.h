@@ -42,8 +42,12 @@ struct UvMesh {
         QVector<int> maps, edges;
         // Its area on the surface, for UV Distortion.
         double area3d = 0;
+        // Pin weight per face corner, for the canvas gradient.
+        QVector<double> pin;
     };
     QVector<Face> faces;
+    // Pin weight per UV map.
+    QVector<double> pins;
     // map a, map b, edge
     QVector<std::array<int, 3>> borders;
     QSet<int> sel_faces, sel_edges, sel_points;
@@ -74,6 +78,13 @@ public:
     bool has_selection() const;
     // The active selection's center, or all shown UVs' center in object mode.
     QPointF display_center() const;
+    // Pin state for the toolkit/menus: is anything selected, any/all selected pinned, any pin on the shown meshes.
+    void pin_stats(bool& has_selection, bool& any_selected_pinned, bool& all_selected_pinned, bool& any_pinned) const;
+    // Pin Tool's brush size in pixels and strength 0..1.
+    double brush_radius_px() const { return brush_px_; }
+    double brush_strength() const { return brush_strength_; }
+    void set_brush_radius_px(double px) { brush_px_ = qBound(4.0, px, 600.0); }
+    void set_brush_strength(double s) { brush_strength_ = qBound(0.0, s, 1.0); }
     // Edit Pivot: a click in the editor puts the pivot the Transform section turns and scales about.
     bool editing_pivot = false;
     bool has_pivot = false;
@@ -129,6 +140,9 @@ signals:
     void stepSnapReleaseRequested();
     void editingPivotChanged(bool on);
     void pivotChanged();
+    void pinOptionsRequested();
+    void pinToolSettingsRequested();
+    void toolChanged();
 protected:
     void paintEvent(QPaintEvent*) override;
     void mousePressEvent(QMouseEvent*) override;
@@ -214,6 +228,9 @@ private:
     bool b_held_ = false;
     QPointF hover_{-1e18, -1e18};
     bool is_brush() const { return tool_.startsWith("brush:"); }
+    // Pin Tool held with Ctrl/Alt erases pins under the brush.
+    bool pin_erase_ = false;
+    double brush_strength_ = 1.0;
     void brush_apply(bool final);
     // UV soft selection: shared on/off, curve and falloff mode with the viewport, UV-space radius and weights for the
     // canvas heat map. B held shows the radius guide and dragging sizes that UV radius.
@@ -270,6 +287,10 @@ private:
     void begin_step_snap_hold();
     void end_step_snap_hold();
     void reset_ui();
+    // Pinning option boxes / tool settings.
+    void show_pin_options();
+    void show_pin_tool_settings();
+    void sync_pin_controls();
     bool step_snap_held_ = false;
     bool tex_move_snap_before_ = false, tex_rotate_snap_before_ = false, tex_scale_snap_before_ = false;
     bool move_snap_before_ = false, rotate_snap_before_ = false, scale_snap_before_ = false;

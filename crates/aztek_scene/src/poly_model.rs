@@ -9,11 +9,12 @@ use aztek_ops::{fail, ArgType, Args, CmdResult, Commands};
 use glam::DVec2;
 use serde_json::{json, Value};
 
+use crate::graph::Graph;
 use crate::history_qe::{f, Cmd};
 use crate::node::NodeData;
-use crate::plug::{flags, AttrDef, NodeId, PlugType, PlugValue};
+use crate::plug::{flags, AttrDef, NodeId, PlugRef, PlugType, PlugValue};
 use crate::session::Session;
-use crate::uv_ops::{self, Target, UvTopo};
+use crate::uv_ops::{self, PinEdit, PinOp, Target, UvTopo};
 
 /// Each command and the node types its history node may be.
 const HISTORY: &[(&str, &[&str])] = &[
@@ -332,6 +333,9 @@ fn each_live(s: &mut Session, a: &Args, cmd: &str, label: &str, node_type: &str)
             let mut after = before.clone();
             let tp = uv_ops::topo(&after);
             run(&set, &mut after, &t, &tp);
+            // Pinned UVs stay where they were through a UV edit.
+            let pins = uv_ops::pin_snapshot(&before);
+            uv_ops::restore_pins(&mut after, &pins);
             let edit = uv_ops::UvEdit::diff(&before, &after);
             let Some(h) = uv_ops::record_edit(g, mesh, node_type, edit)? else { continue };
             for (k, v) in &set.flags {
@@ -908,10 +912,114 @@ fn hole(c: &mut Commands<Session>) {
     c.register(cmd);
 }
 
+fn pin_values(a: &Args) -> Vec<f32> {
+    let one = |v: &Value| v.as_f64().or_else(|| v.as_i64().map(|i| i as f64));
+    match a.get("value") {
+        Some(Value::Array(l)) => {
+            let v: Vec<f32> = l.iter().filter_map(one).map(|x| x as f32).collect();
+            if v.is_empty() { vec![1.0] } else { v }
+        }
+        Some(v) => vec![one(v).unwrap_or(1.0) as f32],
+        None => vec![1.0],
+    }
+}
+
+fn node_attr(g: &Graph, node: NodeId, name: &str) -> Option<usize> {
+    g.node(node).and_then(|n| n.ty().attr_index(name))
+}
+
+fn node_string(g: &Graph, node: NodeId, name: &str) -> String {
+    node_attr(g, node, name).map(|i| g.node(node).unwrap().value(i).as_str().to_string()).unwrap_or_default()
+}
+
+fn node_float(g: &Graph, node: NodeId, name: &str) -> f64 {
+    node_attr(g, node, name).map(|i| g.node(node).unwrap().value(i).scalar().unwrap_or(0.0)).unwrap_or(0.0)
+}
+
+fn node_int(g: &Graph, node: NodeId, name: &str) -> i64 {
+    node_attr(g, node, name).map(|i| g.node(node).unwrap().value(i).as_int()).unwrap_or(0)
+}
+
+fn node_bool(g: &Graph, node: NodeId, name: &str) -> bool {
+    node_attr(g, node, name).map(|i| matches!(g.node(node).unwrap().value(i), PlugValue::Bool(true))).unwrap_or(false)
+}
+
+/// The pin operations stored on a polyPinUV node.
+fn node_pin_edit(g: &Graph, node: NodeId) -> PinEdit {
+    node_attr(g, node, "uvEdit")
+        .and_then(|i| match g.node(node).unwrap().value(i) {
+            PlugValue::Data(Some(d)) => d.as_any().downcast_ref::<PinEdit>().cloned(),
+            _ => None,
+        })
+        .unwrap_or_default()
+}
+
+/// Whether the operation is a plain Pin: it accumulates into a topmost polyPinUV node. Unpin, Unpin All and
+/// Invert Pinning always make a new node on top.
+fn is_plain_pin(a: &Args, values: &[f32]) -> bool {
+    a.int("operation", 0) != 2 && !a.bool("unpinned") && values.iter().all(|v| *v > 0.0)
+}
+
+/// Writes the attributes mirroring a command's settings and target list on a polyPinUV node.
+fn set_pin_settings(g: &mut Graph, node: NodeId, a: &Args, values: &[f32], union: &Target) -> CmdResult<()> {
+    if let Some(i) = node_attr(g, node, "value") {
+        g.set_value(PlugRef::new(node, i as i32), PlugValue::Float(*values.last().unwrap_or(&1.0) as f64))?;
+    }
+    if let Some(i) = node_attr(g, node, "operation") {
+        g.set_value(PlugRef::new(node, i as i32), PlugValue::Int(a.int("operation", 0)))?;
+    }
+    if let Some(i) = node_attr(g, node, "unpinned") {
+        g.set_value(PlugRef::new(node, i as i32), PlugValue::Bool(a.bool("unpinned")))?;
+    }
+    if let Some(i) = node_attr(g, node, "uvSetName") {
+        g.set_value(PlugRef::new(node, i as i32), PlugValue::String(a.string("uvSetName", "")))?;
+    }
+    if let Some(i) = node_attr(g, node, "inputComponents") {
+        let s = uv_ops::encode_target(union);
+        g.set_value(PlugRef::new(node, i as i32), PlugValue::String(s))?;
+    }
+    Ok(())
+}
+
+fn pin_ops_for_target(m: &Mesh, t: &Target, values: &[f32], value_pos: &mut usize, clear: bool, unpinned: bool) -> (Vec<PinOp>, Target) {
+    let mut union = Target::default();
+    uv_ops::union_targets(&mut union, t);
+    if clear {
+        return (vec![PinOp { target: "*".into(), value: 0.0, invert: false, clear: true }], Target { whole: true, ..Default::default() });
+    }
+    if unpinned {
+        return (vec![PinOp { target: uv_ops::encode_target(t), value: values.first().copied().unwrap_or(1.0), invert: true, clear: false }], union);
+    }
+    if values.len() <= 1 {
+        return (vec![PinOp { target: uv_ops::encode_target(t), value: values.first().copied().unwrap_or(1.0), invert: false, clear: false }], union);
+    }
+    // One value for each named map, in mesh/map order as the reference's repeated -value flags take them.
+    let tp = uv_ops::topo(m);
+    let maps: Vec<Index> = if !t.maps.is_empty() {
+        t.maps.clone()
+    } else if t.whole {
+        (0..tp.maps.len() as Index).collect()
+    } else {
+        let faces = uv_ops::target_faces(m, t, &tp);
+        let mut v: Vec<Index> = uv_ops::corners_of(m, &tp, &faces, &[]).into_iter().filter_map(|c| tp.corner_map.get(c as usize).copied()).filter(|&x| x != aztek_geo::INVALID).collect();
+        v.sort_unstable();
+        v.dedup();
+        v
+    };
+    let ops: Vec<PinOp> = maps.iter().map(|&mp| {
+        let v = values.get(*value_pos).or_else(|| values.last()).copied().unwrap_or(1.0);
+        *value_pos += 1;
+        PinOp { target: format!("map[{mp}]"), value: v, invert: false, clear: false }
+    }).collect();
+    let mut u = Target::default();
+    u.maps = maps;
+    (ops, u)
+}
+
 fn pin_uv(c: &mut Commands<Session>) {
     let Some(old) = c.find("polyPinUV").cloned() else { return };
-    let run = old.run.clone();
-    let mut cmd = crate::history_qe::upsert(old, f("createHistory", "ch", ArgType::Bool, "Accepted: pins are written into the mesh, which carries them through its history."));
+    let mut cmd = crate::history_qe::upsert(old, f("createHistory", "ch", ArgType::Bool, "Make a polyPinUV history node even on a mesh with none (off); a mesh with history always gets one."));
+    cmd = crate::history_qe::upsert(cmd, f("edit", "e", ArgType::Bool, "Edit mode: change the node's pin settings."));
     cmd = crate::history_qe::qe_flags(cmd);
     if let Some(v) = cmd.flags.iter_mut().find(|x| x.name == "value") {
         v.ty = ArgType::Any;
@@ -920,35 +1028,42 @@ fn pin_uv(c: &mut Commands<Session>) {
     cmd.run = std::sync::Arc::new(move |s: &mut Session, a: &Args| {
         if a.bool("query") {
             let what = asked(a);
-            let targets = uv_ops::targets(s, a, "polyPinUV")?;
-            let meshes: Vec<NodeId> = targets.keys().copied().collect();
-            if what.iter().any(|k| k == "createHistory") {
-                return Ok(json!(has_history(s, &meshes)));
-            }
+            let names = a.named();
+            // Operation/state of a named polyPinUV node itself.
             if what.iter().any(|k| k == "operation") {
+                let first = names.first().cloned().unwrap_or_default();
+                if let Some(id) = s.graph.find(&first).ok().flatten().filter(|&id| s.graph.node(id).is_some_and(|n| n.ty().is_a("polyPinUV"))) {
+                    return Ok(json!(node_int(&s.graph, id, "operation")));
+                }
                 return Ok(json!(0));
             }
+            if what.iter().any(|k| k == "createHistory") {
+                let targets = uv_ops::targets(s, a, "polyPinUV")?;
+                let meshes: Vec<NodeId> = targets.keys().copied().collect();
+                return Ok(json!(has_history(s, &meshes)));
+            }
             if what.iter().any(|k| k == "uvSetName") {
-                let Some(&m) = meshes.first() else { return Ok(json!("")) };
+                let targets = uv_ops::targets(s, a, "polyPinUV")?;
+                let Some(&m) = targets.keys().next() else { return Ok(json!("")) };
                 let path = s.graph.path(m);
                 let cur = s.run("polyUVSet", json!({"args": [path], "query": true, "queried": ["currentUVSet"]}))?;
                 return Ok(cur.as_array().and_then(|l| l.first()).cloned().unwrap_or(cur));
             }
             let unpinned = what.iter().any(|k| k == "unpinned");
+            let targets = uv_ops::targets(s, a, "polyPinUV")?;
             let mut out = Vec::new();
             for (mesh, t) in targets {
                 let Some(m) = crate::modifiers::cage(&mut s.graph, mesh) else { continue };
                 let tp = uv_ops::topo(&m);
                 let maps: Vec<Index> = if t.maps.is_empty() {
-                    let faces = uv_ops::target_faces(&m, &t, &tp);
-                    let mut v: Vec<Index> = uv_ops::corners_of(&m, &tp, &faces, &[]).iter().map(|&c| tp.corner_map[c as usize]).collect();
+                    let mut v: Vec<Index> = uv_ops::target_corners(&m, &t, &tp).into_iter().map(|c| tp.corner_map[c as usize]).collect();
                     v.sort_unstable();
                     v.dedup();
                     v
                 } else {
                     t.maps.clone()
                 };
-                let pins = m.corner_attrs().get::<f32>("uvPin");
+                let pins = m.corner_attrs().get::<f32>(uv_ops::PIN);
                 let name = crate::components::display_path(&s.graph, crate::dag::transform_of(&s.graph, mesh));
                 for mp in maps {
                     let Some(&k) = tp.maps.get(mp as usize).and_then(|v| v.first()) else { continue };
@@ -964,35 +1079,106 @@ fn pin_uv(c: &mut Commands<Session>) {
             }
             return Ok(Value::Array(out));
         }
-        let mut b = a.clone();
-        b.flags.remove("edit");
-        b.flags.remove("createHistory");
-        // -v given again for each UV in turn.
-        if let Some(Value::Array(vals)) = a.get("value").cloned() {
-            if vals.len() > 1 {
-                let targets = uv_ops::targets(s, a, "polyPinUV")?;
-                let mut names = Vec::new();
-                for (mesh, t) in &targets {
-                    let name = crate::components::display_path(&s.graph, crate::dag::transform_of(&s.graph, *mesh));
-                    names.extend(t.maps.iter().map(|mp| format!("{name}.map[{mp}]")));
+        if a.bool("edit") {
+            let names = a.named();
+            let Some(first) = names.first() else { fail!("polyPinUV: name the polyPinUV node or an object it feeds") };
+            let Some(node) = crate::history_qe::find_hist(&s.graph, first, &["polyPinUV"]) else { fail!("polyPinUV: {first} has no polyPinUV node") };
+            let g = &mut s.graph;
+            if let Some(i) = node_attr(g, node, "value") {
+                if let Some(v) = a.get("value").and_then(|v| v.as_array().and_then(|l| l.last()).or(Some(v))).and_then(Value::as_f64) {
+                    g.set_value(PlugRef::new(node, i as i32), PlugValue::Float(v))?;
                 }
-                s.graph.open_chunk("Pin UVs");
-                let r = (|| -> CmdResult<()> {
-                    for (i, n) in names.iter().enumerate() {
-                        let v = vals.get(i).or(vals.last()).cloned().unwrap_or(json!(1.0));
-                        let mut one = b.clone();
-                        one.positional = vec![json!(n)];
-                        one.flags.insert("value".into(), json!([v]));
-                        run(s, &one)?;
-                    }
-                    Ok(())
-                })();
-                s.graph.close_chunk();
-                r?;
-                return Ok(json!(true));
             }
+            if let Some(i) = node_attr(g, node, "operation") {
+                if a.has("operation") { g.set_value(PlugRef::new(node, i as i32), PlugValue::Int(a.int("operation", 0)))?; }
+            }
+            if let Some(i) = node_attr(g, node, "unpinned") {
+                if a.has("unpinned") { g.set_value(PlugRef::new(node, i as i32), PlugValue::Bool(a.bool("unpinned")))?; }
+            }
+            if let Some(i) = node_attr(g, node, "uvSetName") {
+                if a.has("uvSetName") { g.set_value(PlugRef::new(node, i as i32), PlugValue::String(a.string("uvSetName", "")))?; }
+            }
+            let op = node_int(g, node, "operation");
+            let value = node_float(g, node, "value") as f32;
+            let invert = node_bool(g, node, "unpinned");
+            let target = node_string(g, node, "inputComponents");
+            let target = if target.trim().is_empty() || op == 2 { "*".to_string() } else { target };
+            let edit = PinEdit { ops: vec![PinOp { target, value, invert, clear: op == 2 }] };
+            if let Some(i) = node_attr(g, node, "uvEdit") {
+                g.set_value(PlugRef::new(node, i as i32), PlugValue::Data(Some(std::sync::Arc::new(edit))))?;
+            }
+            g.evaluate();
+            return Ok(Value::Null);
         }
-        run(s, &b)
+        let values = pin_values(a);
+        let clear = a.int("operation", 0) == 2;
+        let unpinned = a.bool("unpinned");
+        let plain = is_plain_pin(a, &values);
+        let targets = uv_ops::targets(s, a, "polyPinUV")?;
+        let explicit_ch = match a.get("constructionHistory") {
+            Some(v) => Some(v.as_bool().unwrap_or_else(|| v.as_i64().map(|i| i != 0).unwrap_or(false))),
+            None => None,
+        };
+        let force = explicit_ch == Some(true) || a.bool("createHistory");
+        let g = &mut s.graph;
+        g.open_chunk("Pin UVs");
+        let r = (|| -> CmdResult<()> {
+            let mut value_pos = 0usize;
+            for (mesh, t) in targets {
+                g.evaluate();
+                let Some(cage) = crate::modifiers::cage(g, mesh) else { continue };
+                let (ops, union) = pin_ops_for_target(&cage, &t, &values, &mut value_pos, clear, unpinned);
+                if ops.is_empty() {
+                    continue;
+                }
+                let record = crate::history::can_record(g, mesh) && explicit_ch.map_or(force || !crate::history::history_of(g, mesh).is_empty(), |v| v || a.bool("createHistory"));
+                if record {
+                    let top = crate::modifiers::chain_base(g, mesh).1.and_then(|p| {
+                        let n = g.node(p.node)?;
+                        (n.ty().is_a("polyPinUV") && n.ty().attr_index("output") == Some(p.attr as usize)).then_some(p.node)
+                    });
+                    if plain {
+                        if let Some(node) = top {
+                            let mut edit = node_pin_edit(g, node);
+                            let old_target = node_string(g, node, "inputComponents");
+                            let mut merged = if old_target.trim().is_empty() { Target::default() } else { uv_ops::decode_target(&old_target) };
+                            uv_ops::union_targets(&mut merged, &union);
+                            edit.ops.extend(ops);
+                            if let Some(i) = node_attr(g, node, "uvEdit") {
+                                g.set_value(PlugRef::new(node, i as i32), PlugValue::Data(Some(std::sync::Arc::new(edit))))?;
+                            }
+                            set_pin_settings(g, node, a, &values, &merged)?;
+                            continue;
+                        }
+                    }
+                    let ty = crate::node::types::find("polyPinUV").unwrap();
+                    let (base, src) = crate::history::upstream(g, mesh)?;
+                    let h = g.create_node(&ty, "", crate::plug::NO_NODE, true)?;
+                    let edit = PinEdit { ops };
+                    if let Some(i) = node_attr(g, h, "uvEdit") {
+                        g.set_value(PlugRef::new(h, i as i32), PlugValue::Data(Some(std::sync::Arc::new(edit))))?;
+                    }
+                    set_pin_settings(g, h, a, &values, &union)?;
+                    g.disconnect(&base);
+                    g.connect(&src, &PlugRef::new(h, 0), false)?;
+                    g.connect(&PlugRef::new(h, 1), &base, false)?;
+                    crate::history_qe::apply_common(g, h, a)?;
+                    if let Some(n) = a.get("name").and_then(Value::as_str).filter(|n| !n.is_empty()) {
+                        g.rename(h, n)?;
+                    }
+                } else {
+                    let base = crate::mesh_edit::base_plug(g, mesh)?;
+                    let mut m = crate::mesh_edit::base_mesh(g, &base);
+                    uv_ops::apply_pin_ops(&mut m, &ops);
+                    g.set_value(base, PlugValue::Mesh(Some(std::sync::Arc::new(m))))?;
+                }
+            }
+            Ok(())
+        })();
+        g.close_chunk();
+        r?;
+        s.graph.evaluate();
+        Ok(Value::Null)
     });
     c.register(cmd);
 }

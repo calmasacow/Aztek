@@ -493,7 +493,7 @@ pub(super) fn register(c: &mut Commands<Session>) {
     ));
     c.register(ref_cmd(
         "polyPinUV",
-        "Pin UVs so Unfold holds them: -v 1 pins, 0 unpins; -op 1 adds, 2 clears everything. -unp works on the rest. Changes the mesh directly.",
+        "Pin UVs so transforms, unfold and relaxation hold them: -v 1 pins, 0 unpins, partial weights paint a gradient; -op 2 unpins all; -unp inverts the selected UVs' pinning. Records a polyPinUV history node.",
         &[],
         |s, a| {
             let value = match a.get("value") {
