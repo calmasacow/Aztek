@@ -2950,8 +2950,7 @@ pub fn place_joint(core: &mut Core, at: DVec3) {
     let _ = core.exec_quiet("joint", json!({"args": [j], "edit": true, "orientJoint": "none"}), aztek_ops::CallSource::Script);
 }
 
-/// Enter in the joint tool ends the chain: an IK handle down it when the tool makes one, else the selection cleared so
-/// the next click starts a new chain. Nothing when no chain is being drawn.
+/// Enter selects the first joint placed in this chain unless the tool creates an IK handle.
 pub fn finish_joint_chain(core: &mut Core) {
     let chain = JOINT_CHAIN.with(|c| std::mem::take(&mut *c.borrow_mut()));
     if chain.is_empty() {
@@ -2966,7 +2965,7 @@ pub fn finish_joint_chain(core: &mut Core) {
             return;
         }
     }
-    let _ = core.exec("select", json!({"clear": true}));
+    let _ = core.exec("select", json!({"args": [chain[0]]}));
 }
 
 /// Component names with their mirror images, on meshes whose symmetry is on.

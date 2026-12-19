@@ -63,11 +63,11 @@ fn degrees_of_freedom_and_an_ik_handle_down_the_chain() {
     assert_eq!(mel(&mut c, "ls -type ikHandle;"), json!(["ikHandle1"]));
     assert_eq!(mel(&mut c, "ikHandle -q -sj ikHandle1;"), json!("joint1"));
     assert_eq!(mel(&mut c, "ikHandle -q -ee ikHandle1;"), json!("effector1"));
-    // Without the setting, Enter clears the selection for the next chain.
+    // Without IK, Enter selects the root of the newly drawn chain.
     mel(&mut c, "jointCtx -e -ikh false jointContext;");
     chain(&mut c, &[[0.0, 0.0, 5.0], [2.0, 0.0, 5.0]]);
     finish_joint_chain(&mut c);
-    assert_eq!(mel(&mut c, "ls -sl;"), json!([]));
+    assert_eq!(mel(&mut c, "ls -sl;"), json!(["joint4"]));
     assert_eq!(mel(&mut c, "ls -type ikHandle;"), json!(["ikHandle1"]));
 }
 
