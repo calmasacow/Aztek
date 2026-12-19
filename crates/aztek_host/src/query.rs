@@ -977,12 +977,15 @@ pub fn uv_data(core: &mut Core) -> Value {
             }
         }
     }
+    // Object mode shows only the selected objects, with no component selections from earlier editing.
     let mode = components::mode(g);
-    for kind in components::ALL_KINDS {
-        for (&node, _) in components::selected_all(g, kind).iter() {
-            if let Some(m) = components::as_mesh(g, node) {
-                if !meshes.contains(&m) {
-                    meshes.push(m);
+    if mode != ComponentMode::Object {
+        for kind in components::ALL_KINDS {
+            for (&node, _) in components::selected_all(g, kind).iter() {
+                if let Some(m) = components::as_mesh(g, node) {
+                    if !meshes.contains(&m) {
+                        meshes.push(m);
+                    }
                 }
             }
         }

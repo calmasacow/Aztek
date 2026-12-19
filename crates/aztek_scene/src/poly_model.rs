@@ -777,18 +777,13 @@ fn map_sew_move(a: &Args, m: &mut Mesh, t: &Target, tp: &UvTopo) {
 }
 
 fn opt_uvs(a: &Args, m: &mut Mesh, t: &Target, tp: &UvTopo) {
-    let mut faces = uv_ops::target_faces(m, t, tp);
     let mut o = uv_ops::UnfoldOpts { iterations: (a.int("iterations", 100) / 8).clamp(1, 200) as i32, pin_border: a.bool("pinUvBorder"), ..Default::default() };
-    if !t.maps.is_empty() && !t.whole {
-        let shells: Vec<Index> = uv_ops::shells_of(tp, &faces).concat();
-        let named: BTreeSet<Index> = uv_ops::corners_of(m, tp, &[], &t.maps).into_iter().collect();
-        if a.bool("pinSelected") {
-            o.pinned = named.iter().copied().collect();
-        } else if !a.bool("applyToShell") {
-            // Only the UVs named move: the rest of their pieces hold.
-            o.pinned = uv_ops::corners_of(m, tp, &shells, &[]).into_iter().filter(|c| !named.contains(c)).collect();
-        }
-        faces = shells;
+    let (faces, unselected) = uv_ops::shell_selection(m, t, tp);
+    if a.bool("pinSelected") {
+        o.pinned = uv_ops::selected_corners(m, t, tp);
+    } else if !a.bool("applyToShell") {
+        // Only the selected components move; the unselected UVs of their shells stay pinned.
+        o.pinned = unselected;
     }
     uv_ops::unfold_with(m, &faces, &o);
 }

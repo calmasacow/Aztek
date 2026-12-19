@@ -26,8 +26,12 @@ class QAction;
 
 namespace az {
 
+class UvCanvas;
+
 // The distinct option action of a UV Editor menu item, when it has one (uvtoolkit.cpp).
 std::function<void()> uv_menu_option_action(QAction* action);
+// Measure Pixel Distance for the UV marking menu, shared with the Image menu (uvtoolkit.cpp).
+void uv_measure_pixel_distance(UvCanvas* canvas);
 
 struct UvMesh {
     QString path;
@@ -114,6 +118,8 @@ signals:
     void picked();
     void nudgeRequested(int dx, int dy);
     void symmetrizeRequested();
+    void snapTogetherRequested(bool b_to_a);
+    void stitchTogetherRequested(bool b_to_a);
     void stepSnapPressRequested();
     void stepSnapReleaseRequested();
     void editingPivotChanged(bool on);

@@ -91,6 +91,7 @@ void MarkingMenu::open(QPoint global, const QList<MarkItem>& items, QWidget* own
 MarkingMenu::MarkingMenu(QPoint global, const QList<MarkItem>& items, QWidget* owner, bool hotbox_zone, bool center_list)
     : QWidget(owner), items_(items),
       opening_point_(global), hotbox_zone_(hotbox_zone), center_list_(center_list) {
+    setCursor(Qt::ArrowCursor);
     setMouseTracking(true);
     setFocusPolicy(Qt::StrongFocus);
     {

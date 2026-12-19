@@ -684,6 +684,20 @@ QString uv_measure_result(UvCanvas* canvas, int mode, QString* error = nullptr) 
 
 } // namespace
 
+void uv_measure_pixel_distance(UvCanvas* canvas) {
+    QString err;
+    const QString out = uv_measure_result(canvas, 2, &err);
+    if (!err.isEmpty()) {
+        log(QString("// Warning: Measure Pixel Distance: %1 //").arg(err), 4);
+        return;
+    }
+    const QSize sz = canvas->image_size();
+    if (!sz.isEmpty())
+        log(QString("// Result: %1 pixels (%2 x %3 image) //").arg(out).arg(sz.width()).arg(sz.height()), 0);
+    else
+        log(QString("// Result: %1 //").arg(out), 0);
+}
+
 std::function<void()> uv_menu_option_action(QAction* action) {
     if (auto* a = dynamic_cast<UvAction*>(action)) return a->option_fn;
     return {};

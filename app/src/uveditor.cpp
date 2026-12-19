@@ -83,6 +83,8 @@ UvCanvas::UvCanvas(QWidget* parent) : QWidget(parent) {
     setFocusPolicy(Qt::StrongFocus);
     setMouseTracking(true);
     setMinimumSize(240, 240);
+    // Pointer picking and edit modes keep the regular pointer on the UV canvas.
+    setCursor(Qt::ArrowCursor);
 }
 
 QPointF UvCanvas::to_screen(QPointF uv) const {
@@ -155,6 +157,7 @@ void UvCanvas::set_data(const QJsonObject& d) {
 
 void UvCanvas::set_mode(const QString& m) {
     mode_ = m;
+    setCursor(Qt::ArrowCursor);
     if (m == "object") cancel_canvas_manipulator();
     // The selection type is the scene's, shared with the views. Object mode shows the shells alone, no UV points (#99).
     if (m == "face" || m == "edge" || m == "uv" || m == "object" || m == "vertex") exec("selectMode", QJsonObject{{"args", QJsonArray{m}}});
@@ -250,7 +253,6 @@ void UvCanvas::set_editing_pivot(bool on) {
     if (editing_pivot == on) return;
     editing_pivot = on;
     pivot_drag_ = false;
-    setCursor(on ? Qt::CrossCursor : Qt::ArrowCursor);
     update();
     emit editingPivotChanged(on);
 }
@@ -347,6 +349,7 @@ QPointF UvCanvas::snap_pivot(QPointF pos) const {
 
 void UvCanvas::follow_mode(const QString& m) {
     mode_ = m;
+    setCursor(Qt::ArrowCursor);
     if (m == "object") cancel_canvas_manipulator();
     update();
 }
@@ -1702,7 +1705,7 @@ static QList<MarkItem> mark_items(QMenu* menu) {
 
 // The right button's marking menus, up as the button goes down so a press-drag-release picks, as the reference's
 // (#113). Right: the component types round the cursor, Object Mode with them (#99), the editor's menus below.
-// Shift+right: the UV shell reference menu (mapping, flip, unfold, optimize, layout, align, rotate and the shell tools).
+// Shift+right: the selection mode's marking menu (Edge, UV, Face, Vertex, Shell).
 // Ctrl+right: selection conversion, constraints and Select By Type. Ctrl+Shift+right: symmetry and constraints.
 void UvCanvas::mode_menu(QPoint global, Qt::KeyboardModifiers mods) {
     auto item = [](const QString& label, int dir, std::function<void()> fn, bool on = false, bool box = false,
@@ -1796,6 +1799,108 @@ void UvCanvas::mode_menu(QPoint global, Qt::KeyboardModifiers mods) {
     auto mel_cmd = [](const QString& src) {
         return [src] { mel_action(src); Host::get()->poke(); };
     };
+    auto map_border = [run_cmd] {
+        const auto rect = run_cmd("polyUVRectangle");
+        const auto norm = run_cmd("polyNormalizeUV", QJsonObject{{"normalizeType", 0}, {"preserveAspectRatio", false}});
+        return std::function<void()>([rect, norm] { rect(); norm(); });
+    };
+    auto stitch_together_fn = [this] {
+        const int type = ask("optionVar", QJsonObject{{"args", QJsonArray{"uvTkStitchType"}}, {"query", true}}).toInt();
+        emit stitchTogetherRequested(type == 1);
+    };
+    auto snap_together_fn = [this] {
+        const int dir = ask("optionVar", QJsonObject{{"args", QJsonArray{"polySnapShellDirection"}}, {"query", true}}).toInt();
+        emit snapTogetherRequested(dir == 1);
+    };
+    const QIcon ic_opt = uv_icon("tk_opt", 16);
+    const QIcon ic_unfold = uv_icon("tk_unfold", 16);
+    const QIcon ic_layout = uv_icon("tk_layout", 16);
+    const QIcon ic_gather = uv_icon("tk_gather", 16);
+    const QIcon ic_orient = uv_icon("tk_orient", 16);
+    const QIcon ic_rand = uv_icon("tk_randomize", 16);
+    const QIcon ic_snapstack = uv_icon("tk_snap_stack", 16);
+    const QIcon ic_stack = uv_icon("tk_stack", 16);
+    const QIcon ic_stackorient = uv_icon("tk_stack_orient", 16);
+    const QIcon ic_stacksim = uv_icon("tk_stack_similar", 16);
+    const QIcon ic_unstack = uv_icon("tk_unstack", 16);
+    auto mapping_items = [&]() -> QList<MarkItem> {
+        const QIcon ic_auto = uv_icon("tk_create_auto", 16);
+        const QIcon ic_norm = uv_icon("tk_create_normal", 16);
+        const QIcon ic_planar = uv_icon("tk_create_planar", 16);
+        auto planar = run_cmd("polyProjection", QJsonObject{{"type", "planar"}, {"mapDirection", "b"}});
+        auto normal = run_cmd("polyProjection", QJsonObject{{"type", "planar"}, {"mapDirection", "n"}});
+        auto automatic = run_cmd("polyAutoProjection");
+        return {opt("Planar Mapping", -1, planar, true, "Create UV texture coordinates for the selected object, using a planar projection shape. Best suited for surfaces that are relatively flat or completely visible from a single camera angle", ic_planar),
+                opt("Normal-Based Mapping", -1, normal, true, "Create UV texture coordinates for the current selection by creating a planar projection based on the average vector of its face normals", ic_norm),
+                opt("Automatic Mapping", -1, automatic, true, "Create UV texture coordinates for the selected object or faces by automatically finding the best UV placement using simultaneous projections from multiple planes", ic_auto)};
+    };
+    auto unfold_items = [&]() -> QList<MarkItem> {
+        return {opt("Unfold", -1, run_cmd("u3dUnfold"), true, "Unwrap the selected objects or shells for better texture space distribution and to remove overlap", ic_unfold),
+                item("Unfold Along U", -1, run_cmd("unfold", QJsonObject{{"optimizeAxis", 1}})),
+                item("Unfold Along V", -1, run_cmd("unfold", QJsonObject{{"optimizeAxis", 2}}))};
+    };
+    auto layout_items = [&]() -> QList<MarkItem> {
+        return {opt("Layout UV", -1, run_cmd("u3dLayout"), true, "Automatically move, rotate and scale UV shells to maximize the usage of UV texture space", ic_layout),
+                item("Layout Along U", -1, run_cmd("texLayoutAlong", QJsonObject{{"direction", "u"}})),
+                item("Layout Along V", -1, run_cmd("texLayoutAlong", QJsonObject{{"direction", "v"}}))};
+    };
+    auto align_items = [&]() -> QList<MarkItem> {
+        return {item("Max V", -1, run_cmd("texAlignShells", QJsonObject{{"alignTo", "top"}}), false, false, true, "Align the selected UVs to the maximum V", uv_icon("tk_align_top", 16)),
+                item("Center V", -1, run_cmd("texAlignShells", QJsonObject{{"alignTo", "centerV"}}), false, false, true, "Align the selected UVs to the center V", uv_icon("tk_align_mid_v", 16)),
+                item("Min V", -1, run_cmd("texAlignShells", QJsonObject{{"alignTo", "bottom"}}), false, false, true, "Align the selected UVs to the minimum V", uv_icon("tk_align_bottom", 16)),
+                item("Linear Align", -1, run_cmd("texLinearAlignUVs"), false, false, true, "Align UVs or shell borders along a common linear path", uv_icon("tk_linear_align", 16)),
+                item("Min U", -1, run_cmd("texAlignShells", QJsonObject{{"alignTo", "left"}}), false, false, true, "Align the selected UVs to the minimum U", uv_icon("tk_align_left", 16)),
+                item("Center U", -1, run_cmd("texAlignShells", QJsonObject{{"alignTo", "centerU"}}), false, false, true, "Align the selected UVs to the center U", uv_icon("tk_align_mid_u", 16)),
+                item("Max U", -1, run_cmd("texAlignShells", QJsonObject{{"alignTo", "right"}}), false, false, true, "Align the selected UVs to the maximum U", uv_icon("tk_align_right", 16))};
+    };
+    auto rotate_items = [&]() -> QList<MarkItem> {
+        return {item("Rotate Clockwise", -1, [rotate_uv] { rotate_uv(-90.0); }, false, false, true, "Rotate the selected UVs 90 degrees clockwise", uv_icon("tk_rotate_cw", 16)),
+                item("Rotate Counterclockwise", -1, [rotate_uv] { rotate_uv(90.0); }, false, false, true, "Rotate the selected UVs 90 degrees counterclockwise", uv_icon("tk_rotate_ccw", 16))};
+    };
+    auto straighten_items = [&]() -> QList<MarkItem> {
+        return {opt("Straighten Border", -1, run_cmd("polyStraightenUVBorder"), true, "Untangle the border of a UV texture shell, such as an edge that loops around itself; select two consecutive UVs and a third one to define the border to be straightened", uv_icon("tk_straighten_border", 16)),
+                item("Straighten Shell", -1, run_cmd("texStraightenShell"), false, false, true, "Straighten a UV shell", uv_icon("tk_straighten_shell", 16)),
+                opt("Straighten UVs", -1, run_cmd("texStraightenUVs", QJsonObject{{"angle", 30.0}}), true, "Straighten UV edge loops along U and/or V", uv_icon("tk_straighten_uv", 16))};
+    };
+    auto snap_items = [&]() -> QList<MarkItem> {
+        return {item("Snap Together", -1, snap_together_fn, false, false, true, "Snap two UV shells together using a selected UV point on each shell", uv_icon("tk_snap_together", 16)),
+                item("Match Grid", -1, run_cmd("texMatchGrid", QJsonObject{{"gridU", 16.0}, {"gridV", 16.0}}), false, false, true, "Move selected components to the nearest grid intersection", uv_icon("tk_match_grid", 16)),
+                item("Match UVs", -1, run_cmd("texMatchUVs", QJsonObject{{"tolerance", 0.01}}), false, false, true, "Move selected UVs to their nearest neighbors", uv_icon("tk_match_uvs", 16))};
+    };
+    auto dist_shells_items = [&]() -> QList<MarkItem> {
+        return {item("Right", -1, run_cmd("texDistributeShells", QJsonObject{{"direction", "right"}, {"spacing", 0.0}})),
+                item("Left", -1, run_cmd("texDistributeShells", QJsonObject{{"direction", "left"}, {"spacing", 0.0}})),
+                item("Up", -1, run_cmd("texDistributeShells", QJsonObject{{"direction", "up"}, {"spacing", 0.0}})),
+                item("Down", -1, run_cmd("texDistributeShells", QJsonObject{{"direction", "down"}, {"spacing", 0.0}})),
+                rule(item("Towards Target", -1, run_cmd("texDistributeShellsToTarget")))};
+    };
+    auto tools_items = [&]() -> QList<MarkItem> {
+        return {opt("Cut Tool", -1, tool_fn("cut"), true, "Interactively split UVs by dragging along edges", uv_icon("tk_cut_tool", 16)),
+                opt("Sew Tool", -1, tool_fn("sew"), true, "Interactively weld UVs together by dragging along edges", uv_icon("tk_cut_sew_tool", 16)),
+                rule(opt("Optimize Tool", -1, tool_fn("brush:optimize"), true, "Interactively untangle and relax the spacing between UVs", uv_icon("tk_opt_tool", 16))),
+                opt("Unfold Tool", -1, tool_fn("brush:unfold"), true, "Interactively unwrap a UV mesh and reduce overlaps", uv_icon("tk_unfold_tool", 16)),
+                rule(opt("Grab Tool", -1, tool_fn("brush:grab"), true, "Interactively move UVs under the tool cursor", uv_icon("tk_grab", 16))),
+                opt("Lattice Tool", -1, tool_fn("lattice"), true, "Modify the layout of multiple components using a lattice deformer", uv_icon("tk_lattice", 16)),
+                opt("Pin Tool", -1, tool_fn("brush:pin"), true, "Interactively lock UVs to prevent further modification", uv_icon("tk_pin_tool", 16)),
+                opt("Pinch Tool", -1, tool_fn("brush:pinch"), true, "Interactively pull UVs in towards the center of the tool cursor", uv_icon("tk_pinch", 16)),
+                opt("Smear Tool", -1, tool_fn("brush:smear"), true, "Interactively pull UVs tangent to their original surface position", uv_icon("tk_smear", 16)),
+                opt("Symmetrize Tool", -1, [this] { emit symmetrizeRequested(); }, true, "Interactively mirror UVs across an axis using topological symmetry", uv_icon("tk_symmetrize", 16))};
+    };
+    auto pinning_items = [&]() -> QList<MarkItem> {
+        return {opt("Pin Selection", -1, run_cmd("polyPinUV", QJsonObject{{"value", 1.0}}), true, "Lock the selected UVs so they do not move", uv_icon("tk_pin", 16)),
+                item("Inverse Pinning", -1, run_cmd("polyPinUV", QJsonObject{{"value", 1.0}, {"unpinned", true}}), false, false, true, "Invert the pinning of the selected UVs", uv_icon("tk_pin_invert", 16)),
+                item("Unpin Selection", -1, run_cmd("polyPinUV", QJsonObject{{"value", 0.0}}), false, false, true, "Unpin the selected UVs", uv_icon("tk_unpin", 16)),
+                item("Unpin All", -1, [this] {
+                    QJsonArray meshes;
+                    for (const QString& m : mesh_paths()) meshes.append(m);
+                    if (!meshes.isEmpty()) exec("polyPinUV", QJsonObject{{"args", meshes}, {"operation", 2}});
+                    Host::get()->poke();
+                }, false, false, true, "Unpin all UVs of the selected objects", uv_icon("tk_unpin_all", 16))};
+    };
+    auto apply_widths = [](QList<MarkItem>& list, const QHash<QString, int>& widths) {
+        for (MarkItem& m : list)
+            if (widths.contains(m.label)) m.width = widths.value(m.label);
+    };
 
     if ((mods & Qt::ControlModifier) && (mods & Qt::ShiftModifier)) {
         auto sym = [](const char* flag) { return ask("symmetricModelling", QJsonObject{{"query", true}, {"queried", QJsonArray{flag}}}); };
@@ -1848,105 +1953,123 @@ void UvCanvas::mode_menu(QPoint global, Qt::KeyboardModifiers mods) {
         return;
     }
 
-    // Shift+right: the UV shell marking menu.
+    // Shift+right: the selection mode's marking menu, with its radial items and the list below.
     if ((mods & Qt::ShiftModifier) && !(mods & Qt::ControlModifier)) {
-        const QIcon ic_opt = uv_icon("tk_opt", 16);
-        const QIcon ic_auto = uv_icon("tk_create_auto", 16);
-        const QIcon ic_norm = uv_icon("tk_create_normal", 16);
-        const QIcon ic_planar = uv_icon("tk_create_planar", 16);
-        const QIcon ic_unfold = uv_icon("tk_unfold", 16);
-        const QIcon ic_layout = uv_icon("tk_layout", 16);
-        auto planar = run_cmd("polyProjection", QJsonObject{{"type", "planar"}, {"mapDirection", "b"}});
-        auto normal = run_cmd("polyProjection", QJsonObject{{"type", "planar"}, {"mapDirection", "n"}});
-        auto automatic = run_cmd("polyAutoProjection");
-        QList<MarkItem> mapping{opt("Planar Mapping", -1, planar, true, "Create UV texture coordinates for the selected object, using a planar projection shape. Best suited for surfaces that are relatively flat or completely visible from a single camera angle", ic_planar),
-                                opt("Normal-Based Mapping", -1, normal, true, "Create UV texture coordinates for the current selection by creating a planar projection based on the average vector of its face normals", ic_norm),
-                                opt("Automatic Mapping", -1, automatic, true, "Create UV texture coordinates for the selected object or faces by automatically finding the best UV placement using simultaneous projections from multiple planes", ic_auto)};
-        QList<MarkItem> unfold{opt("Unfold", -1, run_cmd("u3dUnfold"), true, "Unwrap the selected objects or shells for better texture space distribution and to remove overlap", ic_unfold),
-                               item("Unfold Along U", -1, run_cmd("unfold", QJsonObject{{"optimizeAxis", 1}})),
-                               item("Unfold Along V", -1, run_cmd("unfold", QJsonObject{{"optimizeAxis", 2}}))};
-        QList<MarkItem> layout{opt("Layout UV", -1, run_cmd("u3dLayout"), true, "Automatically move, rotate and scale UV shells to maximize the usage of UV texture space", ic_layout),
-                               item("Layout Along U", -1, run_cmd("texLayoutAlong", QJsonObject{{"direction", "u"}})),
-                               item("Layout Along V", -1, run_cmd("texLayoutAlong", QJsonObject{{"direction", "v"}}))};
-        QList<MarkItem> align{
-            item("Max V", -1, run_cmd("texAlignShells", QJsonObject{{"alignTo", "top"}}), false, false, true, "Align the selected UVs to the maximum V", uv_icon("tk_align_top", 16)),
-            item("Center V", -1, run_cmd("texAlignShells", QJsonObject{{"alignTo", "centerV"}}), false, false, true, "Align the selected UVs to the center V", uv_icon("tk_align_mid_v", 16)),
-            item("Min V", -1, run_cmd("texAlignShells", QJsonObject{{"alignTo", "bottom"}}), false, false, true, "Align the selected UVs to the minimum V", uv_icon("tk_align_bottom", 16)),
-            item("Linear Align", -1, run_cmd("texLinearAlignUVs"), false, false, true, "Align UVs or shell borders along a common linear path", uv_icon("tk_linear_align", 16)),
-            item("Min U", -1, run_cmd("texAlignShells", QJsonObject{{"alignTo", "left"}}), false, false, true, "Align the selected UVs to the minimum U", uv_icon("tk_align_left", 16)),
-            item("Center U", -1, run_cmd("texAlignShells", QJsonObject{{"alignTo", "centerU"}}), false, false, true, "Align the selected UVs to the center U", uv_icon("tk_align_mid_u", 16)),
-            item("Max U", -1, run_cmd("texAlignShells", QJsonObject{{"alignTo", "right"}}), false, false, true, "Align the selected UVs to the maximum U", uv_icon("tk_align_right", 16))};
-        QList<MarkItem> rotate_shell{
-            item("Rotate Clockwise", -1, [rotate_uv] { rotate_uv(-90.0); }, false, false, true, "Rotate the selected UVs 90 degrees clockwise", uv_icon("tk_rotate_cw", 16)),
-            item("Rotate Counterclockwise", -1, [rotate_uv] { rotate_uv(90.0); }, false, false, true, "Rotate the selected UVs 90 degrees counterclockwise", uv_icon("tk_rotate_ccw", 16))};
-        const QIcon ic_gather = uv_icon("tk_gather", 16);
-        const QIcon ic_orient = uv_icon("tk_orient", 16);
-        const QIcon ic_rand = uv_icon("tk_randomize", 16);
-        const QIcon ic_snapstack = uv_icon("tk_snap_stack", 16);
-        const QIcon ic_stack = uv_icon("tk_stack", 16);
-        const QIcon ic_stackorient = uv_icon("tk_stack_orient", 16);
-        const QIcon ic_stacksim = uv_icon("tk_stack_similar", 16);
-        const QIcon ic_unstack = uv_icon("tk_unstack", 16);
-        QList<MarkItem> dist_shells{
-            item("Right", -1, run_cmd("texDistributeShells", QJsonObject{{"direction", "right"}, {"spacing", 0.0}})),
-            item("Left", -1, run_cmd("texDistributeShells", QJsonObject{{"direction", "left"}, {"spacing", 0.0}})),
-            item("Up", -1, run_cmd("texDistributeShells", QJsonObject{{"direction", "up"}, {"spacing", 0.0}})),
-            item("Down", -1, run_cmd("texDistributeShells", QJsonObject{{"direction", "down"}, {"spacing", 0.0}})),
-            rule(item("Towards Target", -1, run_cmd("texDistributeShellsToTarget")))};
-        QList<MarkItem> tools{
-            opt("Cut Tool", -1, tool_fn("cut"), true, "Interactively split UVs by dragging along edges", uv_icon("tk_cut_tool", 16)),
-            opt("Sew Tool", -1, tool_fn("sew"), true, "Interactively weld UVs together by dragging along edges", uv_icon("tk_cut_sew_tool", 16)),
-            rule(opt("Optimize Tool", -1, tool_fn("brush:optimize"), true, "Interactively untangle and relax the spacing between UVs", uv_icon("tk_opt_tool", 16))),
-            opt("Unfold Tool", -1, tool_fn("brush:unfold"), true, "Interactively unwrap a UV mesh and reduce overlaps", uv_icon("tk_unfold_tool", 16)),
-            rule(opt("Grab Tool", -1, tool_fn("brush:grab"), true, "Interactively move UVs under the tool cursor", uv_icon("tk_grab", 16))),
-            opt("Lattice Tool", -1, tool_fn("lattice"), true, "Modify the layout of multiple components using a lattice deformer", uv_icon("tk_lattice", 16)),
-            opt("Pin Tool", -1, tool_fn("brush:pin"), true, "Interactively lock UVs to prevent further modification", uv_icon("tk_pin_tool", 16)),
-            opt("Pinch Tool", -1, tool_fn("brush:pinch"), true, "Interactively pull UVs in towards the center of the tool cursor", uv_icon("tk_pinch", 16)),
-            opt("Smear Tool", -1, tool_fn("brush:smear"), true, "Interactively pull UVs tangent to their original surface position", uv_icon("tk_smear", 16)),
-            opt("Symmetrize Tool", -1, [this] { emit symmetrizeRequested(); }, true, "Interactively mirror UVs across an axis using topological symmetry", uv_icon("tk_symmetrize", 16))};
-        QList<MarkItem> pinning{
-            opt("Pin Selection", -1, run_cmd("polyPinUV", QJsonObject{{"value", 1.0}}), true, "Lock the selected UVs so they do not move", uv_icon("tk_pin", 16)),
-            item("Inverse Pinning", -1, run_cmd("polyPinUV", QJsonObject{{"value", 1.0}, {"unpinned", true}}), false, false, true, "Invert the pinning of the selected UVs", uv_icon("tk_pin_invert", 16)),
-            item("Unpin Selection", -1, run_cmd("polyPinUV", QJsonObject{{"value", 0.0}}), false, false, true, "Unpin the selected UVs", uv_icon("tk_unpin", 16)),
-            item("Unpin All", -1, [this] {
-                QJsonArray meshes;
-                for (const QString& m : mesh_paths()) meshes.append(m);
-                if (!meshes.isEmpty()) exec("polyPinUV", QJsonObject{{"args", meshes}, {"operation", 2}});
-                Host::get()->poke();
-            }, false, false, true, "Unpin all UVs of the selected objects", uv_icon("tk_unpin_all", 16))};
-        QList<MarkItem> list{
-            opt("Auto Seams", -1, run_cmd("u3dAutoSeam", QJsonObject{{"splitShells", 0.5}}), true, "Automatically select and cut seams for the selected objects or shells", uv_icon("tk_cut_autoseam", 16)),
-            rule(opt("Match Grid", -1, run_cmd("texMatchGrid", QJsonObject{{"gridU", 16.0}, {"gridV", 16.0}}), true, "Move selected components to the nearest grid intersection in texture space", uv_icon("tk_match_grid", 16))),
-            opt("Match UVs", -1, run_cmd("texMatchUVs", QJsonObject{{"tolerance", 0.01}}), true, "Move selected UVs to their nearest neighbors", uv_icon("tk_match_uvs", 16)),
-            opt("Normalize", -1, run_cmd("polyNormalizeUV", QJsonObject{{"normalizeType", 1}}), true, "Scale selected components to fit within 0-1 texture space", uv_icon("tk_normalize", 16)),
-            opt("Straighten Border", -1, run_cmd("polyStraightenUVBorder"), true, "Untangle the border of a UV texture shell, such as an edge that loops around itself; select two consecutive UVs and a third one to define the border to be straightened", uv_icon("tk_straighten_border", 16)),
-            opt("Straighten UVs", -1, run_cmd("texStraightenUVs", QJsonObject{{"angle", 30.0}}), true, "Straighten UV edge loops along U and/or V", uv_icon("tk_straighten_uv", 16)),
-            opt("Unitize", -1, run_cmd("polyForceUV", QJsonObject{{"unitize", true}}), true, "Place the UVs of the selected faces on the boundary of the 0 to 1 texture space", uv_icon("tk_normalize", 16)),
-            rule(sub("Distribute Shells", -1, dist_shells, "Distribute the selected UV shells evenly")),
-            item("Gather Shells", -1, run_cmd("texGatherShells"), false, false, true, "Return all selected UV shells outside the default UV range (0-1) back to the default range", ic_gather),
-            item("Orient Shells", -1, run_cmd("texOrientShells"), false, false, true, "Orient selected UV shells to run parallel with the most adjacent U or V axis", ic_orient),
-            opt("Randomize Shells", -1, run_cmd("texRandomizeShells", QJsonObject{{"translate", 0.1}, {"rotate", 15.0}, {"scale", 10.0}, {"seed", 1}}), true, "Randomize translation, rotation and/or scaling of UV shells", ic_rand),
-            item("Snap and Stack Shells", -1, run_cmd("texSnapStackShells"), false, false, true, "Snap and stack multiple shells using selected components on each shell", ic_snapstack),
-            item("Stack Shells", -1, run_cmd("texStackShells"), false, false, true, "Stack selected UV shells on top of each other", ic_stack),
-            item("Stack and Orient Shells", -1, [run_cmd] { run_cmd("texStackShells")(); run_cmd("texOrientShells")(); }, false, false, true, "Stack and orient selected UV shells on top of each other", ic_stackorient),
-            opt("Stack Similar Shells", -1, run_cmd("polyUVStackSimilarShells"), true, "Stack only selected UV shells that are identical in topology and shape on top of each other (Shift + LMB: Options)", ic_stacksim),
-            opt("Unstack Shells", -1, run_cmd("texUnstackShells"), true, "Unstack selected UV shells and pack them together", ic_unstack),
-            rule(sub("Tools", -1, tools)),
-            rule(sub("Pinning", -1, pinning))};
-        QList<MarkItem> items{
-            sub("Mapping", 0, mapping),
+        QList<MarkItem> items;
+        if (mode_ == "edge") {
+            items = {
+                opt("Move and Sew Edges", 0, run_cmd("polyMapSewMove"), true, "Merge and move UV shells together", uv_icon("tk_cut_sew", 16)),
+                item("Straighten Shell", 1, run_cmd("texStraightenShell"), false, false, true, "Straighten a UV shell", uv_icon("tk_straighten_shell", 16)),
+                opt("Optimize", 2, run_cmd("u3dOptimize"), true, "Automatically move UVs for better texture space distribution", ic_opt),
+                item("Sew", 3, run_cmd("polyMapSew"), false, false, true, "Sew UVs along the selected edges", uv_icon("tk_cut_sew", 16)),
+                opt("Stitch Together", 4, stitch_together_fn, true, "Stitch neighboring UV shells together", uv_icon("tk_cut_stitch", 16)),
+                item("Cut", 5, run_cmd("polyMapCut"), false, false, true, "Cut UVs along the selected edges", uv_icon("tk_cut_cut", 16)),
+                sub("Unfold", 6, unfold_items()),
+                item("Orient Shell to Edges", 7, run_cmd("texOrientEdge"), false, false, true, "Orient the selected UV shells using the selected edges", uv_icon("tk_orient_edge", 16))};
+            items += sub("Tools", -1, tools_items());
+            items += rule(sub("Pinning", -1, pinning_items()));
+            apply_widths(items, {{"Move and Sew Edges", 162}, {"Straighten Shell", 128}, {"Optimize", 98}, {"Sew", 72},
+                                 {"Stitch Together", 128}, {"Cut", 68}, {"Unfold", 82}, {"Orient Shell to Edges", 154}});
+            MarkingMenu::show_at(global, items);
+            return;
+        }
+        if (mode_ == "uv") {
+            const QIcon ic_dist = uv_icon("tk_distribute", 16);
+            const QIcon ic_norm = uv_icon("tk_normalize", 16);
+            items = {
+                sub("Snap", 0, snap_items()),
+                sub("Straighten", 1, straighten_items()),
+                opt("Optimize", 2, run_cmd("u3dOptimize"), true, "Automatically move UVs for better texture space distribution", ic_opt),
+                sub("Align UVs", 3, align_items()),
+                sub("Rotate UVs", 4, rotate_items()),
+                sub("Layout", 5, layout_items()),
+                sub("Unfold", 6, unfold_items()),
+                opt("Normalize", 7, run_cmd("polyNormalizeUV", QJsonObject{{"normalizeType", 1}}), true, "Scale selected components to fit within 0-1 texture space", ic_norm)};
+            items += opt("Distribute", -1, run_cmd("texDistributeUVs", QJsonObject{{"direction", "u"}}), true, "Distribute the selected UVs evenly along U", ic_dist);
+            items += opt("Flip", -1, run_cmd("polyFlipUV", QJsonObject{{"flipType", 0}}), true, "Flip the selected UVs", uv_icon("tk_flip", 16));
+            items += opt("Map Border", -1, map_border(), true, "Map the selected border to the 0 to 1 UV space", uv_icon("tk_rectangle", 16));
+            items += opt("Symmetrize", -1, [this] { emit symmetrizeRequested(); }, true, "Mirror the selected UVs across an axis", uv_icon("tk_symmetrize", 16));
+            items += opt("Unitize", -1, run_cmd("polyForceUV", QJsonObject{{"unitize", true}}), true, "Place the UVs of the selected faces on the boundary of the 0 to 1 texture space", ic_norm);
+            items += rule(opt("Auto Seams", -1, run_cmd("u3dAutoSeam", QJsonObject{{"splitShells", 0.5}}), true, "Automatically select and cut seams for the selected objects or shells", uv_icon("tk_cut_autoseam", 16)));
+            items += rule(item("Create UV Shell", -1, run_cmd("texCreateShell"), false, false, true, "Create a UV shell along the selected border", uv_icon("tk_cut_create", 16)));
+            items += rule(item("Cut UVs", -1, run_cmd("polyMapCut"), false, false, true, "Cut UVs along the selected edges", uv_icon("tk_cut_cut", 16)));
+            items += item("Delete UVs", -1, run_cmd("polyMapDel"), false, false, true, "Delete the selected UVs", uv_icon("tk_delete", 16));
+            items += opt("Merge UVs", -1, run_cmd("polyMergeUV", QJsonObject{{"distance", 0.01}}), true, "Merge UVs within a distance", uv_icon("tk_cut_stitch", 16));
+            items += item("Sew UVs", -1, run_cmd("polyMapSew"), false, false, true, "Sew UVs along the selected edges", uv_icon("tk_cut_sew", 16));
+            items += rule(item("Measure Pixel Distance", -1, [this] { uv_measure_pixel_distance(this); }, false, false, true, "Measure the pixel distance between two selected UVs", uv_icon("tk_measure", 16)));
+            items += rule(sub("Tools", -1, tools_items()));
+            items += rule(sub("Pinning", -1, pinning_items()));
+            apply_widths(items, {{"Snap", 76}, {"Straighten", 100}, {"Optimize", 98}, {"Align UVs", 98},
+                                 {"Rotate UVs", 106}, {"Layout", 84}, {"Unfold", 82}, {"Normalize", 104}});
+            MarkingMenu::show_at(global, items);
+            return;
+        }
+        if (mode_ == "face") {
+            const QIcon ic_norm = uv_icon("tk_normalize", 16);
+            items = {
+                sub("Mapping", 0, mapping_items()),
+                opt("Straighten UVs", 1, run_cmd("texStraightenUVs", QJsonObject{{"angle", 30.0}}), true, "Straighten UV edge loops along U and/or V", uv_icon("tk_straighten_uv", 16)),
+                opt("Optimize", 2, run_cmd("u3dOptimize"), true, "Automatically move UVs for better texture space distribution", ic_opt),
+                item("Create UV Shell", 3, run_cmd("texCreateShell"), false, false, true, "Create a UV shell along the selected border", uv_icon("tk_cut_create", 16)),
+                sub("Rotate Faces", 4, rotate_items()),
+                sub("Layout", 5, layout_items()),
+                sub("Unfold", 6, unfold_items()),
+                opt("Normalize", 7, run_cmd("polyNormalizeUV", QJsonObject{{"normalizeType", 1}}), true, "Scale selected components to fit within 0-1 texture space", ic_norm)};
+            items += item("Cycle", -1, run_cmd("polyRotateUVsByVertex"), false, false, true, "Rotate the U and V values of the selected faces", uv_icon("tk_rotate_cw", 16));
+            items += opt("Flip", -1, run_cmd("polyFlipUV", QJsonObject{{"flipType", 0}}), true, "Flip the selected UVs", uv_icon("tk_flip", 16));
+            items += opt("Match Grid", -1, run_cmd("texMatchGrid", QJsonObject{{"gridU", 16.0}, {"gridV", 16.0}}), true, "Move selected components to the nearest grid intersection in texture space", uv_icon("tk_match_grid", 16));
+            items += opt("Match UVs", -1, run_cmd("texMatchUVs", QJsonObject{{"tolerance", 0.01}}), true, "Move selected UVs to their nearest neighbors", uv_icon("tk_match_uvs", 16));
+            items += opt("Symmetrize", -1, [this] { emit symmetrizeRequested(); }, true, "Mirror the selected UVs across an axis", uv_icon("tk_symmetrize", 16));
+            items += rule(sub("Tools", -1, tools_items()));
+            items += rule(sub("Pinning", -1, pinning_items()));
+            apply_widths(items, {{"Mapping", 94}, {"Straighten UVs", 128}, {"Optimize", 98}, {"Create UV Shell", 128},
+                                 {"Rotate Faces", 116}, {"Layout", 84}, {"Unfold", 82}, {"Normalize", 104}});
+            MarkingMenu::show_at(global, items);
+            return;
+        }
+        if (mode_ == "vertex") {
+            items = {
+                opt("Optimize", 1, run_cmd("u3dOptimize"), true, "Automatically move UVs for better texture space distribution", ic_opt),
+                item("Create UV Shell", 2, run_cmd("texCreateShell"), false, false, true, "Create a UV shell along the selected border", uv_icon("tk_cut_create", 16)),
+                sub("Layout", 5, layout_items()),
+                sub("Unfold", 6, unfold_items()),
+                opt("Normalize", 7, run_cmd("polyNormalizeUV", QJsonObject{{"normalizeType", 1}}), true, "Scale selected components to fit within 0-1 texture space", uv_icon("tk_normalize", 16))};
+            items += sub("Tools", -1, tools_items());
+            items += rule(sub("Pinning", -1, pinning_items()));
+            apply_widths(items, {{"Normalize", 104}, {"Unfold", 82}, {"Layout", 84}, {"Optimize", 98}, {"Create UV Shell", 128}});
+            MarkingMenu::show_at(global, items);
+            return;
+        }
+        // Shell, with Object Mode falling back to it.
+        items = {
+            sub("Mapping", 0, mapping_items()),
             item("Flip Along V", 1, run_cmd("polyFlipUV", QJsonObject{{"flipType", 1}, {"local", true}, {"cutUV", 1}}), false, false, true, "Flip the position of the selected components horizontally or vertically"),
             opt("Optimize", 2, run_cmd("u3dOptimize"), true, "Automatically move UVs for better texture space distribution", ic_opt),
-            sub("Align Shells", 3, align),
-            sub("Rotate Shell", 4, rotate_shell),
-            sub("Layout", 5, layout),
-            sub("Unfold", 6, unfold),
+            sub("Align Shells", 3, align_items()),
+            sub("Rotate Shell", 4, rotate_items()),
+            sub("Layout", 5, layout_items()),
+            sub("Unfold", 6, unfold_items()),
             item("Flip Along U", 7, run_cmd("polyFlipUV", QJsonObject{{"flipType", 0}, {"local", true}, {"cutUV", 1}}), false, false, true, "Flip the position of the selected components horizontally or vertically")};
-        items += list;
-        const QHash<QString, int> widths{{"Mapping", 94}, {"Flip Along V", 112}, {"Optimize", 98}, {"Align Shells", 108},
-                                         {"Rotate Shell", 110}, {"Layout", 84}, {"Unfold", 82}, {"Flip Along U", 110}};
-        for (MarkItem& m : items)
-            if (widths.contains(m.label)) m.width = widths.value(m.label);
+        items += opt("Auto Seams", -1, run_cmd("u3dAutoSeam", QJsonObject{{"splitShells", 0.5}}), true, "Automatically select and cut seams for the selected objects or shells", uv_icon("tk_cut_autoseam", 16));
+        items += rule(opt("Match Grid", -1, run_cmd("texMatchGrid", QJsonObject{{"gridU", 16.0}, {"gridV", 16.0}}), true, "Move selected components to the nearest grid intersection in texture space", uv_icon("tk_match_grid", 16)));
+        items += opt("Match UVs", -1, run_cmd("texMatchUVs", QJsonObject{{"tolerance", 0.01}}), true, "Move selected UVs to their nearest neighbors", uv_icon("tk_match_uvs", 16));
+        items += opt("Normalize", -1, run_cmd("polyNormalizeUV", QJsonObject{{"normalizeType", 1}}), true, "Scale selected components to fit within 0-1 texture space", uv_icon("tk_normalize", 16));
+        items += opt("Straighten Border", -1, run_cmd("polyStraightenUVBorder"), true, "Untangle the border of a UV texture shell, such as an edge that loops around itself; select two consecutive UVs and a third one to define the border to be straightened", uv_icon("tk_straighten_border", 16));
+        items += opt("Straighten UVs", -1, run_cmd("texStraightenUVs", QJsonObject{{"angle", 30.0}}), true, "Straighten UV edge loops along U and/or V", uv_icon("tk_straighten_uv", 16));
+        items += opt("Unitize", -1, run_cmd("polyForceUV", QJsonObject{{"unitize", true}}), true, "Place the UVs of the selected faces on the boundary of the 0 to 1 texture space", uv_icon("tk_normalize", 16));
+        items += rule(sub("Distribute Shells", -1, dist_shells_items(), "Distribute the selected UV shells evenly", uv_icon("tk_distribute", 16)));
+        items += item("Gather Shells", -1, run_cmd("texGatherShells"), false, false, true, "Return all selected UV shells outside the default UV range (0-1) back to the default range", ic_gather);
+        items += item("Orient Shells", -1, run_cmd("texOrientShells"), false, false, true, "Orient selected UV shells to run parallel with the most adjacent U or V axis", ic_orient);
+        items += opt("Randomize Shells", -1, run_cmd("texRandomizeShells", QJsonObject{{"translate", 0.1}, {"rotate", 15.0}, {"scale", 10.0}, {"seed", 1}}), true, "Randomize translation, rotation and/or scaling of UV shells", ic_rand);
+        items += item("Snap and Stack Shells", -1, run_cmd("texSnapStackShells"), false, false, true, "Snap and stack multiple shells using selected components on each shell", ic_snapstack);
+        items += item("Stack Shells", -1, run_cmd("texStackShells"), false, false, true, "Stack selected UV shells on top of each other", ic_stack);
+        items += item("Stack and Orient Shells", -1, [run_cmd] { run_cmd("texStackShells")(); run_cmd("texOrientShells")(); }, false, false, true, "Stack and orient selected UV shells on top of each other", ic_stackorient);
+        items += opt("Stack Similar Shells", -1, run_cmd("polyUVStackSimilarShells"), true, "Stack only selected UV shells that are identical in topology and shape on top of each other (Shift + LMB: Options)", ic_stacksim);
+        items += opt("Unstack Shells", -1, run_cmd("texUnstackShells"), true, "Unstack selected UV shells and pack them together", ic_unstack);
+        items += rule(sub("Tools", -1, tools_items()));
+        items += rule(sub("Pinning", -1, pinning_items()));
+        apply_widths(items, {{"Mapping", 94}, {"Flip Along V", 112}, {"Optimize", 98}, {"Align Shells", 108},
+                             {"Rotate Shell", 110}, {"Layout", 84}, {"Unfold", 82}, {"Flip Along U", 110}});
         MarkingMenu::show_at(global, items);
         return;
     }
@@ -2087,6 +2210,7 @@ void UvEditor::apply_flags(const QJsonObject& p) {
 }
 
 UvEditor::UvEditor(QWidget* parent) : QWidget(parent) {
+    setCursor(Qt::ArrowCursor);
     uv_editors().append(this);
     connect(this, &QObject::destroyed, [this] { uv_editors().removeOne(this); });
     // Made after a context chose a tool: on that tool.
@@ -2107,6 +2231,8 @@ UvEditor::UvEditor(QWidget* parent) : QWidget(parent) {
     canvas_ = new UvCanvas(this);
     connect(canvas_, &UvCanvas::picked, canvas_, &UvCanvas::share_uv_selection);
     connect(canvas_, &UvCanvas::symmetrizeRequested, this, [this] { symmetrize(); });
+    connect(canvas_, &UvCanvas::snapTogetherRequested, this, [this](bool b_to_a) { snap_together(b_to_a); });
+    connect(canvas_, &UvCanvas::stitchTogetherRequested, this, [this](bool b_to_a) { stitch_together(b_to_a); });
     connect(canvas_, &UvCanvas::stepSnapPressRequested, this, [this] { begin_step_snap_hold(); });
     connect(canvas_, &UvCanvas::stepSnapReleaseRequested, this, [this] { end_step_snap_hold(); });
 

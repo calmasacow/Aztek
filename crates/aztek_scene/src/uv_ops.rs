@@ -6,7 +6,7 @@
 //! joined across edges that are not seams and whose UVs agree. A shell is the faces joined the same way.
 
 use std::any::Any;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
 
 use aztek_geo::{Index, Mesh, INVALID};
@@ -327,14 +327,16 @@ pub struct UnfoldOpts {
     /// SLIM iterations: the reference's Unfold iterations times twelve.
     pub iterations: i32,
     /// Face corners whose UVs stay put (pinned UVs, the selection with Pin Selected).
-    pub pinned: std::collections::HashSet<Index>,
+    pub pinned: HashSet<Index>,
     /// The shells' borders stay put.
     pub pin_border: bool,
+    /// When set, the UV coordinate to move (0 U, 1 V): the other stays as it was and the moved one keeps its span.
+    pub axis: Option<usize>,
 }
 
 impl Default for UnfoldOpts {
     fn default() -> Self {
-        Self { method: aztek_uv::unwrap::UnwrapMethod::Slim, iterations: 12, pinned: Default::default(), pin_border: false }
+        Self { method: aztek_uv::unwrap::UnwrapMethod::Slim, iterations: 12, pinned: Default::default(), pin_border: false, axis: None }
     }
 }
 
@@ -342,6 +344,7 @@ impl Default for UnfoldOpts {
 /// its UVs are pinned: then they hold it.
 pub fn unfold_with(m: &mut Mesh, faces: &[Index], o: &UnfoldOpts) {
     let mut charts = charts_for(m, faces);
+    let original: Vec<Vec<DVec2>> = charts.iter().map(|c| c.uv.clone()).collect();
     for ch in charts.iter_mut() {
         for (i, &c) in ch.corners.iter().enumerate() {
             if o.pinned.contains(&c) {
@@ -358,6 +361,7 @@ pub fn unfold_with(m: &mut Mesh, faces: &[Index], o: &UnfoldOpts) {
         }
     }
     let before: Vec<(DVec2, f64, bool)> = charts.iter().map(|c| (c.uv_centroid(), c.area_uv().abs(), c.pinned.iter().filter(|&&p| p).count() >= 2)).collect();
+    let anchored: Vec<bool> = before.iter().map(|&(_, _, held)| held).collect();
     unwrap_charts(&mut charts, &UnwrapOptions { method: o.method, iterations: o.iterations.max(1), use_pins: true });
     for (ch, (c, a, held)) in charts.iter_mut().zip(before) {
         if held {
@@ -366,12 +370,95 @@ pub fn unfold_with(m: &mut Mesh, faces: &[Index], o: &UnfoldOpts) {
         let area = if a > 1e-12 { a } else { ch.area_3d() };
         fit_chart(ch, c, area);
     }
+    if let Some(k) = o.axis {
+        let k = k.min(1);
+        for (ci, ch) in charts.iter_mut().enumerate() {
+            let anchored = anchored[ci];
+            let was = &original[ci];
+            let mut orig_v = vec![DVec2::ZERO; ch.vertex_count() as usize];
+            let mut seen = vec![false; ch.vertex_count() as usize];
+            for &v in &ch.corner_vertex {
+                let v = v as usize;
+                if !seen[v] {
+                    orig_v[v] = was[v];
+                    seen[v] = true;
+                }
+            }
+            let (mut lo0, mut hi0, mut lo1, mut hi1) = (f64::MAX, f64::MIN, f64::MAX, f64::MIN);
+            let mut any = false;
+            for &v in &ch.corner_vertex {
+                let v = v as usize;
+                if ch.pinned[v] || !seen[v] {
+                    continue;
+                }
+                let now = ch.uv[v][k];
+                lo0 = lo0.min(orig_v[v][k]);
+                hi0 = hi0.max(orig_v[v][k]);
+                lo1 = lo1.min(now);
+                hi1 = hi1.max(now);
+                any = true;
+            }
+            if !any {
+                continue;
+            }
+            // Two or more pins already anchor the chart's scale and placement, so the solved free
+            // coordinates are in the pinned frame: keep them on the allowed axis instead of rescaling
+            // the free span back to the original one. Without anchors, keep the original free span when
+            // both ranges are positive; a zero span (a single free UV) also keeps the solved coordinate
+            // instead of collapsing to lo0.
+            let (span0, span1) = (hi0 - lo0, hi1 - lo1);
+            let rescale = !anchored && span0 > 1e-12 && span1 > 1e-12;
+            let sc = if rescale { span0 / span1 } else { 1.0 };
+            for v in 0..ch.vertex_count() as usize {
+                if ch.pinned[v] || !seen[v] {
+                    continue;
+                }
+                let now = ch.uv[v][k];
+                let mut out = orig_v[v];
+                out[k] = if rescale { lo0 + (now - lo1) * sc } else { now };
+                ch.uv[v] = out;
+            }
+        }
+    }
     write_charts(m, &charts, UV);
 }
 
 /// The corners of UV ids (map ids) on a mesh.
-fn corners_of_maps(tp: &UvTopo, maps: &[Index]) -> std::collections::HashSet<Index> {
+fn corners_of_maps(tp: &UvTopo, maps: &[Index]) -> HashSet<Index> {
     maps.iter().filter_map(|&u| tp.maps.get(u as usize)).flatten().copied().collect()
+}
+
+/// The UV corners of the target's selected components: the corners of its faces and of the faces round its edges, its
+/// named UVs, or every corner when the whole mesh is the target.
+pub(crate) fn selected_corners(m: &Mesh, t: &Target, tp: &UvTopo) -> HashSet<Index> {
+    let mut out = HashSet::new();
+    if t.whole {
+        for f in all_faces(m) {
+            out.extend(m.face_corners(f));
+        }
+        return out;
+    }
+    let mut faces = t.faces.clone();
+    for &e in &t.edges {
+        if m.edge_valid(e) {
+            m.for_each_edge_corner(e, |c| faces.push(m.corner_face(c)));
+        }
+    }
+    for f in faces {
+        if m.face_valid(f) {
+            out.extend(m.face_corners(f));
+        }
+    }
+    out.extend(corners_of_maps(tp, &t.maps));
+    out
+}
+
+/// The whole UV shells holding the target's selected components, and the corners in them that are not selected.
+pub(crate) fn shell_selection(m: &Mesh, t: &Target, tp: &UvTopo) -> (Vec<Index>, HashSet<Index>) {
+    let faces: Vec<Index> = shells_of(tp, &target_faces(m, t, tp)).concat();
+    let selected = selected_corners(m, t, tp);
+    let unselected = faces.iter().flat_map(|&f| m.face_corners(f)).filter(|c| !selected.contains(c)).collect();
+    (faces, unselected)
 }
 
 fn unfold_method(a: &Args) -> aztek_uv::unwrap::UnwrapMethod {
@@ -1903,7 +1990,11 @@ pub fn register(c: &mut Commands<Session>) {
                 let o = UnfoldOpts { method: unfold_method(a), iterations: 12 * a.int("iterations", 1).max(1) as i32, ..Default::default() };
                 let pack = a.get("pack").is_some_and(|v| v.as_bool().unwrap_or(v.as_i64().unwrap_or(0) != 0));
                 each(s, a, "u3dUnfold", "Unfold", "Unfold3DUnfold", |m, t, tp| {
-                    let faces = target_faces(m, t, tp);
+                    // Flatten the whole shells the selection lies on; the unselected UVs stay pinned so the
+                    // selection is not cut off the main shell.
+                    let (faces, unselected) = shell_selection(m, t, tp);
+                    let mut o = o.clone();
+                    o.pinned = unselected;
                     unfold_with(m, &faces, &o);
                     if pack {
                         let tp = topo(m);
@@ -1932,65 +2023,39 @@ pub fn register(c: &mut Commands<Session>) {
                 let axis = a.int("optimizeAxis", 0).clamp(0, 2);
                 let to_shells = a.get("applyToShell").is_some_and(|v| v.as_bool().unwrap_or(v.as_i64().unwrap_or(0) != 0));
                 each(s, a, "unfold", "Unfold", "Unfold3DUnfold", |m, t, tp| {
-                    let mut o = UnfoldOpts { iterations, pin_border, ..Default::default() };
+                    let mut o = UnfoldOpts {
+                        iterations,
+                        pin_border,
+                        axis: match axis {
+                            1 => Some(0),
+                            2 => Some(1),
+                            _ => None,
+                        },
+                        ..Default::default()
+                    };
                     if pin_selected {
-                        o.pinned = corners_of_maps(tp, &t.maps);
+                        o.pinned = selected_corners(m, t, tp);
                     }
-                    // UVs alone named or picked: the shells they are on.
-                    let faces = if t.faces.is_empty() && t.edges.is_empty() && !t.whole && !t.maps.is_empty() {
-                        let mut f: Vec<Index> = corners_of_maps(tp, &t.maps).into_iter().map(|c| m.corner_face(c)).collect();
-                        f.sort_unstable();
-                        f.dedup();
-                        shells_of(tp, &f).concat()
-                    } else {
-                        target_faces(m, t, tp)
-                    };
-                    // -applyToShell: whole shells, those with something selected or with UVs pinned.
-                    let faces = if to_shells {
+                    let selected_faces = target_faces(m, t, tp);
+                    // Work on the whole shells the selection lies on: a chart clipped to the selection would cut it
+                    // off the main shell. -applyToShell also takes the shells with pinned UVs.
+                    let mut faces: Vec<Index> = shells_of(tp, &selected_faces).concat();
+                    if to_shells {
                         let pin = m.corner_attrs().get::<f32>("uvPin");
-                        let mut seeds: Vec<Index> = if t.whole { Vec::new() } else { faces };
-                        seeds.extend((0..m.face_capacity()).filter(|&f| m.face_valid(f)).filter(|&f| m.face_corners(f).iter().any(|&c| pin.get(c as usize).is_some_and(|&p| p > 0.5))));
-                        if t.whole && seeds.is_empty() {
-                            seeds = all_faces(m);
-                        }
-                        shells_of(tp, &seeds).concat()
-                    } else {
-                        faces
-                    };
-                    // -oa 1 unfolds along U alone, 2 along V alone: the other stays as it was, and each shell keeps the
-                    // span it had along the one unfolded.
-                    let before: Vec<(Vec<Index>, Vec<DVec2>)> = if axis == 0 {
-                        Vec::new()
-                    } else {
-                        shells_of(tp, &faces)
-                            .into_iter()
-                            .map(|sh| {
-                                let cs = corners_of(m, tp, &sh, &[]);
-                                let uv = m.corner_attrs().get::<[f32; 2]>(UV);
-                                let was = cs.iter().map(|&c| uv_of(uv, c)).collect();
-                                (cs, was)
-                            })
-                            .collect()
-                    };
-                    unfold_with(m, &faces, &o);
-                    let k = if axis == 1 { 0 } else { 1 };
-                    for (cs, was) in before {
-                        let layer = m.corner_attrs_mut().get_or_add::<[f32; 2]>(UV);
-                        let (mut lo0, mut hi0, mut lo1, mut hi1) = (f64::MAX, f64::MIN, f64::MAX, f64::MIN);
-                        for (i, &c) in cs.iter().enumerate() {
-                            lo0 = lo0.min(was[i][k]);
-                            hi0 = hi0.max(was[i][k]);
-                            let now = layer[c as usize][k] as f64;
-                            lo1 = lo1.min(now);
-                            hi1 = hi1.max(now);
-                        }
-                        let sc = if hi1 - lo1 > 1e-12 { (hi0 - lo0) / (hi1 - lo1) } else { 1.0 };
-                        for (i, &c) in cs.iter().enumerate() {
-                            let now = layer[c as usize][k] as f64;
-                            layer[c as usize][k] = (lo0 + (now - lo1) * sc) as f32;
-                            layer[c as usize][1 - k] = was[i][1 - k] as f32;
-                        }
+                        let pinned: Vec<Index> = (0..m.face_capacity())
+                            .filter(|&f| m.face_valid(f) && m.face_corners(f).iter().any(|&c| pin.get(c as usize).is_some_and(|&p| p > 0.5)))
+                            .collect();
+                        faces.extend(shells_of(tp, &pinned).concat());
                     }
+                    faces.sort_unstable();
+                    faces.dedup();
+                    if !pin_selected && !to_shells {
+                        // Only the selected UVs move; the rest of each shell, and so the boundary, holds.
+                        let selected = selected_corners(m, t, tp);
+                        let fixed: HashSet<Index> = faces.iter().flat_map(|&f| m.face_corners(f)).filter(|c| !selected.contains(c)).collect();
+                        o.pinned.extend(fixed);
+                    }
+                    unfold_with(m, &faces, &o);
                 })
             },
         )

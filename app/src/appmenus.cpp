@@ -966,6 +966,27 @@ void MainWindow::default_dock_layout() {
     splitDockWidget(time_dock_, range_dock_, Qt::Vertical);
 }
 
+// The floating UV Editor's dock window can pick up a horizontal resize cursor from its floating window edges, which
+// then stays on the dock and is inherited by every child without its own cursor. Keep the editor's pointer regular.
+class EditorArrowCursorFilter : public QObject {
+public:
+    using QObject::QObject;
+protected:
+    bool eventFilter(QObject* object, QEvent* event) override {
+        if (event->type() == QEvent::CursorChange && !applying_) {
+            auto* widget = static_cast<QWidget*>(object);
+            if (widget->cursor().shape() != Qt::ArrowCursor) {
+                applying_ = true;
+                widget->setCursor(Qt::ArrowCursor);
+                applying_ = false;
+            }
+        }
+        return false;
+    }
+private:
+    bool applying_ = false;
+};
+
 // An editor window docked into the main window for a workspace; release_docked_editors gives it back as a window.
 QDockWidget* MainWindow::dock_editor(const QString& id, QWidget* editor, const QString& title, Qt::DockWidgetArea area) {
     if (!editor) return nullptr;
@@ -978,6 +999,14 @@ QDockWidget* MainWindow::dock_editor(const QString& id, QWidget* editor, const Q
     editor->setWindowFlags(Qt::Widget);
     d->setWidget(editor);
     editor->show();
+    if (id == "uvEditor") {
+        if (!d->property("arrowCursorFilter").toBool()) {
+            d->setProperty("arrowCursorFilter", true);
+            d->installEventFilter(new EditorArrowCursorFilter(d));
+        }
+        d->setCursor(Qt::ArrowCursor);
+        editor->setCursor(Qt::ArrowCursor);
+    }
     d->setFloating(false);
     addDockWidget(area, d, area == Qt::BottomDockWidgetArea ? Qt::Vertical : Qt::Horizontal);
     d->show();

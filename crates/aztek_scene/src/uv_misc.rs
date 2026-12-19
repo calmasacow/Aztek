@@ -186,11 +186,11 @@ fn poly_edit_uv_shell(s: &mut Session, a: &Args) -> CmdResult {
     })
 }
 
-/// polyOptUvs and u3dOptimize: flatten again keeping each shell's place and size.
+/// polyOptUvs and u3dOptimize: flatten again keeping each shell's place and size, with the unselected UVs pinned.
 fn optimize(s: &mut Session, a: &Args, cmd: &str, label: &str, node: &str) -> CmdResult {
     each(s, a, cmd, label, node, |m, t, tp| {
-        let faces = target_faces(m, t, tp);
-        uv_ops::unfold(m, &faces);
+        let (faces, unselected) = uv_ops::shell_selection(m, t, tp);
+        uv_ops::unfold_with(m, &faces, &uv_ops::UnfoldOpts { pinned: unselected, ..Default::default() });
     })
 }
 

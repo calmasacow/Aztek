@@ -143,6 +143,13 @@ def main():
         check("Insert exits Edit Pivot", not edit.isChecked())
         QTest.keyClick(canvas, QtCore.Qt.Key_Insert); QTest.qWait(80)
         check("Insert enters Edit Pivot", edit.isChecked())
+        check("Edit Pivot keeps the regular arrow cursor",
+              canvas.cursor().shape() == QtCore.Qt.CursorShape.ArrowCursor,
+              canvas.cursor().shape())
+        win.setCursor(QtCore.Qt.CursorShape.SizeHorCursor); QTest.qWait(60)
+        check("UV Editor dock rejects the horizontal resize pointer",
+              win.cursor().shape() == QtCore.Qt.CursorShape.ArrowCursor,
+              win.cursor().shape())
         QTest.keyClick(canvas, QtCore.Qt.Key_D); QTest.qWait(80)
 
         w, h = canvas.width(), canvas.height(); sc = min(w, h) * 0.85
@@ -473,21 +480,95 @@ def main():
         exp = [(round(2.0 * pu - p[0], 4), round(p[1], 4)) for p in before]
         check("Modify > Flip mirrors about the edited pivot", all_near(after, exp), (before, after, exp))
 
+        # Shift+right marking menus: per selection mode, checked for entries, option boxes, submenus and actions.
+        def visible_marking_menus():
+            return [w for w in app.allWidgets() if w.isVisible() and "MarkingMenu" in w.metaObject().className()]
+
+        def close_marking_menus():
+            for m in list(visible_marking_menus()):
+                if shiboken6.isValid(m):
+                    QTest.keyClick(m, QtCore.Qt.Key_Escape)
+            QTest.qWait(60)
+
+        def open_shift_menu(click_pos):
+            close_marking_menus()
+            canvas.setFocus()
+            QTest.mousePress(canvas, QtCore.Qt.RightButton, QtCore.Qt.ShiftModifier, pos=click_pos)
+            QTest.qWait(80)
+            ms = [m for m in visible_marking_menus() if shiboken6.isValid(m)]
+            return ms[-1] if ms else None
+
+        def menu_center(m, click_pos):
+            return canvas.mapToGlobal(click_pos) - m.mapToGlobal(QtCore.QPoint(0, 0))
+
+        def send_menu_move(m, pt, buttons=QtCore.Qt.NoButton):
+            g = m.mapToGlobal(pt)
+            ev = QtGui.QMouseEvent(QtCore.QEvent.MouseMove, QtCore.QPointF(pt), QtCore.QPointF(g),
+                                   QtCore.Qt.NoButton, buttons, QtCore.Qt.ShiftModifier)
+            QtWidgets.QApplication.sendEvent(m, ev)
+
+        def pick_menu_point(m, local):
+            g = m.mapToGlobal(local)
+            ev = QtGui.QMouseEvent(QtCore.QEvent.Type.MouseButtonRelease, QtCore.QPointF(local), QtCore.QPointF(g),
+                                   QtCore.Qt.LeftButton, QtCore.Qt.NoButton, QtCore.Qt.ShiftModifier)
+            QtWidgets.QApplication.sendEvent(m, ev)
+
+        def expected_menu_geometry(m, spec):
+            fm = QtGui.QFontMetrics(m.font())
+            compass = any(it[1] >= 0 for it in spec)
+            list_w = 40
+            for label, d, opt, sub, sep, w0, tip in spec:
+                if d < 0:
+                    w = 24 + fm.horizontalAdvance(label) + 24 + (12 if opt else 0) + (12 if sub else 0)
+                    list_w = max(list_w, w)
+            list_x = -(list_w // 2)
+            list_y = 88 if compass else 14
+            side_x = (0, 40, 56, 40, 0, -40, -56, -40)
+            row_y = (-55, -29, 0, 29, 55, 29, 0, -29)
+            rects = []
+            for label, d, opt, sub, sep, w0, tip in spec:
+                if d >= 0:
+                    w = w0 if w0 > 0 else max(24, fm.horizontalAdvance(label) + 49)
+                    cx, cy = side_x[d], row_y[d]
+                    if d in (0, 4):
+                        left = -(w // 2)
+                    elif d < 4:
+                        left = cx
+                    else:
+                        left = cx - w + 1
+                    r = QtCore.QRect(left, cy - 9, w, 19)
+                else:
+                    if sep and rects:
+                        list_y += 5
+                    r = QtCore.QRect(list_x, list_y, list_w, 19)
+                    list_y += 20
+                rects.append(r)
+            bound = QtCore.QRect(-6, -6, 12, 12)
+            for r in rects:
+                bound = bound.united(r)
+            bound = bound.adjusted(-4, -4, 4, 4)
+            return bound.size(), rects
+
+        def set_menu_mode(key, mods=QtCore.Qt.NoModifier):
+            close_marking_menus()
+            canvas.setFocus()
+            QTest.keyClick(canvas, key, mods)
+            QTest.qWait(120)
+
         # Shift+right marking menu: Rotate Shell > Rotate Counterclockwise turns about the edited pivot.
         cmds.polyCube(name="shellRot"); cmds.select("shellRot.map[0:3]", replace=True); QTest.qWait(250)
         canvas.setFocus(); QTest.keyClick(canvas, QtCore.Qt.Key_D); QTest.qWait(80)
         QTest.mouseClick(canvas, QtCore.Qt.LeftButton, pos=piv25); QTest.qWait(100)
         QTest.keyClick(canvas, QtCore.Qt.Key_D); QTest.qWait(80)
+        set_menu_mode(QtCore.Qt.Key_F12, QtCore.Qt.AltModifier)
         before = uvs("shellRot")
         click_pos = QtCore.QPoint(w // 2, 60)
         QTest.mousePress(canvas, QtCore.Qt.RightButton, QtCore.Qt.ShiftModifier, pos=click_pos); QTest.qWait(150)
-        def visible_marking_menus():
-            return [w for w in app.allWidgets() if w.isVisible() and "MarkingMenu" in w.metaObject().className()]
-        menus = visible_marking_menus()
+        menus = [m for m in visible_marking_menus() if shiboken6.isValid(m)]
         check("Shift+right opens the shell marking menu", len(menus) >= 1, [m.metaObject().className() for m in menus])
         if menus:
             m1 = menus[0]
-            c1 = canvas.mapToGlobal(click_pos) - m1.mapToGlobal(QtCore.QPoint(0, 0))
+            c1 = menu_center(m1, click_pos)
             p_rot = c1 + QtCore.QPoint(0, 55)
             open_global = m1.mapToGlobal(p_rot)
             ev1 = QtGui.QMouseEvent(QtCore.QEvent.MouseMove, QtCore.QPointF(p_rot), QtCore.QPointF(open_global),
@@ -510,6 +591,224 @@ def main():
         after = uvs("shellRot")
         exp = expected_rotation(before, pu, pv)
         check("Shift+right Rotate Shell uses the edited pivot", all_near(after, exp), (before, after, exp))
+
+        # Per-mode Shift+right marking menu layouts: labels/order give the reference geometry, tooltips identify
+        # each entry, option boxes show Not implemented yet, and every submenu opens with entries.
+        # spec rows: (label, direction or -1 list, option box, submenu, separator, exact radial width, item tooltip)
+        edge_spec = [
+            ("Move and Sew Edges", 0, True, False, False, 162, "Merge and move UV shells together"),
+            ("Straighten Shell", 1, False, False, False, 128, "Straighten a UV shell"),
+            ("Optimize", 2, True, False, False, 98, "Automatically move UVs for better texture space distribution"),
+            ("Sew", 3, False, False, False, 72, "Sew UVs along the selected edges"),
+            ("Stitch Together", 4, True, False, False, 128, "Stitch neighboring UV shells together"),
+            ("Cut", 5, False, False, False, 68, "Cut UVs along the selected edges"),
+            ("Unfold", 6, False, True, False, 82, ""),
+            ("Orient Shell to Edges", 7, False, False, False, 154, "Orient the selected UV shells using the selected edges"),
+            ("Tools", -1, False, True, False, 0, ""),
+            ("Pinning", -1, False, True, True, 0, "")]
+        uv_spec = [
+            ("Snap", 0, False, True, False, 76, ""),
+            ("Straighten", 1, False, True, False, 100, ""),
+            ("Optimize", 2, True, False, False, 98, "Automatically move UVs for better texture space distribution"),
+            ("Align UVs", 3, False, True, False, 98, ""),
+            ("Rotate UVs", 4, False, True, False, 106, ""),
+            ("Layout", 5, False, True, False, 84, ""),
+            ("Unfold", 6, False, True, False, 82, ""),
+            ("Normalize", 7, True, False, False, 104, "Scale selected components to fit within 0-1 texture space"),
+            ("Distribute", -1, True, False, False, 0, "Distribute the selected UVs evenly along U"),
+            ("Flip", -1, True, False, False, 0, "Flip the selected UVs"),
+            ("Map Border", -1, True, False, False, 0, "Map the selected border to the 0 to 1 UV space"),
+            ("Symmetrize", -1, True, False, False, 0, "Mirror the selected UVs across an axis"),
+            ("Unitize", -1, True, False, False, 0, "Place the UVs of the selected faces on the boundary of the 0 to 1 texture space"),
+            ("Auto Seams", -1, True, False, True, 0, "Automatically select and cut seams for the selected objects or shells"),
+            ("Create UV Shell", -1, False, False, True, 0, "Create a UV shell along the selected border"),
+            ("Cut UVs", -1, False, False, True, 0, "Cut UVs along the selected edges"),
+            ("Delete UVs", -1, False, False, False, 0, "Delete the selected UVs"),
+            ("Merge UVs", -1, True, False, False, 0, "Merge UVs within a distance"),
+            ("Sew UVs", -1, False, False, False, 0, "Sew UVs along the selected edges"),
+            ("Measure Pixel Distance", -1, False, False, True, 0, "Measure the pixel distance between two selected UVs"),
+            ("Tools", -1, False, True, True, 0, ""),
+            ("Pinning", -1, False, True, True, 0, "")]
+        face_spec = [
+            ("Mapping", 0, False, True, False, 94, ""),
+            ("Straighten UVs", 1, True, False, False, 128, "Straighten UV edge loops along U and/or V"),
+            ("Optimize", 2, True, False, False, 98, "Automatically move UVs for better texture space distribution"),
+            ("Create UV Shell", 3, False, False, False, 128, "Create a UV shell along the selected border"),
+            ("Rotate Faces", 4, False, True, False, 116, ""),
+            ("Layout", 5, False, True, False, 84, ""),
+            ("Unfold", 6, False, True, False, 82, ""),
+            ("Normalize", 7, True, False, False, 104, "Scale selected components to fit within 0-1 texture space"),
+            ("Cycle", -1, False, False, False, 0, "Rotate the U and V values of the selected faces"),
+            ("Flip", -1, True, False, False, 0, "Flip the selected UVs"),
+            ("Match Grid", -1, True, False, False, 0, "Move selected components to the nearest grid intersection in texture space"),
+            ("Match UVs", -1, True, False, False, 0, "Move selected UVs to their nearest neighbors"),
+            ("Symmetrize", -1, True, False, False, 0, "Mirror the selected UVs across an axis"),
+            ("Tools", -1, False, True, True, 0, ""),
+            ("Pinning", -1, False, True, True, 0, "")]
+        vertex_spec = [
+            ("Optimize", 1, True, False, False, 98, "Automatically move UVs for better texture space distribution"),
+            ("Create UV Shell", 2, False, False, False, 128, "Create a UV shell along the selected border"),
+            ("Layout", 5, False, True, False, 84, ""),
+            ("Unfold", 6, False, True, False, 82, ""),
+            ("Normalize", 7, True, False, False, 104, "Scale selected components to fit within 0-1 texture space"),
+            ("Tools", -1, False, True, False, 0, ""),
+            ("Pinning", -1, False, True, True, 0, "")]
+        shell_spec = [
+            ("Mapping", 0, False, True, False, 94, ""),
+            ("Flip Along V", 1, False, False, False, 112, "Flip the position of the selected components horizontally or vertically"),
+            ("Optimize", 2, True, False, False, 98, "Automatically move UVs for better texture space distribution"),
+            ("Align Shells", 3, False, True, False, 108, ""),
+            ("Rotate Shell", 4, False, True, False, 110, ""),
+            ("Layout", 5, False, True, False, 84, ""),
+            ("Unfold", 6, False, True, False, 82, ""),
+            ("Flip Along U", 7, False, False, False, 110, "Flip the position of the selected components horizontally or vertically"),
+            ("Auto Seams", -1, True, False, False, 0, "Automatically select and cut seams for the selected objects or shells"),
+            ("Match Grid", -1, True, False, True, 0, "Move selected components to the nearest grid intersection in texture space"),
+            ("Match UVs", -1, True, False, False, 0, "Move selected UVs to their nearest neighbors"),
+            ("Normalize", -1, True, False, False, 0, "Scale selected components to fit within 0-1 texture space"),
+            ("Straighten Border", -1, True, False, False, 0, "Untangle the border of a UV texture shell, such as an edge that loops around itself; select two consecutive UVs and a third one to define the border to be straightened"),
+            ("Straighten UVs", -1, True, False, False, 0, "Straighten UV edge loops along U and/or V"),
+            ("Unitize", -1, True, False, False, 0, "Place the UVs of the selected faces on the boundary of the 0 to 1 texture space"),
+            ("Distribute Shells", -1, False, True, True, 0, "Distribute the selected UV shells evenly"),
+            ("Gather Shells", -1, False, False, False, 0, "Return all selected UV shells outside the default UV range (0-1) back to the default range"),
+            ("Orient Shells", -1, False, False, False, 0, "Orient selected UV shells to run parallel with the most adjacent U or V axis"),
+            ("Randomize Shells", -1, True, False, False, 0, "Randomize translation, rotation and/or scaling of UV shells"),
+            ("Snap and Stack Shells", -1, False, False, False, 0, "Snap and stack multiple shells using selected components on each shell"),
+            ("Stack Shells", -1, False, False, False, 0, "Stack selected UV shells on top of each other"),
+            ("Stack and Orient Shells", -1, False, False, False, 0, "Stack and orient selected UV shells on top of each other"),
+            ("Stack Similar Shells", -1, True, False, False, 0, "Stack only selected UV shells that are identical in topology and shape on top of each other (Shift + LMB: Options)"),
+            ("Unstack Shells", -1, True, False, False, 0, "Unstack selected UV shells and pack them together"),
+            ("Tools", -1, False, True, True, 0, ""),
+            ("Pinning", -1, False, True, True, 0, "")]
+        menu_modes = [
+            ("Edge", QtCore.Qt.Key_F10, QtCore.Qt.NoModifier, edge_spec),
+            ("UV", QtCore.Qt.Key_F12, QtCore.Qt.NoModifier, uv_spec),
+            ("Face", QtCore.Qt.Key_F11, QtCore.Qt.NoModifier, face_spec),
+            ("Vertex", QtCore.Qt.Key_F9, QtCore.Qt.NoModifier, vertex_spec),
+            ("Shell", QtCore.Qt.Key_F12, QtCore.Qt.AltModifier, shell_spec)]
+        specs_by_mode = {name: spec for name, key, mods, spec in menu_modes}
+        menu_click = QtCore.QPoint(w // 2, 80)
+        for mode_name, mode_key, mode_mods, spec in menu_modes:
+            set_menu_mode(mode_key, mode_mods)
+            m = open_shift_menu(menu_click)
+            check(mode_name + " Shift+right opens its marking menu", m is not None)
+            if m is None:
+                continue
+            exp_size, rects = expected_menu_geometry(m, spec)
+            size = (m.width(), m.height())
+            check(mode_name + " Shift+right menu geometry matches the reference layout",
+                  size == (exp_size.width(), exp_size.height()), (size, (exp_size.width(), exp_size.height())))
+            c = menu_center(m, menu_click)
+            entries_ok = True
+            detail = []
+            for item, r in zip(spec, rects):
+                label, d, opt, sub, sep, w0, tip = item
+                send_menu_move(m, c + r.center()); QTest.qWait(4)
+                if m.toolTip() != tip:
+                    entries_ok = False; detail.append((label, "tip", m.toolTip(), tip))
+                if opt:
+                    send_menu_move(m, c + QtCore.QPoint(r.right() - 10, r.top() + 9)); QTest.qWait(4)
+                    if m.toolTip() != "Not implemented yet":
+                        entries_ok = False; detail.append((label, "option", m.toolTip()))
+                send_menu_move(m, c); QTest.qWait(2)
+            check(mode_name + " Shift+right entries, option boxes and order", entries_ok, detail[:6])
+            sub_ok = True
+            sub_detail = []
+            for item, r in zip(spec, rects):
+                label, d, opt, sub, sep, w0, tip = item
+                if not sub:
+                    continue
+                m = open_shift_menu(menu_click)
+                if m is None:
+                    sub_ok = False; sub_detail.append((label, "no menu")); continue
+                c = menu_center(m, menu_click)
+                pick_menu_point(m, c + r.center())
+                QTest.qWait(80)
+                kids = [w for w in visible_marking_menus() if shiboken6.isValid(w) and w.isVisible()]
+                if not kids or kids[-1].height() < 40:
+                    sub_ok = False; sub_detail.append((label, [k.size().height() for k in kids]))
+                close_marking_menus()
+            check(mode_name + " Shift+right submenus open non-empty", sub_ok, sub_detail)
+
+        # Representative actions: Edge > Cut, UV > Rotate UVs > Rotate Counterclockwise, Face > Cycle,
+        # and the disabled option box on UV > Normalize.
+        find("uvTkResetPivot").click(); QTest.qWait(80)
+        action_click = QtCore.QPoint(w // 2, 80)
+        def click_spec_item(mode_name, label):
+            m = open_shift_menu(action_click)
+            if m is None:
+                return None
+            c = menu_center(m, action_click)
+            _, rects = expected_menu_geometry(m, specs_by_mode[mode_name])
+            spec = specs_by_mode[mode_name]
+            idx = next(i for i, it in enumerate(spec) if it[0] == label)
+            item_global = m.mapToGlobal(c + rects[idx].center())
+            pick_menu_point(m, c + rects[idx].center())
+            QTest.qWait(100)
+            return item_global
+
+        cmds.polyCube(name="mmEdge"); cmds.select("mmEdge.e[0]", replace=True); QTest.qWait(250)
+        set_menu_mode(QtCore.Qt.Key_F10)
+        cuts_before = len(cmds.ls(type="polyMapCut") or [])
+        click_spec_item("Edge", "Cut"); QTest.qWait(250)
+        cuts_after = len(cmds.ls(type="polyMapCut") or [])
+        check("Edge marking menu Cut cuts UVs", cuts_after > cuts_before, (cuts_before, cuts_after))
+
+        cmds.polyCube(name="mmUv"); cmds.select("mmUv.map[0:3]", replace=True); QTest.qWait(250)
+        set_menu_mode(QtCore.Qt.Key_F12)
+        before = uvs("mmUv")
+        item_global = click_spec_item("UV", "Rotate UVs")
+        menu_open = item_global is not None
+        sub_ok = False
+        if menu_open:
+            QTest.qWait(80)
+            kids = [w for w in visible_marking_menus() if shiboken6.isValid(w) and w.isVisible()]
+            if kids:
+                sub = kids[-1]
+                c2 = item_global - sub.mapToGlobal(QtCore.QPoint(0, 0))
+                p2 = c2 + QtCore.QPoint(0, 43)
+                g2 = sub.mapToGlobal(p2)
+                evm = QtGui.QMouseEvent(QtCore.QEvent.MouseMove, QtCore.QPointF(p2), QtCore.QPointF(g2),
+                                        QtCore.Qt.NoButton, QtCore.Qt.LeftButton, QtCore.Qt.ShiftModifier)
+                QtWidgets.QApplication.sendEvent(sub, evm); QTest.qWait(60)
+                evr = QtGui.QMouseEvent(QtCore.QEvent.Type.MouseButtonRelease, QtCore.QPointF(p2), QtCore.QPointF(g2),
+                                        QtCore.Qt.LeftButton, QtCore.Qt.NoButton, QtCore.Qt.ShiftModifier)
+                QtWidgets.QApplication.sendEvent(sub, evr); QTest.qWait(250)
+                sub_ok = True
+        after = uvs("mmUv")
+        mu = (min(p[0] for p in before) + max(p[0] for p in before)) / 2
+        mv = (min(p[1] for p in before) + max(p[1] for p in before)) / 2
+        exp = expected_rotation(before, mu, mv)
+        check("UV Rotate UVs submenu rotates UVs about the selection center",
+              sub_ok and all_near(after, exp), (item_global, before, after, exp))
+
+        cmds.polyCube(name="mmFace"); cmds.select("mmFace.f[0]", replace=True); QTest.qWait(250)
+        set_menu_mode(QtCore.Qt.Key_F11)
+        before = uvs("mmFace")
+        click_spec_item("Face", "Cycle"); QTest.qWait(250)
+        after = uvs("mmFace")
+        check("Face marking menu Cycle rotates the selected face's UVs",
+              not all_near(after, before, 1e-6), (before, after))
+
+        cmds.polyCube(name="mmOpt"); cmds.select("mmOpt.map[0:3]", replace=True); QTest.qWait(250)
+        set_menu_mode(QtCore.Qt.Key_F12)
+        before = uvs("mmOpt")
+        m = open_shift_menu(action_click)
+        opt_tip = False
+        if m is not None:
+            c = menu_center(m, action_click)
+            _, rects = expected_menu_geometry(m, specs_by_mode["UV"])
+            idx = next(i for i, it in enumerate(specs_by_mode["UV"]) if it[0] == "Normalize")
+            r = rects[idx]
+            ob = c + QtCore.QPoint(r.right() - 10, r.top() + 9)
+            send_menu_move(m, ob); QTest.qWait(20)
+            opt_tip = m.toolTip() == "Not implemented yet"
+            pick_menu_point(m, ob); QTest.qWait(200)
+        after = uvs("mmOpt")
+        check("disabled option box shows Not implemented yet and leaves the UVs unchanged",
+              opt_tip and all_near(after, before, 1e-6), (opt_tip, before, after))
+        close_marking_menus()
+        set_menu_mode(QtCore.Qt.Key_F12)
 
         find("uvTkResetPivot").click(); QTest.qWait(80)
         check("Reset pivot returns to center", find("uvTkPivot4").isChecked())
@@ -555,6 +854,16 @@ def main():
         check("Object Mode leaves object selection intact", "objManip" in (cmds.ls(sl=True) or []), cmds.ls(sl=True))
         cmds.select("objManip.map[0:3]", replace=True); QTest.qWait(250)
         check("UV/component mode re-enables the canvas manipulator", yellow_manip_pixels() > 0, yellow_manip_pixels())
+        split = canvas.parentWidget()
+        handles = [h for h in split.findChildren(QtWidgets.QSplitterHandle)
+                   if h.isVisible() and h.parentWidget() == split]
+        check("canvas/toolkit divider shows the resize pointer",
+              len(handles) == 1 and handles[0].cursor().shape() == QtCore.Qt.CursorShape.SplitHCursor,
+              [h.cursor().shape() for h in handles])
+        check("returning to edit-mode selection keeps the regular arrow pointer",
+              canvas.cursor().shape() == QtCore.Qt.CursorShape.ArrowCursor and
+              QtWidgets.QApplication.overrideCursor() is None,
+              (canvas.cursor().shape(), QtWidgets.QApplication.overrideCursor()))
         cmds.selectMode(object=True); cmds.select("objManip", replace=True); QTest.qWait(250)
         check("Object Mode hides the manipulator again for toolkit transforms", yellow_manip_pixels() == 0, yellow_manip_pixels())
 
@@ -603,6 +912,32 @@ def main():
               (b0, a0, b10, a10))
         check("Object Mode transforms leave the object selection intact",
               cmds.ls(sl=True, flatten=True) == ["objManip"], cmds.ls(sl=True, flatten=True))
+
+        # Object Mode draws the UVs of the selected objects only: clearing the object selection empties the canvas
+        # even though the previous UV component selection is still remembered, and a newly created object replaces the
+        # old UVs instead of overlapping them.
+        def white_uv_pixels():
+            im = canvas.grab().toImage(); n = 0
+            for y in range(20, max(21, im.height() - 36), 2):
+                for x in range(0, im.width(), 2):
+                    c = im.pixelColor(x, y)
+                    if c.red() > 225 and c.green() > 225 and c.blue() > 225: n += 1
+            return n
+        cmds.polyCube(name="objVisA")
+        cmds.select("objVisA.map[0:3]", replace=True); QTest.qWait(250)
+        check("edit mode shows the selected object's UV borders", white_uv_pixels() > 0, white_uv_pixels())
+        cmds.selectMode(object=True); cmds.select("objVisA", replace=True); QTest.qWait(250)
+        check("Object Mode shows the selected object's UV borders", white_uv_pixels() > 0, white_uv_pixels())
+        objList = find("uvTkObjectList")
+        cmds.select(clear=True); QTest.qWait(250)
+        check("Object Mode with no selection empties the UV canvas",
+              white_uv_pixels() == 0 and objList.count() == 0,
+              (white_uv_pixels(), [objList.item(i).text() for i in range(objList.count())]))
+        cmds.polyCube(name="objVisB"); QTest.qWait(300)
+        obj_names = [objList.item(i).text() for i in range(objList.count())]
+        check("creating an object shows only the new object's UVs",
+              cmds.ls(sl=True, flatten=True) == ["objVisB"] and obj_names == ["objVisBShape"] and white_uv_pixels() > 0,
+              (cmds.ls(sl=True, flatten=True), obj_names, white_uv_pixels()))
 
         # Measure: U/V distance from selection bbox, angle from exactly two UVs.
         cmds.polyCube(name="measProbe")
@@ -920,7 +1255,7 @@ env = dict(os.environ, UV_EDITOR_RESULT=result, UV_EDITOR_WORK=work)
 log_path = os.path.join(work, "app.log")
 with open(log_path, "w") as log:
     try:
-        subprocess.run([BIN, "--script", mel], env=env, stdout=log, stderr=log, timeout=60, check=False)
+        subprocess.run([BIN, "--script", mel], env=env, stdout=log, stderr=log, timeout=120, check=False)
     except subprocess.TimeoutExpired:
         pass
 try:
