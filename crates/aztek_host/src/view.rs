@@ -2062,22 +2062,15 @@ impl View {
                     self.vp.brush = self.vp.brush_hit(&core.s, &items, px).map(|x| (x.1, x.2));
                     return was || self.vp.brush.is_some();
                 }
-                if self.sculpt.is_some() {
-                    if let Some((_, wp, n)) = self.vp.brush_hit(&core.s, &items, px) {
+                if let Some(stroke) = &self.sculpt {
+                    let hit = if core.s.sculpt_ctx.tool == "grab" && !stroke.smooth {
+                        stroke.last.and_then(|anchor| self.vp.grab_hit(px, anchor))
+                    } else {
+                        self.vp.brush_hit(&core.s, &items, px).map(|(_, p, n)| (p, n))
+                    };
+                    if let Some((wp, n)) = hit {
                         self.sculpt_dab(core, wp, n);
                         self.vp.brush = Some((wp, n));
-                    } else if core.s.sculpt_ctx.tool == "grab" {
-                        // Grab keeps following off the surface, on the plane through the stroke's last point.
-                        if let (Some(l), Some((_, n))) = (self.sculpt.as_ref().and_then(|s| s.last), self.vp.brush) {
-                            let (o, d) = self.vp.cam.ray(px, self.vp.size());
-                            let den = d.dot(n);
-                            if den.abs() > 1e-6 {
-                                let t = (l - o).dot(n) / den;
-                                let wp = o + d * t;
-                                self.sculpt_dab(core, wp, n);
-                                self.vp.brush = Some((wp, n));
-                            }
-                        }
                     }
                     return true;
                 }
