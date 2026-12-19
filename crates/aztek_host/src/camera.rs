@@ -77,11 +77,12 @@ impl Camera {
     /// The shaders multiply reversed depth by 1 + bias. Orthographic depth is linear,
     /// so measure the pull against the visible width instead of the whole clip range.
     pub fn component_bias(&self, bias: f32) -> f32 {
-        if !self.ortho() {
+        if !self.ortho() || bias == 0.0 {
             return bias;
         }
         let zoom = self.pan_zoom.map_or(1.0, |p| p[2].max(1e-4));
         let width = self.ortho_width / zoom;
+        // Smaller positive offsets can round 1 + bias back to 1 in the shader.
         (bias * (width / (self.ortho_far() - self.distance)) as f32).max(f32::EPSILON)
     }
 
