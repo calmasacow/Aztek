@@ -1788,7 +1788,7 @@ impl Viewport {
             // The mesh being built on a live surface: pulled forward to stay in sight, and seen through in blue as the
             // reference shows it (#127).
             let on_live = !s.live_surface.is_empty() && !s.live_surface.contains(&it.shape) && (sel.contains(&it.xf) || sel.contains(&it.shape) || self.tool == Tool::QuadDraw);
-            let retopo = if on_live { 0.03 } else { 0.0 };
+            let retopo = if on_live { self.cam.component_bias(0.03) } else { 0.0 };
             // Bounding box display: twelve lines and nothing else.
             if self.disp.bounding_box || style.bounding_box || crate::ui_cmds::node_flag(&s.graph, "boundingBox", it.xf) {
                 let (mut lo, mut hi) = (DVec3::splat(f64::MAX), DVec3::splat(f64::MIN));
@@ -1813,7 +1813,7 @@ impl Viewport {
                 let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &v);
                 r.bind(gpu, Kind::Lines);
                 r.set_line_width(gpu, 1.0);
-                r.push(gpu, &push(mvp, world, view, [1.0; 4], 1e-3, 1.0));
+                r.push(gpu, &push(mvp, world, view, [1.0; 4], self.cam.component_bias(1e-3), 1.0));
                 r.draw(gpu, &b, None, v.len() as u32);
                 gpu.drop_buffer(b);
                 continue;
@@ -1985,12 +1985,12 @@ impl Viewport {
                     if !planar && !self.back {
                     if let Some((ti, tn)) = &entry.mirror_tint {
                         r.bind(gpu, Kind::Tint);
-                        r.push(gpu, &push(mvp, world, view, [0.2, 0.6, 1.0, 0.45], 2e-4, 1.0));
+                        r.push(gpu, &push(mvp, world, view, [0.2, 0.6, 1.0, 0.45], self.cam.component_bias(2e-4), 1.0));
                         r.draw(gpu, vb, Some((ti, *tn)), 0);
                     }
                     if let Some((ti, tn)) = &entry.tint {
                         r.bind(gpu, Kind::Tint);
-                        r.push(gpu, &push(mvp, world, view, [1.0, 0.45, 0.05, 0.45], 2e-4, 1.0));
+                        r.push(gpu, &push(mvp, world, view, [1.0, 0.45, 0.05, 0.45], self.cam.component_bias(2e-4), 1.0));
                         r.draw(gpu, vb, Some((ti, *tn)), 0);
                     }
                     }
@@ -2015,7 +2015,7 @@ impl Viewport {
                     let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &lv);
                     r.bind(gpu, Kind::Lines);
                     r.set_line_width(gpu, 1.0);
-                    r.push(gpu, &push(mvp, world, view, [1.0; 4], 1.5e-3 + retopo, 1.0));
+                    r.push(gpu, &push(mvp, world, view, [1.0; 4], self.cam.component_bias(1.5e-3) + retopo, 1.0));
                     r.draw(gpu, &b, None, lv.len() as u32);
                     gpu.drop_buffer(b);
                 }
@@ -2023,13 +2023,13 @@ impl Viewport {
             if let Some((lb, ln)) = entry.lines.as_ref().filter(|_| overlay.is_none() && !planar && !self.back) {
                 r.bind(gpu, if self.disp.xray_active && hilited { Kind::LinesOnTop } else { Kind::Lines });
                 r.set_line_width(gpu, if selected && mode == ComponentMode::Object { 1.5 } else { 1.0 });
-                r.push(gpu, &push(mvp, world, view, [1.0; 4], 1.5e-3 + retopo, 1.0));
+                r.push(gpu, &push(mvp, world, view, [1.0; 4], self.cam.component_bias(1.5e-3) + retopo, 1.0));
                 r.draw(gpu, lb, None, *ln);
             }
             if !planar && !self.back {
                 if let Some((pb, pn)) = &entry.points {
                     r.bind(gpu, if self.disp.xray_active && hilited { Kind::PointsOnTop } else { Kind::Points });
-                    r.push(gpu, &push(mvp, world, view, [1.0; 4], 2e-3, (5.0 * scale) as f32));
+                    r.push(gpu, &push(mvp, world, view, [1.0; 4], self.cam.component_bias(2e-3), (5.0 * scale) as f32));
                     r.draw(gpu, pb, None, *pn);
                 }
             }
@@ -2201,7 +2201,7 @@ impl Viewport {
             let v: Vec<LineVertex> = self.tool_points.iter().map(|(p, c)| LineVertex { pos: p.as_vec3().to_array(), color: c8(*c) }).collect();
             let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &v);
             r.bind(gpu, Kind::Points);
-            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], 0.05, (7.0 * scale) as f32));
+            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], self.cam.component_bias(0.05), (7.0 * scale) as f32));
             r.draw(gpu, &b, None, v.len() as u32);
             gpu.drop_buffer(b);
         }
@@ -2344,14 +2344,14 @@ impl Viewport {
                 let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &v);
                 r.bind(gpu, Kind::Lines);
                 r.set_line_width(gpu, w);
-                r.push(gpu, &push(mvp, it.world, self.cam.view(), [1.0; 4], 2e-3, 1.0));
+                r.push(gpu, &push(mvp, it.world, self.cam.view(), [1.0; 4], self.cam.component_bias(2e-3), 1.0));
                 r.draw(gpu, &b, None, v.len() as u32);
                 gpu.drop_buffer(b);
             }
             if !dots.is_empty() {
                 let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &dots);
                 r.bind(gpu, Kind::Points);
-                r.push(gpu, &push(mvp, it.world, self.cam.view(), [1.0; 4], 2e-3, 5.0));
+                r.push(gpu, &push(mvp, it.world, self.cam.view(), [1.0; 4], self.cam.component_bias(2e-3), 5.0));
                 r.draw(gpu, &b, None, dots.len() as u32);
                 gpu.drop_buffer(b);
             }
@@ -2411,7 +2411,7 @@ impl Viewport {
             let pv = [LineVertex { pos: at.as_vec3().to_array(), color: col }];
             let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &pv);
             r.bind(gpu, Kind::Points);
-            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], 1e-3, (8.0 * scale) as f32));
+            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], self.cam.component_bias(1e-3), (8.0 * scale) as f32));
             r.draw(gpu, &b, None, 1);
             gpu.drop_buffer(b);
             if let Some(f) = from {
@@ -2419,7 +2419,7 @@ impl Viewport {
                 let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &lv);
                 r.bind(gpu, Kind::Lines);
                 r.set_line_width(gpu, (1.5 * scale) as f32);
-                r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], 1e-3, 1.0));
+                r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], self.cam.component_bias(1e-3), 1.0));
                 r.draw(gpu, &b, None, 2);
                 gpu.drop_buffer(b);
             }
@@ -2433,7 +2433,7 @@ impl Viewport {
         let mut pv: Vec<LineVertex> = self.curve_points.iter().map(|p| LineVertex { pos: p.as_vec3().to_array(), color: col }).collect();
         let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &pv);
         r.bind(gpu, Kind::Points);
-        r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], 1e-3, (6.0 * scale) as f32));
+        r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], self.cam.component_bias(1e-3), (6.0 * scale) as f32));
         r.draw(gpu, &b, None, pv.len() as u32);
         gpu.drop_buffer(b);
         pv.clear();
@@ -2448,7 +2448,7 @@ impl Viewport {
             let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &pv);
             r.bind(gpu, Kind::Lines);
             r.set_line_width(gpu, (1.5 * scale) as f32);
-            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], 1e-3, 1.0));
+            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], self.cam.component_bias(1e-3), 1.0));
             r.draw(gpu, &b, None, pv.len() as u32);
             gpu.drop_buffer(b);
         }
@@ -2970,7 +2970,7 @@ impl Viewport {
             let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &joints_v);
             r.bind(gpu, Kind::LinesOnTop);
             r.set_line_width(gpu, (1.5 * scale) as f32);
-            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], 1e-3, 1.0));
+            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], self.cam.component_bias(1e-3), 1.0));
             r.draw(gpu, &b, None, joints_v.len() as u32);
             gpu.drop_buffer(b);
         }
@@ -2978,7 +2978,7 @@ impl Viewport {
             let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &v);
             r.bind(gpu, Kind::Lines);
             r.set_line_width(gpu, (1.5 * scale) as f32);
-            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], 1e-3, 1.0));
+            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], self.cam.component_bias(1e-3), 1.0));
             r.draw(gpu, &b, None, v.len() as u32);
             gpu.drop_buffer(b);
         }
@@ -3058,7 +3058,7 @@ impl Viewport {
             let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &wires);
             r.bind(gpu, Kind::Lines);
             r.set_line_width(gpu, (1.5 * scale) as f32);
-            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], 1.5e-3, 1.0));
+            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], self.cam.component_bias(1.5e-3), 1.0));
             r.draw(gpu, &b, None, wires.len() as u32);
             gpu.drop_buffer(b);
         }
@@ -3134,14 +3134,14 @@ impl Viewport {
             let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &hull);
             r.bind(gpu, Kind::Lines);
             r.set_line_width(gpu, 1.0);
-            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], 1e-3, 1.0));
+            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], self.cam.component_bias(1e-3), 1.0));
             r.draw(gpu, &b, None, hull.len() as u32);
             gpu.drop_buffer(b);
         }
         if !points.is_empty() {
             let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &points);
             r.bind(gpu, Kind::Points);
-            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], 2e-3, (6.0 * scale) as f32));
+            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], self.cam.component_bias(2e-3), (6.0 * scale) as f32));
             r.draw(gpu, &b, None, points.len() as u32);
             gpu.drop_buffer(b);
         }
@@ -3344,11 +3344,11 @@ impl Viewport {
         let mvp = self.view_proj() * it.world;
         if matches!(kind, ComponentMode::Vertex | ComponentMode::Uv | ComponentMode::VertexFace) {
             r.bind(gpu, Kind::Points);
-            r.push(gpu, &push(mvp, it.world, self.cam.view(), [1.0; 4], 2.5e-3, (7.0 * scale) as f32));
+            r.push(gpu, &push(mvp, it.world, self.cam.view(), [1.0; 4], self.cam.component_bias(2.5e-3), (7.0 * scale) as f32));
         } else {
             r.bind(gpu, Kind::Lines);
             r.set_line_width(gpu, (2.0 * scale) as f32);
-            r.push(gpu, &push(mvp, it.world, self.cam.view(), [1.0; 4], 2.5e-3, 1.0));
+            r.push(gpu, &push(mvp, it.world, self.cam.view(), [1.0; 4], self.cam.component_bias(2.5e-3), 1.0));
         }
         r.draw(gpu, &b, None, v.len() as u32);
         gpu.drop_buffer(b);
