@@ -743,9 +743,16 @@ impl Transform {
         let axis = t
             .map(|t| DMat3::from_mat4(t.rotate_axis_matrix(n.data())))
             .unwrap_or(DMat3::IDENTITY);
-        let euler = matrix_to_euler(&(pre.transpose() * rotation * axis.transpose()), order);
-
-        set(g, Self::ROTATE, euler.into())?;
+        if skip_driven && crate::rig::is_joint(g, id) {
+            // Absolute parenting changes the joint frame, keeping the animated rotation intact.
+            // Local rotation is jointOrient * rotate * rotateAxis.
+            let rotate = DMat3::from_mat4(euler_to_matrix(n.vec3(Self::ROTATE), order));
+            let orient = rotation * axis.transpose() * rotate.transpose();
+            set(g, crate::rig::Joint::JOINT_ORIENT, matrix_to_euler(&orient, RotateOrder::Xyz).into())?;
+        } else {
+            let euler = matrix_to_euler(&(pre.transpose() * rotation * axis.transpose()), order);
+            set(g, Self::ROTATE, euler.into())?;
+        }
         set(g, Self::SCALE, scale.into())?;
 
         // With pivots, translate is whatever makes the rest of the chain land on m's translation.
