@@ -40,6 +40,16 @@ int main() {
     check(0);
     az::apply_channel_slide(plugs, 15, true);
     check(15);
+    // Visibility is already on. Its successful no-op must not cost another retract.
+    const QList<QPair<QString, double>> mixed{{"a.visibility", 1}, {"b.rz", 25}};
+    previews = az::apply_channel_slide(mixed, 5, false);
+    assert(previews == 1);
+    while (previews-- > 0) aztek_retract();
+    check(15);
+    assert(az::apply_channel_slide({{"a.visibility", 1}}, 5, false) == 0);
+    // Even a stray retract cannot consume the committed slide.
+    aztek_retract();
+    check(15);
     aztek_undo();
     check(0);
     aztek_redo();
