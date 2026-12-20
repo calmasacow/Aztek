@@ -549,9 +549,9 @@ QWidget* channel_row(const QJsonObject& ch, QWidget* parent, int label_width) {
                         : st == "layered" ? "channelLayered" : st == "muted" ? "channelMuted" : st == "locked" ? "channelLocked" : (st == "connected" || ch["connected"].toBool()) ? "channelConnected" : "channelValue");
     edit->setFixedHeight(18);
     if (g_cb_options.contains("fieldWidth")) edit->setFixedWidth(qMax(20, g_cb_options["fieldWidth"].toInt()));
-    // Right-click on the row is the reference's Channels menu for this channel.
+    // Keep the picked channels when opening the menu on one of them.
     auto row_menu = [attr = ch["attr"].toString()](QWidget* w, const QPoint& at) {
-        pick_channel(attr, Qt::NoModifier, false);
+        pick_channel(attr, Qt::NoModifier, true);
         QMenu m;
         fill_channels_menu(&m, true);
         m.exec(w->mapToGlobal(at));
