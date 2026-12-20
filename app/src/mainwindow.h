@@ -151,7 +151,7 @@ private:
 
     // State.
     void refresh_state();
-    void set_tool(const QString& tool);
+    void set_tool(QString tool);
     void set_mode(const QString& mode);
     void marking_menu(QPoint global, int mods);
     void repeat_last();
