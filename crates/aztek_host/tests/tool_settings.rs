@@ -434,3 +434,22 @@ fn object_axis_drag_bends_each_joint_in_its_own_frame() {
         }
     }
 }
+
+#[test]
+fn multiple_meshes_follow_the_displayed_pivot_ring() {
+    let mut c = Core::new();
+    c.mel_checked("polyCube -n a; polyCube -n b; setAttr b.pivotOrientZ 60; select -r a b;").unwrap();
+    let mut vp = view(Tool::Rotate);
+    vp.axis_mode = "object".into();
+    vp.update_frame(&mut c.s);
+    assert!(vp.frame.y_axis.x.abs() > 0.8);
+    let sweep = |targets: &[&str]| {
+        let mut d = drag(Handle::Axis(1), false, DVec3::ZERO, targets);
+        d.start = DVec2::new(600.0, 400.0);
+        vp.drag_call(&d, DVec2::new(600.0, 350.0), 1.0).unwrap().1
+    };
+    let single = sweep(&["b"]);
+    let multi = sweep(&["a", "b"]);
+    assert_eq!(multi["space"], single["space"]);
+    assert_eq!(multi["by"], single["by"]);
+}

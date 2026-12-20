@@ -848,6 +848,7 @@ pub struct Viewport {
     pub axis_mode: String,
     /// The manipulator's axes as columns.
     pub frame: DMat3,
+    joint_selection: bool,
     /// What the modelling tools draw over the scene, world space.
     pub tool_lines: Vec<(DVec3, DVec3, [u8; 4])>,
     pub tool_points: Vec<(DVec3, [u8; 4])>,
@@ -934,6 +935,7 @@ impl Viewport {
             curve_degree: 3,
             axis_mode: "world".into(),
             frame: DMat3::IDENTITY,
+            joint_selection: false,
             tool_lines: Vec::new(),
             tool_points: Vec::new(),
             tool_texts: Vec::new(),
@@ -3642,6 +3644,7 @@ impl Viewport {
     /// and scale read them too.
     pub fn update_frame(&mut self, s: &mut Session) {
         let g = &mut s.graph;
+        self.joint_selection = !g.selection().is_empty() && g.selection().iter().all(|&id| aztek_scene::rig::is_joint(g, id));
         self.frame = DMat3::IDENTITY;
         // An object's pivot has axes of its own (pivotOrient). Edit Pivot shows them whatever the orientation chosen.
         let pivot_of = |g: &mut aztek_scene::graph::Graph| {
@@ -4280,7 +4283,7 @@ impl Viewport {
                 // axes are the channels' own, so the handle turns that channel alone.
                 let absolute = !self.snap_relative && step > 0.0 && self.axis_mode == "gimbal" && d.targets.len() == 1 && !comps;
                 // Measure the sweep on the lead object's ring, then turn each target around its own axis.
-                let per_object = self.axis_mode == "object" && d.targets.len() > 1 && matches!(d.handle, Handle::Axis(_)) && !comps && !self.use_manip_pivot;
+                let per_object = self.joint_selection && self.axis_mode == "object" && d.targets.len() > 1 && matches!(d.handle, Handle::Axis(_)) && !comps && !self.use_manip_pivot;
                 let by: [f64; 3] = match d.handle {
                     Handle::Axis(i) => {
                         let ax = self.frame.col(i);
