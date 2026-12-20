@@ -503,7 +503,11 @@ fn apply_to_views(s: &mut Session, kind: &str, flags: &Map<String, Value>) {
         set_active(kind, h);
     }
     if let Some(m) = flags.get("mode").and_then(Value::as_i64) {
-        view_all("axisOrientation", json!(axis_name(kind, m)));
+        // Tool Settings restores all three contexts. Only the active tool owns the view's axes.
+        let active = with_ctx(|c| c.all.get(&c.current).and_then(|x| tool_of(&x.kind)));
+        if !matches!(active, Some("move" | "rotate" | "scale")) || active == tool_of(kind) {
+            view_all("axisOrientation", json!(axis_name(kind, m)));
+        }
     }
     let on_off = |key: &str| flags.get(key).map(|v| v.as_bool().unwrap_or(v.as_i64().is_some_and(|i| i != 0)));
     if let Some(v) = on_off("snapRelative") {

@@ -578,6 +578,10 @@ pub extern "C" fn aztek_query(what: *const c_char, arg: *const c_char) -> *mut c
             }
             "uiToolChanged" => {
                 ctx_cmds::shell_tool_changed(&arg);
+                // The shell drains the queued axis orientation when the version changes.
+                if matches!(arg.as_str(), "move" | "rotate" | "scale") {
+                    c.version += 1;
+                }
                 c.multi_cut = (arg == "multiCut").then(|| {
                     let g = &mut c.s.graph;
                     let targets = aztek_scene::components::hilited_meshes(g);
