@@ -96,3 +96,39 @@ fn switching_transform_tools_notifies_the_shell_to_drain_axis_requests() {
         assert!(aztek_host::take_ui_requests_for_tests().to_string().contains("axisOrientation"));
     }
 }
+
+#[test]
+fn channel_manipulator_ends_on_tool_activation_or_deselection() {
+    use aztek_host::{aztek_free, aztek_query, camera::CamKind, viewport::{Tool, Viewport}};
+    use glam::DVec3;
+    let query = |key: &std::ffi::CStr, value: &std::ffi::CStr| {
+        aztek_free(aztek_query(key.as_ptr(), value.as_ptr()));
+    };
+    let mut c = Core::new();
+    ok(&mut c, "group -em -n p; rotate 0 0 90 p; polyCube -n box; parent -r box p; select -r box;");
+    let mut vp = Viewport::new(CamKind::Persp);
+    vp.axis_mode = "world".into();
+    let picks = "channelBox -q -selectedMainAttributes mainChannelBox;";
+    for (attr, tool, name, short) in [
+        (c"translateX", Tool::Move, c"move", "tx"),
+        (c"rotateY", Tool::Rotate, c"rotate", "ry"),
+        (c"scaleZ", Tool::Scale, c"scale", "sz"),
+    ] {
+        vp.tool = Tool::Select;
+        aztek_host::channel_box::shell_picks(&json!({"attrs": [attr.to_str().unwrap()]}).to_string());
+        query(c"uiChannelSpace", attr);
+        vp.update_frame(&mut c.s);
+        assert_eq!(vp.eff_tool(), tool);
+        assert!((vp.frame.x_axis - DVec3::Y).length() < 1e-6);
+        vp.tool = tool;
+        query(c"uiToolChanged", name);
+        vp.update_frame(&mut c.s);
+        assert_eq!(vp.frame.x_axis, DVec3::X);
+        assert_eq!(ok(&mut c, picks), json!([short]));
+    }
+    vp.tool = Tool::Select;
+    query(c"uiChannelSpace", c"tx");
+    ok(&mut c, "select -cl; select -r box;");
+    assert_eq!(vp.eff_tool(), Tool::Select);
+    assert_eq!(ok(&mut c, picks), json!([]));
+}

@@ -96,6 +96,12 @@ impl Settings {
 impl Core {
     pub fn new() -> Core {
         let mut c = Core { s: Session::new(), log: Vec::new(), log_read: 0, version: 1, preview: Vec::new(), mel_state: Default::default(), in_idle: false, node_manip: Default::default(), multi_cut: None, settings: Settings::now(), saved_vars: Default::default() };
+        c.s.graph.add_listener(std::sync::Arc::new(|g, change, _| {
+            use aztek_scene::graph::Change;
+            if matches!(change, Change::Selection | Change::Cleared) && g.selection().is_empty() {
+                crate::channel_box::clear_picks();
+            }
+        }), true);
         register_ui_commands(&mut c.s);
         aztek_scene::scripted::set_post_create_hook(crate::native_plugin::run_post_create);
         crate::ui_cmds::register(&mut c.s);

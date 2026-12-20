@@ -256,18 +256,14 @@ QStringList selected_input_plugs() {
     return out;
 }
 
-// Picked translate channels put the Move manipulator in the parent's axes, as the reference does: those channels are
-// values in the parent's space (#136).
 void tell_channel_space() {
     // The core answers channelBox -q -selectedMainAttributes and the rest from these.
     QJsonArray attrs, plugs;
     for (const QString& a : g_channel_sel) attrs.append(a);
     for (const QString& p : selected_input_plugs()) plugs.append(p);
     query("uiChannelPicks", QString::fromUtf8(QJsonDocument(QJsonObject{{"attrs", attrs}, {"plugs", plugs}}).toJson(QJsonDocument::Compact)));
-    bool translate = false;
-    for (const QString& a : g_channel_sel) translate = translate || a.startsWith("translate") || a == "tx" || a == "ty" || a == "tz";
-    // Only the views change: the manipulator's axes.
-    if (query("uiChannelSpace", translate ? "parent" : "").toBool())
+    // The last picked transform channel supplies a temporary manipulator.
+    if (query("uiChannelSpace", g_channel_sel.isEmpty() ? QString() : g_channel_sel.last()).toBool())
         for (QWidget* w : QApplication::allWidgets())
             if (auto* v = qobject_cast<ViewportWidget*>(w)) v->update();
 }
