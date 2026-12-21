@@ -1436,6 +1436,7 @@ fn an_unbound_ik_handle_remains_a_live_aim_target() {
     setAttr ".tx" 2;
 createNode ikHandle -n "toe" -p "raiser";
     setAttr ".ty" 2;
+createNode transform -n "tip" -p "toe";
 createNode transform -n "foot";
 createNode aimConstraint -n "aim" -p "foot";
 connectAttr "toe.t" "aim.tg[0].tt";
@@ -1449,6 +1450,12 @@ connectAttr "aim.crz" "foot.rz";
         let warnings = read_text(&mut s, &text, false);
         assert!(warnings.is_empty(), "{warnings:?}");
         assert_eq!(run(&mut s, "nodeType", json!({"args": ["toe"]})), "ikHandle");
+        let toe = s.graph.find("toe").unwrap().unwrap();
+        assert_eq!(s.graph.parent(toe), s.graph.find("raiser").unwrap().unwrap());
+        assert_eq!(s.graph.parent(s.graph.find("tip").unwrap().unwrap()), toe);
+        for ty in ["ikSolve", "ikEffector"] {
+            assert_eq!(run(&mut s, "ls", json!({"type": ty})), json!([]));
+        }
         assert!(near(&get(&mut s, "foot.rz"), &[45.0]));
         text = write_text(&mut s, "toe.ma", None).0;
         run(&mut s, "setAttr", json!({"args": ["toe.ty", 0.0]}));
