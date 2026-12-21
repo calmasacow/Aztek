@@ -1880,6 +1880,9 @@ too, so a chain curls with each joint turned by the same amount, by the manipula
 scale in scripts. About a point, only the tops of the selection travel round it. Move still moves the tops only, so a
 child doesn't go twice as far.
 
+In Object mode a Rotate axis drag turns each selected joint about its own axis, including across chains with different
+orientations (20/12/2026, #2059).
+
 ### Viewport marking menus (23/11/2026, #183)
 
 Ctrl+right-click opens the selection conversion menu. Ctrl+Shift+right-click opens Symmetry, Lasso, Select and Paint
