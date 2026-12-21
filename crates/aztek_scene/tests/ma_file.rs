@@ -1429,3 +1429,46 @@ connectAttr "spineShape.ws[0]" "nearest.ic";
     let moved = get(&mut s, "nearest.position")[1];
     assert!((moved - 6.0).abs() < 0.05, "{moved}");
 }
+
+#[test]
+fn an_unbound_ik_handle_remains_a_live_aim_target() {
+    let mut text = r#"createNode transform -n "raiser";
+    setAttr ".tx" 2;
+createNode ikHandle -n "toe" -p "raiser";
+    setAttr ".ty" 2;
+createNode transform -n "tip" -p "toe";
+createNode transform -n "foot";
+createNode aimConstraint -n "aim" -p "foot";
+connectAttr "toe.t" "aim.tg[0].tt";
+connectAttr "toe.pm" "aim.tg[0].tpm";
+connectAttr "aim.crx" "foot.rx";
+connectAttr "aim.cry" "foot.ry";
+connectAttr "aim.crz" "foot.rz";
+"#.to_string();
+    for _ in 0..2 {
+        let mut s = Session::new();
+        let warnings = read_text(&mut s, &text, false);
+        assert!(warnings.is_empty(), "{warnings:?}");
+        assert_eq!(run(&mut s, "nodeType", json!({"args": ["toe"]})), "ikHandle");
+        let toe = s.graph.find("toe").unwrap().unwrap();
+        assert_eq!(s.graph.parent(toe), s.graph.find("raiser").unwrap().unwrap());
+        assert_eq!(s.graph.parent(s.graph.find("tip").unwrap().unwrap()), toe);
+        for ty in ["ikSolve", "ikEffector"] {
+            assert_eq!(run(&mut s, "ls", json!({"type": ty})), json!([]));
+        }
+        assert!(near(&get(&mut s, "foot.rz"), &[45.0]));
+        text = write_text(&mut s, "toe.ma", None).0;
+        run(&mut s, "setAttr", json!({"args": ["toe.ty", 0.0]}));
+        assert!(near(&get(&mut s, "foot.rz"), &[0.0]));
+    }
+}
+
+#[test]
+fn an_incomplete_ik_chain_still_warns() {
+    let mut s = Session::new();
+    let warnings = read_text(&mut s, r#"createNode joint -n "start";
+createNode ikHandle -n "broken";
+connectAttr "start.msg" "broken.hsj";
+"#, false);
+    assert!(warnings.iter().any(|w| w.contains("broken: ikHandle has no start joint or effector")), "{warnings:?}");
+}
