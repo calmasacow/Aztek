@@ -1,0 +1,184 @@
+// contextPolyToolsMM: the polygon tools marking menu. The menu depends on what is selected: a vertex, face, edge, UV or
+// object menu is built in turn, the sculpt cache's own conversion menu takes over when that tool is current, and a poly
+// tool can add its own items through the matching user procedure. The mapping submenu holds the UV projections.
+
+// Converts the selection to faces with a command the host has, since a runtime command for it is not always registered.
+proc cpmmToFaces()
+{
+	if (`exists ConvertSelectionToFaces`)
+		eval "ConvertSelectionToFaces";
+	else
+		catchQuiet(`polyListComponentConversion -toFace`);
+}
+
+// One projection item and its option box.
+proc cpmmProjectionItem(string $label, string $command, string $position)
+{
+	menuItem -label $label -command $command -radialPosition $position -enableCommandRepeat true;
+}
+
+global proc contextPolyToolsMappingMM()
+{
+	menuItem -label "Mapping" -subMenu true -tearOff 0 -allowOptionBoxes true -postMenuCommandOnce false;
+
+	menuItem -label "Planar Mapping X"
+		-command "cpmmToFaces(); polyProjection -ch 1 -type Planar -ibd on -icx 0.5 -icy 0.5 -ra 0 -isu 1 -isv 1 -md x; setToolTo ShowManips"
+		-enableCommandRepeat true;
+	menuItem -label "Planar Mapping Y"
+		-command "cpmmToFaces(); polyProjection -ch 1 -type Planar -ibd on -icx 0.5 -icy 0.5 -ra 0 -isu 1 -isv 1 -md y; setToolTo ShowManips"
+		-enableCommandRepeat true;
+	menuItem -label "Planar Mapping Z"
+		-command "cpmmToFaces(); polyProjection -ch 1 -type Planar -ibd on -icx 0.5 -icy 0.5 -ra 0 -isu 1 -isv 1 -md z; setToolTo ShowManips"
+		-enableCommandRepeat true;
+
+	menuItem -label "Planar Mapping"
+		-command "performPolyProjectionArgList \"1\" {\"0\", \"Planar\", \"ls -sl\", \"0\"} \"\""
+		-enableCommandRepeat true;
+	menuItem -label "Planar Mapping Options"
+		-command "performPolyProjectionArgList \"1\" {\"1\", \"Planar\", \"ls -sl\", \"0\"} \"\""
+		-optionBox true -enableCommandRepeat true;
+
+	menuItem -divider true;
+
+	menuItem -label "Cylindrical Mapping"
+		-command "cpmmToFaces(); polyProjection -ch 1 -type Cylindrical -ibd on -icx 0.5 -icy 0.5 -ra 0 -isu 1 -isv 1 -sf on; setToolTo ShowManips"
+		-enableCommandRepeat true;
+	menuItem -label "Cylindrical Mapping Options"
+		-command "performPolyProjectionArgList \"1\" {\"1\", \"Cylindrical\", \"ls -sl\", \"0\"} \"\""
+		-optionBox true -enableCommandRepeat true;
+
+	menuItem -label "Spherical Mapping"
+		-command "cpmmToFaces(); polyProjection -ch 1 -type Spherical -ibd on -icx 0.5 -icy 0.5 -ra 0 -isu 1 -isv 1 -sf on; setToolTo ShowManips"
+		-enableCommandRepeat true;
+	menuItem -label "Spherical Mapping Options"
+		-command "performPolyProjectionArgList \"1\" {\"1\", \"Spherical\", \"ls -sl\", \"0\"} \"\""
+		-optionBox true -enableCommandRepeat true;
+
+	menuItem -divider true;
+
+	menuItem -label "Automatic Mapping" -command "performPolyAutoProj 0" -enableCommandRepeat true;
+	menuItem -label "Automatic Mapping Options" -command "performPolyAutoProj 1" -optionBox true
+		-enableCommandRepeat true;
+	menuItem -label "Camera Based Mapping" -command "UVCameraBasedProjection" -enableCommandRepeat true;
+	menuItem -optionBox true -command "UVCameraBasedProjectionOptions" -enableCommandRepeat true;
+	menuItem -label "Normal Based Mapping" -command "UVNormalBasedProjection" -enableCommandRepeat true;
+	menuItem -optionBox true -command "UVNormalBasedProjectionOptions" -enableCommandRepeat true;
+
+	setParent -menu ..;
+}
+
+// The menu items of one selection kind, and the user procedure that may add to them.
+proc cpmmSelectionMenu(string $kind)
+{
+	if ($kind == "vertex")
+		catchQuiet(`contextPolyToolsVertexMM`);
+	else if ($kind == "face") {
+		int $uvShell = 0;
+		catchQuiet($uvShell = `selectType -query -meshUVShell`);
+		if ($uvShell)
+			catchQuiet(`contextPolyToolsUVShellMM`);
+		else
+			catchQuiet(`contextPolyToolsFaceMM`);
+	} else if ($kind == "edge")
+		catchQuiet(`contextPolyToolsEdgeMM`);
+	else if ($kind == "uv")
+		catchQuiet(`contextPolyToolsUVMM`);
+	else if ($kind == "object")
+		catchQuiet(`contextPolyToolsObjectMM`);
+}
+
+// The menu items after the selection's own: the mapping submenu and object mode.
+proc cpmmCommonItems()
+{
+	contextPolyToolsMappingMM();
+	menuItem -divider true;
+	menuItem -label "Select Objects" -command "selectMode -object";
+}
+
+// Whether the caller handed a popup menu or an ordinary menu to fill.
+proc int cpmmMenuExists(string $parent)
+{
+	int $there = 0;
+	catchQuiet($there = `popupMenu -query -exists $parent`);
+	if (!$there)
+		catchQuiet($there = `menu -query -exists $parent`);
+	return $there;
+}
+
+global proc int contextPolyToolsMM(string $parent)
+{
+	if (!cpmmMenuExists($parent))
+		return 0;
+
+	popupMenu -edit -deleteAllItems $parent;
+	setParent -menu $parent;
+
+	string $currentContext = "";
+	catchQuiet($currentContext = `currentCtx`);
+	if ($currentContext != "" && `contextInfo -exists $currentContext`) {
+		string $ctx = "";
+		catchQuiet($ctx = `contextInfo -c $currentContext`);
+		if ($ctx == "sculptMeshCache") {
+			catchQuiet(`sculptMeshCacheConvertMM`);
+			return 1;
+		}
+	}
+
+	string $selection[] = {};
+	catchQuiet($selection = `ls -long -selection`);
+	if (size($selection) == 0)
+		catchQuiet($selection = `ls -preSelectHilite`);
+
+	// A vertex, face, edge, UV or object selection decides the menu, in that order.
+	string $vertices[] = {};
+	catchQuiet($vertices = `filterExpand -expand false -selectionMask 31 $selection`);
+	if (size($vertices)) {
+		cpmmSelectionMenu("vertex");
+		if (`exists contextPolyToolsVertexUserMM`)
+			catchQuiet(`contextPolyToolsVertexUserMM $parent`);
+		cpmmCommonItems();
+		return 1;
+	}
+
+	string $faces[] = {};
+	catchQuiet($faces = `filterExpand -expand false -selectionMask 34 $selection`);
+	if (size($faces)) {
+		cpmmSelectionMenu("face");
+		if (`exists contextPolyToolsFaceUserMM`)
+			catchQuiet(`contextPolyToolsFaceUserMM $parent`);
+		cpmmCommonItems();
+		return 1;
+	}
+
+	string $edges[] = {};
+	catchQuiet($edges = `filterExpand -expand false -selectionMask 32 $selection`);
+	if (size($edges)) {
+		cpmmSelectionMenu("edge");
+		if (`exists contextPolyToolsEdgeUserMM`)
+			catchQuiet(`contextPolyToolsEdgeUserMM $parent`);
+		cpmmCommonItems();
+		return 1;
+	}
+
+	string $uvs[] = {};
+	catchQuiet($uvs = `filterExpand -expand false -selectionMask 35 $selection`);
+	if (size($uvs)) {
+		cpmmSelectionMenu("uv");
+		if (`exists contextPolyToolsUVUserMM`)
+			catchQuiet(`contextPolyToolsUVUserMM $parent`);
+		cpmmCommonItems();
+		return 1;
+	}
+
+	string $polys[] = {};
+	catchQuiet($polys = `filterExpand -expand false -selectionMask 12 $selection`);
+	if (size($polys)) {
+		cpmmSelectionMenu("object");
+		if (`exists contextPolyToolsObjectUserMM`)
+			catchQuiet(`contextPolyToolsObjectUserMM $parent`);
+		cpmmCommonItems();
+		return 1;
+	}
+
+	return 0;
+}

@@ -67,29 +67,45 @@ proc uvsPropagate(string $sets[], string $meshes[])
         int $assigned = 0;
         string $base = uvsBaseName($set);
         int $perInstance = uvsHasInstanceSuffix($set);
-        for ($mesh in $meshes) {
-            string $onMesh[] = `polyUVSet -perInstance 1 -query -allUVSets $mesh`;
-            int $exists = stringArrayContains($base, $onMesh);
-            if ($perInstance) {
-                if ($exists) {
-                    // The mesh has the set, but this instance may not have its own copy of it yet.
-                    string $mine[] = `polyUVSet -uvSet $base -query -perInstance $mesh`;
-                    if (size($mine) == 0 || $mine[0] == "" || $mine[0] == "0") {
-                        string $made[] = `polyUVSet -create -uvSet $base -perInstance 1 $mesh`;
-                        string $parents[] = `listRelatives -parent -fullPath $mesh`;
-                        if (size($made) && size($parents))
-                            polyUVSet -currentUVSet -uvSet $made[0] $parents[0];
+        if (!$perInstance) {
+            // Normal sets copy the source set's UV values to every selected mesh missing that set.
+            string $source = "";
+            for ($mesh in $meshes) {
+                string $onMesh[] = `polyUVSet -perInstance 1 -query -allUVSets $mesh`;
+                if ($source == "" && stringArrayContains($base, $onMesh))
+                    $source = $mesh;
+            }
+            if ($source != "" && `exists texPropagateUVSet`) {
+                string $changed[];
+                catchQuiet($changed = `texPropagateUVSet -uvSet $base -source $source $meshes`);
+                $assigned = size($changed);
+            }
+        }
+        if ($perInstance || ($assigned == 0 && !`exists texPropagateUVSet`)) {
+            for ($mesh in $meshes) {
+                string $onMesh[] = `polyUVSet -perInstance 1 -query -allUVSets $mesh`;
+                int $exists = stringArrayContains($base, $onMesh);
+                if ($perInstance) {
+                    if ($exists) {
+                        // The mesh has the set, but this instance may not have its own copy of it yet.
+                        string $mine[] = `polyUVSet -uvSet $base -query -perInstance $mesh`;
+                        if (size($mine) == 0 || $mine[0] == "" || $mine[0] == "0") {
+                            string $made[] = `polyUVSet -create -uvSet $base -perInstance 1 $mesh`;
+                            string $parents[] = `listRelatives -parent -fullPath $mesh`;
+                            if (size($made) && size($parents))
+                                polyUVSet -currentUVSet -uvSet $made[0] $parents[0];
+                            $assigned++;
+                        }
+                    } else {
+                        polyUVSet -create -perInstance 1 -uvSet $base $mesh;
+                        polyUVSet -currentUVSet -uvSet $base $mesh;
                         $assigned++;
                     }
-                } else {
-                    polyUVSet -create -perInstance 1 -uvSet $base $mesh;
-                    polyUVSet -currentUVSet -uvSet $base $mesh;
+                } else if (!$exists) {
+                    polyUVSet -create -uvSet $set $mesh;
+                    polyUVSet -currentUVSet -uvSet $set $mesh;
                     $assigned++;
                 }
-            } else if (!$exists) {
-                polyUVSet -create -uvSet $set $mesh;
-                polyUVSet -currentUVSet -uvSet $set $mesh;
-                $assigned++;
             }
         }
         if ($assigned == 0)
@@ -98,7 +114,6 @@ proc uvsPropagate(string $sets[], string $meshes[])
             print (`format -stringArg $assigned "UV sets added to ^1s meshes.\n"`);
     }
 }
-
 global proc uvSetEditCmd(string $action, string $uvSets[])
 {
     string $meshes[] = uvsMeshes();

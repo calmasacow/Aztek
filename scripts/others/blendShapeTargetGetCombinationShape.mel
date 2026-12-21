@@ -1,0 +1,13 @@
+// The combination shape that drives a target, if any.
+
+global proc string blendShapeTargetGetCombinationShape(string $blendShapeNode, int $targetID)
+{
+    string $source = `connectionInfo -sourceFromDestination ($blendShapeNode + ".w[" + $targetID + "]")`;
+    string $parts[];
+    `tokenize $source "." $parts`;
+    if (size($parts) != 2 || $parts[1] != "outputWeight")
+        return "";
+    if (`nodeType $parts[0]` != "combinationShape")
+        return "";
+    return $parts[0];
+}

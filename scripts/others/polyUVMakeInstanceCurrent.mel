@@ -1,0 +1,13 @@
+// polyUVMakeInstanceCurrent: makes the selected instance's shared UV set the current one for editing.
+
+global proc polyUVMakeInstanceCurrent()
+{
+	string $selection[] = `ls -selection`;
+	if (size($selection) == 0) {
+		error "Select an instance to make its UV set current.";
+		return;
+	}
+	string $current[] = `polyUVSet -perInstance 1 -query -currentUVSet $selection[0]`;
+	if (size($current) > 0)
+		catchQuiet(`polyUVSet -currentUVSet -uvSet $current[0] $selection[0]`);
+}

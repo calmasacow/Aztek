@@ -37,6 +37,13 @@ released by srlegrand at https://github.com/srlegrand/Aztek. PARITY.md holds the
   pilot freezes new feature work. Tier 1 from the start: no stubs or partial classes; finish a group before the next.
   See `docs/openmaya_1_0/MIGRATION_PLAN.md` and `docs/openmaya_1_0/PILOT_FINDINGS.md`.
 - Pushing to `origin main` is allowed when tests pass. Main builds once a day through GitHub Actions (not on each push); a release still needs a manual run or a `v*` tag. No `git pull`; merge what's on origin with `git merge --ff-only`. Commit only what you mean to: check for stray files before `git add`.
+- Multi-agent work: when work is split between an orchestrator and subagents, every active agent, the orchestrator
+  included, gets its own non-overlapping pool of cores from the orchestrator or the user, sized to the machine's
+  capacity and load, and spread across the machine rather than taken as one contiguous block (on 32 cores, six
+  threads are `0,6,12,18,24,30`, not `0-5`). Builds and tests run inside the pool with parallelism capped by its size:
+  `AZTEK_CPU_SET=<cores> tools/ci/limited-cargo.sh ...` for Cargo, `taskset -c <cores>` and `-j <n>` for CMake. A
+  subagent never chooses, enlarges or borrows a pool, and pools never share a core. The full rule is AGENTS.md,
+  "Multi-agent work and core pools", and docs/MEL_PARITY_ORCHESTRATION.md, section 8.
 - A release is all platforms or none: we either support every platform for every user, or we drop it entirely. Leaving a
   platform package out only brings issues that contain a complaint and nothing useful to development. If asked to make
   a release partial, warn against it before changing anything.
@@ -46,6 +53,13 @@ released by srlegrand at https://github.com/srlegrand/Aztek. PARITY.md holds the
 - Writing style in docs and comments: dry and plain, no em dashes, dates as DD/MM/YYYY.
 - Licence: MIT-0 (LICENSE). Keep the README, website, Cargo.toml and packaging saying the same. Copies of the repo on any
   other host are welcome: the README, the website and the About box say so; keep them saying it.
+
+## Paths in MEL tests
+
+MEL reads backslashes as escapes. A Windows path such as `C:\new\test.ma` can acquire a newline and a tab.
+In `crates/aztek_host/tests`, declare `mod support;` and use `format!("file -open {};", support::mel_path(&path))`.
+The helper supplies the quotes. Keep the original `Path` for filesystem calls. Create fixtures under
+`std::env::temp_dir()` and run `python3 tools/ci/check-mel-paths.py` before pushing.
 
 ## Layout
 

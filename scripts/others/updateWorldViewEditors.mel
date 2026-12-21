@@ -1,0 +1,9 @@
+// updateWorldViewEditors: retired; layer visibility is applied by the layer editor.
+
+global proc updateWorldViewEditors()
+{
+	if (`exists obsoleteProc`)
+		obsoleteProc("updateWorldViewEditors", "updateWorldViewEditors.mel");
+	else
+		warning "updateWorldViewEditors is obsolete.";
+}

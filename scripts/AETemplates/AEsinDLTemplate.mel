@@ -1,0 +1,11 @@
+// AEsinDLTemplate: Attribute Editor page.
+global proc AEsinDLTemplate(string $nodeName)
+{
+if (`exists AEmathNodeTemplate`) {
+    AEmathNodeTemplate($nodeName, "Sin", {"input"});
+} else {
+    editorTemplate -beginLayout "Sin" -collapse 0;
+    editorTemplate -addControl "input";
+    editorTemplate -endLayout;
+}
+}

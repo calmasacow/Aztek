@@ -1,0 +1,35 @@
+// showManipProperties: the show-manipulators tool property sheet: move, rotate and scale snapping.
+
+global proc showManipProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	columnLayout showManip;
+		frameLayout -collapsable true -collapse false -label "Move Settings" showManipMoveFrame;
+			columnLayout showManipMoveOptions;
+				separator -style "none";
+				checkBoxGrp -numberOfCheckBoxes 1 -label "Discrete Move" -label1 "" showManipMoveSnapCheck;
+				checkBoxGrp -numberOfCheckBoxes 1 -label "Relative" -label1 "" showManipMoveSnapRelative;
+				floatFieldGrp -numberOfFields 1 -precision 2 -label "Step Size" -value1 1.0 showManipMoveSnapValue;
+			setParent ..;
+		setParent ..;
+		frameLayout -collapsable true -collapse false -label "Rotate Settings" showManipRotateFrame;
+			columnLayout showManipRotateOptions;
+				checkBoxGrp -numberOfCheckBoxes 1 -label "Discrete Rotate" -label1 "" showManipRotateSnapCheck;
+				checkBoxGrp -numberOfCheckBoxes 1 -label "Relative" -label1 "" showManipRotateSnapRelative;
+				floatFieldGrp -numberOfFields 1 -precision 2 -label "Step Size" -value1 10.0 showManipRotateSnapValue;
+			setParent ..;
+		setParent ..;
+		frameLayout -collapsable true -collapse false -label "Scale Settings" showManipScaleFrame;
+			columnLayout showManipScaleOptions;
+				checkBoxGrp -numberOfCheckBoxes 1 -label "Discrete Scale" -label1 "" showManipScaleSnapCheck;
+				checkBoxGrp -numberOfCheckBoxes 1 -label "Relative" -label1 "" showManipScaleSnapRelative;
+				floatFieldGrp -numberOfFields 1 -precision 2 -label "Step Size" -value1 1.0 showManipScaleSnapValue;
+			setParent ..;
+		setParent ..;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+}

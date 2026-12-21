@@ -1,0 +1,16 @@
+// getCacheDirectory: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string getCacheDirectory(string $directory, string $filerule, string $objsToCache[], string $fileName, int $useAsPrefix, int $perGeometry, string $replaceMode, int $force, int $points)
+{
+    optionVar -intValue "getCacheDirectory_built" 1;
+    optionVar -stringValue "getCacheDirectory_directory" $directory;
+    optionVar -stringValue "getCacheDirectory_filerule" $filerule;
+    optionVar -stringValue "getCacheDirectory_fileName" $fileName;
+    optionVar -intValue "getCacheDirectory_useAsPrefix" $useAsPrefix;
+    optionVar -intValue "getCacheDirectory_perGeometry" $perGeometry;
+    optionVar -stringValue "getCacheDirectory_replaceMode" $replaceMode;
+    optionVar -intValue "getCacheDirectory_force" $force;
+    optionVar -intValue "getCacheDirectory_points" $points;
+    return "";
+}

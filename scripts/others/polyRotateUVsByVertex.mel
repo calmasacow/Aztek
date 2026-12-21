@@ -1,0 +1,127 @@
+// polyRotateUVsByVertex: the helpers that rotate a face's UVs by one vertex position. getLoopVertices walks the face's
+// vertices in their winding order, and getUVsForVertsInFace finds each vertex's UV in that face.
+
+// The number in a component name such as "pCube1.vtx[12]".
+proc int pruvbComponentId(string $selection)
+{
+	string $parts[];
+	int $count = `tokenize $selection "[]" $parts`;
+	if ($count < 2 || $parts[1] == "")
+		return -1;
+	return (int)$parts[1];
+}
+
+// The face's edges, as component names.
+proc string[] pruvbFaceEdges(string $face)
+{
+	string $edges[] = {};
+	select -replace $face;
+	string $converted[] = {};
+	catchQuiet($converted = `polyListComponentConversion -toEdge`);
+	if (size($converted))
+		catchQuiet($edges = `filterExpand -expand true -selectionMask 32 $converted`);
+	return $edges;
+}
+
+// The two vertex ids of each edge, in the same order: the ends of the edge at 2 times its index and after.
+proc int[] pruvbEdgeEnds(string $edges[])
+{
+	string $info[] = {};
+	catchQuiet($info = `polyInfo -edgeToVertex $edges`);
+	int $ends[];
+	for ($line in $info) {
+		string $parts[];
+		tokenize $line $parts;
+		if (size($parts) < 4)
+			continue;
+		$ends[size($ends)] = (int)$parts[2];
+		$ends[size($ends)] = (int)$parts[3];
+	}
+	return $ends;
+}
+
+// The vertices of the one selected face, in the order they wind round it. The walk starts at the first edge's first
+// vertex and follows the face's edges, never going back along the edge it came by.
+global proc string[] getLoopVertices()
+{
+	string $result[];
+
+	string $faces[] = {};
+	catchQuiet($faces = getFaces());
+	if (size($faces) != 1)
+		return $result;
+	string $face = $faces[0];
+
+	string $edges[] = pruvbFaceEdges($face);
+	int $count = size($edges);
+	if ($count < 3)
+		error "The selected face has fewer than three edges, so its UVs cannot be turned.\n";
+
+	int $ends[] = pruvbEdgeEnds($edges);
+	if (size($ends) < 2 * $count)
+		error "The selected face's edges cannot be read, so its UVs cannot be turned.\n";
+
+	string $parts[];
+	tokenize $face "." $parts;
+	if (size($parts) < 1)
+		error "The selected face has no mesh to walk.\n";
+	string $object = $parts[0];
+
+	int $used[];
+	int $vertex = $ends[0];
+	$result[0] = $object + ".vtx[" + $vertex + "]";
+	for ($step = 1; $step < $count; $step++) {
+		int $moved = 0;
+		for ($e = 0; $e < $count; $e++) {
+			if ($used[$e])
+				continue;
+			int $v0 = $ends[2 * $e];
+			int $v1 = $ends[2 * $e + 1];
+			if ($v0 == $vertex || $v1 == $vertex) {
+				$used[$e] = 1;
+				$vertex = ($v0 == $vertex) ? $v1 : $v0;
+				$result[size($result)] = $object + ".vtx[" + $vertex + "]";
+				$moved = 1;
+				break;
+			}
+		}
+		if (!$moved)
+			error "The face's edges do not form a loop, so its UVs cannot be turned.\n";
+	}
+
+	return $result;
+}
+
+// Each vertex's UV on the face: the UV the vertex and the face share.
+global proc string[] getUVsForVertsInFace(string $faceVerts[], string $face)
+{
+	string $result[];
+
+	select -replace $face;
+	string $converted[] = {};
+	string $faceUVs[] = {};
+	catchQuiet($converted = `polyListComponentConversion -toUV`);
+	if (size($converted))
+		catchQuiet($faceUVs = `filterExpand -expand true -selectionMask 35 $converted`);
+
+	for ($vertex in $faceVerts) {
+		select -replace $vertex;
+		string $vertexUVs[] = {};
+		catchQuiet($converted = `polyListComponentConversion -toUV`);
+		if (size($converted))
+			catchQuiet($vertexUVs = `filterExpand -expand true -selectionMask 35 $converted`);
+		string $found = "";
+		for ($uv in $vertexUVs) {
+			for ($faceUV in $faceUVs) {
+				if ($faceUV == $uv) {
+					$found = $faceUV;
+					break;
+				}
+			}
+			if ($found != "")
+				break;
+		}
+		$result[size($result)] = $found;
+	}
+	return $result;
+}

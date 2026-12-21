@@ -1,0 +1,7 @@
+// AEobjectSetTemplate: the Attribute Editor page of the AEobjectSetTemplate node, built from the shared page helper.
+global proc AEobjectSetTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtCall("AEobjectSetNoScroll", $nodeName);
+	AEtEndPage();
+}

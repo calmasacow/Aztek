@@ -1,13 +1,14 @@
-// Skin > Smooth Weights: doSmoothSkinWeightsArgList on the selected points, with the required weight distance, the
+// Skin > Smooth Weights: doSmoothSkinWeightsArgList on the selected points, with the smoothing amount, the
 // most passes and whether the influence limit is kept, as its option box keeps them in optionVars.
+// The host takes a blend amount and does not have a weight-difference threshold or preview.
 
 // The saved settings; forced, they all go back to their defaults, otherwise only missing ones are made.
 proc performSmoothSkinWeights_options(int $force)
 {
     optionVar -init $force -category "Skin.Smooth Weights"
         -fv smoothSkinWeightsDistance 0.5
-        -iv smoothSkinWeightsMaxIterations 2
-        -iv smoothSkinWeightsObeyMaxInfluences 0;
+        -iv smoothSkinWeightsMaxIterations 5
+        -iv smoothSkinWeightsObeyMaxInfluences 1;
 }
 
 proc string performSmoothSkinWeights_command()
@@ -52,10 +53,10 @@ global proc smoothSkinWeightsOptions()
         setUITemplate -pushTemplate OptionBoxTemplate;
 
     string $parent = `columnLayout -adjustableColumn true smoothSkinWeightsOptionsLayout`;
-    floatSliderGrp -label "Required weight distance:" -field true -minValue 0 -maxValue 1 smoothSkinWeightsDistance;
+    floatSliderGrp -label "Smoothing amount:" -field true -minValue 0 -maxValue 1 smoothSkinWeightsDistance;
     intSliderGrp -label "Max iterations:" -field true -minValue 1 -maxValue 20 -fieldMaxValue 1000
         smoothSkinWeightsMaxIterations;
-    checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Obey max influences" smoothSkinWeightsObeyMaxInfluences;
+    checkBoxGrp -numberOfCheckBoxes 1 -label "Obey max influences:" -label1 "" smoothSkinWeightsObeyMaxInfluences;
 
     if ($template)
         setUITemplate -popTemplate;

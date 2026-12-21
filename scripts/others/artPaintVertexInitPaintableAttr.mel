@@ -1,0 +1,19 @@
+// artPaintVertexInitPaintableAttr: makes the vertex colour attributes paintable and answers how many targets the paint
+// vertex context has.
+global proc int artPaintVertexInitPaintableAttr()
+{
+    if (`exists artAttrCallback`)
+        catchQuiet(`source artAttrCallback`);
+    if (`exists artAttrSyncCurrentAttribute`)
+        catchQuiet(`artAttrSyncCurrentAttribute`);
+    catchQuiet(`makePaintable -activateAll false`);
+    catchQuiet(`makePaintable -activate true "mesh" "vertexFaceColorRGB"`);
+    catchQuiet(`makePaintable -activate true "mesh" "vertexColorRGB"`);
+    if (`exists artAttrFindAllPaintableAttr`)
+        return `artAttrFindAllPaintableAttr`;
+    int $count = 0;
+    string $context = "";
+    catchQuiet($context = `currentCtx`);
+    catchQuiet($count = `artAttrCtx -query -numberOfPaintableAttributes $context`);
+    return $count;
+}

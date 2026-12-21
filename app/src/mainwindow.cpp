@@ -5,6 +5,7 @@
 #include <QDoubleSpinBox>
 #include <QInputDialog>
 #include <QSignalBlocker>
+#include <QScopedValueRollback>
 #include <QFormLayout>
 #include <QCheckBox>
 #include <QDialogButtonBox>
@@ -29,6 +30,7 @@
 #include "uveditor.h"
 #include "toolsettings.h"
 #include "dopesheet.h"
+#include "traxeditor.h"
 #include "nodeeditor.h"
 #include "shelves.h"
 #include "editors.h"
@@ -1962,7 +1964,8 @@ ViewportWidget* MainWindow::active_view() const {
     return panels_->active();
 }
 
-void MainWindow::set_tool(const QString& tool) {
+// Last Tool passes last_tool_, which changes as soon as we switch. Keep the requested name by value.
+void MainWindow::set_tool(QString tool) {
     // Choosing a tool leaves Edit Pivot, as the reference does: W in pivot mode is the Move tool again, on the object.
     if (pivot_mode_) set_pivot_mode(false);
     if (tool != tool_) last_tool_ = tool_;
@@ -2244,6 +2247,26 @@ void MainWindow::show_dope_sheet() {
     dope_window_->show();
     dope_window_->raise();
     dope_window_->activateWindow();
+}
+
+void MainWindow::show_trax_editor() {
+    if (!trax_window_) {
+        trax_window_ = new QWidget(this, editor_window_flags());
+        trax_window_->setWindowTitle("Trax Editor");
+        auto* l = new QVBoxLayout(trax_window_);
+        l->setContentsMargins(0, 0, 0, 0);
+        auto* editor = new TraxEditor(trax_window_);
+        connect(editor, &TraxEditor::open_editor, this, [this](const QString& which) {
+            if (which == "graph") show_graph_editor();
+            else if (which == "dope") show_dope_sheet();
+        });
+        l->addWidget(editor);
+        trax_window_->resize(1100, 480);
+    }
+    trax_window_->show();
+    trax_window_->raise();
+    trax_window_->activateWindow();
+    if (auto* ed = trax_window_->findChild<TraxEditor*>()) ed->refresh();
 }
 
 void MainWindow::show_set_driven_key() {
@@ -2675,6 +2698,8 @@ bool MainWindow::eventFilter(QObject* o, QEvent* e) {
         QWidget* w = qobject_cast<QWidget*>(o);
         if (!w) return QMainWindow::eventFilter(o, e);
         auto* k = static_cast<QKeyEvent*>(e);
+        // A key we route to another widget is synthetic: deliver it there instead of re-entering global key routing.
+        if (routing_key_) return QMainWindow::eventFilter(o, e);
         QWidget* focus = QApplication::focusWidget();
         // A key held down lets go wherever the focus has gone since.
         if (e->type() == QEvent::KeyRelease && held_.contains(k->key()) && !k->isAutoRepeat() && (o == focus || !focus)) {
@@ -2685,6 +2710,27 @@ bool MainWindow::eventFilter(QObject* o, QEvent* e) {
         // A number field has no use for a plain letter: it goes to the hotkeys.
         bool letter_in_number = qobject_cast<QAbstractSpinBox*>(focus) && k->key() >= Qt::Key_A && k->key() <= Qt::Key_Z && !(k->modifiers() & (Qt::ControlModifier | Qt::AltModifier));
         if (typing_widget(focus) && !letter_in_number) return QMainWindow::eventFilter(o, e);
+        // B in the UV Editor belongs to its canvas: it toggles UV Soft Selection or sizes the UV falloff radius, and
+        // must not trigger the viewport's 3D Soft Select hotkey. The canvas handles it in its own key events.
+        {
+            QWidget* uv = nullptr;
+            for (QWidget* p = focus; p; p = p->parentWidget())
+                if (p->objectName() == "uvEditor" || p->objectName() == "uvCanvas") {
+                    uv = p;
+                    break;
+                }
+            const bool plain_b = k->key() == Qt::Key_B && !(k->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier | Qt::ShiftModifier));
+            if (plain_b && uv) {
+                QWidget* canvas = uv->objectName() == "uvCanvas" ? uv : uv->findChild<QWidget*>("uvCanvas");
+                if (canvas && o != canvas && focus) {
+                    QKeyEvent copy(e->type(), k->key(), k->modifiers(), k->text(), k->isAutoRepeat(), k->count());
+                    QScopedValueRollback<bool> routing(routing_key_, true);
+                    QApplication::sendEvent(canvas, &copy);
+                    return true;
+                }
+                if (canvas && o == canvas) return QMainWindow::eventFilter(o, e);
+            }
+        }
         if (w->window() != this) {
             if ((!focus || o == focus) && w->window()->windowType() != Qt::Popup
                 && hotkey(k, e->type() == QEvent::KeyPress, true)) return true;
@@ -2704,6 +2750,7 @@ bool MainWindow::eventFilter(QObject* o, QEvent* e) {
             if (panel && panel != focus && !panel->isAncestorOf(focus) && panel->window() == focus->window()) {
                 panel->setFocus(Qt::MouseFocusReason);
                 QKeyEvent copy(QEvent::KeyPress, k->key(), k->modifiers(), k->text(), k->isAutoRepeat(), k->count());
+                QScopedValueRollback<bool> routing(routing_key_, true);
                 QApplication::sendEvent(QApplication::focusWidget() ? QApplication::focusWidget() : panel, &copy);
                 return true;
             }
@@ -2717,6 +2764,7 @@ bool MainWindow::eventFilter(QObject* o, QEvent* e) {
             for (QWidget* under = QApplication::widgetAt(QCursor::pos()); under; under = under->parentWidget())
                 if (under->objectName() == "outliner" || under->objectName() == "renderImage") {
                     QKeyEvent copy(QEvent::KeyPress, k->key(), k->modifiers(), k->text());
+                    QScopedValueRollback<bool> routing(routing_key_, true);
                     QApplication::sendEvent(under, &copy);
                     return true;
                 }

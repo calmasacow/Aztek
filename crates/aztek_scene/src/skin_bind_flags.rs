@@ -36,7 +36,7 @@ fn points(g: &Graph, mesh: NodeId, ids: Vec<u32>) -> Vec<String> {
     if ids.is_empty() {
         return Vec::new();
     }
-    os::format(g, &[Member { node: mesh, kind: ComponentMode::Vertex, ids }])
+    os::format(g, &[Member { node: mesh, kind: ComponentMode::Vertex, ids, plug: None }])
 }
 
 fn query(s: &mut Session, a: &Args, prev: &aztek_ops::RunFn<Session>) -> CmdResult {
@@ -113,7 +113,7 @@ fn edit(s: &mut Session, a: &Args, prev: &aztek_ops::RunFn<Session>) -> CmdResul
         if let (Some(set), Some(mesh)) = (exclusive_set(g, sk), skin::skin_geometry(g, sk)) {
             let ids = skin::unweighted_points(g, sk);
             if !ids.is_empty() {
-                os::remove(g, set, &[Member { node: mesh, kind: ComponentMode::Vertex, ids }])?;
+                os::remove(g, set, &[Member { node: mesh, kind: ComponentMode::Vertex, ids, plug: None }])?;
             }
         }
         return Ok(json!([g.path(sk)]));
@@ -165,7 +165,7 @@ fn create(s: &mut Session, a: &Args, prev: &aztek_ops::RunFn<Session>) -> CmdRes
         if let Some(part) = a.get("exclusive").and_then(Value::as_str) {
             let ids: Vec<u32> = crate::modifiers::cage(g, mesh).map(|m| (0..m.point_capacity()).filter(|&p| m.point_valid(p)).collect()).unwrap_or_default();
             let name = format!("{}Set", g.node(sk).unwrap().name());
-            let set = os::create(g, &name, &[Member { node: mesh, kind: ComponentMode::Vertex, ids }], false)?;
+            let set = os::create(g, &name, &[Member { node: mesh, kind: ComponentMode::Vertex, ids, plug: None }], false)?;
             let pid = match g.find(part)? {
                 Some(p) if g.node(p).is_some_and(|x| x.ty().name == "partition") => p,
                 Some(_) => fail!("skinCluster: {part} is not a partition"),

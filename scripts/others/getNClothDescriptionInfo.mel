@@ -1,0 +1,80 @@
+// getNClothDescriptionInfo: the settings of a nucleus object as displayable lines, for the cache and
+// paint tools' descriptions. Aztek has no nCloth, nucleus or nComponent nodes, so the collider and
+// constraint lines say none and the attribute lines come from whatever the node has.
+
+proc string[] getAttrDataForNode(string $node)
+{
+	string $result[];
+	if (`objExists ($node + ".nts")`) {
+		string $notes = `getAttr ($node + ".nts")`;
+		if ($notes != "")
+			$result[size($result)] = "Notes (" + $node + "): " + $notes;
+	}
+	string $shown[] = `listAttr -scalar -channelBox $node`;
+	for ($attr in $shown)
+		$result[size($result)] = $node + "." + $attr + "=" + `getAttr ($node + "." + $attr)`;
+	string $keyable[] = `listAttr -multi -scalar -keyable $node`;
+	for ($attr in $keyable)
+		$result[size($result)] = $node + "." + $attr + "=" + `getAttr ($node + "." + $attr)`;
+	return $result;
+}
+
+proc string[] getAttrDataForManyNodes(string $nodes[])
+{
+	string $result[];
+	for ($node in $nodes)
+		$result = stringArrayCatenate($result, getAttrDataForNode($node));
+	return $result;
+}
+
+proc string[] getConnectedNodesOfType(string $node, string $type)
+{
+	string $found[] = `listConnections -type $type $node`;
+	return `stringArrayRemoveDuplicates $found`;
+}
+
+proc string getNClothCollisionInfo(string $ncloth)
+{
+	string $line = "Passive Colliders: none";
+	string $nuclei[] = getConnectedNodesOfType($ncloth, "nucleus");
+	for ($nucleus in $nuclei) {
+		string $rigids[] = getConnectedNodesOfType($nucleus, "nRigid");
+		for ($rigid in $rigids) {
+			string $shapes[] = `listConnections ($rigid + ".inputMesh")`;
+			if (size($shapes) > 0)
+				$line += " " + $shapes[0];
+		}
+	}
+	return $line;
+}
+
+proc string getNClothConstraintInfo(string $ncloth)
+{
+	string $line = "Constraints: none";
+	string $components[] = getConnectedNodesOfType($ncloth, "nComponent");
+	for ($component in $components) {
+		string $constraints[] = getConnectedNodesOfType($component, "dynamicConstraint");
+		for ($constraint in $constraints)
+			$line += " " + $constraint;
+	}
+	return $line;
+}
+
+global proc string[] getNClothDescriptionInfo(string $obj)
+{
+	string $objects[];
+	if ($obj == "selected") {
+		if (`exists getNclothObjectsToCache`)
+			$objects = getNclothObjectsToCache(0);
+	} else {
+		$objects[0] = $obj;
+	}
+	string $result[];
+	for ($ncloth in $objects) {
+		$result[size($result)] = "NCloth Info for " + $ncloth + ":";
+		$result[size($result)] = getNClothCollisionInfo($ncloth);
+		$result[size($result)] = getNClothConstraintInfo($ncloth);
+		$result = stringArrayCatenate($result, getAttrDataForNode($ncloth));
+	}
+	return $result;
+}

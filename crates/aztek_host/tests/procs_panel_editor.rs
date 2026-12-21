@@ -108,7 +108,8 @@ fn panel_list_and_choice() {
     );
     let named = ok(&mut c, &format!("getPanel -withLabel \"{}\";", panels[0]));
     assert_eq!(ok(&mut c, &format!("panel -query -label \"{}\";", named.as_str().unwrap())), json!(panels[0]));
-    // Choose an existing panel by label in the first pane menu.
+    // Only scene-dependent layouts list existing panels by label.
+    ok(&mut c, "panelEd_LayoutDependenceChange(1);");
     ok(&mut c, &format!("optionMenu -edit -value \"{}\" PanelEditorContentsOptionMenu0; panelEd_PanelOptMenuChanged(0);", panels[0]));
     ok(&mut c, "panelEd_UpdateOptMenuPanelItems; panelEd_UpdateLayoutEditTab;");
 }

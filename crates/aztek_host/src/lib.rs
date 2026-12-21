@@ -525,6 +525,9 @@ pub extern "C" fn aztek_query(what: *const c_char, arg: *const c_char) -> *mut c
                 Value::Null
             }
             "animCurves" => query::anim_curves(c, &arg),
+            "clipAnimCurves" => query::dope_clip_anim_curves(c, &arg),
+            "trax" => query::trax(c),
+            "traxSelection" => query::trax_selection(c),
             "timeSliderCurves" => {
                 let g = &c.s.graph;
                 if aztek_scene::anim_time::slider_shows_layer_weight() && !aztek_scene::anim_layers::selected_weight_curves(g).is_empty() {
@@ -567,14 +570,19 @@ pub extern "C" fn aztek_query(what: *const c_char, arg: *const c_char) -> *mut c
             }
             // No version bump: that rebuilds the Channel Box, which asks this on every restyle, so a field being typed
             // in lost the keyboard and a drag down the names lost its label. The shell redraws the views on a change.
-            "uiChannelSpace" => json!(crate::viewport::set_channel_space(!arg.is_empty())),
+            "uiChannelSpace" => json!(crate::viewport::set_channel_tool(&arg)),
             "uiShowManipAttr" => {
                 c.node_manip.active_attr = if arg.is_empty() { None } else { Some(arg.clone()) };
                 c.version += 1;
                 Value::Null
             }
             "uiToolChanged" => {
+                crate::viewport::set_channel_tool("");
                 ctx_cmds::shell_tool_changed(&arg);
+                // The shell drains the queued axis orientation when the version changes.
+                if matches!(arg.as_str(), "move" | "rotate" | "scale") {
+                    c.version += 1;
+                }
                 c.multi_cut = (arg == "multiCut").then(|| {
                     let g = &mut c.s.graph;
                     let targets = aztek_scene::components::hilited_meshes(g);
@@ -592,6 +600,7 @@ pub extern "C" fn aztek_query(what: *const c_char, arg: *const c_char) -> *mut c
             }
             "editors" => query::editors(c, &arg),
             "uvData" => query::uv_data(c),
+            "uvSoft" => query::uv_soft(c),
             "bookmarks" => aztek_scene::bookmarks::all(&c.s.graph),
             "shading" => query::shading(c),
             "uvTexture" => query::uv_texture(c),
@@ -754,6 +763,11 @@ pub extern "C" fn aztek_undo() {
     with(|h| {
         let _ = h.core.exec("undo", json!({}));
     })
+}
+
+#[no_mangle]
+pub extern "C" fn aztek_newest_undo_id() -> u64 {
+    with(|h| h.core.s.graph.undo_stack().newest_id())
 }
 
 /// Takes back a preview step (a drag's last change) without a history line.

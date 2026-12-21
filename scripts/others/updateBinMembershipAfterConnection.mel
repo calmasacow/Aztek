@@ -1,0 +1,43 @@
+// updateBinMembershipAfterConnection: a shading node takes the bins of the shading nodes downstream of it.
+
+global proc updateBinMembershipAfterConnectionImp(string $node)
+{
+	if (!`exists hyperShade`) {
+		return;
+	}
+	string $downstream[] = `hyperShade -listDownstreamShaderNodes $node`;
+	if (size($downstream) > 0) {
+		binMembership -inheritBinsFromNodes $node $downstream;
+	}
+	binMembership -notifyChanged;
+}
+
+global proc updateBinMembershipAfterConnection(string $node)
+{
+	if (`about -batch`) {
+		return;
+	}
+
+	string $found[] = `ls $node`;
+	if (size($found) != 1 || $found[0] != $node) {
+		return;
+	}
+
+	string $panel;
+	if (catchQuiet($panel = `hyperShadePanelName`)) {
+		return;
+	}
+	if (!`layout -query -exists $panel`) {
+		return;
+	}
+
+	int $undo = 1;
+	if (`exists undoInfo`) {
+		catchQuiet($undo = `undoInfo -query -stateWithoutFlush`);
+		undoInfo -stateWithoutFlush 0;
+	}
+	catchQuiet(eval("updateBinMembershipAfterConnectionImp \"" + $node + "\""));
+	if (`exists undoInfo`) {
+		undoInfo -stateWithoutFlush $undo;
+	}
+}

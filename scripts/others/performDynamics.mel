@@ -137,26 +137,13 @@ proc string[] performDynamics_newParticles(int $nParticle)
     return $made;
 }
 
-// The reference's dynExecuteFieldCommands, until Aztek has it: Aztek's field commands act on the bodies selected
-// themselves. Adding a field to each selected object as its owner isn't there yet, so the add form makes one field.
-proc performDynamics_executeField(int $isCreate, string $cmd)
+global proc performDynamics_executeField(int $isCreate, string $cmd)
 {
-    if (`exists dynExecuteFieldCommands`) {
-        dynExecuteFieldCommands($isCreate, $cmd);
-        return;
-    }
     performDynamics_run($cmd, 1);
 }
 
-// The reference's dynExecuteEmitterCommands, until Aztek has it: Aztek's emitter command makes only the emitter, so
-// particles are made for it and connected, as Aztek's own Create Emitter does. The add form emits from each selected
-// object in turn, all into one set of particles.
-proc performDynamics_executeEmitter(int $isCreate, string $cmd, int $nParticle)
+global proc performDynamics_executeEmitter(int $isCreate, string $cmd, int $nParticle)
 {
-    if (`exists dynExecuteEmitterCommands`) {
-        dynExecuteEmitterCommands($isCreate, $cmd, $nParticle);
-        return;
-    }
     string $emitters[];
     if ($isCreate) {
         string $made[] = performDynamics_run($cmd, 1);
@@ -777,7 +764,7 @@ global proc string performDynamics(int $createFlag, string $type, int $flag)
         else if ($type == "Vortex") $cmd = setVortexCmdString($createFlag);
         else $cmd = setVolumeAxisCmdString($createFlag);
         if ($flag == 0) {
-            performDynamics_executeField($createFlag, $cmd);
+            dynExecuteFieldCommands($createFlag, $cmd);
             // The volume axis field's turbulence moves with time.
             if ($type == "VolumeAxis") {
                 string $made[] = `ls -selection`;
@@ -789,14 +776,14 @@ global proc string performDynamics(int $createFlag, string $type, int $flag)
     } else if ($type == "Drag" || $type == "Gravity") {
         $cmd = setDragGravityCmdString(($type == "Drag") ? "drag" : "gravity", $createFlag);
         if ($flag == 0)
-            performDynamics_executeField($createFlag, $cmd);
+            dynExecuteFieldCommands($createFlag, $cmd);
         else
             $cmd = dynSetCreateFieldShelfCommand($cmd);
     } else if ($type == "Emitter" || $type == "nEmitter") {
         int $n = ($type == "nEmitter");
         $cmd = setEmitterCmdString($createFlag);
         if ($flag == 0)
-            performDynamics_executeEmitter($createFlag, $cmd, $n);
+            dynExecuteEmitterCommands($createFlag, $cmd, $n);
         else
             $cmd = dynSetEmitterShelfCommand($createFlag, $cmd, $n);
     } else if ($type == "Collision") {

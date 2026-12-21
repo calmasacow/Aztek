@@ -1,0 +1,33 @@
+// visorAddNewDiskFolder: choose a directory and remember it as a disk folder.
+
+global proc int visorAddNewDiskFolderCallback(string $visor, string $path, string $type)
+{
+	if (`file -query -exists $path` != 1) {
+		string $message = `format -s $path "The chosen path, ^1s, is not a directory."`;
+		confirmDialog -message $message -button "OK" -defaultButton "OK";
+		return 0;
+	}
+
+	if (!`about -mac`) {
+		if (`substring $path (size($path)) (size($path))` != "/") {
+			$path = $path + "/";
+		}
+	}
+
+	if (`exists visor`) {
+		catchQuiet(`visor -addFolder -type directory -openFolder true -path $path -name $path $visor`);
+		catchQuiet(`visor -rebuild $visor`);
+	}
+	optionVar -stringValueAppend visorCustomDiskFolders $path;
+	return 1;
+}
+
+global proc visorAddNewDiskFolder(string $visor)
+{
+	string $workspaceFile = `workspace -query -fileName`;
+	string $folder = dirname($workspaceFile);
+	if (`file -query -exists $folder`) {
+		catchQuiet(`workspace -directory $folder`);
+	}
+	fileBrowser(("visorAddNewDiskFolderCallback " + $visor), "Choose a folder", "", 4);
+}

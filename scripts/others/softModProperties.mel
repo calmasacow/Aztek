@@ -1,0 +1,37 @@
+// softModProperties: the Soft Modification tool property sheet: its radius, falloff and feedback options.
+
+global proc softModProperties()
+{
+	if (!`exists setSoftModOptionVars`)
+		catchQuiet(`source "performSoftMod"`);
+	if (`exists setSoftModOptionVars`)
+		catchQuiet(`setSoftModOptionVars(false)`);
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	columnLayout -adjustableColumn true softMod;
+		frameLayout -collapsable true -collapse false -label "Soft Modification Settings";
+			columnLayout softModCtrlOptions;
+				floatSliderGrp -field true -precision 2 -min 0 -max 100 -label "Falloff Radius"
+					-value 5.0 softModCtrlFloatRadius;
+				rowLayout -numberOfColumns 2;
+					text "Falloff Curve";
+					catchQuiet(`gradientControlNoAttr -height 90 softModFalloffRamp`);
+				setParent ..;
+				optionMenuGrp -label "Falloff Mode" softModCtrlFalloffMode;
+					global string $gSoftModFalloffModes[];
+					for ($mode in $gSoftModFalloffModes)
+						menuItem -label $mode;
+				checkBoxGrp -label "Color Feedback" -label1 "" -numberOfCheckBoxes 1 softModColorFeedback;
+				checkBoxGrp -label "Preserve History" -label1 "" -numberOfCheckBoxes 1 softModCtrlPreserveHistory;
+				checkBoxGrp -label "Mask Unselected" -label1 "" -numberOfCheckBoxes 1 softModCtrlFalloffMasking;
+				checkBoxGrp -label "Around Selection" -label1 "" -numberOfCheckBoxes 1 softModCtrlFalloffAroundSelection;
+				checkBoxGrp -label "Falloff Based On" -label1 "X" -label2 "Y" -label3 "Z"
+					-numberOfCheckBoxes 3 softModCtrlFalloffIn;
+			setParent ..;
+		setParent ..;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+}

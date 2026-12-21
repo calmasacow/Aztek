@@ -6,6 +6,8 @@
 //! volume binding, snapMode's settings, softMod's flags, softSelect's curves, spaceLocator -q and -e,
 //! substituteGeometry's options, symbolCheckBox's images, symmetricModelling's seam curve and text -dropRectCallback.
 
+mod support;
+use support::mel_path;
 use aztek_host::Core;
 use serde_json::{json, Value};
 
@@ -191,6 +193,146 @@ fn sets_component_kinds_and_colours() {
     ok(&mut c, "sets -e -coi -1 -csc 1 0.5 0 cs;");
     assert_eq!(num(&ok(&mut c, "sets -q -channelSetColorIndex cs;")), -1.0);
     assert_eq!(nums(&ok(&mut c, "sets -q -csc cs;")), vec![1.0, 0.5, 0.0]);
+}
+
+#[test]
+fn sets_hold_attribute_plugs_for_channel_sets() {
+    let mut c = Core::new();
+    ok(&mut c, "polyCube -n b;");
+    ok(&mut c, "sets -empty -n cs -t customChannelSet;");
+    assert_eq!(ok(&mut c, "sets -q -t cs;"), json!("customChannelSet"));
+    ok(&mut c, "sets -add cs b.translateX b.translateY;");
+    assert_eq!(strs(&ok(&mut c, "sets -q cs;")), vec!["b.translateX", "b.translateY"]);
+    // Duplicate plugs stay once; another plug keeps its place after them.
+    ok(&mut c, "sets -add cs b.translateX b.translateZ;");
+    assert_eq!(strs(&ok(&mut c, "sets -q cs;")), vec!["b.translateX", "b.translateY", "b.translateZ"]);
+    assert_eq!(ok(&mut c, "sets -im cs b.translateY;"), json!(true));
+    assert_eq!(ok(&mut c, "sets -im cs b.scaleY;"), json!(false));
+    assert_eq!(ok(&mut c, "sets -im cs b;"), json!(false));
+    assert_eq!(ok(&mut c, "sets -am cs b.scaleY b.translateZ;"), json!(true));
+    ok(&mut c, "sets -rm cs b.translateY;");
+    assert_eq!(strs(&ok(&mut c, "sets -q cs;")), vec!["b.translateX", "b.translateZ"]);
+    // A whole-object member still covers any plug of that node.
+    ok(&mut c, "sets -empty -n whole -t customChannelSet;");
+    ok(&mut c, "sets -add whole b;");
+    assert_eq!(ok(&mut c, "sets -im whole b.translateX;"), json!(true));
+    assert_eq!(ok(&mut c, "sets -am whole b.translateX b.scaleY;"), json!(true));
+    assert_eq!(ok(&mut c, "sets -am cs b.scaleY;"), json!(false));
+    assert_eq!(strs(&ok(&mut c, "sets -q whole;")), vec!["b"]);
+}
+
+#[test]
+fn channel_sets_round_trip_through_maya_ascii() {
+    let path = std::env::temp_dir().join(format!("aztek_cset_{}_{}.ma", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+    let mut c = Core::new();
+    ok(&mut c, "polyCube -n b;");
+    ok(&mut c, "sets -empty -n cs -t customChannelSet;");
+    ok(&mut c, "sets -e -coi 2 cs;");
+    ok(&mut c, "sets -add cs b.translateX b.translateY;");
+    ok(&mut c, &format!("file -rename {}; file -save -type \"mayaAscii\";", mel_path(&path)));
+    let mut r = Core::new();
+    ok(&mut r, &format!("file -f -open {};", mel_path(&path)));
+    assert_eq!(strs(&ok(&mut r, "sets -q -t cs;")), vec!["customChannelSet"]);
+    assert_eq!(num(&ok(&mut r, "sets -q -coi cs;")), 2.0);
+    assert_eq!(strs(&ok(&mut r, "sets -q cs;")), vec!["b.translateX", "b.translateY"]);
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
+fn nested_channel_set_keeps_member_order_through_maya_ascii() {
+    let path = std::env::temp_dir().join(format!("aztek_cset_nested_{}_{}.ma", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+    let mut c = Core::new();
+    ok(&mut c, "polyCube -n b;");
+    ok(&mut c, "sets -empty -n child -t customChannelSet;");
+    ok(&mut c, "sets -add child b.translateZ;");
+    ok(&mut c, "sets -empty -n parentSet -t customChannelSet;");
+    ok(&mut c, "sets -add parentSet b.translateX child b.translateY;");
+    assert_eq!(strs(&ok(&mut c, "sets -q parentSet;")), vec!["b.translateX", "child", "b.translateY"]);
+    ok(&mut c, &format!("file -rename {}; file -save -type \"mayaAscii\";", mel_path(&path)));
+    let mut r = Core::new();
+    ok(&mut r, &format!("file -f -open {};", mel_path(&path)));
+    assert_eq!(strs(&ok(&mut r, "sets -q parentSet;")), vec!["b.translateX", "child", "b.translateY"]);
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
+fn locked_channel_keeps_keys_in_a_mixed_selection() {
+    let mut c = Core::new();
+    ok(&mut c, "polyCube -n b;");
+    for t in [1.0, 2.0] {
+        c.s.run("setKeyframe", json!({"args": ["b.tx"], "time": t, "value": t})).unwrap();
+        c.s.run("setKeyframe", json!({"args": ["b.ty"], "time": t, "value": t})).unwrap();
+    }
+    ok(&mut c, "setAttr -l on b.tx;");
+    let n = c.s.run("editKeys", json!({"keys": [["b_translateX", 0], ["b_translateY", 0]], "delete": true})).unwrap();
+    assert_eq!(n, json!(1));
+    let times = |core: &mut Core, plug: &str| {
+        nums(&core.s.run("keyframe", json!({"args": [plug], "query": true, "queried": ["timeChange"]})).unwrap())
+    };
+    assert_eq!(times(&mut c, "b.tx"), vec![1.0, 2.0]);
+    assert_eq!(times(&mut c, "b.ty"), vec![2.0]);
+    let n = c.s.run("editKeys", json!({"keys": [["b_translateX", 0], ["b_translateY", 0]], "timeOffset": 5.0})).unwrap();
+    assert_eq!(n, json!(1));
+    assert_eq!(times(&mut c, "b.tx"), vec![1.0, 2.0]);
+    assert_eq!(times(&mut c, "b.ty"), vec![7.0]);
+}
+
+#[test]
+fn paste_skips_locked_destinations() {
+    let mut c = Core::new();
+    ok(&mut c, "polyCube -n b;");
+    c.s.run("setKeyframe", json!({"args": ["b.tx"], "time": 1.0, "value": 1.0})).unwrap();
+    c.s.run("setKeyframe", json!({"args": ["b.ty"], "time": 1.0, "value": 7.0})).unwrap();
+    c.s.run("setKeyframe", json!({"args": ["b.tz"], "time": 1.0, "value": 3.0})).unwrap();
+    c.s.run("copyKey", json!({"args": ["b.ty"]})).unwrap();
+    ok(&mut c, "setAttr -l on b.tx;");
+    let paste = |core: &mut Core, plugs: Value| {
+        core.s.run("pasteKey", json!({"args": plugs, "option": "merge", "timeOffset": 0.0, "valueOffset": 0.0})).unwrap()
+    };
+    let value = |core: &mut Core, plug: &str| core.s.run("getAttr", json!({"args": [plug], "time": 1.0})).unwrap().as_f64().unwrap();
+    assert_eq!(paste(&mut c, json!(["b.translateX"])), json!(0));
+    assert_eq!(value(&mut c, "b.tx"), 1.0);
+    // All targets locked: nothing is pasted, and another channel is left alone.
+    ok(&mut c, "setAttr -l on b.ty;");
+    assert_eq!(paste(&mut c, json!(["b.translateX", "b.translateY"])), json!(0));
+    assert_eq!(value(&mut c, "b.tx"), 1.0);
+    assert_eq!(value(&mut c, "b.ty"), 7.0);
+    assert_eq!(value(&mut c, "b.tz"), 3.0);
+    // A locked target is skipped without shifting the clipboard entry of the next target.
+    ok(&mut c, "setAttr -l off b.tx; setAttr -l off b.ty;");
+    c.s.run("setKeyframe", json!({"args": ["b.sx"], "time": 1.0, "value": 1.0})).unwrap();
+    c.s.run("setKeyframe", json!({"args": ["b.sy"], "time": 1.0, "value": 1.0})).unwrap();
+    c.s.run("setKeyframe", json!({"args": ["b.tx"], "time": 1.0, "value": 2.0})).unwrap();
+    c.s.run("copyKey", json!({"args": ["b.tx", "b.ty"]})).unwrap();
+    ok(&mut c, "setAttr -l on b.sx;");
+    assert_eq!(paste(&mut c, json!(["b.scaleX", "b.scaleY"])), json!(1));
+    assert_eq!(value(&mut c, "b.sx"), 1.0);
+    assert_eq!(value(&mut c, "b.sy"), 7.0);
+}
+
+#[test]
+fn paste_with_layer_keeps_clipboard_positions() {
+    let mut c = Core::new();
+    ok(&mut c, "polyCube -n b;");
+    for (plug, value) in [("b.tx", 2.0), ("b.ty", 7.0), ("b.sx", 1.0), ("b.sy", 1.0)] {
+        c.s.run("setKeyframe", json!({"args": [plug], "time": 1.0, "value": value})).unwrap();
+    }
+    ok(&mut c, "animLayer L1;");
+    c.s.run("copyKey", json!({"args": ["b.tx", "b.ty"]})).unwrap();
+    let value = |core: &mut Core, plug: &str| core.s.run("getAttr", json!({"args": [plug], "time": 1.0})).unwrap().as_f64().unwrap();
+    let paste = |core: &mut Core, plugs: Value| {
+        core.s.run("pasteKey", json!({"args": plugs, "option": "merge", "animLayer": "BaseAnimation"})).unwrap()
+    };
+    assert_eq!(paste(&mut c, json!(["b.scaleX", "b.scaleY"])), json!(2));
+    assert_eq!(value(&mut c, "b.sx"), 2.0);
+    assert_eq!(value(&mut c, "b.sy"), 7.0);
+    for plug in ["b.sx", "b.sy"] {
+        c.s.run("setKeyframe", json!({"args": [plug], "time": 1.0, "value": 1.0})).unwrap();
+    }
+    ok(&mut c, "setAttr -l on b.sx;");
+    assert_eq!(paste(&mut c, json!(["b.scaleX", "b.scaleY"])), json!(1));
+    assert_eq!(value(&mut c, "b.sx"), 1.0);
+    assert_eq!(value(&mut c, "b.sy"), 7.0);
 }
 
 #[test]

@@ -1,0 +1,8 @@
+// smoothTangentToolScript: runs the smooth tangent tool's action and answers the empty tool name.
+
+global proc string smoothTangentToolScript(int $setToTool)
+{
+	if (`exists smoothTangent`)
+		catchQuiet(`smoothTangent`);
+	return "";
+}

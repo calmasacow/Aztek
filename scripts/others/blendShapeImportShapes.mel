@@ -1,0 +1,11 @@
+// Import blend-shape targets from a file.
+
+global proc blendShapeImportShapes()
+{
+    string $file = `fileDialog2 -fileMode 1 -caption "Import Blend Shapes"
+        -fileFilter "MEL files (*.mel)"`;
+    if ($file == "")
+        return;
+    if (`filetest -e $file`)
+        eval("source \"" + $file + "\"");
+}

@@ -141,6 +141,27 @@ pub fn span(g: &Graph, id: NodeId) -> Option<(f64, f64, f64, Arc<Wave>)> {
     Some((off, off + (se - ss), ss / fps, w))
 }
 
+/// The Soundtrack as the Trax Editor draws it: each audio node's name, file, timeline range and source range.
+pub fn trax(g: &Graph) -> Value {
+    let mut out = Vec::new();
+    for id in g.nodes() {
+        if !g.node(id).is_some_and(|x| x.ty().is_a(TYPE)) {
+            continue;
+        }
+        let (start, end) = span(g, id).map(|(s, e, _, _)| (s, e)).unwrap_or((0.0, 0.0));
+        out.push(json!({
+            "name": g.path(id),
+            "start": start,
+            "end": end,
+            "sourceStart": val(g, id, "sourceStart").as_float(),
+            "sourceEnd": val(g, id, "sourceEnd").as_float(),
+            "mute": val(g, id, "mute").as_bool(),
+            "file": val(g, id, "filename").as_str(),
+        }));
+    }
+    json!(out)
+}
+
 /// The waveform between two frames in count buckets: each bucket's lowest and highest sample.
 pub fn peaks(g: &Graph, id: NodeId, from: f64, to: f64, count: usize) -> Vec<[f32; 2]> {
     let Some((start, end, src0, w)) = span(g, id) else { return Vec::new() };

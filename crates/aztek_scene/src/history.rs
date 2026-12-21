@@ -189,6 +189,9 @@ fn args_of(d: &NodeData) -> Args {
     let mut flags = Map::new();
     let ty = d.ty();
     for (i, a) in ty.attrs.iter().enumerate().skip(COUNT) {
+        if a.name == "uvState" {
+            continue;
+        }
         let v = match d.value(i) {
             PlugValue::Bool(b) => json!(b),
             PlugValue::Int(v) => json!(v),
@@ -224,8 +227,20 @@ thread_local! {
     static PRIMED: std::cell::RefCell<Option<(crate::plug::MeshPtr, String, crate::plug::MeshPtr)>> = const { std::cell::RefCell::new(None) };
 }
 
+fn node_uv_state(d: &NodeData) -> String {
+    d.ty().attr_index("uvState").map(|i| d.string(i).to_string()).unwrap_or_default()
+}
+
 fn settings_key(d: &NodeData) -> String {
-    format!("{}|{}|{}|{}|{}", d.ty().name, d.string(INPUT_COMPONENTS), d.int(SYMMETRY_AXIS), d.float(SYMMETRY_OFFSET), Value::Object(args_of(d).flags))
+    format!(
+        "{}|{}|{}|{}|{}|{}",
+        d.ty().name,
+        d.string(INPUT_COMPONENTS),
+        d.int(SYMMETRY_AXIS),
+        d.float(SYMMETRY_OFFSET),
+        Value::Object(args_of(d).flags),
+        node_uv_state(d)
+    )
 }
 
 /// Hands history node `h` the result its command computed from `input`, for its next compute.
@@ -247,15 +262,115 @@ fn take_primed(input: &crate::plug::MeshPtr, d: &NodeData) -> Option<crate::plug
     })
 }
 
+/// Adds an action to a history node's stored UV set state. Current-set switches replace an earlier switch: the
+/// selected set is absolute state, so keeping every old switch only grows the attribute and the recompute cost.
+pub(crate) fn push_uv_state(existing: &str, action: &Value) -> String {
+    let mut ops: Vec<Value> = serde_json::from_str::<Value>(existing)
+        .ok()
+        .and_then(|v| v.as_array().cloned())
+        .unwrap_or_default();
+    if action.get("op").and_then(Value::as_str) == Some("current") {
+        ops.retain(|op| op.get("op").and_then(Value::as_str) != Some("current"));
+    }
+    ops.push(action.clone());
+    Value::Array(ops).to_string()
+}
+
+/// UV set state changes kept on a history node rather than by making a new node (switching, renaming or deleting a
+/// set). The value is a JSON array of actions applied in order after the node's own edit.
+pub(crate) fn apply_uv_state(m: &mut Mesh, state: &str) {
+    let state = {
+        // Drop superseded current-set switches in older saved state too.
+        let Ok(Value::Array(ops)) = serde_json::from_str::<Value>(state) else { return };
+        let last_current = ops.iter().rposition(|op| op.get("op").and_then(Value::as_str) == Some("current"));
+        match last_current {
+            Some(last) if ops.iter().filter(|op| op.get("op").and_then(Value::as_str) == Some("current")).count() > 1 => {
+                let kept: Vec<Value> = ops
+                    .into_iter()
+                    .enumerate()
+                    .filter(|(i, op)| op.get("op").and_then(Value::as_str) != Some("current") || *i == last)
+                    .map(|(_, op)| op)
+                    .collect();
+                Value::Array(kept).to_string()
+            }
+            _ => return apply_uv_state_ops(m, &ops),
+        }
+    };
+    if let Ok(Value::Array(ops)) = serde_json::from_str::<Value>(&state) {
+        apply_uv_state_ops(m, &ops);
+    }
+}
+
+fn apply_uv_state_ops(m: &mut Mesh, ops: &[Value]) {
+    for op in ops {
+        let kind = op.get("op").and_then(Value::as_str).unwrap_or("");
+        let set = op.get("set").and_then(Value::as_str).unwrap_or("");
+        let result = match kind {
+            "current" => {
+                if crate::uv_sets::set_current(m, set) {
+                    Ok(())
+                } else {
+                    Err(format!("no UV set {set}"))
+                }
+            }
+            "rename" => {
+                let new = op.get("new").and_then(Value::as_str).unwrap_or("");
+                crate::uv_sets::rename(m, set, new)
+            }
+            "delete" => crate::uv_sets::delete(m, set),
+            "copySet" => {
+                // A propagated set: make it if the node's own edit did not, fill it with the copied values, and make
+                // it current. Values are corner triples [corner, u, v] aligned to the mesh the node sees.
+                if !crate::uv_sets::all(m).iter().any(|n| n == set) {
+                    crate::uv_sets::create(m, set);
+                }
+                if let Some(layer) = crate::uv_sets::layer(m, set) {
+                    let dst = m.corner_attrs_mut().get_or_add::<[f32; 2]>(&layer);
+                    for entry in op.get("uv").and_then(Value::as_array).into_iter().flatten() {
+                        let items = entry.as_array();
+                        let c = items.and_then(|v| v.first()).and_then(Value::as_f64).unwrap_or(-1.0);
+                        let u = items.and_then(|v| v.get(1)).and_then(Value::as_f64).unwrap_or(0.0);
+                        let v = items.and_then(|v| v.get(2)).and_then(Value::as_f64).unwrap_or(0.0);
+                        if c >= 0.0 {
+                            if let Some(x) = dst.get_mut(c as usize) {
+                                *x = [u as f32, v as f32];
+                            }
+                        }
+                    }
+                }
+                if crate::uv_sets::set_current(m, set) {
+                    Ok(())
+                } else {
+                    Err(format!("no UV set {set}"))
+                }
+            }
+            _ => Ok(()),
+        };
+        if let Err(e) = result {
+            log::warn!("createUVSet history state: {e}");
+        }
+    }
+}
+
+fn apply_uv_state_to_input(input: &crate::plug::MeshPtr, state: &str) -> crate::plug::MeshPtr {
+    if state.trim().is_empty() {
+        return input.clone();
+    }
+    let mut m = (**input).clone();
+    apply_uv_state(&mut m, state);
+    Arc::new(m)
+}
+
 impl NodeBehavior for HistoryNode {
     fn compute(&mut self, _ctx: &EvalContext, d: &mut NodeData) {
+        let uv_state = node_uv_state(d);
         let Some(input) = d.mesh(INPUT_POLYMESH).cloned() else {
             d.set_output(OUTPUT, PlugValue::Mesh(None));
             return;
         };
-        // HasNoEffect: the mesh passes through.
+        // HasNoEffect: the edit passes through, but UV set state that belongs to the node still applies.
         if crate::history_qe::node_state(d) == 1 {
-            d.set_output(OUTPUT, PlugValue::Mesh(Some(input)));
+            d.set_output(OUTPUT, PlugValue::Mesh(Some(apply_uv_state_to_input(&input, &uv_state))));
             return;
         }
         if let Some(r) = take_primed(&input, d) {
@@ -268,10 +383,15 @@ impl NodeBehavior for HistoryNode {
         let mut m = (*input).clone();
         let run = self.op.run;
         match apply_edit(&mut m, spec.as_ref(), &ids, self.op.kind, &mut |m, s, sym| run(&args, m, s, sym)) {
-            Ok(_) => d.set_output(OUTPUT, PlugValue::Mesh(Some(Arc::new(m)))),
+            Ok(_) => {
+                if !uv_state.is_empty() {
+                    apply_uv_state(&mut m, &uv_state);
+                }
+                d.set_output(OUTPUT, PlugValue::Mesh(Some(Arc::new(m))));
+            }
             Err(e) => {
                 log::warn!("{}: {e}", self.op.node_type);
-                d.set_output(OUTPUT, PlugValue::Mesh(Some(input)));
+                d.set_output(OUTPUT, PlugValue::Mesh(Some(apply_uv_state_to_input(&input, &uv_state))));
             }
         }
     }
@@ -476,6 +596,15 @@ pub fn register_types(c: &Commands<Session>) {
             .filter(|f| !op.skip_flags.contains(&f.name.as_str()) && !NOT_ATTRS.contains(&f.name.as_str()) && !is_vector_part(&cmd.flags, f))
             .filter_map(attr_for)
             .collect();
+        // State-only UV set changes live here instead of making a new history node: see apply_uv_state.
+        own.push(AttrDef {
+            name: "uvState".into(),
+            ty: PlugType::String,
+            default_value: PlugValue::String(String::new()),
+            flags: flags::INPUT | flags::STORABLE | flags::HIDDEN,
+            doc: "UV set switches, renames, deletes and propagated sets applied after this node's edit.".into(),
+            ..Default::default()
+        });
         // The reference's short names where the command here has none: files name attributes by them (.dv).
         let mut taken: Vec<String> = base.attrs.iter().chain(own.iter()).flat_map(|a| [a.name.clone(), a.short_name.clone()]).filter(|n| !n.is_empty()).collect();
         for a in own.iter_mut().filter(|a| a.short_name.is_empty()) {

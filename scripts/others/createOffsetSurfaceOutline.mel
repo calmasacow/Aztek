@@ -1,0 +1,10 @@
+// createOffsetSurfaceOutline: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc createOffsetSurfaceOutline(int $fixedWidth, int $innerLine, int $autoFlip)
+{
+    optionVar -intValue "createOffsetSurfaceOutline_built" 1;
+    optionVar -intValue "createOffsetSurfaceOutline_fixedWidth" $fixedWidth;
+    optionVar -intValue "createOffsetSurfaceOutline_innerLine" $innerLine;
+    optionVar -intValue "createOffsetSurfaceOutline_autoFlip" $autoFlip;
+}

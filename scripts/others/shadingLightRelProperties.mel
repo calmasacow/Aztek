@@ -1,0 +1,23 @@
+// shadingLightRelProperties: the Shading/Light relationship tool property sheet: its mode.
+
+global proc shadingLightRelProperties()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true shadingLightRel;
+		frameLayout -collapsable true -collapse false -label "Light Linking Settings" shadingLightRelFrame;
+			columnLayout shadingLightRelOptions;
+				separator -style "none";
+				radioButtonGrp -numberOfRadioButtons 2 -label "Mode"
+					-label1 "Shading Centric" -label2 "Light Centric" shadingLightMode;
+				radioButtonGrp -edit
+					-on1 "shadingLightRelCtx -edit -shadingCentric 1 `currentCtx`"
+					-on2 "shadingLightRelCtx -edit -shadingCentric 0 `currentCtx`" shadingLightMode;
+			setParent ..;
+		setParent ..;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+}

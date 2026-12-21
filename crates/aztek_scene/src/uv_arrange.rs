@@ -7,11 +7,12 @@
 //! Shells are those of the UVs, edges or faces named (or selected), across every mesh named; one polyTweakUV node per
 //! mesh, as the other UV commands make.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use aztek_geo::{Index, Mesh};
 use aztek_ops::{fail, ArgType, Args, CmdResult, CommandDef, Commands};
 use glam::DVec2;
+use serde_json::Value;
 
 use crate::ref_core::f;
 use crate::session::Session;
@@ -529,6 +530,270 @@ fn match_grid(s: &mut Session, a: &Args) -> CmdResult {
     })
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// Stitch Together (texMultiStitch): order-aware stitching of open UV edges
+
+fn face_uv_area(m: &Mesh, uv: &[[f32; 2]], f: Index) -> f64 {
+    let cs = m.face_corners(f);
+    let mut a = 0.0;
+    for i in 0..cs.len() {
+        let p = uv.get(cs[i] as usize).copied().unwrap_or([0.0; 2]);
+        let q = uv.get(cs[(i + 1) % cs.len()] as usize).copied().unwrap_or([0.0; 2]);
+        a += p[0] as f64 * q[1] as f64 - q[0] as f64 * p[1] as f64;
+    }
+    (a * 0.5).abs()
+}
+
+fn face_uv_center(m: &Mesh, uv: &[[f32; 2]], f: Index) -> DVec2 {
+    let (mut lo, mut hi) = (DVec2::splat(f64::MAX), DVec2::splat(f64::MIN));
+    for c in m.face_corners(f) {
+        let p = uv.get(c as usize).copied().unwrap_or([0.0; 2]);
+        let p = DVec2::new(p[0] as f64, p[1] as f64);
+        lo = lo.min(p);
+        hi = hi.max(p);
+    }
+    (lo + hi) * 0.5
+}
+
+/// The two face sides of an edge, each with the face's corners at the edge's start and end in that face's winding.
+/// The two sides therefore traverse the edge in opposite directions, as the reference's UV edge pairs do.
+fn edge_sides(m: &Mesh, e: Index, _tp: &UvTopo) -> Vec<(Index, Index, Index)> {
+    let mut out: Vec<(Index, Index, Index)> = Vec::new();
+    let c0 = m.edge_corner(e);
+    if c0 == aztek_geo::INVALID {
+        return out;
+    }
+    let mut c = c0;
+    for _ in 0..16 {
+        if c == aztek_geo::INVALID {
+            break;
+        }
+        let f = m.corner_face(c);
+        if !out.iter().any(|x| x.0 == f) {
+            out.push((f, c, m.corner_next(c)));
+        }
+        let r = m.corner_radial(c);
+        if r == c || r == aztek_geo::INVALID {
+            break;
+        }
+        c = r;
+    }
+    out
+}
+
+fn multi_stitch_mesh(m: &mut Mesh, edges: &[Index], order: i64, selected_maps: Option<&BTreeSet<Index>>) {
+    let tp = uv_ops::topo(m);
+    let layer = uv_ops::UV;
+    let mut uv: Vec<[f32; 2]> = m.corner_attrs().get::<[f32; 2]>(layer).to_vec();
+    let nc = m.corner_capacity() as usize;
+    if uv.len() < nc {
+        uv.resize(nc, [0.0, 0.0]);
+    }
+    struct Group {
+        faces: BTreeSet<Index>,
+        area: f64,
+    }
+    let mut groups: BTreeMap<Index, Group> = BTreeMap::new();
+    let mut face_group: Vec<Index> = vec![aztek_geo::INVALID; m.face_capacity() as usize];
+    for (sid, faces) in tp.shells.iter().enumerate() {
+        let set: BTreeSet<Index> = faces.iter().copied().collect();
+        let area: f64 = faces.iter().map(|&f| face_uv_area(m, &uv, f)).sum();
+        for &f in &set {
+            if let Some(x) = face_group.get_mut(f as usize) {
+                *x = sid as Index;
+            }
+        }
+        groups.insert(sid as Index, Group { faces: set, area });
+    }
+    let mut next_gid = tp.shells.len() as Index;
+    let mut processed: Vec<Index> = Vec::new();
+    for &e in edges {
+        if !m.edge_valid(e) {
+            continue;
+        }
+        let sides = edge_sides(m, e, &tp);
+        if sides.len() != 2 {
+            continue;
+        }
+        // In UV selection mode only open edges touched by the selected UVs are stitched.
+        if let Some(sel) = selected_maps {
+            let touched = sides.iter().any(|&(_, k0, k1)| {
+                let m0 = tp.corner_map.get(k0 as usize).copied().unwrap_or(aztek_geo::INVALID);
+                let m1 = tp.corner_map.get(k1 as usize).copied().unwrap_or(aztek_geo::INVALID);
+                sel.contains(&m0) || sel.contains(&m1)
+            });
+            if !touched {
+                continue;
+            }
+        }
+        let (fa, _, _) = sides[0];
+        let (fb, _, _) = sides[1];
+        let (Some(ga), Some(gb)) = (face_group.get(fa as usize).copied(), face_group.get(fb as usize).copied()) else { continue };
+        if ga == gb || ga == aztek_geo::INVALID || gb == aztek_geo::INVALID {
+            continue;
+        }
+        let (Some(group_a), Some(group_b)) = (groups.get(&ga), groups.get(&gb)) else { continue };
+        let (area_a, area_b) = (group_a.area, group_b.area);
+        let (moving_gid, fixed_gid, moving_side, fixed_side) = if order == 0 {
+            if area_a > area_b { (gb, ga, sides[1], sides[0]) } else { (ga, gb, sides[0], sides[1]) }
+        } else if order == 1 {
+            if area_a <= area_b { (gb, ga, sides[1], sides[0]) } else { (ga, gb, sides[0], sides[1]) }
+        } else {
+            (ga, gb, sides[0], sides[1])
+        };
+        let (m_face, mk0, mk1) = moving_side;
+        let (_, fk0, fk1) = fixed_side;
+        let at = |uv: &Vec<[f32; 2]>, k: Index| {
+            let p = uv.get(k as usize).copied().unwrap_or([0.0; 2]);
+            DVec2::new(p[0] as f64, p[1] as f64)
+        };
+        let (m0, m1) = (at(&uv, mk0), at(&uv, mk1));
+        let (f0, f1) = (at(&uv, fk0), at(&uv, fk1));
+        let target_vec = m0 - m1;
+        let mut source_vec = f1 - f0;
+        let target_len = target_vec.length();
+        if target_len < 1e-12 || source_vec.length() < 1e-12 {
+            continue;
+        }
+        let ca = face_uv_center(m, &uv, fa);
+        let cb = face_uv_center(m, &uv, fb);
+        // Match the reference's side test so the moving edge turns the short way, not through 180 degrees.
+        let pair_a_on_face_a = m_face == fa;
+        let (side_a, side_b) = if pair_a_on_face_a {
+            let va = m0 - ca;
+            let vb = f1 - cb;
+            (target_vec.perp_dot(va), source_vec.perp_dot(vb))
+        } else {
+            let vb = m0 - cb;
+            let va = f1 - ca;
+            (target_vec.perp_dot(vb), source_vec.perp_dot(va))
+        };
+        let sign = |x: f64| if x > 0.0 { 1 } else if x < 0.0 { -1 } else { 0 };
+        if sign(side_a) == sign(side_b) {
+            source_vec = -source_vec;
+        }
+        let angle = target_vec.perp_dot(source_vec).atan2(target_vec.dot(source_vec)).to_degrees();
+        let ratio = source_vec.length() / target_len;
+        let moving_mid = (m0 + m1) * 0.5;
+        let fixed_mid = (f0 + f1) * 0.5;
+        let offset = fixed_mid - moving_mid;
+        let (cs, sn) = (angle.to_radians().cos(), angle.to_radians().sin());
+        let moving_faces: Vec<Index> = groups.get(&moving_gid).map(|g| g.faces.iter().copied().collect()).unwrap_or_default();
+        for f in moving_faces {
+            for c in m.face_corners(f) {
+                let p = at(&uv, c) + offset;
+                let rel = p - fixed_mid;
+                let q = fixed_mid + DVec2::new(rel.x * cs - rel.y * sn, rel.x * sn + rel.y * cs) * ratio;
+                if let Some(x) = uv.get_mut(c as usize) {
+                    *x = [q.x as f32, q.y as f32];
+                }
+            }
+        }
+        // Merge the two shells for the next selected edge, keeping a combined area as the reference does.
+        let (Some(moving_group), Some(fixed_group)) = (groups.remove(&moving_gid), groups.remove(&fixed_gid)) else {
+            continue;
+        };
+        let mut faces = moving_group.faces;
+        faces.extend(fixed_group.faces);
+        let area = match order {
+            0 => area_a.max(area_b),
+            1 => area_a.min(area_b),
+            _ => area_a + area_b,
+        };
+        let gid = next_gid;
+        next_gid += 1;
+        for &f in &faces {
+            if let Some(x) = face_group.get_mut(f as usize) {
+                *x = gid;
+            }
+        }
+        groups.insert(gid, Group { faces, area });
+        processed.push(e);
+    }
+    if processed.is_empty() {
+        return;
+    }
+    {
+        let dst = m.corner_attrs_mut().get_or_add::<[f32; 2]>(layer);
+        let n = dst.len().min(uv.len());
+        dst[..n].copy_from_slice(&uv[..n]);
+    }
+    uv_ops::sew(m, &processed);
+}
+
+fn selected_stitch_edges(g: &mut crate::graph::Graph) -> Vec<(crate::plug::NodeId, Vec<Index>, Option<BTreeSet<Index>>)> {
+    g.evaluate();
+    let mode = crate::components::mode(g);
+    let mut out: BTreeMap<crate::plug::NodeId, (Vec<Index>, Option<BTreeSet<Index>>)> = BTreeMap::new();
+    if mode == crate::components::ComponentMode::Edge {
+        for (node, ids) in crate::components::selected_all(g, crate::components::ComponentMode::Edge).clone() {
+            let Some(mesh) = crate::components::as_mesh(g, node) else { continue };
+            out.entry(mesh).or_default().0.extend(ids);
+        }
+    } else if mode == crate::components::ComponentMode::Uv {
+        for (node, ids) in crate::components::selected_all(g, crate::components::ComponentMode::Uv).clone() {
+            let Some(mesh) = crate::components::as_mesh(g, node) else { continue };
+            let Some(cage) = crate::modifiers::cage(g, mesh) else { continue };
+            let tp = uv_ops::topo(&cage);
+            let sel: BTreeSet<Index> = ids.into_iter().collect();
+            let mut edges = Vec::new();
+            for e in 0..cage.edge_capacity() {
+                if !cage.edge_valid(e) || !tp.split.get(e as usize).copied().unwrap_or(false) {
+                    continue;
+                }
+                let sides = edge_sides(&cage, e, &tp);
+                if sides.len() != 2 {
+                    continue;
+                }
+                let touched = sides.iter().any(|&(_, k0, k1)| {
+                    let m0 = tp.corner_map.get(k0 as usize).copied().unwrap_or(aztek_geo::INVALID);
+                    let m1 = tp.corner_map.get(k1 as usize).copied().unwrap_or(aztek_geo::INVALID);
+                    sel.contains(&m0) || sel.contains(&m1)
+                });
+                if touched {
+                    edges.push(e);
+                }
+            }
+            let entry = out.entry(mesh).or_insert((Vec::new(), Some(BTreeSet::new())));
+            entry.0.extend(edges);
+            entry.1.get_or_insert_with(BTreeSet::new).extend(sel);
+        }
+    }
+    out.into_iter().map(|(node, (mut edges, sel))| {
+        edges.sort_unstable();
+        edges.dedup();
+        (node, edges, sel)
+    }).collect()
+}
+
+fn multi_stitch(s: &mut Session, a: &Args) -> CmdResult {
+    let order: f64 = a
+        .get("order")
+        .and_then(Value::as_f64)
+        .or_else(|| a.positional.first().and_then(Value::as_f64))
+        .unwrap_or(0.0);
+    let order = order.round() as i64;
+    let targets = selected_stitch_edges(&mut s.graph);
+    if targets.is_empty() || targets.iter().all(|(_, e, _)| e.is_empty()) {
+        fail!("texMultiStitch: select an open UV edge or UVs to stitch together");
+    }
+    let g = &mut s.graph;
+    g.open_chunk("Stitch Together");
+    let r = (|| -> CmdResult<()> {
+        for (node, edges, sel) in targets {
+            if edges.is_empty() {
+                continue;
+            }
+            uv_ops::edit_mesh(g, node, "polyTweakUV", |m| multi_stitch_mesh(m, &edges, order, sel.as_ref()))?;
+        }
+        Ok(())
+    })();
+    g.close_chunk();
+    r?;
+    g.evaluate();
+    Ok(Value::Null)
+}
+
 fn snap_together(s: &mut Session, a: &Args) -> CmdResult {
     // Two UVs, on two shells: the second's shell moves so its UV lands on the first (-order ab), or the other way.
     let names = a.named();
@@ -625,6 +890,10 @@ pub fn register(c: &mut Commands<Session>) {
         poly_flag(Cmd::new("texMatchGrid", "Move each UV named to the nearest crossing of a grid over the 0 to 1 tile. Returns the nodes.", match_grid))
             .flag(f("gridU", "gu", Fl, "Grid divisions across U (16)."))
             .flag(f("gridV", "gv", Fl, "Grid divisions across V (16).")),
+    );
+    c.register(
+        Cmd::new("texMultiStitchCmd", "Stitch selected open UV edges together by moving, rotating and scaling one shell onto its neighbour: -order 0 moves the smaller shell to the larger, 1 the larger to the smaller.", multi_stitch)
+            .flag(f("order", "o", I, "0 smaller to larger (the default), 1 larger to smaller.")),
     );
     c.register(
         Cmd::new("texSnapTogether", "Two UVs on two shells, in order: the second's shell moves so its UV lands on the first; -order ba the other way. Returns the node.", snap_together)
@@ -1007,30 +1276,46 @@ fn brush(s: &mut Session, a: &Args) -> CmdResult {
         w * w * strength
     };
     if mode == "pin" || mode == "unpin" {
-        // The UVs the stroke passes over, pinned (or unpinned) as Pin does.
+        // The UVs the stroke passes over, painted with the brush falloff and strength: pin builds weight up to
+        // the stroke's, unpin fades it away.
         let targets = uv_ops::targets(s, a, "texBrushUVs")?;
         let mut names = Vec::new();
+        let mut values: Vec<f64> = Vec::new();
         for (mesh, _) in targets {
             let Some(m) = crate::modifiers::cage(&mut s.graph, mesh) else { continue };
             let tp = uv_ops::topo(&m);
+            let pins = m.corner_attrs().get::<f32>(uv_ops::PIN);
             let path = crate::components::display_path(&s.graph, crate::dag::transform_of(&s.graph, mesh));
             for (i, cs) in tp.maps.iter().enumerate() {
                 let p = uv_at(&m, cs[0]);
-                if samples.iter().any(|x| (p - DVec2::new(x[0], x[1])).length() <= radius) {
-                    names.push(serde_json::json!(format!("{path}.map[{i}]")));
+                let d = samples.iter().map(|x| (p - DVec2::new(x[0], x[1])).length()).fold(f64::INFINITY, f64::min);
+                if d > radius {
+                    continue;
                 }
+                let w = falloff(d);
+                if w <= 0.0 {
+                    continue;
+                }
+                let old = cs.iter().map(|&c| pins.get(c as usize).copied().unwrap_or(0.0)).fold(0.0f32, f32::max);
+                let new = if mode == "pin" { old.max(w as f32) } else { old * (1.0 - w as f32) };
+                if (new - old).abs() < 1e-6 {
+                    continue;
+                }
+                names.push(serde_json::json!(format!("{path}.map[{i}]")));
+                values.push(new as f64);
             }
         }
         if names.is_empty() {
             return Ok(serde_json::json!([]));
         }
-        return s.run("polyPinUV", serde_json::json!({"args": names, "value": if mode == "pin" { 1.0 } else { 0.0 }}));
+        let value = if values.len() == 1 { serde_json::json!(values[0]) } else { serde_json::json!(values) };
+        return s.run("polyPinUV", serde_json::json!({"args": names, "value": value}));
     }
     each(s, a, "texBrushUVs", label, "polyTweakUV", |m, _t, tp| {
         let n = tp.maps.len();
         let pinned: Vec<bool> = {
-            let pin = m.corner_attrs().get::<f32>("uvPin");
-            tp.maps.iter().map(|cs| cs.iter().any(|&c| pin.get(c as usize).is_some_and(|&p| p > 0.5))).collect()
+            let pin = m.corner_attrs().get::<f32>(uv_ops::PIN);
+            tp.maps.iter().map(|cs| cs.iter().any(|&c| pin.get(c as usize).is_some_and(|&p| p > 0.0))).collect()
         };
         let mut pos: Vec<DVec2> = tp.maps.iter().map(|cs| uv_at(m, cs[0])).collect();
         let mut near: Vec<Vec<usize>> = vec![Vec::new(); n];

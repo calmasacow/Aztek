@@ -401,6 +401,9 @@ impl Keys {
     /// The curve between its first and last key.
     pub(crate) fn eval_inside(&self, t: f64, weighted: bool) -> f64 {
         let ks = &self.keys;
+        if ks.is_empty() {
+            return 0.0;
+        }
         let i = ks.partition_point(|k| k.t <= t);
         if i == 0 {
             return ks[0].v;
@@ -776,6 +779,12 @@ pub fn is_curve(g: &Graph, id: NodeId) -> bool {
 }
 
 pub fn keys_of(g: &Graph, curve: NodeId) -> Keys {
+    if crate::characters::is_clip_curve(g, curve) {
+        let mut k = crate::characters::clip_curve_keys(g, curve).unwrap_or_default();
+        let weighted = g.node(curve).is_some_and(|n| n.data().bool(WEIGHTED)) || k.weighted;
+        k.weighted = weighted;
+        return k;
+    }
     match g.node(curve).map(|n| n.data().value(KEYS)) {
         Some(PlugValue::Data(Some(k))) => {
             let mut k = k.as_any().downcast_ref::<Keys>().cloned().unwrap_or_default();
@@ -787,6 +796,14 @@ pub fn keys_of(g: &Graph, curve: NodeId) -> Keys {
 }
 
 pub fn set_keys(g: &mut Graph, curve: NodeId, k: Keys) -> CmdResult<()> {
+    if crate::characters::is_clip_curve(g, curve) {
+        crate::characters::write_clip_curve_keys(g, curve, &k)?;
+        let weighted = k.weighted;
+        let data: Arc<dyn crate::plug::Data> = Arc::new(k);
+        g.set_value(PlugRef::new(curve, KEYS as i32), PlugValue::Data(Some(data)))?;
+        g.set_value(PlugRef::new(curve, WEIGHTED as i32), PlugValue::Bool(weighted))?;
+        return Ok(());
+    }
     let data: Arc<dyn crate::plug::Data> = Arc::new(k);
     g.set_value(PlugRef::new(curve, KEYS as i32), PlugValue::Data(Some(data.clone())))?;
     // Curves under quaternion interpolation each keep a copy of the others' keys: connecting them would be a cycle.
@@ -833,11 +850,19 @@ pub fn curve_of(g: &Graph, p: &PlugRef) -> Option<NodeId> {
 
 /// The channels a curve drives, through mute and blend nodes.
 pub fn driven_by(g: &Graph, curve: NodeId) -> Vec<PlugRef> {
+    if crate::characters::is_clip_curve(g, curve) {
+        return crate::characters::clip_curve_plug(g, curve).into_iter().collect();
+    }
     let mut out = Vec::new();
     for d in g.destinations(&PlugRef::new(curve, OUTPUT as i32)) {
         out.extend(crate::anim_layers::final_plugs(g, d));
     }
     out
+}
+
+/// Whether the channel a curve drives is locked: locked curves keep their keys against canvas edits.
+pub fn curve_locked(g: &Graph, curve: NodeId) -> bool {
+    driven_by(g, curve).iter().any(|p| g.is_locked(p))
 }
 
 /// Every (plug, curve) pair animating a node.
@@ -1668,10 +1693,18 @@ fn register_edit_keys(c: &mut Commands<Session>) {
                     }
                 }
                 let dt = a.float("timeOffset", 0.0);
-                let dv = a.float("valueOffset", 0.0);
+                let dv_in = a.float("valueOffset", 0.0);
+                let value_in = a.get("value").and_then(Value::as_f64);
                 let (itt, ott) = (tangent_flag(a, "inTangentType")?, tangent_flag(a, "outTangentType")?);
                 let mut n = 0;
                 for (curve, idx) in by_curve {
+                    if curve_locked(&s.graph, curve) {
+                        continue;
+                    }
+                    // Values and offsets arrive in the current units when called from a script or the interface.
+                    let vu = aztek_ops::units::factor(curve_unit(&s.graph, curve));
+                    let dv = if aztek_ops::units::user_call() { dv_in * vu } else { dv_in };
+                    let value = value_in.map(|v| if aztek_ops::units::user_call() { v * vu } else { v });
                     let mut k = keys_of(&s.graph, curve);
                     if a.bool("delete") {
                         let mut i = 0;
@@ -1681,7 +1714,7 @@ fn register_edit_keys(c: &mut Commands<Session>) {
                             keep
                         });
                         n += idx.len();
-                        if k.keys.is_empty() {
+                        if k.keys.is_empty() && !crate::characters::is_clip_curve(&s.graph, curve) {
                             let drives = driven_by(&s.graph, curve);
                             let vals: Vec<(PlugRef, f64)> = drives.iter().map(|p| (*p, plug_scalar(&mut s.graph, p))).collect();
                             s.graph.delete_node(curve)?;
@@ -1700,7 +1733,7 @@ fn register_edit_keys(c: &mut Commands<Session>) {
                             key.breakdown = b;
                         }
                         key.t = a.get("time").and_then(Value::as_f64).unwrap_or(key.t + dt);
-                        key.v = a.get("value").and_then(Value::as_f64).unwrap_or(key.v + dv);
+                        key.v = value.unwrap_or(key.v + dv);
                         if let Some(t) = itt {
                             key.itt = t;
                         }

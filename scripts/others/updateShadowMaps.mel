@@ -1,0 +1,58 @@
+// updateShadowMaps: pick lights whose shadow maps are regenerated.
+
+proc createUpdateShadowMapsWindow(string $callback)
+{
+	if (`window -exists updateShadowMapsWindow`) {
+		deleteUI updateShadowMapsWindow;
+	}
+
+	window -title ("Updated Shadow Maps") updateShadowMapsWindow;
+	formLayout mainForm;
+
+	formLayout textForm;
+	text -label ("Select the lights whose shadow maps are updated:") shadowText;
+	formLayout -edit -attachForm shadowText "left" 5 -attachForm shadowText "right" 5
+		-attachForm shadowText "top" 5 -attachForm shadowText "bottom" 5 textForm;
+	setParent ..;
+
+	formLayout listForm;
+	textScrollList -allowMultiSelection true shadowList;
+	string $lights[] = `ls -lights`;
+	for ($light in $lights) {
+		textScrollList -edit -append $light shadowList;
+	}
+	formLayout -edit -attachForm shadowList "left" 5 -attachForm shadowList "right" 5
+		-attachForm shadowList "top" 5 -attachForm shadowList "bottom" 5 listForm;
+	setParent ..;
+
+	formLayout buttonForm;
+	button -label ("OK") -command ($callback + " updateShadowMapsWindow") shadowOk;
+	button -label ("Cancel") -command "deleteUI updateShadowMapsWindow" shadowCancel;
+	formLayout -edit
+		-attachForm shadowOk "left" 5 -attachPosition shadowOk "right" 5 1
+		-attachForm shadowOk "top" 5 -attachForm shadowOk "bottom" 5
+		-attachPosition shadowCancel "left" 5 1 -attachForm shadowCancel "right" 5
+		-attachForm shadowCancel "top" 5 -attachForm shadowCancel "bottom" 5 buttonForm;
+	setParent ..;
+
+	formLayout -edit
+		-attachForm textForm "left" 0 -attachForm textForm "right" 0 -attachForm textForm "top" 0
+		-attachForm listForm "left" 0 -attachForm listForm "right" 0
+		-attachControl listForm "top" 0 textForm -attachControl listForm "bottom" 0 buttonForm
+		-attachForm buttonForm "left" 0 -attachForm buttonForm "right" 0 -attachForm buttonForm "bottom" 0 mainForm;
+
+	setParent ..;
+	showWindow updateShadowMapsWindow;
+}
+
+global proc updateShadowMapsCallback(string $window)
+{
+	if (`window -exists $window`) {
+		deleteUI $window;
+	}
+}
+
+global proc updateShadowMaps()
+{
+	createUpdateShadowMapsWindow("updateShadowMapsCallback");
+}

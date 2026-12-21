@@ -1,0 +1,58 @@
+// doExportCharacterMapArgList: writes a character map MEL file describing the two characters.
+
+proc printHeader(string $fileName, int $fileId, string $character1, string $character2)
+{
+	fprint $fileId ("// Character map from " + $character1 + " to " + $character2 + "\n");
+	fprint $fileId ("global proc " + $fileName + "()\n{\n");
+}
+
+proc printRemoveOldMap(int $fileId, string $character1, string $character2)
+{
+	fprint $fileId ("\t// Remove the old map between " + $character1 + " and " + $character2 + "\n");
+}
+
+proc printSubcharacters(int $fileId, string $subCharacters1[], string $subCharacters2[])
+{
+	for ($i = 0; $i < size($subCharacters1) && $i < size($subCharacters2); $i++)
+		fprint $fileId ("\t// " + $subCharacters1[$i] + " -> " + $subCharacters2[$i] + "\n");
+}
+
+proc printFileEnd(int $fileId)
+{
+	fprint $fileId "}\n";
+}
+
+global proc printCharacterArrays(int $fileId, string $character1, string $character2)
+{
+	string $sub1[] = {};
+	string $sub2[] = {};
+	catchQuiet($sub1 = `character -query -nodesOnly $character1`);
+	catchQuiet($sub2 = `character -query -nodesOnly $character2`);
+	printSubcharacters($fileId, $sub1, $sub2);
+}
+
+global proc int exportCharacterMap(string $fileName, string $fileType)
+{
+	string $characters[] = `ls -selection -type character`;
+	if (size($characters) < 2 || $fileName == "") {
+		warning "Select two characters and give a file name.";
+		return 0;
+	}
+	int $file = 0;
+	catchQuiet($file = `fopen $fileName "w"`);
+	if (!$file)
+		return 0;
+	printHeader($fileName, $file, $characters[0], $characters[1]);
+	printRemoveOldMap($file, $characters[0], $characters[1]);
+	printCharacterArrays($file, $characters[0], $characters[1]);
+	printFileEnd($file);
+	catchQuiet(`fclose $file`);
+	return 1;
+}
+
+global proc doExportCharacterMapArgList(string $version, string $args[])
+{
+	string $fileName = size($args) > 0 ? $args[0] : "";
+	string $fileType = size($args) > 1 ? $args[1] : "mel";
+	exportCharacterMap($fileName, $fileType);
+}

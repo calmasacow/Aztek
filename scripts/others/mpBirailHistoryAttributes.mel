@@ -1,0 +1,9 @@
+// mpBirailHistoryAttributes: retired; the Birail history is edited through its node now.
+
+global proc mpBirailHistoryAttributes(string $parent, string $node)
+{
+	if (`exists obsoleteProc`)
+		obsoleteProc("mpBirailHistoryAttributes", "mpBirailHistoryAttributes.mel");
+	else
+		warning "mpBirailHistoryAttributes is obsolete.";
+}

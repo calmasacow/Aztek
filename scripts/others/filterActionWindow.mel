@@ -1,0 +1,67 @@
+// filterActionWindow: a small window that lists and runs the item filters.
+global string $gFilterActionList = "filterActionList";
+global string $gFilterObjectList = "filterObjectList";
+
+global proc refreshFilterList()
+{
+    global string $gFilterActionList;
+    if (!`textScrollList -exists $gFilterActionList`) return;
+    textScrollList -e -removeAll $gFilterActionList;
+    string $filters[] = `ls -type "itemFilter"`;
+    for ($f in $filters) textScrollList -e -append $f $gFilterActionList;
+}
+
+global proc refreshObjectList()
+{
+    global string $gFilterObjectList;
+    if (!`textScrollList -exists $gFilterObjectList`) return;
+    textScrollList -e -removeAll $gFilterObjectList;
+    string $objs[] = `ls -sl`;
+    for ($o in $objs) textScrollList -e -append $o $gFilterObjectList;
+}
+
+global proc objectListCommand()
+{
+    global string $gFilterObjectList;
+    refreshObjectList();
+}
+
+global proc filterActionMenuCB(string $action)
+{
+    global string $gFilterActionList;
+    if ($action == "add") {
+        string $name = `textFieldGrp -q -text filterNameField`;
+        if ($name != "") catchQuiet(`itemFilter -byName $name`);
+        refreshFilterList();
+    } else if ($action == "delete") {
+        string $sel[] = `textScrollList -q -selectItem $gFilterActionList`;
+        for ($f in $sel) catchQuiet(`delete $f`);
+        refreshFilterList();
+    } else if ($action == "apply") {
+        string $sel[] = `textScrollList -q -selectItem $gFilterActionList`;
+        if (size($sel) > 0) catchQuiet(`select -r (`ls -selection`)`);
+    }
+}
+
+global proc filterActionWindow()
+{
+    global string $gFilterActionList;
+    global string $gFilterObjectList;
+    if (`window -exists filterActionWindow`) { showWindow filterActionWindow; return; }
+    window -title "Filter Actions" filterActionWindow;
+    columnLayout -adjustableColumn true;
+        rowColumnLayout -numberOfColumns 2 -columnWidth 1 220 -columnWidth 2 220;
+            textScrollList -numberOfRows 10 $gFilterActionList;
+            textScrollList -numberOfRows 10 $gFilterObjectList;
+        setParent ..;
+        textFieldGrp -label "Name" filterNameField;
+        rowLayout -numberOfColumns 3;
+            button -label "Add" -command "filterActionMenuCB(\"add\")";
+            button -label "Delete" -command "filterActionMenuCB(\"delete\")";
+            button -label "Refresh" -command "refreshFilterList; objectListCommand";
+        setParent ..;
+    setParent ..;
+    refreshFilterList();
+    refreshObjectList();
+    showWindow filterActionWindow;
+}

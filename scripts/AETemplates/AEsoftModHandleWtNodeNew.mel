@@ -1,0 +1,44 @@
+// Display the connected driver and retarget both picker actions when the selection changes.
+
+global proc AEsoftModHandleWtNodeReplace(string $attr)
+{
+    string $parts[];
+    tokenize($attr, ".", $parts);
+    string $owner = $parts[0];
+    string $field = $parts[1] + "WtNode";
+    string $links[];
+    if (`objExists $attr`)
+        $links = `listConnections $attr`;
+    // The host also stores drivers directly on the deformer without a handle plug.
+    if (!size($links))
+        catchQuiet($links = `softMod -query -weightedNode $owner`);
+    string $driver = $owner;
+    if (size($links))
+        $driver = $links[0];
+    else {
+        string $parents[] = `listRelatives -parent $owner`;
+        if (size($parents))
+            $driver = $parents[0];
+    }
+    // Resolve the deformer before replacing its connection to the handle.
+    string $target = $owner;
+    string $effects[] = `listConnections -source false -destination true -type softMod $owner`;
+    if (size($effects))
+        $target = $effects[0];
+    string $read = "string $pickedDriver = `textFieldButtonGrp -q -text " + $field + "`; ";
+    string $assign = "softMod -edit -bindState 1 -weightedNode $pickedDriver $pickedDriver " + $target;
+    string $refresh = "AEsoftModHandleWtNodeReplace \"" + $target + "." + $parts[1] + "\";";
+    textFieldButtonGrp -edit -text $driver
+        -changeCommand ($read + "if (catch(`" + $assign + "`)) " + $refresh)
+        -buttonCommand ($read + "select -replace $pickedDriver; editSelected;") $field;
+}
+
+global proc AEsoftModHandleWtNodeNew(string $attr)
+{
+    string $parts[];
+    tokenize($attr, ".", $parts);
+    columnLayout -adjustableColumn 1 ($parts[1] + "Column");
+    textFieldButtonGrp -label "Weight driver" -buttonLabel ">" ($parts[1] + "WtNode");
+    AEsoftModHandleWtNodeReplace($attr);
+    setParent ..;
+}

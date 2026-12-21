@@ -1,0 +1,8 @@
+// AElocatorInclude: the shape rows under a locator's own section. The shared geometry page opens its own scroll
+// layout, so this page adds the dependency-node rows itself and leaves the geometry page to a shape that opens one.
+
+global proc AElocatorInclude(string $nodeName)
+{
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtHide({"localPosition", "localScale"});
+}

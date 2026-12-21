@@ -1,0 +1,14 @@
+// texGetShellAreas: prefix each shell string with the UV area of its faces.
+global proc string[] texGetShellAreas(string $shellList[], int $progressBar)
+{
+    string $out[];
+    for ($shell in $shellList) {
+        string $uvs[] = stringToStringArray($shell, " ");
+        string $faces[] = `polyListComponentConversion -fromUV -toFace $uvs`;
+        float $areas[] = `polyEvaluate -uvFaceArea $faces`;
+        float $sum = 0.0;
+        for ($a in $areas) $sum += $a;
+        $out[size($out)] = ((string)$sum + "%" + $shell);
+    }
+    return $out;
+}

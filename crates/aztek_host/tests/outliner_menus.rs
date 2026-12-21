@@ -22,3 +22,17 @@ fn display_menu_words_change_the_list() {
     assert_eq!(find(&asked, "s1").unwrap()["children"][0]["name"], "a");
     assert!(find(&asked, "b").is_some());
 }
+
+#[test]
+fn expanded_joint_identity_survives_rename() {
+    let mut c = Core::new();
+    c.mel_checked("joint -n arm; joint -n hand; joint -n tip;").unwrap();
+    let before = aztek_host::query::outliner(&c, "");
+    let arm = &find(&before, "arm").unwrap()["uuid"];
+    let hand = &find(&before, "hand").unwrap()["uuid"];
+    assert_ne!(arm, hand);
+    c.mel_checked("rename arm shoulder;").unwrap();
+    let after = aztek_host::query::outliner(&c, "");
+    assert_eq!(find(&after, "shoulder").unwrap()["uuid"], *arm);
+    assert_eq!(find(&after, "hand").unwrap()["uuid"], *hand);
+}

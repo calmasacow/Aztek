@@ -1,0 +1,14 @@
+// createEmptyStereoCameraSet: makes an empty camera set, the container a stereo rig adds its left and right cameras
+// to. The camera set node type is optional in this build.
+
+global proc createEmptyStereoCameraSet()
+{
+	string $set = "";
+	catchQuiet($set = `createNode "cameraSet"`);
+	if ($set == "") {
+		optionVar -intValue createEmptyStereoCameraSetRequest 1;
+		warning "The cameraSet node type is not in this build.";
+		return;
+	}
+	optionVar -stringValue createEmptyStereoCameraSetLast $set;
+}

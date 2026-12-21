@@ -1,0 +1,11 @@
+// modellingProperties: retired; the modelling tools build their property sheets themselves now.
+
+global proc modellingProperties(string $ctxcmd, string $name, string $producing, string $historyReset,
+	string $historyAttributes, string $historyLink, int $showOutputStyle, int $showKeepOriginals,
+	int $showCurveRange, int $showRebuild)
+{
+	if (`exists obsoleteProc`)
+		obsoleteProc("modellingProperties", "modellingProperties.mel");
+	else
+		warning "modellingProperties is obsolete.";
+}

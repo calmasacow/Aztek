@@ -613,6 +613,9 @@ fn filter_each(s: &mut Session, a: &Args, kind: &str, curves: &[(PlugRef, NodeId
     let fps = anim::fps();
     let mut n = 0;
     for (_, c) in curves {
+        let unit = aztek_ops::units::factor(anim::curve_unit(&s.graph, *c));
+        let user = aztek_ops::units::user_call();
+        let value_tol = |v: f64| if user { v * unit } else { v };
         let k = anim::keys_of(&s.graph, *c);
         if k.keys.is_empty() {
             continue;
@@ -647,15 +650,16 @@ fn filter_each(s: &mut Session, a: &Args, kind: &str, curves: &[(PlugRef, NodeId
             }
             "peakRemover" => {
                 let span = k.keys.iter().map(|x| x.v).fold(f64::NEG_INFINITY, f64::max) - k.keys.iter().map(|x| x.v).fold(f64::INFINITY, f64::min);
-                remove_peaks(&k, a.get("tolerance").and_then(Value::as_f64).unwrap_or(0.1 * span), lo, hi)
+                let tol = a.get("tolerance").and_then(Value::as_f64).map(value_tol).unwrap_or(0.1 * span);
+                remove_peaks(&k, tol, lo, hi)
             }
             "keyReducer" => {
                 let span = k.keys.iter().map(|x| x.v).fold(f64::NEG_INFINITY, f64::max) - k.keys.iter().map(|x| x.v).fold(f64::INFINITY, f64::min);
                 // -pm 1 (the default): -pre is a percentage of the curve's range; -pm 0: a value.
-                let tol = if a.int("precisionMode", 1) == 0 { a.float("precision", 5.0) } else { a.float("precision", 5.0) * 0.01 * span };
+                let tol = if a.int("precisionMode", 1) == 0 { value_tol(a.float("precision", 5.0)) } else { a.float("precision", 5.0) * 0.01 * span };
                 reduce(&k, tol, 0.0, Some((lo, hi)))
             }
-            _ => reduce(&k, a.float("tolerance", 0.05), a.float("timeTolerance", 0.05), Some((lo, hi))),
+            _ => reduce(&k, value_tol(a.float("tolerance", 0.05)), a.float("timeTolerance", 0.05), Some((lo, hi))),
         };
         anim::set_keys(&mut s.graph, *c, new)?;
         n += 1;

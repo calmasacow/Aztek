@@ -1,0 +1,94 @@
+// AEnurbsTessellateTemplate: the NURBS tessellation page and its format-dependent rows.
+proc tessDim(string $node, string $attr, int $dim) { catchQuiet(`editorTemplate -dimControl $node $attr $dim`); }
+
+global proc AEnurbsUseChordHeightControls(string $nodeName)
+{
+    int $use = 0; catchQuiet($use = `getAttr ($nodeName + ".useChordHeight")`);
+    tessDim($nodeName, "chordHeight", $use == 0);
+}
+
+global proc AEnurbsUseChordHeightRatioControls(string $nodeName)
+{
+    int $use = 0; int $format = 0;
+    catchQuiet($use = `getAttr ($nodeName + ".useChordHeightRatio")`);
+    catchQuiet($format = `getAttr ($nodeName + ".format")`);
+    tessDim($nodeName, "chordHeightRatio", ($use == 0 && $format == 2));
+}
+
+global proc AEnurbsCheckTessSmoothEdge(string $nodeName)
+{
+    int $on = 0; catchQuiet($on = `getAttr ($nodeName + ".smoothEdge")`);
+    tessDim($nodeName, "smoothEdgeRatio", !$on);
+}
+
+global proc AEnurbsFormatControls(string $nodeName)
+{
+    int $format = 0;
+    catchQuiet($format = `getAttr ($nodeName + ".format")`);
+    int $explicit = 1;
+    catchQuiet($explicit = `getAttr ($nodeName + ".explicitTessellationAttributes")`);
+    if (!$explicit) $format = 4;
+    int $dimSimple = ($format == 4);
+    for ($a in {"polygonType", "format", "matchNormalDir", "normalizeTrimmedUVRange"}) tessDim($nodeName, $a, $dimSimple);
+    if ($format == 0 || $format == 4) {
+        for ($a in {"uType", "uNumber", "vType", "vNumber", "useChordHeight", "chordHeight", "useChordHeightRatio", "chordHeightRatio", "polygonCount", "fractionalTolerance", "minEdgeLength", "delta"})
+            tessDim($nodeName, $a, 1);
+    } else if ($format == 1) {
+        for ($a in {"uType", "uNumber", "vType", "vNumber", "useChordHeight", "chordHeight", "useChordHeightRatio", "chordHeightRatio"}) tessDim($nodeName, $a, 1);
+        tessDim($nodeName, "polygonCount", 0);
+        for ($a in {"fractionalTolerance", "minEdgeLength", "delta"}) tessDim($nodeName, $a, 0);
+    } else {
+        for ($a in {"uType", "uNumber", "vType", "vNumber", "useChordHeight", "chordHeight", "useChordHeightRatio", "chordHeightRatio"}) tessDim($nodeName, $a, 0);
+        tessDim($nodeName, "polygonCount", 1);
+        for ($a in {"fractionalTolerance", "minEdgeLength", "delta"}) tessDim($nodeName, $a, 1);
+        AEnurbsUseChordHeightControls($nodeName);
+        AEnurbsUseChordHeightRatioControls($nodeName);
+    }
+    if ($explicit) {
+        int $dimFactor = ($format == 4);
+        for ($a in {"uDivisionsFactor", "vDivisionsFactor", "curvatureTolerance"}) tessDim($nodeName, $a, $dimFactor);
+    }
+}
+
+global proc AEnurbsAdvancedTessControls(string $nodeName)
+{
+    editorTemplate -beginLayout "Advanced Tessellation";
+        editorTemplate -addControl "polygonType";
+        editorTemplate -addControl "format" "AEnurbsFormatControls";
+        editorTemplate -addControl "matchNormalDir";
+        editorTemplate -addControl "normalizeTrimmedUVRange";
+        editorTemplate -beginLayout "General Tessellation";
+            for ($a in {"uType", "uNumber", "vType", "vNumber"}) editorTemplate -addControl $a;
+            editorTemplate -addControl "useChordHeight" "AEnurbsUseChordHeightControls";
+            editorTemplate -addControl "chordHeight";
+            editorTemplate -addControl "useChordHeightRatio" "AEnurbsUseChordHeightRatioControls";
+            editorTemplate -addControl "chordHeightRatio";
+            editorTemplate -addControl "edgeSwap";
+        editorTemplate -endLayout;
+        editorTemplate -beginLayout "Polygon Count";
+            editorTemplate -addControl "polygonCount";
+        editorTemplate -endLayout;
+        editorTemplate -beginLayout "Standard Fit";
+            for ($a in {"chordHeightRatio", "fractionalTolerance", "minEdgeLength", "delta"}) editorTemplate -addControl $a;
+        editorTemplate -endLayout;
+    editorTemplate -endLayout;
+}
+
+global proc AEnurbsTessellateTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+        editorTemplate -beginLayout "NURBS Tessellate History" -collapse false;
+            editorTemplate -addControl "explicitTessellationAttributes" "AEnurbsFormatControls";
+            editorTemplate -beginLayout "Simple Tessellation Options";
+                for ($a in {"curvatureTolerance", "uDivisionsFactor", "vDivisionsFactor"}) editorTemplate -addControl $a;
+            editorTemplate -endLayout;
+            AEnurbsAdvancedTessControls($nodeName);
+            editorTemplate -beginLayout "Common Tessellation Options";
+                editorTemplate -addControl "smoothEdge" "AEnurbsCheckTessSmoothEdge";
+                editorTemplate -addControl "smoothEdgeRatio";
+                editorTemplate -addControl "edgeSwap";
+            editorTemplate -endLayout;
+        editorTemplate -endLayout;
+        editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

@@ -1,0 +1,13 @@
+// newToOldRotateOrder: the old numerical rotate order that matches a new rotate order index.
+
+global proc int newToOldRotateOrder(int $input)
+{
+	switch ($input) {
+	case 1: return 7961208;
+	case 2: return 8026233;
+	case 3: return 7895673;
+	case 4: return 7960698;
+	case 5: return 8026488;
+	}
+	return 7895418;
+}

@@ -1,0 +1,50 @@
+// shelf_Polygons: fills the Polygons shelf tab with its tool buttons.
+
+global proc shelf_Polygons()
+{
+    string $commands[] = {
+        "CreatePolygonSphere",
+        "CreatePolygonCube",
+        "CreatePolygonCylinder",
+        "CreatePolygonCone",
+        "CreatePolygonTorus",
+        "CreatePolygonPlane",
+        "CreatePolygonDisc",
+        "CreatePolygonPlatonic",
+        "CreatePolygonSuperEllipse",
+        "CreateSweepMesh",
+        "CreatePolygonType",
+        "CreatePolygonSVG",
+        "OpenContentBrowser",
+        "CenterPivot",
+        "DeleteHistory",
+        "FreezeTransformations",
+        "PolygonBooleanDifference",
+        "CombinePolygons",
+        "ExtractFace",
+        "MirrorPolygonGeometry",
+        "SmoothPolygon",
+        "ReducePolygon",
+        "PolyRemesh",
+        "PolyRetopo",
+        "PolyExtrude",
+        "SmartExtrude",
+        "BridgeOrFill",
+        "BevelPolygon",
+        "PolyMerge",
+        "MergeToCenter",
+        "FlipTriangleEdge",
+        "DuplicateFace",
+        "PolygonCollapse",
+        "PolyCircularize",
+        "MultiCutTool",
+        "MergeVertexTool",
+        "QuadDrawTool"
+    };
+    for ($command in $commands) {
+        string $label = $command;
+        if (`exists runTimeCommand`)
+            catchQuiet($label = `runTimeCommand -query -label $command`);
+        catchQuiet(`shelfButton -label $label -image1 "commandButton.png" -command $command`);
+    }
+}

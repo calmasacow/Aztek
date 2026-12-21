@@ -1,0 +1,52 @@
+// RenRenderMenu: the Rendering menu set's Render menu and renderer submenu.
+
+global proc updateReRenderMenu(string $parent)
+{
+	string $oldParent = `setParent -query`;
+	setParent -menu $parent;
+	string $layer = "";
+	if (`exists currentRenderLayerLabel`)
+		catchQuiet($layer = currentRenderLayerLabel());
+	string $label = "Render Using";
+	if ($layer != "")
+		$label = "Render " + $layer + " Using";
+	if (`menuItem -exists renMenuRenderUsingItemMenuItem`)
+		catchQuiet(`menuItem -edit -label $label renMenuRenderUsingItemMenuItem`);
+	catchQuiet(`setParent $oldParent`);
+}
+
+global proc RenRenderMenu(string $parent)
+{
+	setParent -menu $parent;
+	if (`menu -query -numberOfItems $parent` != 0) {
+		if (`exists updateMayaRenderMenu`)
+			catchQuiet(`updateMayaRenderMenu($parent)`);
+		return;
+	}
+	menuItem -divider true -dividerLabel "Render Settings";
+	menuItem -label "Render Settings" -command "unifiedRenderGlobalsWindow" RenRenderSettingsItem;
+	menuItem -label "Render Using" -subMenu true renMenuRenderUsingItemMenuItem;
+		menu -edit -postMenuCommand "buildRenderMenuRenderUsingSubmenu renMenuRenderUsingItemMenuItem" renMenuRenderUsingItemMenuItem;
+		setParent -menu ..;
+	if (`exists mayaRenderMenu`)
+		catchQuiet(`mayaRenderMenu($parent)`);
+	setParent -menu $parent;
+}
+
+global proc buildRenderMenuRenderUsingSubmenu(string $subMenuName)
+{
+	popupMenu -edit -deleteAllItems $subMenuName;
+	setParent -menu $subMenuName;
+	string $renderers[] = {};
+	catchQuiet($renderers = `renderer -query -namesOfAvailableRenderers`);
+	string $current = "";
+	catchQuiet($current = currentRenderer());
+	int $index = 0;
+	for ($renderer in $renderers) {
+		string $uiName = $renderer;
+		catchQuiet($uiName = `renderer -query -rendererUIName $renderer`);
+		menuItem -label $uiName -radioButton ($renderer == $current)
+			-command ("setCurrentRenderer " + $renderer) ("renderUsingItemSubMenu" + $index);
+		$index++;
+	}
+}

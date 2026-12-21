@@ -1,0 +1,43 @@
+// Convert file textures to the baked texture format.
+
+proc string _botFileTail(string $file)
+{
+    int $length = `size $file`;
+    for ($i = $length; $i > 0; $i--)
+    {
+        string $char = `substring $file $i $i`;
+        if ($char == "/" || $char == "\\")
+            return `substring $file ($i + 1) $length`;
+    }
+    return $file;
+}
+
+global proc botifyAll(int $verb, int $minRes, string $outputDir, int $force, int $absolute)
+{
+    string $textures[] = `ls -type file`;
+    for ($texture in $textures)
+    {
+        string $source = `getAttr ($texture + ".fileTextureName")`;
+        if ($source == "")
+            continue;
+        string $target = $source + ".bot";
+        if ($outputDir != "")
+            $target = $outputDir + "/" + _botFileTail($source) + ".bot";
+        string $command = "makebot -checkres " + $minRes;
+        if (!$force)
+            $command += " -c";
+        if ($verb)
+            $command += " -v";
+        $command += " -i \"" + $source + "\" -o \"" + $target + "\"";
+        string $result = "";
+        if (`exists makebot` && !catch($result = `eval($command)`))
+        {
+            if ($result != "")
+            {
+                setAttr -type "string" ($texture + ".fileTextureName")
+                    ($absolute ? $result : $target);
+                setAttr ($texture + ".useCache") 1;
+            }
+        }
+    }
+}

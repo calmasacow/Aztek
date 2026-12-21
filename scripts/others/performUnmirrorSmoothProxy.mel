@@ -1,0 +1,52 @@
+// performUnmirrorSmoothProxy: the Unmirror Smooth Proxy option box, its callbacks and its action.
+
+proc polyUnmirrorSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Unmirror Smooth Proxy" -intValue polyUnmirrorAllSelected 1;
+}
+
+proc string polyUnmirrorOptions()
+{
+	return " -allSelected " + (`optionVar -query polyUnmirrorAllSelected`);
+}
+
+proc string polyUnmirrorHelp()
+{
+	return "Unmirror Smooth Proxy";
+}
+
+proc string polyUnmirrorAssembleCmd()
+{
+	return "polyUnmirror" + polyUnmirrorOptions();
+}
+
+global proc performUnmirrorSmoothProxySetup(string $parent, int $forceFactorySettings)
+{
+	polyUnmirrorSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true polyUnmirrorLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query polyUnmirrorAllSelected` polyUnmirrorAllCB;
+	setParent ..;
+}
+
+global proc performUnmirrorSmoothProxyCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists polyUnmirrorAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 polyUnmirrorAllCB`);
+		optionVar -intValue polyUnmirrorAllSelected $all;
+	}
+}
+
+global proc string performUnmirrorSmoothProxy(int $action)
+{
+	polyUnmirrorSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = polyUnmirrorAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return polyUnmirrorOptions();
+}

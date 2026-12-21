@@ -1,0 +1,53 @@
+// removeDuplicateNetworks: merges the shading networks of newly imported nodes into identical networks
+// already in the scene.
+
+proc string networkSignature(string $engine)
+{
+	string $shaders[] = `listConnections -source true -destination false ($engine + ".surfaceShader")`;
+	if (size($shaders) == 0)
+		return "";
+	string $signature = `nodeType $shaders[0]`;
+	for ($attr in {"color", "transparency", "fileTextureName", "outColor"}) {
+		if (`objExists ($shaders[0] + "." + $attr)`) {
+			string $text = "";
+			float $values[] = {};
+			if (catchQuiet($values = `getAttr ($shaders[0] + "." + $attr)`)) {
+				string $plain = "";
+				if (!catchQuiet($plain = `getAttr ($shaders[0] + "." + $attr)`))
+					$text = $plain;
+			} else {
+				for ($value in $values)
+					$text += $value + " ";
+			}
+			$signature += $attr + "=" + $text;
+		}
+	}
+	string $upstream[] = `listConnections -source true -destination false $shaders[0]`;
+	for ($node in $upstream)
+		$signature += "|" + `nodeType $node`;
+	return $signature;
+}
+
+global proc removeDuplicateNetworks(string $importedNodes[])
+{
+	if (!`optionVar -exists removeDuplicateShadingNetworksOnImport`)
+		return;
+	if (!`optionVar -query removeDuplicateShadingNetworksOnImport`)
+		return;
+	string $imported[] = `ls -type shadingEngine $importedNodes`;
+	string $existing[] = `ls -type shadingEngine`;
+	$existing = stringArrayRemove($imported, $existing);
+	for ($engine in $imported) {
+		string $signature = networkSignature($engine);
+		if ($signature == "")
+			continue;
+		for ($other in $existing) {
+			if (networkSignature($other) != $signature)
+				continue;
+			string $members[] = `sets -query $engine`;
+			for ($member in $members)
+				catchQuiet(`sets -edit -forceElement $other $member`);
+			break;
+		}
+	}
+}

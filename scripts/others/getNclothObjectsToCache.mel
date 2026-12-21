@@ -1,0 +1,55 @@
+// getNclothObjectsToCache: the nucleus objects to cache from the selection, with cache-group companions.
+
+global proc string[] getNclothObjectsToCache(int $showError)
+{
+	string $shapes[];
+	if (`exists getGeometriesToCache`)
+		$shapes = getGeometriesToCache();
+
+	string $selected[] = `ls -selection -type transform`;
+	for ($transform in $selected) {
+		string $hairs[] = `listRelatives -parent -noIntermediate -shapes $transform`;
+		for ($hair in $hairs)
+			if (`nodeType $hair` == "hairSystem" || `nodeType $hair` == "pfxHair")
+				$shapes[size($shapes)] = $hair;
+	}
+
+	string $objects[];
+	if (size($shapes) == 0) {
+		$objects = `ls -selection -type nBase`;
+	} else {
+		for ($shape in $shapes) {
+			string $type = `nodeType $shape`;
+			if ($type != "hairSystem" && $type != "pfxHair" && `exists findTypeInHistory`) {
+				string $base = findTypeInHistory($shape, "nBase", 0, 1);
+				if ($base != "")
+					$objects[size($objects)] = $base;
+			}
+			if (`exists findTypeInHistory`) {
+				string $hair = findTypeInHistory($shape, "hairSystem", 0, 1);
+				if ($hair != "")
+					$objects[size($objects)] = $hair;
+			}
+		}
+	}
+
+	if (`exists findExistingCaches`) {
+		int $count = size($objects);
+		for ($i = 0; $i < $count; $i++) {
+			string $caches[] = findExistingCaches($objects[$i]);
+			for ($cache in $caches) {
+				string $geometries[] = `cacheFile -query -geometry $cache`;
+				for ($geometry in $geometries) {
+					string $bases[] = `ls -type nBase $geometry`;
+					if (size($bases) > 0 && !`stringArrayContains $geometry $objects`)
+						$objects[size($objects)] = $geometry;
+				}
+			}
+		}
+	}
+
+	$objects = stringArrayRemoveDuplicates($objects);
+	if ($showError && size($objects) == 0)
+		error "Select a cloth or particle object to cache.";
+	return $objects;
+}

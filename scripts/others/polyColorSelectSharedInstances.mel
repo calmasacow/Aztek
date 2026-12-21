@@ -1,0 +1,17 @@
+// polyColorSelectSharedInstances: select every instance that shares the current colour set.
+global proc int polyColorSelectSharedInstances()
+{
+    string $sel[] = `ls -sl`;
+    if (size($sel) == 0) { error "Select one mesh with a per-instance colour set."; return 0; }
+    if (size($sel) > 1) { error "Select only one mesh instance."; return 0; }
+    string $current[] = `polyColorSet -q -currentPerInstanceSet $sel[0]`;
+    if (size($current) == 0) {
+        warning "The selected mesh has no per-instance colour set.";
+        select -d;
+        return 0;
+    }
+    string $members[] = `polyColorSet -colorSet $current[0] -q -shareInstances`;
+    if (size($members) > 0) select -add $members;
+    print ("Selected " + size($members) + " shared instances.\n");
+    return 1;
+}

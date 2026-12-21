@@ -1,0 +1,13 @@
+// Show the active dynamics globals node in its editor.
+
+global proc invokeDynGlobalsEditor()
+{
+    string $node = "";
+    if (catch($node = `dynGlobals -q -active`))
+    {
+        warning "No active dynamics globals node.";
+        return;
+    }
+    if ($node != "")
+        eval("showEditor " + $node);
+}

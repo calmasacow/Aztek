@@ -1,0 +1,52 @@
+// performPaintRandom: the Paint Random option box, its callbacks and its action.
+
+proc paintRandomSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Paint Random" -intValue paintRandomAllSelected 1;
+}
+
+proc string paintRandomOptions()
+{
+	return " -allSelected " + (`optionVar -query paintRandomAllSelected`);
+}
+
+proc string paintRandomHelp()
+{
+	return "Paint Random";
+}
+
+proc string paintRandomAssembleCmd()
+{
+	return "paintRandom" + paintRandomOptions();
+}
+
+global proc paintRandomSetup(string $parent, int $forceFactorySettings)
+{
+	paintRandomSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true paintRandomLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query paintRandomAllSelected` paintRandomAllCB;
+	setParent ..;
+}
+
+global proc paintRandomCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists paintRandomAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 paintRandomAllCB`);
+		optionVar -intValue paintRandomAllSelected $all;
+	}
+}
+
+global proc string performPaintRandom(int $action)
+{
+	paintRandomSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = paintRandomAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return paintRandomOptions();
+}

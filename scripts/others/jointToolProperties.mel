@@ -1,0 +1,216 @@
+// jointToolProperties: the Joint Tool's settings. The degrees of freedom, symmetry, scale compensation, limits, IK
+// handle, view-dependent scaling and projected centering go straight to the joint context; the bone radius sliders
+// write the radius optionVars the context reads.
+
+proc jointToolParent(string $parent)
+{
+    if ($parent != "")
+        setParent $parent;
+}
+
+global proc adjustJointRadiusValue(string $scaleCommandArg, string $whichCtx)
+{
+    int $useVariable = 0;
+    if (`checkBoxGrp -exists variableBoneSettings`)
+        $useVariable = `checkBoxGrp -query -value1 variableBoneSettings`;
+    float $value = 1.0;
+    if ($useVariable) {
+        string $slider = $scaleCommandArg + "Slider";
+        if (`floatSliderGrp -exists $slider`)
+            $value = `floatSliderGrp -query -value $slider`;
+    }
+    catchQuiet(`jointCtx -edit ("-" + $scaleCommandArg) $value $whichCtx`);
+    optionVar -floatValue $scaleCommandArg $value;
+}
+
+global proc jointToolPropCallback(string $parent, string $whichCallback)
+{
+    jointToolParent($parent);
+    string $context = `currentCtx`;
+
+    if ($whichCallback == "dofOption") {
+        string $dof = "";
+        if (`checkBoxGrp -exists jpDofCheckBoxGrp`) {
+            if (`checkBoxGrp -query -value1 jpDofCheckBoxGrp`) $dof += "x";
+            if (`checkBoxGrp -query -value2 jpDofCheckBoxGrp`) $dof += "y";
+            if (`checkBoxGrp -query -value3 jpDofCheckBoxGrp`) $dof += "z";
+        }
+        if ($dof == "")
+            $dof = "none";
+        catchQuiet(`jointCtx -edit -degreeOfFreedomJ $dof $context`);
+    } else if ($whichCallback == "worldAxis") {
+        if (`exists jointOrientWorldSelected`)
+            catchQuiet(`jointOrientWorldSelected $parent`);
+        string $axes[];
+        if (`exists jointOrientGetOrientAxes`)
+            catchQuiet($axes = `jointOrientGetOrientAxes $parent`);
+        if (size($axes) >= 2)
+            catchQuiet(`jointCtx -edit -autoJointOrient $axes[0] -secondaryAxisOrient $axes[1] $context`);
+    } else if ($whichCallback == "primaryAxis") {
+        if (`exists jointOrientPrimarySelected`)
+            catchQuiet(`jointOrientPrimarySelected $parent`);
+        string $axes[];
+        if (`exists jointOrientGetOrientAxes`)
+            catchQuiet($axes = `jointOrientGetOrientAxes $parent`);
+        if (size($axes) >= 2)
+            catchQuiet(`jointCtx -edit -autoJointOrient $axes[0] -secondaryAxisOrient $axes[1] $context`);
+    } else if ($whichCallback == "secondaryAxis") {
+        if (`exists jointOrientSecondarySelected`)
+            catchQuiet(`jointOrientSecondarySelected $parent`);
+        string $axes[];
+        if (`exists jointOrientGetOrientAxes`)
+            catchQuiet($axes = `jointOrientGetOrientAxes $parent`);
+        if (size($axes) >= 3)
+            catchQuiet(`jointCtx -edit -autoJointOrient $axes[0] -secondaryAxisOrient $axes[1] -autoPriorityH $axes[2] $context`);
+    } else if ($whichCallback == "secondaryOrientDir" || $whichCallback == "secondaryOrientSgn"
+        || $whichCallback == "secondaryAutoOrient") {
+        string $axes[];
+        if (`exists jointOrientGetOrientAxes`)
+            catchQuiet($axes = `jointOrientGetOrientAxes $parent`);
+        if (size($axes) >= 3)
+            catchQuiet(`jointCtx -edit -autoJointOrient $axes[0] -secondaryAxisOrient $axes[1] -autoPriorityH $axes[2] $context`);
+    } else if ($whichCallback == "scaleCompensateOn" || $whichCallback == "scaleCompensateOff") {
+        catchQuiet(`jointCtx -edit -scaleCompensateJ ($whichCallback == "scaleCompensateOn") $context`);
+    } else if ($whichCallback == "autoLimitsOn" || $whichCallback == "autoLimitsOff") {
+        catchQuiet(`jointCtx -edit -jointAutoLimits ($whichCallback == "autoLimitsOn") $context`);
+    } else if ($whichCallback == "jointSymmetrySettings") {
+        int $axis = 0;
+        if (`optionMenuGrp -exists jointSymmetrySettings`)
+            $axis = `optionMenuGrp -query -select jointSymmetrySettings`;
+        if ($axis <= 1)
+            catchQuiet(`jointCtx -edit -symmetry false $context`);
+        else {
+            string $letters[] = {"x", "y", "z"};
+            catchQuiet(`jointCtx -edit -symmetry true -symmetryAxis $letters[$axis - 2] $context`);
+        }
+    } else if ($whichCallback == "createIKHandleOn" || $whichCallback == "createIKHandleOff") {
+        int $on = ($whichCallback == "createIKHandleOn");
+        if (`frameLayout -exists ikHandleFrame`)
+            frameLayout -edit -enable $on -collapse (!$on) ikHandleFrame;
+        catchQuiet(`jointCtx -edit -createIKHandle $on $context`);
+    } else if ($whichCallback == "smallBoneLength" || $whichCallback == "smallBoneRadius"
+        || $whichCallback == "largeBoneLength" || $whichCallback == "largeBoneRadius") {
+        adjustJointRadiusValue($whichCallback, $context);
+    } else if ($whichCallback == "variableBoneSizeOn" || $whichCallback == "variableBoneSizeOff") {
+        int $on = ($whichCallback == "variableBoneSizeOn");
+        if (`frameLayout -exists boneRadiusFrame`)
+            frameLayout -edit -enable $on -collapse (!$on) boneRadiusFrame;
+        catchQuiet(`jointCtx -edit -variableBoneSize $on $context`);
+    } else if ($whichCallback == "projectedCenteringOn") {
+        catchQuiet(`snapMode -meshCenter 1`);
+    } else if ($whichCallback == "projectedCenteringOff") {
+        catchQuiet(`snapMode -meshCenter 0`);
+    }
+}
+
+proc string jointToolCallback(string $parent, string $which)
+{
+    return "jointToolPropCallback \"" + $parent + "\" \"" + $which + "\"";
+}
+
+global proc jointToolSetCallbacks(string $parent)
+{
+    jointToolParent($parent);
+    if (`checkBoxGrp -exists jpDofCheckBoxGrp`)
+        checkBoxGrp -edit -changeCommand (`jointToolCallback $parent "dofOption"`) jpDofCheckBoxGrp;
+    if (`checkBoxGrp -exists ojWorldAxisGrp`)
+        checkBoxGrp -edit -changeCommand (`jointToolCallback $parent "worldAxis"`) ojWorldAxisGrp;
+    if (`radioButtonGrp -exists ojPrimaryAxisGrp`)
+        radioButtonGrp -edit -changeCommand (`jointToolCallback $parent "primaryAxis"`) ojPrimaryAxisGrp;
+    if (`radioButtonGrp -exists ojSecondaryAxisGrp`)
+        radioButtonGrp -edit -changeCommand (`jointToolCallback $parent "secondaryAxis"`) ojSecondaryAxisGrp;
+    if (`radioButtonGrp -exists ojSecondaryOrientGrp`)
+        radioButtonGrp -edit -changeCommand (`jointToolCallback $parent "secondaryOrientDir"`) ojSecondaryOrientGrp;
+    if (`optionMenu -exists ojSecondaryOrientSignGrp`)
+        optionMenu -edit -changeCommand (`jointToolCallback $parent "secondaryOrientSgn"`) ojSecondaryOrientSignGrp;
+    if (`checkBoxGrp -exists ojSecondaryAutoOrientGrp`)
+        checkBoxGrp -edit -changeCommand (`jointToolCallback $parent "secondaryAutoOrient"`) ojSecondaryAutoOrientGrp;
+    if (`checkBoxGrp -exists scaleCompensate`)
+        checkBoxGrp -edit -onCommand1 (`jointToolCallback $parent "scaleCompensateOn"`)
+            -offCommand1 (`jointToolCallback $parent "scaleCompensateOff"`) scaleCompensate;
+    if (`checkBoxGrp -exists autoLimits`)
+        checkBoxGrp -edit -onCommand1 (`jointToolCallback $parent "autoLimitsOn"`)
+            -offCommand1 (`jointToolCallback $parent "autoLimitsOff"`) autoLimits;
+    if (`optionMenuGrp -exists jointSymmetrySettings`)
+        optionMenuGrp -edit -changeCommand (`jointToolCallback $parent "jointSymmetrySettings"`) jointSymmetrySettings;
+    if (`checkBoxGrp -exists createIKHandle`)
+        checkBoxGrp -edit -onCommand1 (`jointToolCallback $parent "createIKHandleOn"`)
+            -offCommand1 (`jointToolCallback $parent "createIKHandleOff"`) createIKHandle;
+    if (`checkBoxGrp -exists variableBoneSettings`)
+        checkBoxGrp -edit -onCommand1 (`jointToolCallback $parent "variableBoneSizeOn"`)
+            -offCommand1 (`jointToolCallback $parent "variableBoneSizeOff"`) variableBoneSettings;
+    if (`checkBoxGrp -exists projectedCenteringSettings`)
+        checkBoxGrp -edit -onCommand1 (`jointToolCallback $parent "projectedCenteringOn"`)
+            -offCommand1 (`jointToolCallback $parent "projectedCenteringOff"`) projectedCenteringSettings;
+}
+
+global proc updateProjectedCentering()
+{
+    if (!`checkBoxGrp -exists projectedCenteringSettings`)
+        return;
+    int $on = 0;
+    catchQuiet($on = `snapMode -query -meshCenter`);
+    if (`checkBoxGrp -query -value1 projectedCenteringSettings` != $on)
+        checkBoxGrp -edit -value1 $on projectedCenteringSettings;
+}
+
+global proc jointToolProperties()
+{
+    if (`exists jointOrientUtils`)
+        catchQuiet(`jointOrientUtils`);
+    setUITemplate -pushTemplate OptionsTemplate;
+    string $parent = `toolPropertyWindow -query -location`;
+    if ($parent == "")
+        $parent = `setParent -query`;
+    if ($parent != "")
+        setParent $parent;
+
+    columnLayout -adjustableColumn true jointTool;
+        frameLayout -collapsable true -collapse false -label "Joint Settings" jointFrame;
+            columnLayout jointOptions;
+                string $inner = `setParent -query`;
+                checkBoxGrp -label "Degrees of freedom" -numberOfCheckBoxes 3
+                    -labelArray3 "X" "Y" "Z" jpDofCheckBoxGrp;
+                optionMenuGrp -label "Symmetry" jointSymmetrySettings;
+                    menuItem -label "Off";
+                    menuItem -label "X";
+                    menuItem -label "Y";
+                    menuItem -label "Z";
+                checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Scale compensate" scaleCompensate;
+                checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Auto joint limits" autoLimits;
+                checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Create IK handle" createIKHandle;
+                checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "View-dependent scaling" variableBoneSettings;
+                checkBoxGrp -numberOfCheckBoxes 1 -label "" -label1 "Projected centering" projectedCenteringSettings;
+                scriptJob -permanent -parent $inner -event "snapModeChanged" "updateProjectedCentering";
+            setParent ..;
+        setParent ..;
+
+        string $orient = `setParent -query`;
+        if (`exists jointOrientOptionsSetup`)
+            catchQuiet(`jointOrientOptionsSetup $orient`);
+        jointToolSetCallbacks($orient);
+        if (`exists ikHandleOptionLayout`)
+            catchQuiet(`ikHandleOptionLayout $orient true`);
+
+        setParent $orient;
+        frameLayout -collapsable true -collapse false -label "Bone Radius Settings" boneRadiusFrame;
+            columnLayout boneRadiusOptions;
+                floatSliderGrp -field true -label "Short bone length" -minValue 0 -maxValue 50 -value 2 smallBoneLengthSlider;
+                floatSliderGrp -field true -label "Short bone radius" -minValue 0 -maxValue 2 -value 0.25 smallBoneRadiusSlider;
+                floatSliderGrp -field true -label "Long bone length" -minValue 0 -maxValue 50 -value 2 largeBoneLengthSlider;
+                floatSliderGrp -field true -label "Long bone radius" -minValue 0 -maxValue 2 -value 0.25
+                    -fieldMinValue 0.0 -fieldMaxValue 999999 largeBoneRadiusSlider;
+                floatSliderGrp -edit -changeCommand "adjustJointRadiusValue \"smallBoneLength\" `currentCtx`"
+                    -dragCommand "adjustJointRadiusValue \"smallBoneLength\" `currentCtx`" smallBoneLengthSlider;
+                floatSliderGrp -edit -changeCommand "adjustJointRadiusValue \"smallBoneRadius\" `currentCtx`"
+                    -dragCommand "adjustJointRadiusValue \"smallBoneRadius\" `currentCtx`" smallBoneRadiusSlider;
+                floatSliderGrp -edit -changeCommand "adjustJointRadiusValue \"largeBoneLength\" `currentCtx`"
+                    -dragCommand "adjustJointRadiusValue \"largeBoneLength\" `currentCtx`" largeBoneLengthSlider;
+                floatSliderGrp -edit -changeCommand "adjustJointRadiusValue \"largeBoneRadius\" `currentCtx`"
+                    -dragCommand "adjustJointRadiusValue \"largeBoneRadius\" `currentCtx`" largeBoneRadiusSlider;
+            setParent ..;
+        setParent ..;
+    setParent ..;
+
+    setUITemplate -popTemplate;
+}

@@ -1,0 +1,188 @@
+// mash_createTypeExtrudeShader: the material window of the Type tool's extrude, cap and bevel regions, and the connection
+// that puts a shader on one of those regions. Aztek has no Type plug-in, so a region the node does not carry is assigned
+// to the current selection instead, and the node, region and shader are kept in option variables.
+
+// True when the node has the material region attributes the Type plug-in adds.
+proc mctsHasTypeRegions(string $node)
+{
+	if (!`objExists $node`)
+		return 0;
+	return `attributeExists "enableExtrudeShader" $node`;
+}
+
+// A picked material type from the window: creates it and puts it on the region.
+global proc mctsCreateAndAttach(string $typeExtrudeNode, string $typeRegion, string $type)
+{
+	string $shader = "";
+	catchQuiet($shader = `shadingNode -asShader $type`);
+	if ($shader == "")
+		return;
+	attachTypeExtrudeShader($typeExtrudeNode, $typeRegion, $shader);
+}
+
+// Makes the material picked in the window and puts it on the region.
+global proc mctsAssignSelected(string $typeExtrudeNode, string $typeRegion)
+{
+	string $picked[] = {};
+	catchQuiet($picked = `textScrollList -query -selectItem assignMaterialList`);
+	if (!size($picked))
+		return;
+	mctsCreateAndAttach($typeExtrudeNode, $typeRegion, $picked[0]);
+}
+
+global proc createTypeExtrudeShaderWindow(string $typeExtrudeNode, string $typeRegion)
+{
+	if (!`exists createAndAssignShader`)
+		catchQuiet(eval("source \"createAndAssignShader\""));
+	if (!`exists buildShaderMenus`)
+		catchQuiet(eval("source \"buildShaderMenus\""));
+
+	global string $gAssignNewMaterialWindowTreeLister;
+	global string $gAssignNewMaterialWindowLockButton;
+
+	if (!`window -exists assignNewMaterialWindow`) {
+		window -title "Create New Material" -iconName "Create New Material"
+			-menuBar true -maximizeButton false -retain true
+			-widthHeight 300 730 assignNewMaterialWindow;
+
+		menu -label "Options" optionsMenu;
+			menuItem -label "Automatic Attribute Editor"
+				-annotation "Show the new material's attributes when it is made."
+				-checkBox (`optionVar -exists AEpopupWhenCreatingShaders` && `optionVar -query AEpopupWhenCreatingShaders`)
+				-command "optionVar -intValue AEpopupWhenCreatingShaders #1" attrEdPopupItem;
+		setParent -menu ..;
+
+		formLayout assignWindowForm;
+
+			// The materials the window offers: the host's surface shader types.
+			string $list = `textScrollList -numberOfRows 20 -allowMultiSelection false assignMaterialList`;
+			string $types[] = { "standardSurface", "lambert", "blinn", "phong", "phongE", "anisotropic" };
+			for ($type in $types)
+				textScrollList -edit -append $type $list;
+			$gAssignNewMaterialWindowTreeLister = $list;
+
+			$gAssignNewMaterialWindowLockButton =
+				`iconTextCheckBox -width 26 -height 26 -image1 "lock.png"
+					-annotation "Keep the maker open after a material is made."`;
+			button -label "Close" -height 26
+				-command "window -edit -visible false assignNewMaterialWindow"
+				closeButton;
+		setParent ..;
+
+		formLayout -edit
+			-attachForm $gAssignNewMaterialWindowTreeLister "left" 1
+			-attachForm $gAssignNewMaterialWindowTreeLister "right" 1
+			-attachForm $gAssignNewMaterialWindowTreeLister "top" 1
+			-attachControl $gAssignNewMaterialWindowTreeLister "bottom" 5 closeButton
+
+			-attachForm $gAssignNewMaterialWindowLockButton "left" 5
+			-attachNone $gAssignNewMaterialWindowLockButton "right"
+			-attachForm $gAssignNewMaterialWindowLockButton "bottom" 5
+			-attachNone $gAssignNewMaterialWindowLockButton "top"
+
+			-attachControl closeButton "left" 0 $gAssignNewMaterialWindowLockButton
+			-attachForm closeButton "right" 5
+			-attachForm closeButton "bottom" 5
+			-attachNone closeButton "top"
+			assignWindowForm;
+
+		// Picking a material makes it and puts it on the region.
+		button -label "Assign"
+			-command ("mctsAssignSelected \"" + $typeExtrudeNode + "\", \"" + $typeRegion + "\"")
+			assignMaterialButton;
+	} else {
+		window -edit -title "Create New Material" assignNewMaterialWindow;
+	}
+
+	optionVar -stringValue mashTypeExtrudeShaderNode $typeExtrudeNode;
+	optionVar -stringValue mashTypeExtrudeShaderRegion $typeRegion;
+
+	showWindow assignNewMaterialWindow;
+}
+
+// Puts a shader on one of a Type node's regions: the plug-in's group id connections when the node has them, and a plain
+// shading group assignment to the selection otherwise.
+global proc attachTypeExtrudeShader(string $typeExtrudeNode, string $typeRegion, string $shader)
+{
+	optionVar -stringValue mashTypeExtrudeShaderNode $typeExtrudeNode;
+	optionVar -stringValue mashTypeExtrudeShaderRegion $typeRegion;
+	optionVar -stringValue mashTypeExtrudeShaderMaterial $shader;
+
+	if (!mctsHasTypeRegions($typeExtrudeNode)) {
+		// No Type plug-in: the shader goes on the selected objects.
+		if (`objExists $shader`)
+			catchQuiet(`hyperShade -assign $shader`);
+		return;
+	}
+	if (!`objExists $shader`)
+		return;
+
+	// A group id node per region, made the first time the region takes a shader.
+	string $groupIdPlug = $typeExtrudeNode + "." + $typeRegion + "GroupId";
+	string $groupIdNode = "";
+	string $connections[] = {};
+	if (`objExists $groupIdPlug`)
+		catchQuiet($connections = `listConnections -p 0 -s 1 -type "groupId" $groupIdPlug`);
+	if (size($connections)) {
+		$groupIdNode = $connections[0];
+	} else {
+		catchQuiet($groupIdNode = `createNode -ss "groupId"`);
+		catchQuiet(`connectAttr -force ($groupIdNode + ".groupId") $groupIdPlug`);
+	}
+
+	// The output mesh the Type node drives.
+	string $outMesh = "";
+	string $meshConnections[] = {};
+	catchQuiet($meshConnections = `listConnections -p 0 -d 1 -sh 1 ($typeExtrudeNode + ".outputMesh")`);
+	if (size($meshConnections))
+		$outMesh = $meshConnections[0];
+
+	if ($outMesh == "" || $groupIdNode == "") {
+		if (`objExists $shader`)
+			catchQuiet(`hyperShade -assign $shader`);
+		return;
+	}
+
+	// The shading group the shader belongs to.
+	string $groups[] = {};
+	catchQuiet($groups = `listConnections -p 0 -d 1 -type "shadingEngine" ($shader + ".outColor")`);
+	if (!size($groups)) {
+		catchQuiet(`hyperShade -assign $shader`);
+		return;
+	}
+	string $shadingGroup = $groups[0];
+
+	// The first object group with no shader yet.
+	int $objectGroup = 0;
+	int $used[] = {};
+	catchQuiet($used = `getAttr -mi ($outMesh + ".instObjGroups[0].objectGroups")`);
+	for ($index in $used)
+		$objectGroup = ($index >= $objectGroup) ? $index + 1 : $objectGroup;
+
+	string $objectPlug = $outMesh + ".instObjGroups[0].objectGroups[" + $objectGroup + "]";
+	catchQuiet(`connectAttr -force ($groupIdNode + ".groupId") ($objectPlug + ".objectGroupId")`);
+	catchQuiet(`connectAttr ($groupIdNode + ".message") ($shadingGroup + ".groupNodes[" + $objectGroup + "]")`);
+	catchQuiet(`connectAttr -force $objectPlug ($shadingGroup + ".dagSetMembers[" + $objectGroup + "]")`);
+	catchQuiet(`connectAttr ($shadingGroup + ".memberWireframeColor") ($objectPlug + ".objectGrpColor")`);
+
+	string $enable = "";
+	if ($typeRegion == "cap")
+		$enable = "enableCapShader";
+	else if ($typeRegion == "extrude")
+		$enable = "enableExtrudeShader";
+	else if ($typeRegion == "bevel")
+		$enable = "enableBevelShader";
+	else if ($typeRegion == "default")
+		$enable = "enableExtrudeShader";
+	if ($enable != "" && `attributeExists $enable $typeExtrudeNode`)
+		catchQuiet(`setAttr ($typeExtrudeNode + "." + $enable) 1`);
+
+	// Changing the divisions rebuilds the regions so the new shader reaches them.
+	int $divisions = 0;
+	catchQuiet($divisions = `getAttr ($typeExtrudeNode + ".extrudeDivisions")`);
+	if ($divisions > 1) {
+		string $rebuild = "setAttr \"" + $typeExtrudeNode + ".extrudeDivisions\" " + ($divisions - 1)
+			+ "; setAttr \"" + $typeExtrudeNode + ".extrudeDivisions\" " + $divisions + ";";
+		catchQuiet(`evalDeferred($rebuild)`);
+	}
+}

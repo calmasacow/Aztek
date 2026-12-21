@@ -45,5 +45,5 @@ global proc NClothPaintCallback(string $attr)
 		$clothVertices = $vertices[0];
 	if ($vertices[0] != $clothVertices && !matchClothTopology($target[0], $clothVertices))
 		error "The number of mesh vertices does not match the cloth.";
-	artAttrPaintInstSelectAllDN($nodeType, $nodeType + "." + $target[1] + "." + $attribute + "PerVertex");
+	artAttrPaintInstSelectAllDN($nodeType, $target[1] + "." + $attribute + "PerVertex");
 }

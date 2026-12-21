@@ -1,0 +1,296 @@
+// importSkinMap: imports a painted weight map for each influence of the selected skins. The master file lists one line
+// per map: skin, joint and map file. Each map is a text table of "vertex weight" lines for that joint's cluster; the
+// weights replace the cluster's own and are normalized at the end. The host paint tools cannot load their image maps, so
+// an applied map must be a text table, and an image map is reported as unreadable.
+//
+// Every map a master file names is read and checked against its target mesh before any weight is touched, so a missing,
+// unreadable or out-of-range map leaves the bind exactly as it was. A weight is set with a typed transform value, and
+// only a map that was set counts.
+
+// True when the object is a lattice or has one as its shape, whose weights are not imported.
+global proc int ismIsLattice(string $object)
+{
+	string $type = "";
+	catchQuiet($type = `nodeType $object`);
+	if ($type == "lattice")
+		return 1;
+	string $shapes[] = {};
+	catchQuiet($shapes = `listRelatives -parent -type "controlPoint" $object`);
+	for ($shape in $shapes) {
+		string $shapeType = "";
+		catchQuiet($shapeType = `nodeType $shape`);
+		if ($shapeType == "lattice")
+			return 1;
+	}
+	return 0;
+}
+
+// The skin clusters that deform an object or its shapes. The host's findRelatedSkinClusters records its settings only, so
+// the clusters are found in the object's history and checked against the geometry they deform.
+global proc string[] ismClustersOf(string $object, string $filter)
+{
+	string $result[] = {};
+	string $candidates[] = {};
+	catchQuiet($candidates = `listHistory $object`);
+	string $shapes[] = {};
+	catchQuiet($shapes = `listRelatives -shapes -noIntermediate $object`);
+	for ($shape in $shapes)
+		catchQuiet($candidates = stringArrayCatenate($candidates, `listHistory $shape`));
+
+	for ($node in $candidates) {
+		string $type = "";
+		catchQuiet($type = `nodeType $node`);
+		if ($type != "skinCluster")
+			continue;
+		string $geometry[] = {};
+		catchQuiet($geometry = `skinCluster -query -geometry $node`);
+		int $deforms = 0;
+		for ($shape in $geometry) {
+			if ($shape == $object)
+				$deforms = 1;
+			for ($candidate in $shapes)
+				if ($candidate == $shape)
+					$deforms = 1;
+		}
+		if ($deforms && !stringArrayContains($node, $result))
+			$result[size($result)] = $node;
+	}
+	return $result;
+}
+
+// The folder and base name of a master file, without its extension.
+global proc string[] ismMasterName(string $fileName)
+{
+	string $parts[];
+	int $count = `tokenize $fileName "/" $parts`;
+	string $file = $count ? $parts[$count - 1] : $fileName;
+	int $fileLength = `size($file)`;
+	int $pathLength = `size($fileName)`;
+	string $folder = `substring $fileName 1 ($pathLength - $fileLength)`;
+	string $nameParts[];
+	int $nameCount = `tokenize $file "." $nameParts`;
+	string $base = $nameCount ? $nameParts[0] : $file;
+	return { $folder + $base, $file };
+}
+
+// Reads a weight table: one "vertex weight" pair a line. Returns the number of pairs, or 0 when the file is missing,
+// cannot be read or holds a line that is not a pair of numbers.
+global proc int ismReadTable(string $path, int $indices[], float $weights[])
+{
+	if (!`file -query -exists $path`)
+		return 0;
+	int $file = `fopen $path "r"`;
+	if ($file == 0)
+		return 0;
+
+	int $count = 0;
+	string $line = `fgetline $file`;
+	while (size($line) > 0) {
+		string $parts[];
+		if (tokenize($line, $parts) != 2 || `match "[0-9]+" $parts[0]` != $parts[0]) {
+			catchQuiet(`fclose $file`);
+			return 0;
+		}
+		string $number = `match "^[0-9]*[.]?[0-9]*$" $parts[1]`;
+		if ($number != $parts[1] || `match "[0-9]" $number` == "") {
+			catchQuiet(`fclose $file`);
+			return 0;
+		}
+		$indices[$count] = (int)$parts[0];
+		$weights[$count] = (float)$parts[1];
+		$count++;
+		$line = `fgetline $file`;
+	}
+	catchQuiet(`fclose $file`);
+	return $count;
+}
+
+// Applies one validated table to a joint's weights in a cluster. Returns the number of weights set.
+global proc int ismApplyTable(string $cluster, string $joint, string $skin, string $path, int $indices[], float $weights[], int $start, int $count)
+{
+	// The component named on each line is the one to set, so nothing is left selected.
+	catchQuiet(`select -clear`);
+
+	int $set = 0;
+	for ($i = 0; $i < $count; $i++) {
+		string $component = $skin + ".vtx[" + $indices[$start + $i] + "]";
+		int $err = `catchQuiet(`skinPercent -tv $joint $weights[$start + $i] $cluster $component`)`;
+		if ($err == 0)
+			$set++;
+		else
+			warning ("Could not set the weight of " + $component + " from " + $path + ".\n");
+	}
+	return $set;
+}
+
+global proc int importSkinWeightMap(int $filterSelected, string $fileName, string $fileType)
+{
+	// The skins the map covers: the selected objects that have a cluster.
+	int $latticeFound = 0;
+	string $skins[];
+	string $selected[] = {};
+	catchQuiet($selected = `ls -selection -objectsOnly`);
+	string $filter = ($filterSelected ? "source" : "");
+	for ($object in $selected) {
+		if (ismIsLattice($object)) {
+			$latticeFound = 1;
+			continue;
+		}
+		string $clusters[] = ismClustersOf($object, $filter);
+		if (size($clusters))
+			$skins[size($skins)] = $object;
+	}
+
+	if (!size($skins)) {
+		if ($latticeFound)
+			error "A lattice's weights cannot be imported from a skin weight map.\n";
+		else
+			error "Select a skinned object to import weights onto.\n";
+		return 0;
+	}
+
+	int $file = `fopen $fileName "r"`;
+	if ($file == 0) {
+		error ("The master file " + $fileName + " cannot be opened.\n");
+		return 0;
+	}
+
+	// The master file's folder and base name.
+	string $master[] = ismMasterName($fileName);
+	string $folderBase = $master[0];
+
+	string $clusters[], $clusterSkins[];
+	string $joints[], $jointClusters[], $jointSkins[], $jointFiles[];
+	string $line = `fgetline $file`;
+	while (size($line) > 0) {
+		string $parts[];
+		if (tokenize($line, $parts) == 3) {
+			string $skin = $parts[0];
+			string $joint = $parts[1];
+			string $map = $parts[2];
+			if (stringArrayContains($skin, $skins)) {
+				int $found = 0;
+				string $related[] = ismClustersOf($skin, $filter);
+				for ($cluster in $related) {
+					string $influences[] = {};
+					catchQuiet($influences = `skinCluster -query -weightedInfluence $cluster`);
+					if (stringArrayContains($joint, $influences)) {
+						int $at = size($joints);
+						$joints[$at] = $joint;
+						$jointSkins[$at] = $skin;
+						$jointClusters[$at] = $cluster;
+						$jointFiles[$at] = $folderBase + "/" + $map;
+						if (!stringArrayContains($cluster, $clusters)) {
+							int $next = size($clusters);
+							$clusters[$next] = $cluster;
+							$clusterSkins[$next] = $skin;
+						}
+						$found = 1;
+						break;
+					}
+				}
+				if (!$found)
+					print ("Skipping joint " + $joint + " of " + $skin + ": it is not an influence of a selected cluster.\n");
+			} else {
+				print ("Skipping map for " + $skin + ": it is not among the selected skins.\n");
+			}
+		}
+		$line = `fgetline $file`;
+	}
+	catchQuiet(`fclose $file`);
+
+	if (!size($clusters)) {
+		error ("No weight of " + $fileName + " matches the selected skins.\n");
+		return 0;
+	}
+
+	// Every map is read and checked before a single weight is cleared: a missing or unreadable map, or a map that names a
+	// vertex its target mesh does not have, leaves the bind alone.
+	int $jointCount = size($joints);
+	int $tables[];
+	int $tableStarts[];
+	int $tableCounts[];
+	int $allIndices[];
+	float $allWeights[];
+	for ($i = 0; $i < $jointCount; $i++) {
+		int $indices[];
+		float $weights[];
+		int $pairs = ismReadTable($jointFiles[$i], $indices, $weights);
+		if ($pairs == 0) {
+			error ("The weight map " + $jointFiles[$i] + " is missing or not a text table of vertex weights; nothing was imported.\n");
+			return 0;
+		}
+		int $vertexCount = -1;
+		catchQuiet($vertexCount = `polyEvaluate -vertex $jointSkins[$i]`);
+		if ($vertexCount < 0) {
+			error ("The mesh of weight map " + $jointFiles[$i] + " cannot be measured; nothing was imported.\n");
+			return 0;
+		}
+		$tableStarts[$i] = size($allIndices);
+		$tableCounts[$i] = $pairs;
+		for ($j = 0; $j < $pairs; $j++) {
+			if ($indices[$j] < 0 || $indices[$j] >= $vertexCount) {
+				error ("The weight map " + $jointFiles[$i] + " names vertex " + $indices[$j] + " of " + $jointSkins[$i]
+					+ ", which does not exist on that mesh; nothing was imported.\n");
+				return 0;
+			}
+			$allIndices[size($allIndices)] = $indices[$j];
+			$allWeights[size($allWeights)] = $weights[$j];
+		}
+		$tables[$i] = $pairs;
+	}
+
+	// Clear the clusters' weights and put the maps on.
+	int $normalize[];
+	int $count = size($clusters);
+	for ($i = 0; $i < $count; $i++) {
+		catchQuiet($normalize[$i] = `getAttr ($clusters[$i] + ".normalizeWeights")`);
+		catchQuiet(`setAttr ($clusters[$i] + ".normalizeWeights") 0`);
+		catchQuiet(`skinPercent -pruneWeights 1.1 $clusters[$i]`);
+	}
+
+	int $applied = 0;
+	for ($i = 0; $i < $jointCount; $i++) {
+		int $set = ismApplyTable($jointClusters[$i], $joints[$i], $jointSkins[$i], $jointFiles[$i],
+			$allIndices, $allWeights, $tableStarts[$i], $tableCounts[$i]);
+		if ($set == $tables[$i])
+			$applied++;
+		print ("Imported " + $set + " of " + $tables[$i] + " weights of " + $joints[$i] + " of " + $jointSkins[$i]
+			+ " from " + $jointFiles[$i] + ".\n");
+	}
+
+	// Give the clusters their normalization back and normalize once.
+	for ($i = 0; $i < $count; $i++) {
+		if ($normalize[$i] != "")
+			catchQuiet(`setAttr ($clusters[$i] + ".normalizeWeights") $normalize[$i]`);
+		catchQuiet(`skinPercent -normalize true $clusters[$i]`);
+	}
+	catchQuiet(`select -replace $selected`);
+
+	optionVar -intValue importSkinMapApplied $applied;
+	if ($applied == 0) {
+		error ("No weight map of " + $fileName + " could be applied.\n");
+		return 0;
+	}
+	if ($applied < $jointCount) {
+		error ("Only " + $applied + " of " + $jointCount + " weight maps of " + $fileName + " were applied.\n");
+		return 0;
+	}
+	return 1;
+}
+
+global proc importSkinMap(int $version, string $args[])
+{
+	int $filterSelected = ($version > 1 && size($args) ? (int)$args[0] : 0);
+
+	string $imageDir = "";
+	catchQuiet($imageDir = `workspace -query -rootDirectory`);
+	if ($imageDir != "" && `file -query -exists ($imageDir + "sourceimages")`)
+		catchQuiet(`workspace -dir ($imageDir + "sourceimages")`);
+
+	string $command = "importSkinWeightMap " + $filterSelected;
+	if (`exists fileBrowser`)
+		catchQuiet(`fileBrowser($command, "Import Map", "map", 0)`);
+	else
+		warning ("Choose the weight map file and run " + $command + ".\n");
+}

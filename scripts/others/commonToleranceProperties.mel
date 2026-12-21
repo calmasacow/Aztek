@@ -1,0 +1,57 @@
+// commonToleranceProperties: the global or local tolerance controls shared by surface tools.
+
+global proc commonToleranceHistoryLink(string $parent, string $node, string $positionalTolerance,
+	string $tangentTolerance, string $curvatureTolerance)
+{
+	if ($parent != "")
+		setParent $parent;
+	if ($positionalTolerance == "showPositionalTolerance")
+		catchQuiet(`connectControl commonPositionalTolerance ($node + ".positionalTolerance")`);
+	if ($tangentTolerance == "showTangentTolerance")
+		catchQuiet(`connectControl commonTangentTolerance ($node + ".tangentTolerance")`);
+	if ($curvatureTolerance == "showCurvatureTolerance")
+		catchQuiet(`connectControl commonCurvatureTolerance ($node + ".curvatureTolerance")`);
+}
+
+global proc commonToleranceValues(string $parent, string $showSpecificTolerances,
+	string $positionalTolerance, string $tangentTolerance, string $curvatureTolerance)
+{
+	if ($parent != "" && `layout -exists $parent`)
+		setParent $parent;
+	if (`radioButtonGrp -exists commonToleranceOptions`)
+		radioButtonGrp -edit -select 1 commonToleranceOptions;
+	if ($positionalTolerance != "" && `floatSliderGrp -exists commonPositionalTolerance`)
+		floatSliderGrp -edit -enable ($positionalTolerance == "showPositionalTolerance")
+			commonPositionalTolerance;
+	if ($tangentTolerance != "" && `floatSliderGrp -exists commonTangentTolerance`)
+		floatSliderGrp -edit -enable ($tangentTolerance == "showTangentTolerance")
+			commonTangentTolerance;
+	if ($curvatureTolerance != "" && `floatSliderGrp -exists commonCurvatureTolerance`)
+		floatSliderGrp -edit -enable ($curvatureTolerance == "showCurvatureTolerance")
+			commonCurvatureTolerance;
+}
+
+global proc commonToleranceProperties(string $parent, string $node, string $showSpecificTolerances,
+	string $positionalTolerance, string $tangentTolerance, string $curvatureTolerance)
+{
+	if ($parent != "")
+		setParent $parent;
+	frameLayout -label "Tolerances" -borderVisible false -labelIndent 20 commonTolerance_Frame;
+		columnLayout commonTolerance_Column;
+			radioButtonGrp -numberOfRadioButtons 2 -label "Use Tolerance"
+				-label1 "Global" -label2 "Local" commonToleranceOptions;
+			rowColumnLayout -numberOfColumns 2;
+				floatSliderGrp -label "Positional" -field true -min 0.0001 -max 1.0
+					commonPositionalTolerance;
+				floatSliderGrp -label "Tangent" -field true -min 0.0001 -max 1.0
+					commonTangentTolerance;
+				floatSliderGrp -label "Curvature" -field true -min 0.0001 -max 1.0
+					commonCurvatureTolerance;
+			setParent ..;
+		setParent ..;
+	setParent ..;
+	commonToleranceValues($parent, $showSpecificTolerances, $positionalTolerance,
+		$tangentTolerance, $curvatureTolerance);
+	commonToleranceHistoryLink($parent, $node, $positionalTolerance, $tangentTolerance,
+		$curvatureTolerance);
+}

@@ -1,0 +1,11 @@
+// Fill the set key region tool sheet from its context.
+
+global proc keyframeRegionSetKeyValues(string $context)
+{
+    string $parent = `toolPropertyWindow -query -location`;
+    setParent $parent;
+    if (`exists toolPropertySetCommon`)
+        toolPropertySetCommon $context "setKeySmall.png" "Set Key";
+    if (`exists toolPropertySelect`)
+        toolPropertySelect "keyframeRegionSetKey";
+}

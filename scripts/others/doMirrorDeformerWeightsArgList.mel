@@ -1,0 +1,43 @@
+// doMirrorDeformerWeightsArgList: mirrors a deformer's weights onto a second deformer or onto a new one made on the
+// other side, with the mirror settings the option box collected.
+global proc int doMirrorDeformerWeightsArgList(string $version, string $args[])
+{
+    string $mirrorArgs = $args[0];
+    string $source = $args[1];
+    int $create = $args[2];
+    string $selection[] = `ls -selection`;
+    if ($source == "") {
+        string $found[];
+        for ($object in $selection) {
+            string $related[];
+            catchQuiet($related = `listConnections -type "weightGeometryFilter" $object`);
+            for ($one in $related) {
+                if (!stringArrayContains($one, $found))
+                    $found[size($found)] = $one;
+            }
+        }
+        if (size($found) == 0) {
+            error "There is no deformer to mirror.";
+            return 0;
+        }
+        if (size($found) > 1) {
+            error "Name the deformer to mirror from.";
+            return 0;
+        }
+        $source = $found[0];
+    }
+    string $destination = ($version > 1 && size($args) > 3) ? $args[3] : "";
+    if ($create && $destination == "") {
+        string $shapes[] = `listRelatives -shapes $selection[size($selection) - 1]`;
+        $destination = (size($shapes) > 0) ? $shapes[0] : $selection[size($selection) - 1];
+    }
+    if (`exists mirrorDeformerWeights`) {
+        catchQuiet(`eval("mirrorDeformerWeights " + $mirrorArgs + " " + $source + " " + $destination)`);
+    } else {
+        optionVar -stringValue mirrorWeightsArgs $mirrorArgs;
+        optionVar -stringValue mirrorWeightsSource $source;
+        optionVar -stringValue mirrorWeightsDestination $destination;
+        warning "Mirroring deformer weights is not available; the settings are kept.";
+    }
+    return 1;
+}

@@ -22,6 +22,7 @@ char* aztek_mel(const char* src);
 int aztek_python(const char* src);
 char* aztek_exec(const char* name, const char* call_json);
 char* aztek_exec_quiet(const char* name, const char* call_json);
+uint64_t aztek_newest_undo_id(void);
 void aztek_retract(void);
 char* aztek_ask(const char* name, const char* call_json);
 char* aztek_take_log(void);

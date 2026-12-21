@@ -6187,12 +6187,12 @@ clipSchedule	e	done	auto
 clipSchedule	edit	done	auto
 clipSchedule	en	done	auto
 clipSchedule	enable	done	auto
-clipSchedule	gn	missing	
-clipSchedule	gri	missing	
-clipSchedule	group	missing	
-clipSchedule	groupIndex	missing	
-clipSchedule	groupName	missing	
-clipSchedule	grp	missing	
+clipSchedule	gn	done	auto
+clipSchedule	gri	done	auto
+clipSchedule	group	done	auto
+clipSchedule	groupIndex	done	auto
+clipSchedule	groupName	done	auto
+clipSchedule	grp	done	auto
 clipSchedule	hold	done	auto
 clipSchedule	insertTrack	done	auto
 clipSchedule	instance	done	auto
@@ -35933,9 +35933,9 @@ texScaleContext	image1	done	auto
 texScaleContext	image2	done	auto
 texScaleContext	image3	done	auto
 texScaleContext	p	done	auto
-texScaleContext	pns	missing	
+texScaleContext	pns	done	auto
 texScaleContext	position	done	auto
-texScaleContext	preventNegativeScale	missing	
+texScaleContext	preventNegativeScale	done	auto
 texScaleContext	q	done	auto
 texScaleContext	query	done	auto
 texScaleContext	s	done	auto

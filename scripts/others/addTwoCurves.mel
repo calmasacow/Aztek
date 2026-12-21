@@ -1,0 +1,63 @@
+// addTwoCurves: makes an average curve from two selected NURBS curves and selects it. It answers 0 when the selection is
+// not two curves and 1 when the average curve was made.
+global proc int addTwoCurves()
+{
+    global int $gSelectNurbsCurvesBit;
+    string $picked[];
+    if ($gSelectNurbsCurvesBit > 0)
+        $picked = `filterExpand -ex true -sm $gSelectNurbsCurvesBit`;
+    if (size($picked) == 0) {
+        string $pickedCurves[] = `ls -selection`;
+        for ($node in $pickedCurves) {
+            string $kind = "";
+            catchQuiet($kind = `nodeType $node`);
+            if (`match "[Cc]urve" $kind` != "")
+                $picked[size($picked)] = $node;
+            else {
+                string $shapes[] = `listRelatives -shapes $node`;
+                for ($shape in $shapes) {
+                    string $shapeKind = "";
+                    catchQuiet($shapeKind = `nodeType $shape`);
+                    if (`match "[Cc]urve" $shapeKind` != "")
+                        $picked[size($picked)] = $shape;
+                }
+            }
+        }
+    }
+    if (size($picked) != 2)
+        return 0;
+    string $average = "";
+    catchQuiet($average = `createNode avgCurves`);
+    if ($average == "") {
+        // No average curve node: copy the first curve and average its CVs with the second's.
+        string $copy[] = `duplicate $picked[0]`;
+        if (size($copy) == 0)
+            return 0;
+        int $degree = `getAttr ($picked[0] + ".degree")`;
+        int $spans = `getAttr ($picked[0] + ".spans")`;
+        int $count = $degree + $spans;
+        for ($i = 0; $i < $count; $i++) {
+            float $left[] = `getAttr ($picked[0] + ".controlPoints[" + $i + "]")`;
+            float $right[] = `getAttr ($picked[1] + ".controlPoints[" + $i + "]")`;
+            float $mid[3];
+            for ($k = 0; $k < 3; $k++)
+                $mid[$k] = ($left[$k] + $right[$k]) * 0.5;
+            catchQuiet(`setAttr ($copy[0] + ".controlPoints[" + $i + "]") -type "double3" $mid[0] $mid[1] $mid[2]`);
+        }
+        select -replace $copy[0];
+        return 1;
+    }
+    string $leftShape[] = `listRelatives -shapes $picked[0]`;
+    string $rightShape[] = `listRelatives -shapes $picked[1]`;
+    if (size($leftShape) == 0 || size($rightShape) == 0) {
+        delete $average;
+        return 0;
+    }
+    connectAttr ($leftShape[0] + ".worldSpace[0]") ($average + ".inputCurve1");
+    connectAttr ($rightShape[0] + ".worldSpace[0]") ($average + ".inputCurve2");
+    setAttr ($average + ".automaticWeights") 0;
+    string $curve = `createNode nurbsCurve`;
+    connectAttr ($average + ".outputCurve") ($curve + ".create");
+    select -replace $curve;
+    return 1;
+}

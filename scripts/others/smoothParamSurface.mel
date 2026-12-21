@@ -1,0 +1,87 @@
+// smoothParamSurface: reparameterizes the selected surfaces by sampling isoparms, rebuilding them as uniform
+// curves and lofting a new surface through them.
+
+proc int getNurbsSurfaceKnots(string $surface, float $uKnots[], float $vKnots[])
+{
+	string $info = "";
+	if (!`exists surfaceInfo` || catchQuiet($info = `createNode surfaceInfo`))
+		return 1;
+	catchQuiet(`connectAttr ($surface + ".local") ($info + ".inputSurface")`);
+	catchQuiet($uKnots = `getAttr ($info + ".knotsU")`);
+	catchQuiet($vKnots = `getAttr ($info + ".knotsV")`);
+	catchQuiet(`delete $info`);
+	return size($uKnots) > 0 ? 0 : 1;
+}
+
+proc int getNurbsSurfaceSmoothParam(string $surface, int $history, int $samples)
+{
+	int $spans = 1;
+	int $degree = 3;
+	int $form = 0;
+	catchQuiet($spans = `getAttr ($surface + ".spansU")`);
+	catchQuiet($degree = `getAttr ($surface + ".degreeU")`);
+	catchQuiet($form = `getAttr ($surface + ".formU")`);
+	float $uKnots[];
+	float $vKnots[];
+	if (getNurbsSurfaceKnots($surface, $uKnots, $vKnots))
+		return 1;
+	int $first = $degree - 1;
+	int $last = $spans + $first;
+	if (size($uKnots) <= $last)
+		return 1;
+	string $curves = "";
+	for ($span = $first; $span < $last; $span++) {
+		float $interval = $uKnots[$span + 1] - $uKnots[$span];
+		int $maximum = ($form == 2 || $span < $last - 1) ? $samples - 1 : $samples;
+		for ($sample = 0; $sample <= $maximum; $sample++) {
+			float $u = $uKnots[$span] + $sample * $interval / $samples;
+			if ($span == $last - 1 && $sample == $maximum)
+				$u = $uKnots[$last];
+			string $extracted[] = {};
+			catchQuiet($extracted = `duplicateCurve -constructionHistory $history -relative false -local false ($surface + ".u[" + $u + "]")`);
+			if (size($extracted) == 0)
+				continue;
+			int $curveSpans = 1;
+			catchQuiet($curveSpans = `getAttr ($extracted[0] + ".spans")`);
+			string $rebuilt[] = {};
+			catchQuiet($rebuilt = `rebuildCurve -constructionHistory $history -replaceOriginal true
+				-rebuildType 0 -keepRange 1 -keepControlPoints false -keepEndPoints true
+				-keepTangents false -spans $curveSpans -degree 3 -tolerance 0.05 $extracted[0]`);
+			if (size($rebuilt) > 0)
+				$curves += " " + $rebuilt[0];
+		}
+	}
+	if ($curves == "")
+		return 1;
+	string $command = "loft -constructionHistory " + $history + " -degree 3 -uniform true";
+	if ($form == 2)
+		$command += " -close true";
+	$command += $curves;
+	string $surfaces[] = {};
+	catchQuiet($surfaces = `eval($command)`);
+	if (size($surfaces) == 0)
+		return 1;
+	if ($history == 0)
+		catchQuiet(`eval("delete " + $curves)`);
+	return 0;
+}
+
+global proc smoothParamSurface(int $history, int $samplesPerSpan)
+{
+	if ($history >= 1)
+		$history = 1;
+	else
+		$history = 0;
+	if ($samplesPerSpan < 1)
+		$samplesPerSpan = 1;
+	string $surfaces[] = `filterExpand -expand true -selectionMask 10`;
+	if (size($surfaces) == 0) {
+		print "Select a NURBS surface to reparameterize.\n";
+		return;
+	}
+	for ($surface in $surfaces)
+		if (getNurbsSurfaceSmoothParam($surface, $history, $samplesPerSpan)) {
+			print ("Could not reparameterize " + $surface + ".\n");
+			break;
+		}
+}

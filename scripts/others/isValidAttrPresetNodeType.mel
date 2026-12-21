@@ -1,0 +1,16 @@
+// Node types that cannot store an attribute preset.
+
+global proc int isValidAttrPresetNodeType(string $t)
+{
+    if (`match("anip", $t)` != "")
+        return 0;
+    string $blocked[] = {"diskCache", "imageRender", "record",
+        "resultCurveTimeToAngular", "resultCurveTimeToLinear", "resultCurveTimeToTime",
+        "resultCurveTimeToUnitless", "squareSrf", "wire", "polyToolFeedbackShape",
+        "lattice", "nurbsSurface", "mesh", "subdiv", "nurbsCurve", "animLayer",
+        "geometryShape", "particle", "fluidShape"};
+    for ($type in $blocked)
+        if ($type == $t)
+            return 0;
+    return 1;
+}

@@ -1,0 +1,27 @@
+// Attribute Editor settings for revolve.
+
+global proc checkRevolveUseTolerance(string $nodeName)
+{
+    int $useTolerance = 0;
+    if (`objExists ($nodeName + ".useTolerance")`)
+        $useTolerance = `getAttr ($nodeName + ".useTolerance")`;
+    editorTemplate -dimControl $nodeName "tolerance" (!$useTolerance);
+    editorTemplate -dimControl $nodeName "sections" ($useTolerance);
+}
+
+global proc AErevolveTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Revolution" -collapse 0;
+    AEtRows({"axis", "pivot", "startSweep", "endSweep", "degree"});
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Surface resolution" -collapse 0;
+    editorTemplate -addControl "useTolerance" "checkRevolveUseTolerance";
+    AEtRows({"tolerance", "sections"});
+    editorTemplate -endLayout;
+    AEtHide({"autoCorrectNormal", "computePivotAndAxis", "radius", "radiusAnchor", "axisChoice", "bridge"});
+    checkRevolveUseTolerance($nodeName);
+    AEabstractBaseCreateTemplate($nodeName);
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

@@ -12,7 +12,8 @@ proc performPolyMirror_options(int $force)
         -iv polyMirrorDirection 1
         -iv polyMirrorMergeMode 1
         -fv polyMirrorMergeThreshold 0.001
-        -iv polyMirrorFlipUVs 0;
+        -iv polyMirrorFlipUVs 0
+        -iv polyMirrorGeoType 1;
 }
 
 proc string performPolyMirror_command()
@@ -27,6 +28,36 @@ proc string performPolyMirror_command()
         + " -mergeMode " + `optionVar -query polyMirrorMergeMode`
         + " -mergeThreshold " + `optionVar -query polyMirrorMergeThreshold`
         + " -flipUVs " + `optionVar -query polyMirrorFlipUVs`;
+}
+
+// A mirror of the geometry can cut the far side and stitch the seam; an instance cannot, and neither can it flip the UVs
+// the same way.
+global proc updateGeoType()
+{
+	int $geoType = 1;
+	catchQuiet($geoType = `optionVar -query polyMirrorGeoType`);
+	int $cut = 0;
+	catchQuiet($cut = `checkBoxGrp -query -value1 polyMirrorCutBox`);
+	optionVar -intValue polyMirrorCutOption $cut;
+
+	if (`checkBoxGrp -exists polyMirrorCutBox`)
+		catchQuiet(`checkBoxGrp -edit -enable ($geoType == 1) polyMirrorCutBox`);
+	if (`checkBoxGrp -exists polyMirrorFlipUVsBox`)
+		catchQuiet(`checkBoxGrp -edit -enable ($geoType != 2) polyMirrorFlipUVsBox`);
+	updateThreshold();
+}
+
+// The mirror direction only counts for a cut mirror or for the object's own plane.
+global proc updateMirrorAxis()
+{
+	int $position = 2;
+	catchQuiet($position = `radioButtonGrp -query -select polyMirrorPositionRadio`);
+	int $cut = 0;
+	catchQuiet($cut = `checkBoxGrp -query -value1 polyMirrorCutBox`);
+	int $enabled = (($position == 2 || $cut) ? 1 : 0);
+	optionVar -intValue polyMirrorDirectionEnabled $enabled;
+	if (`radioButtonGrp -exists polyMirrorDirectionRadio`)
+		catchQuiet(`radioButtonGrp -edit -enable $enabled polyMirrorDirectionRadio`);
 }
 
 // The merge threshold only counts when border vertices are merged.
@@ -50,6 +81,8 @@ global proc performPolyMirrorSetup(string $parent, int $forceFactorySettings)
     floatSliderGrp -edit -value `optionVar -query polyMirrorMergeThreshold` polyMirrorThresholdSlider;
     updateThreshold();
     checkBoxGrp -edit -value1 `optionVar -query polyMirrorFlipUVs` polyMirrorFlipUVsBox;
+    updateGeoType();
+    updateMirrorAxis();
 }
 
 global proc performPolyMirrorCallback(string $parent, int $doIt)

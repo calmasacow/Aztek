@@ -1,0 +1,20 @@
+// melFileToOpen: asks for the path of a MEL script to open and answers it when the file can be read. A
+// cancelled or unreadable choice answers with "".
+
+global proc string melFileToOpen()
+{
+	string $text = "";
+	string $ok = "OK";
+	string $cancel = "Cancel";
+	string $result = "";
+	catchQuiet($result = `promptDialog -title "Open Script" -message "Enter the file name:"
+		-button $ok -button $cancel -defaultButton $ok -cancelButton $cancel -dismissString $cancel -text $text`);
+	if ($result != $ok)
+		return "";
+	catchQuiet($text = `promptDialog -query -text`);
+	if ($text == "" || !`filetest -read $text`) {
+		warning "The file cannot be read.";
+		return "";
+	}
+	return $text;
+}

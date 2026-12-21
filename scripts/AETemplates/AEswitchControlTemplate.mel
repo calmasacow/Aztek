@@ -114,12 +114,12 @@ global proc AEswitchControlReplace(string $inputAttr, string $shapeAttr, string 
         catchQuiet(`switchTable -edit -inputAttr $inputAttr -shapeAttr $shapeAttr -shadeAttr $shadeAttr switchTable`);
 }
 
-global proc AEswitchControlTemplate(string $nodeName)
+global proc AEswitchControlTemplate(string $nodeName, string $inputAttr, string $shapeAttr, string $shadeAttr)
 {
     editorTemplate -beginScrollLayout;
         editorTemplate -beginLayout "Switch" -collapse 0;
-            editorTemplate -callCustom "AEswitchControlNew \"input\" \"shape\" \"shade\""
-                "AEswitchControlReplace \"input\" \"shape\" \"shade\"" "switchTable";
+            editorTemplate -callCustom ("AEswitchControlNew \"" + $inputAttr + "\" \"" + $shapeAttr + "\" \"" + $shadeAttr + "\"")
+                ("AEswitchControlReplace \"" + $inputAttr + "\" \"" + $shapeAttr + "\" \"" + $shadeAttr + "\"") "switchTable";
             editorTemplate -addExtraControls;
         editorTemplate -endLayout;
         if (`exists AEdependNodeTemplate`)

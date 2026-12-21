@@ -1,0 +1,17 @@
+// AEapiSpotLightShapeTemplate: the Attribute Editor page of the AEapiSpotLightShapeTemplate node, built from the shared page helper.
+global proc AEapiSpotLightShapeTemplate(string $nodeName)
+{
+	AEtCall("AEswatchDisplay", $nodeName);
+	AEtBeginPage();
+	AEtPanelOpen("General Lighting", 0);
+	AEtRows({"color", "intensity", "exposure", "emitDiffuse", "emitSpecular", "decayRate"});
+	AEtPanelClose();
+	AEtPanelOpen("Shadows", 0);
+	AEtRows({"useDepthMapShadows", "useRayTraceShadows", "shadowColor", "dmapResolution"});
+	AEtPanelClose();
+	AEtPanelOpen("Spot Light", 0);
+	AEtRows({"coneAngle", "penumbraAngle", "dropoff", "locatorScale"});
+	AEtPanelClose();
+	AEtCall("AEshapeTemplate", $nodeName);
+	AEtEndPage();
+}

@@ -1,0 +1,29 @@
+// nucleusSolverButton: the nucleus solver menu button and its updates.
+
+global proc nucleusSolverMenuChangeCmd(string $optionMenu)
+{
+	string $solver = "";
+	catchQuiet($solver = `optionMenu -query -value $optionMenu`);
+	optionVar -stringValue nucleusSolver $solver;
+}
+
+global proc updateNucleusSolverMenu(int $setup, string $optionMenu)
+{
+	if (`optionMenu -exists $optionMenu`) {
+		string $current = "";
+		catchQuiet($current = `optionVar -query nucleusSolver`);
+		string $solvers[] = `ls -type nucleus`;
+		for ($solver in $solvers)
+			catchQuiet(`menuItem -label $solver`);
+	}
+}
+
+global proc string nucleusSolverButton(string $name)
+{
+	string $menu = $name + "SolverMenu";
+	if (`optionMenu -exists $menu`) {
+		updateNucleusSolverMenu(1, $menu);
+		catchQuiet(`optionMenu -edit -changeCommand ("nucleusSolverMenuChangeCmd \"" + $menu + "\"") $menu`);
+	}
+	return $name;
+}

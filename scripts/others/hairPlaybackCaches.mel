@@ -1,0 +1,42 @@
+// hairPlaybackCaches: enables and appends the hair playback caches.
+
+global proc string[] hairPlaybackCaches_disableUnselected()
+{
+	string $selected[] = `ls -selection -type hairSystem`;
+	string $all[] = `ls -type hairSystem`;
+	string $disabled[];
+	for ($hair in $all)
+		if (!`stringArrayContains $hair $selected`) {
+			catchQuiet(`setAttr ($hair + ".playbackCache") false`);
+			$disabled[size($disabled)] = $hair;
+		}
+	return $disabled;
+}
+
+global proc hairPlaybackCaches_enable(string $cachesToEnable[])
+{
+	for ($hair in $cachesToEnable)
+		if (`objExists $hair`)
+			catchQuiet(`setAttr ($hair + ".playbackCache") true`);
+}
+
+proc int hairPlaybackCaches_appendConfirmBox(float $start, float $end)
+{
+	string $answer = "";
+	catchQuiet($answer = `confirmDialog -message ("Append a cache from " + $start + " to " + $end + "?")
+		-button "Append" -button "Cancel" -defaultButton "Append" -dismissString "Cancel"`);
+	return $answer == "Append";
+}
+
+global proc hairPlaybackCaches_append(float $startTime, float $endTime, string $overSample,
+	int $sampleRate)
+{
+	string $hairSystems[] = `ls -selection -type hairSystem`;
+	if (size($hairSystems) == 0) {
+		warning "Select a hair system to cache.";
+		return;
+	}
+	for ($hair in $hairSystems)
+		catchQuiet(`setAttr ($hair + ".cacheStart") $startTime`);
+		catchQuiet(`setAttr ($hair + ".cacheEnd") $endTime`);
+}

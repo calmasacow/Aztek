@@ -1,0 +1,55 @@
+// doReplaceNclothCacheFrames: replaces cached frames with a simulation or an interpolation. The cache file command is
+// not in the host, so the range and interpolation are kept in option variables.
+global proc doReplaceNclothCacheFrames(int $timeMode, float $startTime, float $endTime, int $replaceWithSimulation,
+                                       int $interpType, float $interpStart, float $interpEnd, string $inTangent,
+                                       string $outTangent, string $rename, float $simRate, int $sampleMult, int $noBackups)
+{
+    string $objects[];
+    if ($replaceWithSimulation) {
+        if (`exists getNclothObjectsToCache`)
+            catchQuiet($objects = getNclothObjectsToCache(1));
+    } else if (`exists getGeometriesToCache`)
+        catchQuiet($objects = getGeometriesToCache());
+    if ($timeMode == 1) {
+        catchQuiet($startTime = `currentTime -query`);
+        $endTime = $startTime;
+    }
+    if ($startTime > $endTime) {
+        error "The end time is before the start time.";
+        return;
+    }
+    optionVar -floatValue nClothCacheReplaceStart $startTime;
+    optionVar -floatValue nClothCacheReplaceEnd $endTime;
+    optionVar -intValue nClothCacheReplaceSimulation $replaceWithSimulation;
+    optionVar -intValue nClothCacheReplaceInterp $interpType;
+    optionVar -floatValue nClothCacheReplaceInterpStart $interpStart;
+    optionVar -floatValue nClothCacheReplaceInterpEnd $interpEnd;
+    optionVar -stringValue nClothCacheReplaceInTangent $inTangent;
+    optionVar -stringValue nClothCacheReplaceOutTangent $outTangent;
+    if ($rename != "")
+        optionVar -stringValue nClothCacheReplaceRename $rename;
+    optionVar -floatValue nClothCacheReplaceRate $simRate;
+    optionVar -intValue nClothCacheReplaceSamples $sampleMult;
+    optionVar -intValue nClothCacheReplaceNoBackups $noBackups;
+    if (size($objects) > 0)
+        optionVar -stringValue nClothCacheReplaceObjects (stringArrayToString($objects, " "));
+
+    if (!`exists cacheFile`) {
+        warning "The cache file command is not available; the replacement is kept.";
+        return;
+    }
+    string $command = "cacheFile -refresh -replaceCachedFrame";
+    for ($object in $objects)
+        $command += ($replaceWithSimulation ? " -cacheableNode " : " -points ") + $object;
+    if ($interpType != 1) {
+        $command += " -interpStartTime " + $interpStart + " -interpEndTime " + $interpEnd
+            + " -inTangent \"" + $inTangent + "\" -outTangent \"" + $outTangent + "\"";
+        if ($interpType == 3)
+            $command += " -fileName \"" + $rename + "\"";
+    }
+    $command += " -startTime " + $startTime + " -endTime " + $endTime
+        + " -simulationRate " + $simRate + " -sampleMultiplier " + $sampleMult;
+    if ($noBackups)
+        $command += " -noBackup";
+    catchQuiet(`eval $command`);
+}

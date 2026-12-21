@@ -1,0 +1,10 @@
+// performRemoveNCloth: remove the nCloth in the given scope.
+global proc string performRemoveNCloth(int $flag, string $scope)
+{
+    string $cmd = "removeNCloth \"" + $scope + "\"";
+    if ($flag == 0) {
+        if (`exists "removeNCloth"`) catchQuiet(`evalEcho($cmd)`);
+        else warning "No nCloth is available to remove.";
+    }
+    return $cmd;
+}

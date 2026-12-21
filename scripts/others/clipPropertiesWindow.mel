@@ -1,0 +1,30 @@
+// clipPropertiesWindow: shows the clips selected in the Clip Editor in the Attribute Editor. Without the reference's
+// clip editor query it falls back to the selected anim clips.
+
+global proc clipPropertiesWindow(string $clipEditor)
+{
+	string $pairs[];
+	catchQuiet($pairs = `clipEditor -query -selectedClips $clipEditor`);
+	int $count = size($pairs);
+	if ($count == 0) {
+		string $clips[] = `ls -selection -type animClip`;
+		if (size($clips) == 0) {
+			error "Select at least one clip.";
+			return;
+		}
+		select -add $clips;
+	} else {
+		for ($i = 0; $i + 1 < $count; $i += 2) {
+			string $schedule = $pairs[$i];
+			int $index = $pairs[$i + 1];
+			string $name = "";
+			catchQuiet($name = `clipSchedule -clipIndex $index -query -name $schedule`);
+			if ($name != "")
+				select -add $name;
+		}
+	}
+	if (`exists openAEWindow`)
+		openAEWindow();
+	else
+		optionVar -intValue clipPropertiesRequest 1;
+}

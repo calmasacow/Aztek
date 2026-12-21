@@ -1,0 +1,30 @@
+// getSelectedNObjs: the nucleus objects of a type reached from the selection, directly or through a
+// selected nucleus, mesh or transform. Without those node types only the direct selection answers.
+
+global proc string[] getSelectedNObjs(string $nType)
+{
+	string $found[] = `ls -selection -dag -type $nType`;
+
+	string $nuclei[] = `ls -selection -dag -type nucleus`;
+	for ($nucleus in $nuclei) {
+		string $more[] = `listConnections -source false -shapes true -destination true -type $nType $nucleus`;
+		$found = stringArrayRemoveDuplicates(stringArrayCatenate($found, $more));
+	}
+
+	string $meshes[] = `ls -selection -dag -type mesh`;
+	for ($mesh in $meshes) {
+		string $more[] = `listConnections -source true -shapes true -destination true -type $nType $mesh`;
+		if (size($more) == 0 && `exists findTypeInHistory`) {
+			string $history[] = `listHistory`;
+			$more = `ls -type nCloth $history`;
+		}
+		$found = stringArrayRemoveDuplicates(stringArrayCatenate($found, $more));
+	}
+
+	string $transforms[] = `ls -selection -dag -type transform`;
+	for ($transform in $transforms) {
+		string $more[] = `listRelatives -type $nType $transform`;
+		$found = stringArrayRemoveDuplicates(stringArrayCatenate($found, $more));
+	}
+	return $found;
+}

@@ -1,0 +1,15 @@
+// AEenvSphereTemplate: Attribute Editor page.
+global proc AEenvSphereTemplate(string $nodeName)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $nodeName;
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Environment Sphere Attributes" -collapse 0;
+string $controls1[] = {"image", "shearUV", "flip"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+if (`exists AEtextureEnvTemplate`) AEtextureEnvTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

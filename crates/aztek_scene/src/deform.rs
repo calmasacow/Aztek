@@ -748,8 +748,14 @@ pub(crate) fn add_geometry(g: &mut Graph, leader: NodeId, mesh: NodeId, pts: &Op
     let n = insert(g, mesh, &ty, &name)?;
     link_follower(g, leader, n)?;
     let attrs: Vec<(usize, AttrDef)> = g.node(leader).unwrap().ty().attrs.iter().cloned().enumerate().collect();
+    let plugin = crate::scripted::is_plugin_deformer(&ty);
     for (i, a) in attrs {
         if matches!(i, IN | OUT | GEOM | WEIGHTS | COMPONENT_TAGS | WEIGHT_FUNCTION) || !a.has(flags::INPUT) {
+            continue;
+        }
+        // A plug-in deformer's per-point map, list[g].map[p], is the leader mesh's: the new mesh starts unpainted, as a
+        // new geometry index does in the reference.
+        if plugin && a.nest_levels() == 2 && a.ty == PlugType::Float {
             continue;
         }
         if a.is_array() {
@@ -846,7 +852,7 @@ pub(crate) fn prune(s: &mut Session, a: &aztek_ops::Args, cmd: &str) -> CmdResul
             .filter(|&p| inp.point_valid(p) && (inp.position(p) - out.position(p)).length() < 1e-7)
             .collect();
         if !still.is_empty() {
-            cut.push(crate::object_sets::Member { node: mesh, kind: crate::components::ComponentMode::Vertex, ids: still });
+            cut.push(crate::object_sets::Member { node: mesh, kind: crate::components::ComponentMode::Vertex, ids: still, plug: None });
         }
     }
     if !cut.is_empty() {

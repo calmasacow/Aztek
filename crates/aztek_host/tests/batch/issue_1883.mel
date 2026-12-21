@@ -1,0 +1,93 @@
+// The #1883 batch through the bundled scripts: the paths, image formats, clip and camera helpers, the cache
+// and selection queries, the hypergraph menus, the IK solver names and the imports.
+
+string $files[] = {"getCacheFilePath", "getCameraNode", "getClipAbsState", "getClipCharacter", "getClipIndex",
+    "getClipScheduler", "getClipToGhostForScheduler", "getCollisionActiveObjects", "getComponentMask",
+    "getCopyAnimCurveCommands", "getCustomViewEditorFromPanel", "getExrLayerOverride", "getFileSequenceFormats",
+    "getGeometriesToCache", "getGhostShapeForClip", "getHairSystemGroups", "getHyperGraphPanel", "getImfImageExt",
+    "getImfImageType", "getInterpolatorConnectedShapes", "getLocalizedWsComponentLabel", "getMayaPanelTypes",
+    "getNClothDescriptionInfo", "getNComponentToEdit", "getNConstraintToEdit", "getNMeshToPaint",
+    "getNameForCacheSubDir", "getNclothObjectsToCache", "getNextCacheGroup", "getNucleusRelated",
+    "getObjectsByCacheGroup", "getPanelCamera", "getPluginResource", "getPublishedNodes",
+    "getRebuildCurveCommand", "getRelatedProxies", "getRenderSettingPresetArgs", "getSelectedHairCurves",
+    "getSelectedHairSystems", "getSelectedMotionTrailKeyInfo", "getSelectedNObjs", "getShelfStyle",
+    "getSortedRenderPassTypeList", "getUnLocalizedWsComponentLabel", "getVP2RendererDevice",
+    "getViewportRenderer", "getZeroLengthEdges", "ghostAppendedClip", "ghostReorderConnections",
+    "globalDiskCacheControl", "globalStitchSetOptionVars", "goToView", "gotoHikStancePose",
+    "gpuCacheInitStrings", "gpuCacheListModelEditorPanels", "gpuCacheRemoveDuplicatedShadingNetworksForSelection",
+    "gridLayoutRowDragAndDrop", "groupLocatorReference", "groupObjectsByName", "groupReference",
+    "hairCurvesFromSystem", "hairGetAllHairSystems", "hairGetUVSetOfHairSystem", "hairPhysicalShaderInitStrings",
+    "hairUpdateUVSets", "hasSwatch", "hasTraversalMM", "hideNodeTypeAEFilter", "hideShowLayer",
+    "hotkeyCurrentCamera", "hyperGraphGenerateNewPanelLabel", "hyperGraphReplacePanel", "hyperGraphWindow",
+    "hyperGraphWindowList", "hyperShadeCreateNewBin", "hypergraphAnimClipMenu",
+    "hypergraphAssignTextureToSelection", "hypergraphCharacterMenu", "hypergraphConnectionBeginMenu",
+    "hypergraphConnectionEndMenu", "hypergraphConvertPsdToFile", "hypergraphConvertPsdToLTNetwork",
+    "hypergraphConvertSelectedPsdNodesToFile", "hypergraphConvertSelectedPsdNodesToLT",
+    "hypergraphFileFolderMenu", "hypergraphInputsMenu", "hypergraphMelFolderMenu", "hypergraphOutputsMenu",
+    "hypergraphUserFolderMenu", "ikHandleOptionValues", "ikSolverLocalize", "ikSolverUnlocalize",
+    "ikSplineHandleValues", "ikSpringSolverInitStrings", "ikUpdateSolverOptionMenuGrp", "ikUpdateSolverUI",
+    "illustratorFileOptions", "imageFormats", "importImageFile", "influenceDuplicate"};
+for ($file in $files) {
+    if (!`exists $file`)
+        error ("the procedure is missing: " + $file);
+}
+
+if ((`getCacheFilePath("", "cl")`) != "cl")
+    error "getCacheFilePath kept the bare name wrong";
+if ((`getCacheFilePath("/tmp/", "cl")`) != "/tmp/cl.xml")
+    error "getCacheFilePath did not append .xml";
+if (size(`getFileSequenceFormats()`) != 21)
+    error "getFileSequenceFormats lost a pattern";
+if ((`getImfImageExt()`) == "")
+    error "getImfImageExt answered nothing";
+globalStitchSetOptionVars(1);
+if ((`optionVar -q globalStitchCorners`) != 1)
+    error "globalStitchSetOptionVars did not set the defaults";
+int $traversal = `hasTraversalMM()`;
+
+polyCube -n batchGeo;
+select -r batchGeo;
+string $shapes[] = `getGeometriesToCache()`;
+if (size($shapes) == 0)
+    error "getGeometriesToCache found no shape under the selection";
+if ((`getComponentMask()`) == "")
+    error "getComponentMask answered nothing";
+if (size(`getSelectedNObjs("mesh")`) == 0)
+    error "getSelectedNObjs found no mesh";
+if ((`getNConstraintToEdit("", 0)`) != "")
+    error "getNConstraintToEdit invented a constraint";
+if ((`getNComponentToEdit(0)`) != "")
+    error "getNComponentToEdit invented a component";
+if (size(`getNMeshToPaint("", 0)`) != 0)
+    error "getNMeshToPaint invented a cloth";
+
+string $grouped[] = `groupObjectsByName({"a.x", "a.y", "b.z"}, ".")`;
+if (size($grouped) != 2)
+    error "groupObjectsByName grouped wrongly";
+string $group = `groupReference("", "batchGroup")`;
+if ($group != "batchGroup")
+    error "groupReference did not make the group";
+
+window batch1883Window;
+columnLayout batch1883Column;
+popupMenu batch1883Menu;
+hypergraphCharacterMenu("batchEd", "batch1883Menu", "char1");
+if (`popupMenu -q -numberOfItems batch1883Menu` < 2)
+    error "hypergraphCharacterMenu left the menu empty";
+popupMenu -e -deleteAllItems batch1883Menu;
+hypergraphAnimClipMenu("batchEd", "batch1883Menu", "clip1");
+if (`popupMenu -q -numberOfItems batch1883Menu` < 5)
+    error "hypergraphAnimClipMenu left the menu short";
+
+string $tex = `importImageFile("image.png", 0, 0, 0)`;
+if ((`nodeType $tex`) != "file")
+    error "importImageFile did not make a file texture";
+if ((`getAttr ($tex + ".fileTextureName")`) != "image.png")
+    error "importImageFile did not set the file name";
+
+ghostAppendedClip("", {}, 0);
+ghostReorderConnections("");
+goToView(-1);
+gpuCacheInitStrings();
+hairPhysicalShaderInitStrings();
+ikSpringSolverInitStrings();

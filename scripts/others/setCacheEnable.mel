@@ -1,0 +1,36 @@
+// setCacheEnable: enables or disables the geometry caches on the selected objects, answering how many changed.
+
+global proc int setCacheEnable(int $val, int $silent, string $shapes[])
+{
+	int $count = 0;
+	if (size($shapes) == 0) {
+		if (`exists getGeometriesToCache`)
+			catchQuiet($shapes = getGeometriesToCache());
+		if (`exists getNclothObjectsToCache`) {
+			string $cloths[] = {};
+			catchQuiet($cloths = `getNclothObjectsToCache 0`);
+			$shapes = stringArrayCatenate($shapes, $cloths);
+		}
+	}
+	if (size($shapes) == 0) {
+		if (!$silent)
+			error "There is nothing selected to cache.";
+		return 0;
+	}
+	string $done[] = {};
+	for ($shape in $shapes) {
+		string $caches[] = {};
+		if (`exists findExistingCaches`)
+			catchQuiet($caches = `findExistingCaches $shape`);
+		for ($cache in $caches) {
+			if (`stringArrayContains $cache $done`)
+				continue;
+			$done[size($done)] = $cache;
+			catchQuiet(`setAttr ($cache + ".enable") $val`);
+			$count++;
+		}
+	}
+	if (!$silent)
+		print (($val ? "Enabled " : "Disabled ") + $count + " cache(s).\n");
+	return $count;
+}

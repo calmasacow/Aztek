@@ -195,7 +195,7 @@ fn deformer_cmd(s: &mut Session, a: &Args) -> CmdResult {
                 let on = deform::node_on(g, leader, m);
                 // Points named of a mesh already on the deformer: membership, by way of its set.
                 if let (Some(_), Some(ids), Some(set)) = (on, &pts, crate::deform_sets::set_of(g, leader)) {
-                    let list = [crate::object_sets::Member { node: m, kind: components::ComponentMode::Vertex, ids: ids.clone() }];
+                    let list = [crate::object_sets::Member { node: m, kind: components::ComponentMode::Vertex, ids: ids.clone(), plug: None }];
                     if remove {
                         crate::object_sets::remove(g, set, &list)?;
                     } else {

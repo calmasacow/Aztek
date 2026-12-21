@@ -1,0 +1,10 @@
+// modelNodeNameScheme: the retired node naming scheme; scripts are told it is gone.
+
+global proc int modelNodeNameScheme(int $type)
+{
+	if (`exists obsoleteProc`)
+		obsoleteProc("modelNodeNameScheme", "modelNodeNameScheme.mel");
+	else
+		warning "modelNodeNameScheme is obsolete.";
+	return 1;
+}

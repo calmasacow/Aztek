@@ -473,8 +473,79 @@ pub(super) fn register(c: &mut Commands<Session>) {
                     run_op(s, "createUVSet", &named)?;
                     return Ok(json!([name]));
                 }
-                run_op(s, "createUVSet", a)?;
-                Ok(if a.bool("copy") || a.bool("rename") { json!([new]) } else if set.is_empty() { Value::Null } else { json!([set]) })
+                if a.bool("copy") {
+                    run_op(s, "createUVSet", a)?;
+                    return Ok(json!([new]));
+                }
+                // Switching, renaming or deleting an existing set changes every target mesh's state; it does not add
+                // a createUVSet history node. Validate on a copy of every target so an invalid call errors without
+                // changing any mesh.
+                let (shape_targets, _) = gather(s, a, K::Face)?;
+                if shape_targets.is_empty() {
+                    fail!("polyUVSet: name or select a mesh");
+                }
+                let shapes: Vec<NodeId> = shape_targets.keys().copied().collect();
+                let mut current: BTreeMap<NodeId, crate::plug::MeshPtr> = BTreeMap::new();
+                for &shape in &shapes {
+                    let Some(m) = crate::modifiers::cage(&mut s.graph, shape) else { fail!("polyUVSet: no mesh") };
+                    let mut proposal = (*m).clone();
+                    uv_set_op(a, &mut proposal, &Ids::new(), None)?;
+                    current.insert(shape, m);
+                }
+                let requested = a.string("uvSet", "");
+                let new_name = a.string("newUVSet", "");
+                let mut actions: Vec<(NodeId, Value)> = Vec::new();
+                for (&shape, mesh) in &current {
+                    let cur = uv_sets::current(mesh);
+                    let target = if requested.is_empty() { cur } else { requested.clone() };
+                    let action = if a.bool("currentUVSet") {
+                        json!({"op": "current", "set": target})
+                    } else if a.bool("rename") && !new_name.is_empty() {
+                        json!({"op": "rename", "set": target, "new": new_name})
+                    } else if a.bool("delete") {
+                        json!({"op": "delete", "set": target})
+                    } else {
+                        Value::Null
+                    };
+                    if !action.is_null() {
+                        actions.push((shape, action));
+                    }
+                }
+                // History-backed meshes keep the state on their top history node; fresh meshes record the state
+                // directly, all in one undo chunk where the graph allows.
+                let mut direct_shapes: Vec<NodeId> = Vec::new();
+                let mut updated_history = false;
+                for (shape, action) in &actions {
+                    let top = crate::history::history_of(&s.graph, *shape)
+                        .into_iter()
+                        .find(|&id| s.graph.node(id).is_some_and(|n| n.ty().attr_index("uvState").is_some()));
+                    if let Some(h) = top {
+                        let idx = s
+                            .graph
+                            .node(h)
+                            .and_then(|n| n.ty().attr_index("uvState"))
+                            .ok_or_else(|| aztek_ops::CommandError::new("polyUVSet: history node cannot hold UV set state"))?;
+                        let old = s.graph.node(h).map(|n| n.data().string(idx).to_string()).unwrap_or_default();
+                        let next = crate::history::push_uv_state(&old, action);
+                        s.graph.set_value(
+                            crate::plug::PlugRef::new(h, idx as i32),
+                            crate::plug::PlugValue::String(next),
+                        )?;
+                        updated_history = true;
+                    } else {
+                        direct_shapes.push(*shape);
+                    }
+                }
+                if updated_history {
+                    let _ = s.graph.evaluate();
+                }
+                if !direct_shapes.is_empty() {
+                    let mut direct = a.clone();
+                    direct.positional = direct_shapes.iter().map(|&shape| json!(s.graph.path(shape))).collect();
+                    direct.flags.insert("constructionHistory".into(), json!(false));
+                    run_op(s, "createUVSet", &direct)?;
+                }
+                Ok(if a.bool("rename") { json!([new]) } else if set.is_empty() { Value::Null } else { json!([set]) })
             },
         )),
         "polyUVSet",

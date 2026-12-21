@@ -1,0 +1,17 @@
+// performNucleusDisplayMaterialNodes: toggle whether the nucleus display menu shows material nodes.
+global proc performNucleusDisplayMaterialNodes()
+{
+    int $now = 0;
+    catchQuiet($now = `optionVar -query nucleusShowMaterialNodes`);
+    $now = !$now;
+    optionVar -intValue nucleusShowMaterialNodes $now;
+    global string $gAEFocusNode;
+    if ($gAEFocusNode != "" && `exists "updateAE"`) catchQuiet(`updateAE $gAEFocusNode`);
+    global string $gNClothDisplayMenu;
+    if ($gNClothDisplayMenu != "" && `menu -exists $gNClothDisplayMenu`) {
+        string $old = `setParent -menu -query`;
+        setParent -menu $gNClothDisplayMenu;
+        if (`menuItem -exists materialNodesItem`) catchQuiet(`menuItem -edit -checkBox $now materialNodesItem`);
+        setParent -menu $old;
+    }
+}

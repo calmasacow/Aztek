@@ -1,0 +1,19 @@
+// setSmoothSkinInfluence: makes a transform the influence the smooth skin tool paints.
+
+global proc setSmoothSkinInfluence(string $name)
+{
+	string $context = "";
+	catchQuiet($context = `currentCtx`);
+	if ($context == "" || !`contextInfo -exists $context`)
+		return;
+	string $tool = "";
+	catchQuiet($tool = `contextInfo -context $context`);
+	if ($tool != "artAttrSkin")
+		return;
+	string $which = "";
+	catchQuiet($which = `artAttrSkinPaintCtx -query -whichTool $context`);
+	if ($which != "skinWeights")
+		return;
+	if (`exists artSkinSelectInfluence`)
+		catchQuiet(`artSkinSelectInfluence("artAttrSkinPaintCtx", $name)`);
+}

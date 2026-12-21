@@ -1,0 +1,43 @@
+// ikHdsWin: the IK Handle Display Scale window: one slider that sets the size IK handles are drawn at, and a Reset menu
+// that puts it back to 1.
+
+global proc ikHdsReset()
+{
+	catchQuiet(`ikHandleDisplayScale 1.0`);
+	if (`floatSliderGrp -exists ikHdswidget`)
+		catchQuiet(`floatSliderGrp -edit -value 1.0 ikHdswidget`);
+}
+
+global proc ikHdsWin()
+{
+	float $value = 1.0;
+	catchQuiet($value = `ikHandleDisplayScale -query`);
+
+	if (`window -exists ikHdsWnd`) {
+		showWindow ikHdsWnd;
+		return;
+	}
+
+	window -retain true -title "IK Handle Display Scale" -iconName "IK HDS" -menuBar true -height 75 ikHdsWnd;
+
+	menu -parent ikHdsWnd -label "Reset" -enable true ikHdsResetMenu;
+		menuItem -parent ikHdsResetMenu -label "100%" -command "ikHdsReset" ikHdsResetToItem;
+	setParent ikHdsWnd;
+
+	formLayout ikHdsform;
+	columnLayout ikHdscol;
+		floatSliderGrp -field true -minValue 0.01 -maxValue 10.0
+			-value $value
+			-dragCommand "ikHandleDisplayScale #1"
+			-changeCommand "ikHandleDisplayScale #1"
+			ikHdswidget;
+
+		formLayout -edit
+			-attachForm ikHdscol top 3
+			-attachForm ikHdscol left 3
+			-attachForm ikHdscol right 3
+			-attachForm ikHdscol bottom 3
+			ikHdsform;
+
+	showWindow ikHdsWnd;
+}

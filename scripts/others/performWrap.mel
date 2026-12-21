@@ -1,0 +1,25 @@
+// performWrap: wrap the selected objects with the saved influence settings.
+global proc string[] performWrap(int $operation)
+{
+    string $result[];
+    if (`exists "performCreateWrap"`) catchQuiet(`performCreateWrap 2`);
+    string $exclusive = `optionVar -q exclusiveBind`;
+    string $auto = `optionVar -q autoWeightThreshold`;
+    string $threshold = `optionVar -q weightThreshold`;
+    int $limit = `optionVar -q limitWrapInfluence`;
+    float $maxDist = 0.0;
+    if ($limit == 1) $maxDist = `optionVar -q maxDistance`;
+    int $inflType = 2;
+    if (`optionVar -exists wrapInflType`) {
+        $inflType = `optionVar -q wrapInflType`;
+        if ($inflType < 1) $inflType = 2;
+    }
+    int $renderInfl = `optionVar -q renderInfl`;
+    string $falloffMode = `optionVar -q falloffMode`;
+    int $falloff = (($falloffMode == "surface") ? 1 : 0);
+    string $cmd = "doWrapArgList \"7\" { \"" + $operation + "\", \"" + $threshold + "\", \"" + $maxDist
+        + "\", \"" + $inflType + "\", \"" + $exclusive + "\", \"" + $auto + "\", \"" + $renderInfl
+        + "\", \"" + $falloff + "\" }";
+    if (`exists "doWrapArgList"`) catchQuiet($result = eval($cmd));
+    return $result;
+}

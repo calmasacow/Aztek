@@ -1,0 +1,67 @@
+// hikLiveConnectionUtils: the live connection's state client for a character and its live switch. A character's output
+// definition can feed a character state client node, which streams the character to another application. This host has no
+// such node type, so the request and the live state are kept in option variables and the character keeps working.
+
+// The live state client of a character, made the first time it is asked for when $pCreate is on.
+global proc string hikGetLiveStateClient(string $pCharacter, int $pCreate)
+{
+	if (size($pCharacter) < 1)
+		return "";
+
+	string $plug = $pCharacter + ".OutputCharacterDefinition";
+	string $clients[] = {};
+	if (`objExists $plug`)
+		catchQuiet($clients = `listConnections -type "HIKCharacterStateClient" -source false -destination true $plug`);
+	if (size($clients))
+		return $clients[0];
+	if (!$pCreate)
+		return "";
+
+	// Make the client node when this host has the type.
+	string $made = "";
+	catchQuiet($made = `createNode "HIKCharacterStateClient"`);
+	if ($made == "") {
+		optionVar -stringValue ("hikLiveStateClient_" + $pCharacter) $pCharacter;
+		return "";
+	}
+
+	catchQuiet(`connectAttr -force $plug ($made + ".InputCharacterDefinition")`);
+	catchQuiet(`setAttr ($made + ".frameRate") 60`);
+	catchQuiet(`setAttr -type "string" ($made + ".deviceName") ("Constraint::" + $pCharacter)`);
+
+	// The character's root and hip scale go with the stream.
+	string $root = "";
+	if (`exists hikGetSkNode`)
+		catchQuiet($root = hikGetSkNode($pCharacter, 0));
+	if ($root != "") {
+		catchQuiet(`connectAttr ($root + ".worldMatrix[0]") ($made + ".referenceGX")`);
+		string $hips = "";
+		if (`exists hikGetSkNode`)
+			catchQuiet($hips = hikGetSkNode($pCharacter, 1));
+		float $scale[] = { 1.0, 1.0, 1.0 };
+		if ($hips != "")
+			catchQuiet($scale = `getAttr ($hips + ".scale")`);
+		catchQuiet(`setAttr ($made + ".hipsScale") $scale[0] $scale[1] $scale[2]`);
+	}
+
+	return $made;
+}
+
+// Turns the character's live stream on or off.
+global proc hikSetLiveState(string $pCharacter, int $pState)
+{
+	string $client = hikGetLiveStateClient($pCharacter, $pState);
+	optionVar -intValue ("hikLiveState_" + $pCharacter) $pState;
+	if ($client == "")
+		return;
+
+	string $live = $client + ".live";
+	if ($pState) {
+		// Bring the state output up to date once before the live switch goes on.
+		catchQuiet(`setAttr $live 0`);
+		catchQuiet(`getAttr -silent ($client + ".OutputCharacterState")`);
+		catchQuiet(`setAttr $live 1`);
+	} else {
+		catchQuiet(`setAttr $live 0`);
+	}
+}

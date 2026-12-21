@@ -87,3 +87,18 @@ fn bevel_defaults_to_a_fraction_and_takes_a_width() {
     let r = c.exec("polyBevel", json!({})).unwrap();
     assert_eq!(c.mel(&format!("getAttr {}.offsetAsFraction;", r[0].as_str().unwrap())), json!(true));
 }
+
+#[test]
+fn mirror_joint_name_fields() {
+    let table = rows("mirrorJoint");
+    let pair = table.iter().find(|r| r["flag"] == "searchReplace").unwrap();
+    assert_eq!(pair["kind"], "searchReplace");
+    let mut c = Core::new();
+    c.mel("joint -n L_arm -p 2 0 0; joint -n L_hand -p 4 0 0; select L_arm;");
+    let mut call = call_of("mirrorJoint", &[]);
+    call["searchReplace"] = json!(["L_", "R_"]);
+    c.exec("mirrorJoint", call).unwrap();
+    for name in ["R_arm", "R_hand"] {
+        assert_eq!(c.exec("objExists", json!({"args":[name]})).unwrap(), json!(true));
+    }
+}

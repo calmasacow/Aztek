@@ -1,0 +1,7 @@
+// meshCompareInitStrings: registers the mesh compare plug-in's localized strings.
+
+global proc meshCompareInitStrings()
+{
+	if (`exists loadPluginLanguageResources`)
+		catchQuiet(`loadPluginLanguageResources("meshCompare", "meshCompare.pres.mel")`);
+}

@@ -1,0 +1,15 @@
+// Fill the box-zoom property sheet.
+
+global proc boxZoomValues(string $toolName)
+{
+    string $parent = `toolPropertyWindow -query -location`;
+    setParent $parent;
+    if (`floatSliderGrp -exists boxZoomFactor`)
+        floatSliderGrp -edit -value (`boxZoomCtx -q -zoomFactor $toolName`) boxZoomFactor;
+    if (`checkBoxGrp -exists boxZoomMarquee`)
+        checkBoxGrp -edit -value1 (`boxZoomCtx -q -marquee $toolName`) boxZoomMarquee;
+    if (`exists toolPropertySetCommon`)
+        toolPropertySetCommon $toolName "boxZoom.png" "BoxZoom";
+    if (`exists toolPropertySelect`)
+        toolPropertySelect "boxZoom";
+}

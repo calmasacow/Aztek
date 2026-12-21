@@ -1,0 +1,14 @@
+// AEspBirailSrfTemplate: Attribute Editor page.
+global proc AEspBirailSrfTemplate(string $nodeName)
+{
+string $inputProfile = "Input Profile";
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Single Profile Birail" -collapse false;
+editorTemplate -callCustom ("AEinputNew \""+$inputProfile+"\"") ("AEinputReplace \""+$inputProfile+"\"") "inputProfile";
+if (`exists AEbirailSrfCommon`) AEbirailSrfCommon $nodeName;
+editorTemplate -addControl "tangentContinuityProfile1";
+editorTemplate -endLayout;
+if (`exists AEbirailSrfInclude`) AEbirailSrfInclude $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

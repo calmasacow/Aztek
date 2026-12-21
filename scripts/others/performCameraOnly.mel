@@ -1,0 +1,20 @@
+// performCameraOnly: create a single free camera for each selected transform.
+proc string performCameraOnlyBuild(int $count, int $action)
+{
+    string $targets[] = `ls -sl -type transform`;
+    string $made[];
+    for ($t in $targets) {
+        string $cam[] = `camera -name ($t + "_cam")`;
+        string $parents[] = `listRelatives -parent $cam[0]`;
+        $made[size($made)] = (size($parents) > 0) ? $parents[0] : $cam[0];
+    }
+    if (size($made) > 0) select -r $made;
+    if ($action == 1 && `exists "toolPropertyWindow"`) catchQuiet(`toolPropertyWindow`);
+    return "camera";
+}
+
+global proc string performCameraOnly(int $action)
+{
+    optionVar -intValue cameraNodeCount 1;
+    return `performCameraOnlyBuild(1, $action)`;
+}

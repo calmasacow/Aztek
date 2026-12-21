@@ -1,0 +1,68 @@
+// createMotionFieldExpression: adds a Uniform field per selected object and a push intensity attribute driven by the
+// object's length of travel over the last frame and a half. The field and expression commands are used when the
+// scene has them.
+
+global proc createMotionFieldExpression()
+{
+	float $pushIntensity = 10.0;
+	float $flOverScale = 0.8;
+	float $maxAspect = 0.1;
+	string $fluids[] = `ls -selection -dag -type fluidShape`;
+	string $transforms[] = `ls -selection -type transform`;
+	string $objects[];
+	for ($object in $transforms) {
+		string $objectFluids[] = `ls -dag -type fluidShape $object`;
+		if (size($objectFluids) == 0)
+			$objects[size($objects)] = $object;
+	}
+	if (size($objects) == 0 || size($fluids) == 0) {
+		optionVar -intValue createMotionFieldExpressionRequest 1;
+		warning "Select fluid objects and the objects to push.";
+		return;
+	}
+	for ($object in $objects) {
+		select -replace $fluids;
+		if (`exists Uniform`)
+			catchQuiet(`Uniform`);
+		string $selected[] = `ls -selection`;
+		if (size($selected) == 0)
+			continue;
+		string $field = $selected[0];
+		catchQuiet($field = `rename $field "motionField#"`);
+		catchQuiet(`setAttr ($field + ".attenuation") 0.1`);
+		catchQuiet(`setAttr ($field + ".volumeShape") 2`);
+		float $box[] = `exactWorldBoundingBox $object`;
+		float $min[3] = { $box[0], $box[1], $box[2] };
+		float $max[3] = { $box[3], $box[4], $box[5] };
+		float $scale[3] = { $flOverScale * ($max[0] - $min[0]), $flOverScale * ($max[1] - $min[1]), $flOverScale * ($max[2] - $min[2]) };
+		float $largest = $scale[0];
+		if ($largest < $scale[1]) $largest = $scale[1];
+		if ($largest < $scale[2]) $largest = $scale[2];
+		$largest *= $maxAspect;
+		int $i;
+		for ($i = 0; $i < 3; $i++)
+			if ($scale[$i] < $largest) $scale[$i] = $largest;
+		catchQuiet(`setAttr ($field + ".tx") ($min[0] + 0.5 * ($max[0] - $min[0]))`);
+		catchQuiet(`setAttr ($field + ".ty") ($min[1] + 0.5 * ($max[1] - $min[1]))`);
+		catchQuiet(`setAttr ($field + ".tz") ($min[2] + 0.5 * ($max[2] - $min[2]))`);
+		catchQuiet(`setAttr ($field + ".sx") $scale[0]`);
+		catchQuiet(`setAttr ($field + ".sy") $scale[1]`);
+		catchQuiet(`setAttr ($field + ".sz") $scale[2]`);
+		catchQuiet(`parent $field $object`);
+		if (`attributeExists "pushIntensity" $field`) {
+			catchQuiet(`setAttr ($field + ".pushIntensity") $pushIntensity`);
+			catchQuiet(`setAttr -keyable true ($field + ".pushIntensity")`);
+			string $expression = "float $x = " + $object + ".translateX;\n"
+				+ "float $y = " + $object + ".translateY;\n"
+				+ "float $z = " + $object + ".translateZ;\n"
+				+ "float $to[] = `getAttr -time (frame - 1.5) " + $object + ".translate`;\n"
+				+ "$x -= $to[0]; $y -= $to[1]; $z -= $to[2];\n"
+				+ "float $len = sqrt($x*$x + $y*$y + $z*$z);\n"
+				+ $field + ".pushIntensity = $len * " + $pushIntensity + ";\n";
+			if (`exists expression`)
+				catchQuiet(`expression -name ($field + "_push") -string $expression`);
+			else
+				optionVar -stringValue createMotionFieldExpressionText $expression;
+		}
+	}
+}

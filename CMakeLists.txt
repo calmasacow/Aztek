@@ -110,7 +110,9 @@ add_executable(aztek WIN32
   app/src/markingmenu.cpp
   app/src/mainwindow.cpp
   app/src/grapheditor.cpp
+  app/src/graph_icons.cpp
   app/src/uveditor.cpp
+  app/src/uv_icons.cpp
   app/src/referenceeditor.cpp
   app/src/usdui.cpp
   app/src/fbxui.cpp
@@ -121,6 +123,8 @@ add_executable(aztek WIN32
   app/src/hypershade.cpp
   app/src/toolsettings.cpp
   app/src/dopesheet.cpp
+  app/src/dopesheet_icons.cpp
+  app/src/traxeditor.cpp
   app/src/nodeeditor.cpp
   app/src/shapeeditor.cpp
   app/src/relationship.cpp

@@ -1,0 +1,52 @@
+// performWireAddHolder: the Wire Add Holder option box, its callbacks and its action.
+
+proc wireAddHolderSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Wire Add Holder" -intValue wireAddHolderAllSelected 1;
+}
+
+proc string wireAddHolderOptions()
+{
+	return " -allSelected " + (`optionVar -query wireAddHolderAllSelected`);
+}
+
+proc string wireAddHolderHelp()
+{
+	return "Wire Add Holder";
+}
+
+proc string wireAddHolderAssembleCmd()
+{
+	return "wireAddHolder" + wireAddHolderOptions();
+}
+
+global proc wireAddHolderSetup(string $parent, int $forceFactorySettings)
+{
+	wireAddHolderSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true wireAddHolderLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query wireAddHolderAllSelected` wireAddHolderAllCB;
+	setParent ..;
+}
+
+global proc wireAddHolderCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists wireAddHolderAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 wireAddHolderAllCB`);
+		optionVar -intValue wireAddHolderAllSelected $all;
+	}
+}
+
+global proc string performWireAddHolder(int $action)
+{
+	wireAddHolderSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = wireAddHolderAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return wireAddHolderOptions();
+}

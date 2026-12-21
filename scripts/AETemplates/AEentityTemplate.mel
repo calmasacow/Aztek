@@ -1,0 +1,5 @@
+// AEentityTemplate: Attribute Editor page.
+global proc AEentityTemplate(string $nodeName)
+{
+if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+}

@@ -1,0 +1,37 @@
+// Attribute Editor settings for rigidBody.
+
+global proc activeControls(string $nodeName)
+{
+    int $active = 0;
+    if (`objExists ($nodeName + ".active")`)
+        $active = `getAttr ($nodeName + ".active")`;
+    for ($field in {"mass", "particleCollision", "damping", "centerOfMass", "lockCenterOfMass", "impulse", "impulsePosition", "spinImpulse", "applyForceAt"})
+        editorTemplate -dimControl $nodeName $field (!$active);
+}
+
+global proc AErigidBodyTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Body properties" -collapse 0;
+    editorTemplate -addControl "active" "activeControls";
+    AEtRows({"particleCollision", "allowDisconnection", "mass", "centerOfMass", "lockCenterOfMass", "staticFriction", "dynamicFriction", "bounciness", "damping"});
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Applied impulses" -collapse 0;
+    AEtRows({"impulse", "impulsePosition", "spinImpulse"});
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Current state" -collapse 0;
+    AEtRows({"velocity", "spin", "force", "torque", "solverId"});
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Starting state" -collapse 0;
+    AEtRows({"initialSpin", "initialPosition", "initialOrientation", "initialVelocity"});
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Contact settings" -collapse 0;
+    AEtRows({"standIn", "applyForceAt", "tessellationFactor", "collisionLayer", "collisions", "ignore"});
+    editorTemplate -endLayout;
+    AEtHide({"inputGeometryCnt", "inputGeometryMsg", "interpenetrateWith", "choice", "contactCount", "collisionData", "collisionRecords", "cacheData"});
+    activeControls($nodeName);
+    AEdynObjectCommon($nodeName);
+    AEdynObjectInclude($nodeName);
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

@@ -6,7 +6,7 @@
 //! joined across edges that are not seams and whose UVs agree. A shell is the faces joined the same way.
 
 use std::any::Any;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
 
 use aztek_geo::{Index, Mesh, INVALID};
@@ -27,6 +27,9 @@ use crate::session::Session;
 
 pub const UV: &str = "uv0";
 const SEAM: &str = "seam";
+/// Per-corner pin weight: 0 unpinned, 0 to 1 pinned (partial weights paint a gradient).
+pub const PIN: &str = "uvPin";
+
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Maps and shells
@@ -327,21 +330,25 @@ pub struct UnfoldOpts {
     /// SLIM iterations: the reference's Unfold iterations times twelve.
     pub iterations: i32,
     /// Face corners whose UVs stay put (pinned UVs, the selection with Pin Selected).
-    pub pinned: std::collections::HashSet<Index>,
+    pub pinned: HashSet<Index>,
     /// The shells' borders stay put.
     pub pin_border: bool,
+    /// When set, the UV coordinate to move (0 U, 1 V): the other stays as it was and the moved one keeps its span.
+    pub axis: Option<usize>,
 }
 
 impl Default for UnfoldOpts {
     fn default() -> Self {
-        Self { method: aztek_uv::unwrap::UnwrapMethod::Slim, iterations: 12, pinned: Default::default(), pin_border: false }
+        Self { method: aztek_uv::unwrap::UnwrapMethod::Slim, iterations: 12, pinned: Default::default(), pin_border: false, axis: None }
     }
 }
 
 /// Unfolds the shells of the faces with the least stretch. Each shell keeps its place and size, unless two or more of
 /// its UVs are pinned: then they hold it.
 pub fn unfold_with(m: &mut Mesh, faces: &[Index], o: &UnfoldOpts) {
+    let saved_pins = pin_snapshot(m);
     let mut charts = charts_for(m, faces);
+    let original: Vec<Vec<DVec2>> = charts.iter().map(|c| c.uv.clone()).collect();
     for ch in charts.iter_mut() {
         for (i, &c) in ch.corners.iter().enumerate() {
             if o.pinned.contains(&c) {
@@ -358,6 +365,7 @@ pub fn unfold_with(m: &mut Mesh, faces: &[Index], o: &UnfoldOpts) {
         }
     }
     let before: Vec<(DVec2, f64, bool)> = charts.iter().map(|c| (c.uv_centroid(), c.area_uv().abs(), c.pinned.iter().filter(|&&p| p).count() >= 2)).collect();
+    let anchored: Vec<bool> = before.iter().map(|&(_, _, held)| held).collect();
     unwrap_charts(&mut charts, &UnwrapOptions { method: o.method, iterations: o.iterations.max(1), use_pins: true });
     for (ch, (c, a, held)) in charts.iter_mut().zip(before) {
         if held {
@@ -366,12 +374,96 @@ pub fn unfold_with(m: &mut Mesh, faces: &[Index], o: &UnfoldOpts) {
         let area = if a > 1e-12 { a } else { ch.area_3d() };
         fit_chart(ch, c, area);
     }
+    if let Some(k) = o.axis {
+        let k = k.min(1);
+        for (ci, ch) in charts.iter_mut().enumerate() {
+            let anchored = anchored[ci];
+            let was = &original[ci];
+            let mut orig_v = vec![DVec2::ZERO; ch.vertex_count() as usize];
+            let mut seen = vec![false; ch.vertex_count() as usize];
+            for &v in &ch.corner_vertex {
+                let v = v as usize;
+                if !seen[v] {
+                    orig_v[v] = was[v];
+                    seen[v] = true;
+                }
+            }
+            let (mut lo0, mut hi0, mut lo1, mut hi1) = (f64::MAX, f64::MIN, f64::MAX, f64::MIN);
+            let mut any = false;
+            for &v in &ch.corner_vertex {
+                let v = v as usize;
+                if ch.pinned[v] || !seen[v] {
+                    continue;
+                }
+                let now = ch.uv[v][k];
+                lo0 = lo0.min(orig_v[v][k]);
+                hi0 = hi0.max(orig_v[v][k]);
+                lo1 = lo1.min(now);
+                hi1 = hi1.max(now);
+                any = true;
+            }
+            if !any {
+                continue;
+            }
+            // Two or more pins already anchor the chart's scale and placement, so the solved free
+            // coordinates are in the pinned frame: keep them on the allowed axis instead of rescaling
+            // the free span back to the original one. Without anchors, keep the original free span when
+            // both ranges are positive; a zero span (a single free UV) also keeps the solved coordinate
+            // instead of collapsing to lo0.
+            let (span0, span1) = (hi0 - lo0, hi1 - lo1);
+            let rescale = !anchored && span0 > 1e-12 && span1 > 1e-12;
+            let sc = if rescale { span0 / span1 } else { 1.0 };
+            for v in 0..ch.vertex_count() as usize {
+                if ch.pinned[v] || !seen[v] {
+                    continue;
+                }
+                let now = ch.uv[v][k];
+                let mut out = orig_v[v];
+                out[k] = if rescale { lo0 + (now - lo1) * sc } else { now };
+                ch.uv[v] = out;
+            }
+        }
+    }
     write_charts(m, &charts, UV);
+    restore_pins(m, &saved_pins);
 }
 
 /// The corners of UV ids (map ids) on a mesh.
-fn corners_of_maps(tp: &UvTopo, maps: &[Index]) -> std::collections::HashSet<Index> {
+fn corners_of_maps(tp: &UvTopo, maps: &[Index]) -> HashSet<Index> {
     maps.iter().filter_map(|&u| tp.maps.get(u as usize)).flatten().copied().collect()
+}
+
+/// The UV corners of the target's selected components: the corners of its faces and of the faces round its edges, its
+/// named UVs, or every corner when the whole mesh is the target.
+pub(crate) fn selected_corners(m: &Mesh, t: &Target, tp: &UvTopo) -> HashSet<Index> {
+    let mut out = HashSet::new();
+    if t.whole {
+        for f in all_faces(m) {
+            out.extend(m.face_corners(f));
+        }
+        return out;
+    }
+    let mut faces = t.faces.clone();
+    for &e in &t.edges {
+        if m.edge_valid(e) {
+            m.for_each_edge_corner(e, |c| faces.push(m.corner_face(c)));
+        }
+    }
+    for f in faces {
+        if m.face_valid(f) {
+            out.extend(m.face_corners(f));
+        }
+    }
+    out.extend(corners_of_maps(tp, &t.maps));
+    out
+}
+
+/// The whole UV shells holding the target's selected components, and the corners in them that are not selected.
+pub(crate) fn shell_selection(m: &Mesh, t: &Target, tp: &UvTopo) -> (Vec<Index>, HashSet<Index>) {
+    let faces: Vec<Index> = shells_of(tp, &target_faces(m, t, tp)).concat();
+    let selected = selected_corners(m, t, tp);
+    let unselected = faces.iter().flat_map(|&f| m.face_corners(f)).filter(|c| !selected.contains(c)).collect();
+    (faces, unselected)
 }
 
 fn unfold_method(a: &Args) -> aztek_uv::unwrap::UnwrapMethod {
@@ -494,6 +586,7 @@ fn pack_charts(charts: &mut [&mut aztek_uv::chart::Chart], lo: DVec2, hi: DVec2,
 /// Layout with u3dLayout's settings: shells pre-scaled and turned, shared out over the tiles, packed into each tile's
 /// region.
 pub fn layout_with(m: &mut Mesh, faces: &[Index], p: &Pack) {
+    let saved_pins = pin_snapshot(m);
     let mut charts = charts_for(m, faces);
     if charts.is_empty() {
         return;
@@ -538,6 +631,7 @@ pub fn layout_with(m: &mut Mesh, faces: &[Index], p: &Pack) {
         pack_charts(&mut group, p.region.0 + off, p.region.1 + off, p);
     }
     write_charts(m, &charts, UV);
+    restore_pins(m, &saved_pins);
 }
 
 /// The corners of the faces, or of the maps.
@@ -566,24 +660,128 @@ pub(crate) fn bounds(uv: &[[f32; 2]], corners: &[Index]) -> (DVec2, DVec2) {
 
 /// Moves, scales and turns UVs about a pivot: v' = pivot + rotate((v - pivot) * scale) + offset.
 pub fn transform(m: &mut Mesh, corners: &[Index], offset: DVec2, scale: DVec2, degrees: f64, pivot: DVec2) {
+    transform_weighted(m, corners, None, offset, scale, degrees, pivot);
+}
+
+/// The same, with per-corner soft-selection weights: a corner moves from where it is toward its transformed place by
+/// its weight, so a weight of 1 is an ordinary edit and 0 leaves it alone.
+pub fn transform_weighted(
+    m: &mut Mesh,
+    corners: &[Index],
+    weights: Option<&std::collections::HashMap<Index, f32>>,
+    offset: DVec2,
+    scale: DVec2,
+    degrees: f64,
+    pivot: DVec2,
+) {
     let (c, s) = (degrees.to_radians().cos(), degrees.to_radians().sin());
+    let pinned: Vec<bool> = {
+        let pins = m.corner_attrs().get::<f32>(PIN);
+        corners.iter().map(|&k| pins.get(k as usize).copied().unwrap_or(0.0) > 0.0).collect()
+    };
     let layer = m.corner_attrs_mut().get_or_add::<[f32; 2]>(UV);
-    for &k in corners {
-        let v = (uv_of(layer, k) - pivot) * scale;
+    for (i, &k) in corners.iter().enumerate() {
+        if pinned[i] {
+            continue;
+        }
+        let from = uv_of(layer, k);
+        let v = (from - pivot) * scale;
         let v = pivot + DVec2::new(v.x * c - v.y * s, v.x * s + v.y * c) + offset;
-        layer[k as usize] = [v.x as f32, v.y as f32];
+        let w = weights.and_then(|w| w.get(&k).copied()).unwrap_or(1.0).clamp(0.0, 1.0) as f64;
+        let out = if w >= 1.0 {
+            v
+        } else if w <= 0.0 {
+            from
+        } else {
+            from + (v - from) * w
+        };
+        layer[k as usize] = [out.x as f32, out.y as f32];
     }
 }
 
+/// The selected UVs of every target mesh, as global-falloff seeds. Collected before any mesh is mutated so each
+/// target measures from all the selections, including coincident UVs on other meshes.
+pub(crate) fn global_soft_seeds(g: &mut Graph, targets: &BTreeMap<NodeId, Target>) -> Vec<DVec2> {
+    if !crate::uv_soft::enabled() || crate::soft_select::falloff_name() != "global" {
+        return Vec::new();
+    }
+    let mut seeds = Vec::new();
+    for (&mesh, t) in targets {
+        let Some(m) = crate::modifiers::cage(g, mesh) else { continue };
+        let tp = topo(&m);
+        let uv = m.corner_attrs().get::<[f32; 2]>(UV);
+        let faces = if t.whole { all_faces(&m) } else { t.faces.clone() };
+        let corners = corners_of(&m, &tp, &faces, &t.maps);
+        let mut maps: Vec<Index> = corners
+            .iter()
+            .filter_map(|&c| {
+                let mp = tp.corner_map.get(c as usize).copied().unwrap_or(INVALID);
+                (mp != INVALID).then_some(mp)
+            })
+            .collect();
+        maps.sort_unstable();
+        maps.dedup();
+        for mp in maps {
+            if let Some(p) = crate::uv_soft::map_position(&tp, uv, mp) {
+                seeds.push(p);
+            }
+        }
+    }
+    seeds
+}
+
+/// The corners a soft-selected UV edit should move and their weights: the selected corners and the nearby UVs the
+/// falloff curve reaches, looked up per corner by map.
+pub(crate) fn soft_corner_weights(
+    m: &Mesh,
+    tp: &UvTopo,
+    corners: &[Index],
+    extra_seeds: &[DVec2],
+) -> (Vec<Index>, std::collections::HashMap<Index, f32>) {
+    let mut selected_maps: Vec<Index> = corners
+        .iter()
+        .filter_map(|&c| {
+            let mp = tp.corner_map.get(c as usize).copied().unwrap_or(INVALID);
+            (mp != INVALID && (mp as usize) < tp.maps.len()).then_some(mp)
+        })
+        .collect();
+    selected_maps.sort_unstable();
+    selected_maps.dedup();
+    let weights = crate::uv_soft::weights_maps_with(m, tp, &selected_maps, extra_seeds);
+    let corner_w = crate::uv_soft::corner_weights(tp, &weights);
+    let mut affected = corners.to_vec();
+    affected.extend(corner_w.keys().copied());
+    affected.sort_unstable();
+    affected.dedup();
+    (affected, corner_w)
+}
+
 pub fn set_uv(m: &mut Mesh, corners: &[Index], u: Option<f64>, v: Option<f64>) {
+    set_uv_weighted(m, corners, None, u, v);
+}
+
+/// Absolute UV values with the same per-corner soft weights as [`transform_weighted`].
+pub fn set_uv_weighted(
+    m: &mut Mesh,
+    corners: &[Index],
+    weights: Option<&std::collections::HashMap<Index, f32>>,
+    u: Option<f64>,
+    v: Option<f64>,
+) {
+    let pinned: Vec<bool> = {
+        let pins = m.corner_attrs().get::<f32>(PIN);
+        corners.iter().map(|&k| pins.get(k as usize).copied().unwrap_or(0.0) > 0.0).collect()
+    };
     let layer = m.corner_attrs_mut().get_or_add::<[f32; 2]>(UV);
-    for &k in corners {
-        if let Some(u) = u {
-            layer[k as usize][0] = u as f32;
+    for (i, &k) in corners.iter().enumerate() {
+        if pinned[i] {
+            continue;
         }
-        if let Some(v) = v {
-            layer[k as usize][1] = v as f32;
-        }
+        let from = uv_of(layer, k);
+        let to = DVec2::new(u.unwrap_or(from.x), v.unwrap_or(from.y));
+        let w = weights.and_then(|w| w.get(&k).copied()).unwrap_or(1.0).clamp(0.0, 1.0) as f64;
+        let out = if w >= 1.0 { to } else if w <= 0.0 { from } else { from + (to - from) * w };
+        layer[k as usize] = [out.x as f32, out.y as f32];
     }
 }
 
@@ -672,6 +870,271 @@ impl UvEdit {
     }
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// polyPinUV's history node
+
+/// One pin operation on a UV target.
+#[derive(Debug, Clone, Default)]
+pub struct PinOp {
+    /// The target components, encoded as `f[...] e[...] map[...]` or `*` for the whole mesh.
+    pub target: String,
+    pub value: f32,
+    /// Invert the pin weights of the target (`value - weight`).
+    pub invert: bool,
+    /// Clear every pin on the mesh.
+    pub clear: bool,
+}
+
+impl PinOp {
+    fn to_json(&self) -> Value {
+        json!({"target": self.target, "value": self.value, "invert": self.invert, "clear": self.clear})
+    }
+    fn from_json(j: &Value) -> PinOp {
+        PinOp {
+            target: j.get("target").and_then(Value::as_str).unwrap_or("*").to_string(),
+            value: j.get("value").and_then(Value::as_f64).unwrap_or(1.0) as f32,
+            invert: j.get("invert").and_then(Value::as_bool).unwrap_or(false),
+            clear: j.get("clear").and_then(Value::as_bool).unwrap_or(false),
+        }
+    }
+}
+
+/// The operations a polyPinUV node accumulates: one per selection pinned, in order.
+#[derive(Debug, Clone, Default)]
+pub struct PinEdit {
+    pub ops: Vec<PinOp>,
+}
+
+impl crate::plug::Data for PinEdit {
+    fn kind(&self) -> &str {
+        "polyPinUVData"
+    }
+    fn to_json(&self) -> Value {
+        json!({"kind": self.kind(), "ops": self.ops.iter().map(PinOp::to_json).collect::<Vec<_>>()})
+    }
+    fn bytes(&self) -> usize {
+        self.ops.len() * 48
+    }
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl PinEdit {
+    pub fn from_json(j: &Value) -> PinEdit {
+        PinEdit { ops: j.get("ops").and_then(Value::as_array).map(|l| l.iter().map(PinOp::from_json).collect()).unwrap_or_default() }
+    }
+}
+
+/// The target of a UV pin operation as the component string stored on the node.
+pub(crate) fn encode_target(t: &Target) -> String {
+    if t.whole {
+        return "*".into();
+    }
+    let mut parts = Vec::new();
+    for (kind, ids) in [
+        (crate::components::ComponentMode::Face, &t.faces),
+        (crate::components::ComponentMode::Edge, &t.edges),
+        (crate::components::ComponentMode::Uv, &t.maps),
+    ] {
+        if !ids.is_empty() {
+            parts.push(crate::history::format_components(kind, ids));
+        }
+    }
+    if parts.is_empty() { "*".into() } else { parts.join(" ") }
+}
+
+pub(crate) fn decode_target(s: &str) -> Target {
+    let mut t = Target::default();
+    if s.trim() == "*" || s.trim().is_empty() {
+        t.whole = true;
+        return t;
+    }
+    for tok in s.split_whitespace() {
+        let ids = crate::history::parse_components(tok);
+        if tok.starts_with("f[") {
+            t.faces.extend(ids);
+        } else if tok.starts_with("e[") {
+            t.edges.extend(ids);
+        } else if tok.starts_with("map[") {
+            t.maps.extend(ids);
+        }
+    }
+    for v in [&mut t.faces, &mut t.edges, &mut t.maps] {
+        v.sort_unstable();
+        v.dedup();
+    }
+    t
+}
+
+pub(crate) fn union_targets(a: &mut Target, b: &Target) {
+    if b.whole {
+        a.whole = true;
+    }
+    a.faces.extend(b.faces.iter().copied());
+    a.edges.extend(b.edges.iter().copied());
+    a.maps.extend(b.maps.iter().copied());
+    for v in [&mut a.faces, &mut a.edges, &mut a.maps] {
+        v.sort_unstable();
+        v.dedup();
+    }
+}
+
+/// The UV corners a pin target names: every selected face's corners, an edge's two endpoint corners on each side,
+/// each named UV map's corners, or every corner of the mesh when whole.
+pub(crate) fn target_corners(m: &Mesh, t: &Target, tp: &UvTopo) -> Vec<Index> {
+    let mut out: std::collections::BTreeSet<Index> = Default::default();
+    if t.whole {
+        for f in 0..m.face_capacity() {
+            if m.face_valid(f) {
+                out.extend(m.face_corners(f));
+            }
+        }
+    }
+    for &f in &t.faces {
+        if m.face_valid(f) {
+            out.extend(m.face_corners(f));
+        }
+    }
+    for &e in &t.edges {
+        if m.edge_valid(e) {
+            m.for_each_edge_corner(e, |c| {
+                out.insert(c);
+                let n = m.corner_next(c);
+                if n != INVALID && m.corner_valid(n) {
+                    out.insert(n);
+                }
+            });
+        }
+    }
+    for &mp in &t.maps {
+        if let Some(cs) = tp.maps.get(mp as usize) {
+            out.extend(cs.iter().copied());
+        }
+    }
+    out.into_iter().filter(|&c| m.corner_valid(c)).collect()
+}
+
+/// Pins a corner's weight if it is not already pinned.
+pub fn pin_weight(m: &Mesh, c: Index) -> f32 {
+    m.corner_attrs().get::<f32>(PIN).get(c as usize).copied().unwrap_or(0.0)
+}
+
+/// Whether a UV corner is pinned (any positive weight).
+pub fn is_pinned(m: &Mesh, c: Index) -> bool {
+    pin_weight(m, c) > 0.0
+}
+
+/// The UV positions of pinned corners, to hold them through an edit.
+pub fn pin_snapshot(m: &Mesh) -> Vec<(Index, [f32; 2])> {
+    let pins = m.corner_attrs().get::<f32>(PIN);
+    if pins.is_empty() {
+        return Vec::new();
+    }
+    let uv = m.corner_attrs().get::<[f32; 2]>(UV);
+    (0..m.corner_capacity())
+        .filter(|&c| m.corner_valid(c) && pins.get(c as usize).copied().unwrap_or(0.0) > 0.0)
+        .map(|c| (c, uv.get(c as usize).copied().unwrap_or([0.0; 2])))
+        .collect()
+}
+
+/// Puts pinned corners back where they were after a UV edit moved them.
+pub fn restore_pins(m: &mut Mesh, saved: &[(Index, [f32; 2])]) {
+    if saved.is_empty() {
+        return;
+    }
+    let uv = m.corner_attrs_mut().get_or_add::<[f32; 2]>(UV);
+    for &(c, p) in saved {
+        if let Some(x) = uv.get_mut(c as usize) {
+            *x = p;
+        }
+    }
+}
+
+/// Applies pin operations to a mesh's `uvPin` corner weights.
+pub fn apply_pin_ops(m: &mut Mesh, ops: &[PinOp]) {
+    if ops.is_empty() {
+        return;
+    }
+    let tp = topo(m);
+    let sets: Vec<(Vec<Index>, f32, bool, bool)> = ops
+        .iter()
+        .map(|o| {
+            let corners = if o.clear { Vec::new() } else { target_corners(m, &decode_target(&o.target), &tp) };
+            (corners, o.value, o.invert, o.clear)
+        })
+        .collect();
+    let layer = m.corner_attrs_mut().get_or_add::<f32>(PIN);
+    for (corners, value, invert, clear) in sets {
+        if clear {
+            for w in layer.iter_mut() {
+                *w = 0.0;
+            }
+        } else if invert {
+            let hi = value.abs().max(0.0);
+            for c in corners {
+                if let Some(w) = layer.get_mut(c as usize) {
+                    *w = (value - *w).clamp(0.0, hi);
+                }
+            }
+        } else {
+            for c in corners {
+                if let Some(w) = layer.get_mut(c as usize) {
+                    *w = value;
+                }
+            }
+        }
+    }
+}
+
+/// polyPinUV's history node: applies the pin operations accumulated on it to its input mesh's uvPin layer.
+pub struct PinNode;
+
+impl NodeBehavior for PinNode {
+    fn compute(&mut self, _ctx: &EvalContext, d: &mut NodeData) {
+        let Some(input) = d.mesh(IN).cloned() else {
+            d.set_output(OUT, PlugValue::Mesh(None));
+            return;
+        };
+        let state = d.ty().attr_index("uvState").map(|i| d.string(i).to_string()).unwrap_or_default();
+        if crate::history_qe::node_state(d) == 1 {
+            if state.trim().is_empty() {
+                d.set_output(OUT, PlugValue::Mesh(Some(input)));
+            } else {
+                let mut m = (*input).clone();
+                crate::history::apply_uv_state(&mut m, &state);
+                d.set_output(OUT, PlugValue::Mesh(Some(Arc::new(m))));
+            }
+            return;
+        }
+        let mut m = (*input).clone();
+        let ops = d.ty().attr_index("uvEdit").and_then(|i| match d.value(i) {
+            PlugValue::Data(Some(t)) => t.as_any().downcast_ref::<PinEdit>().map(|p| p.ops.clone()),
+            _ => None,
+        });
+        let ops = match ops.filter(|o| !o.is_empty()) {
+            Some(ops) => ops,
+            None => {
+                // A node written by another tool: its own attributes describe one operation.
+                let target = d.ty().attr_index("inputComponents").map(|i| d.string(i).to_string()).unwrap_or_default();
+                let target = if target.trim().is_empty() { "*".to_string() } else { target };
+                let value = d.ty().attr_index("value").map(|i| d.float(i) as f32).unwrap_or(1.0);
+                let op = d.ty().attr_index("operation").map(|i| d.int(i)).unwrap_or(0);
+                let invert = d.ty().attr_index("unpinned").map(|i| d.bool(i)).unwrap_or(false);
+                vec![PinOp { target, value, invert, clear: op == 2 }]
+            }
+        };
+        apply_pin_ops(&mut m, &ops);
+        if !state.trim().is_empty() {
+            crate::history::apply_uv_state(&mut m, &state);
+        }
+        d.set_output(OUT, PlugValue::Mesh(Some(Arc::new(m))));
+    }
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
 const IN: usize = 0;
 const OUT: usize = 1;
 const EDIT: usize = 2;
@@ -699,6 +1162,7 @@ pub const NODE_TYPES: &[(&str, &str)] = &[
     ("polyOptUvs", "UVs relaxed."),
     ("polyUVRectangle", "A shell's UVs squared onto its bounding box."),
     ("polyStraightenUVBorder", "Border UVs moved along a line or a gentle curve."),
+    ("polyPinUV", "UV pin weights: pins hold UVs still under UV edits and lay out a gradient."),
 ];
 
 pub struct UvEditNode {
@@ -824,25 +1288,47 @@ pub fn fit_projection(g: &mut Graph, node: NodeId, m: &Mesh, faces: &[Index], ty
     Ok(())
 }
 
+fn uv_state_of(d: &NodeData) -> String {
+    d.ty().attr_index("uvState").map(|i| d.string(i).to_string()).unwrap_or_default()
+}
+
+fn finish_uv_output(d: &mut NodeData, mut m: Mesh, state: &str) {
+    if !state.trim().is_empty() {
+        crate::history::apply_uv_state(&mut m, state);
+    }
+    d.set_output(OUT, PlugValue::Mesh(Some(Arc::new(m))));
+}
+
+fn finish_uv_output_ptr(d: &mut NodeData, input: Arc<Mesh>, state: &str) {
+    if state.trim().is_empty() {
+        d.set_output(OUT, PlugValue::Mesh(Some(input)));
+    } else {
+        let mut m = (*input).clone();
+        crate::history::apply_uv_state(&mut m, state);
+        d.set_output(OUT, PlugValue::Mesh(Some(Arc::new(m))));
+    }
+}
+
 impl NodeBehavior for UvEditNode {
     fn compute(&mut self, _ctx: &EvalContext, d: &mut NodeData) {
         let Some(input) = d.mesh(IN).cloned() else {
             d.set_output(OUT, PlugValue::Mesh(None));
             return;
         };
+        let uv_state = uv_state_of(d);
         // HasNoEffect: the mesh passes through.
         if crate::history_qe::node_state(d) == 1 {
-            d.set_output(OUT, PlugValue::Mesh(Some(input)));
+            finish_uv_output_ptr(d, input, &uv_state);
             return;
         }
         // polyTransfer: what it copies, taken from the other mesh as it is now.
         if let Some(m) = crate::poly_tail::uv_node_live(d, &input) {
-            d.set_output(OUT, PlugValue::Mesh(Some(Arc::new(m))));
+            finish_uv_output(d, m, &uv_state);
             return;
         }
         // Settings changed since the edit was made: made again from them.
         if let Some(m) = crate::poly_model::live_uv(d, &input) {
-            d.set_output(OUT, PlugValue::Mesh(Some(Arc::new(m))));
+            finish_uv_output(d, m, &uv_state);
             return;
         }
         // Moved from where the projection fitted: reproject from the attributes.
@@ -851,7 +1337,7 @@ impl NodeBehavior for UvEditNode {
             if !fitted.is_empty() && fitted != projection_state(d) {
                 let mut m = (*input).clone();
                 reproject(d, ty, &mut m);
-                d.set_output(OUT, PlugValue::Mesh(Some(Arc::new(m))));
+                finish_uv_output(d, m, &uv_state);
                 return;
             }
         }
@@ -860,12 +1346,12 @@ impl NodeBehavior for UvEditNode {
             _ => None,
         };
         let Some(e) = edit.filter(|e| !e.uvs.is_empty() || !e.seams.is_empty()) else {
-            d.set_output(OUT, PlugValue::Mesh(Some(input)));
+            finish_uv_output_ptr(d, input, &uv_state);
             return;
         };
         let mut m = (*input).clone();
         e.apply(&mut m);
-        d.set_output(OUT, PlugValue::Mesh(Some(Arc::new(m))));
+        finish_uv_output(d, m, &uv_state);
     }
     fn as_any(&self) -> &dyn Any {
         self
@@ -1149,8 +1635,9 @@ impl NodeBehavior for AutoProjNode {
             d.set_output(OUT, PlugValue::Mesh(None));
             return;
         };
+        let uv_state = uv_state_of(d);
         if matches!(crate::history_qe::node_state(d), 1 | 4) {
-            d.set_output(OUT, PlugValue::Mesh(Some(input)));
+            finish_uv_output_ptr(d, input, &uv_state);
             return;
         }
         if matches!(crate::history_qe::node_state(d), 2 | 5) {
@@ -1162,7 +1649,7 @@ impl NodeBehavior for AutoProjNode {
             let mut m = (*input).clone();
             let faces: Vec<Index> = crate::history::parse_components(d.string(AUTO_FACES)).into_iter().collect();
             auto_project(&mut m, &faces, &o);
-            d.set_output(OUT, PlugValue::Mesh(Some(Arc::new(m))));
+            finish_uv_output(d, m, &uv_state);
             return;
         }
         let edit = match d.value(EDIT) {
@@ -1173,7 +1660,7 @@ impl NodeBehavior for AutoProjNode {
         if let Some(e) = edit {
             e.apply(&mut m);
         }
-        d.set_output(OUT, PlugValue::Mesh(Some(Arc::new(m))));
+        finish_uv_output(d, m, &uv_state);
     }
     fn as_any(&self) -> &dyn Any {
         self
@@ -1239,6 +1726,7 @@ pub fn register_types() {
 
 fn register_types_now() {
     crate::plug::data::register_kind("polyUvEdit", Arc::new(|j| Ok(Arc::new(UvEdit::from_json(j)) as Arc<dyn crate::plug::Data>)));
+    crate::plug::data::register_kind("polyPinUVData", Arc::new(|j| Ok(Arc::new(PinEdit::from_json(j)) as Arc<dyn crate::plug::Data>)));
     for (name, doc) in NODE_TYPES {
         let projection = match *name {
             "polyPlanarProj" => Some(Projection::Planar),
@@ -1254,16 +1742,27 @@ fn register_types_now() {
                 let mut own = vec![
                     mesh_attr("inputPolymesh", "ip", flags::INPUT | flags::HIDDEN, "The mesh before the UV edit."),
                     mesh_attr("output", "out", flags::OUTPUT | flags::HIDDEN, "The mesh after the UV edit."),
-                    AttrDef {
-                        name: "uvEdit".into(),
-                        short_name: "uve".into(),
-                        ty: PlugType::Data,
-                        default_value: PlugValue::Data(None),
-                        flags: flags::INPUT | flags::STORABLE | flags::HIDDEN,
-                        doc: "The UVs and seams the edit set.".into(),
-                        ..Default::default()
-                    },
                 ];
+                if *name == "polyPinUV" {
+                    let k = flags::INPUT | flags::STORABLE;
+                    own.push(AttrDef { name: "value".into(), short_name: "v".into(), ty: PlugType::Float, default_value: PlugValue::Float(1.0), flags: k, doc: "The pin weight: 1 pins, 0 unpins, between paints partial weight.".into(), ..Default::default() });
+                    own.push(AttrDef { name: "operation".into(), short_name: "op".into(), ty: PlugType::Int, default_value: PlugValue::Int(0), flags: k, doc: "0 pin, 1 add, 2 unpin all.".into(), ..Default::default() });
+                    own.push(AttrDef { name: "unpinned".into(), short_name: "unp".into(), ty: PlugType::Bool, default_value: PlugValue::Bool(false), flags: k, doc: "Invert the pin weight of the selected UVs.".into(), ..Default::default() });
+                    own.push(AttrDef { name: "uvSetName".into(), short_name: "uvs".into(), ty: PlugType::String, default_value: PlugValue::String(String::new()), flags: k, doc: "The UV set pinning was applied in.".into(), ..Default::default() });
+                    own.push(AttrDef { name: "inputComponents".into(), short_name: "ics".into(), ty: PlugType::String, default_value: PlugValue::String(String::new()), flags: flags::INPUT | flags::STORABLE | flags::HIDDEN, doc: "The components pinned.".into(), ..Default::default() });
+                    own.push(AttrDef { name: "uvEdit".into(), short_name: "uve".into(), ty: PlugType::Data, default_value: PlugValue::Data(None), flags: flags::INPUT | flags::STORABLE | flags::HIDDEN, doc: "The pin operations accumulated on the node.".into(), ..Default::default() });
+                    own.push(AttrDef { name: "uvState".into(), ty: PlugType::String, default_value: PlugValue::String(String::new()), flags: flags::INPUT | flags::STORABLE | flags::HIDDEN, doc: "UV set switches, renames and deletes applied after this node's edit.".into(), ..Default::default() });
+                    own
+                } else {
+                own.push(AttrDef {
+                    name: "uvEdit".into(),
+                    short_name: "uve".into(),
+                    ty: PlugType::Data,
+                    default_value: PlugValue::Data(None),
+                    flags: flags::INPUT | flags::STORABLE | flags::HIDDEN,
+                    doc: "The UVs and seams the edit set.".into(),
+                    ..Default::default()
+                });
                 if *name == "polyAutoProj" {
                     own.extend(auto_proj_attrs());
                 }
@@ -1289,9 +1788,18 @@ fn register_types_now() {
                 // After the projection's attributes, whose places are fixed.
                 own.extend(crate::poly_tail::uv_node_attrs(name));
                 own.extend(crate::poly_tail::sph_attrs(name));
+                own.push(AttrDef {
+                    name: "uvState".into(),
+                    ty: PlugType::String,
+                    default_value: PlugValue::String(String::new()),
+                    flags: flags::INPUT | flags::STORABLE | flags::HIDDEN,
+                    doc: "UV set switches, renames, deletes and propagated sets applied after this node's edit.".into(),
+                    ..Default::default()
+                });
                 own
+                }
             },
-            create: Some(if *name == "polyAutoProj" { Arc::new(|| Box::new(AutoProjNode) as Box<dyn NodeBehavior>) } else { Arc::new(move || Box::new(UvEditNode { projection }) as Box<dyn NodeBehavior>) }),
+            create: Some(if *name == "polyPinUV" { Arc::new(|| Box::new(PinNode) as Box<dyn NodeBehavior>) } else if *name == "polyAutoProj" { Arc::new(|| Box::new(AutoProjNode) as Box<dyn NodeBehavior>) } else { Arc::new(move || Box::new(UvEditNode { projection }) as Box<dyn NodeBehavior>) }),
             ..Default::default()
         };
         types::register_type(t).expect(name);
@@ -1304,6 +1812,15 @@ fn plug(n: NodeId, a: usize) -> PlugRef {
 
 /// Runs a UV edit on a mesh: as a history node named node_type when history records, else into the mesh itself.
 pub fn edit_mesh(g: &mut Graph, mesh: NodeId, node_type: &str, f: impl FnOnce(&mut Mesh)) -> CmdResult<Option<NodeId>> {
+    write_uv_edit(g, mesh, node_type, |m| {
+        let pins = pin_snapshot(m);
+        f(m);
+        restore_pins(m, &pins);
+    })
+}
+
+// Explicit corner assignments replace coordinates even on pinned UVs. Pins constrain transforms.
+fn write_uv_edit(g: &mut Graph, mesh: NodeId, node_type: &str, f: impl FnOnce(&mut Mesh)) -> CmdResult<Option<NodeId>> {
     g.evaluate();
     let Some(cage) = crate::modifiers::cage(g, mesh) else { fail!("{}: not a mesh", g.path(mesh)) };
     let before = (*cage).clone();
@@ -1385,7 +1902,20 @@ pub fn targets(s: &mut Session, a: &Args, cmd: &str) -> CmdResult<BTreeMap<NodeI
                 match mode {
                     ComponentMode::Face => t.faces.extend(ids),
                     ComponentMode::Edge => t.edges.extend(ids),
-                    _ => {
+                    ComponentMode::Uv => t.maps.extend(ids),
+                    ComponentMode::VertexFace => {
+                        if let Some(cage) = crate::modifiers::cage(g, m) {
+                            let tp = topo(&cage);
+                            for c in ids {
+                                if let Some(mp) = tp.corner_map.get(c as usize).copied() {
+                                    if mp != INVALID {
+                                        t.maps.push(mp);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    ComponentMode::Vertex | ComponentMode::Object => {
                         // Vertices: every map at those points.
                         if let Some(cage) = crate::modifiers::cage(g, m) {
                             let tp = topo(&cage);
@@ -1521,6 +2051,37 @@ pub(crate) fn each(s: &mut Session, a: &Args, cmd: &str, label: &str, node_type:
             let r = edit_mesh(g, mesh, node_type, |m| {
                 let tp = topo(m);
                 run(m, &t, &tp);
+            })?;
+            if let Some(h) = r {
+                made.push(json!(g.path(h)));
+            }
+        }
+        Ok(())
+    })();
+    g.close_chunk();
+    r?;
+    Ok(Value::Array(made))
+}
+
+/// Like [`each`], with the global soft-selection seeds gathered across every target before any of them is edited.
+pub(crate) fn each_with_soft_seeds(
+    s: &mut Session,
+    a: &Args,
+    cmd: &str,
+    label: &str,
+    node_type: &str,
+    mut run: impl FnMut(&mut Mesh, &Target, &UvTopo, &[DVec2]),
+) -> CmdResult {
+    let targets = targets(s, a, cmd)?;
+    let seeds = global_soft_seeds(&mut s.graph, &targets);
+    let g = &mut s.graph;
+    g.open_chunk(label);
+    let mut made = Vec::new();
+    let r = (|| -> CmdResult<()> {
+        for (mesh, t) in targets {
+            let r = edit_mesh(g, mesh, node_type, |m| {
+                let tp = topo(m);
+                run(m, &t, &tp, &seeds);
             })?;
             if let Some(h) = r {
                 made.push(json!(g.path(h)));
@@ -1675,7 +2236,7 @@ pub fn register(c: &mut Commands<Session>) {
                     fail!("setMeshUVs: {} u values and {} v values", us.len(), vs.len());
                 }
                 let mut bad = None;
-                edit_mesh(g, mesh, "polyTweakUV", |m| {
+                write_uv_edit(g, mesh, "polyTweakUV", |m| {
                     let corners: Vec<Index> = all_faces(m).into_iter().flat_map(|f| m.face_corners(f)).collect();
                     if corners.len() != us.len() {
                         bad = Some(corners.len());
@@ -1872,7 +2433,11 @@ pub fn register(c: &mut Commands<Session>) {
                 let o = UnfoldOpts { method: unfold_method(a), iterations: 12 * a.int("iterations", 1).max(1) as i32, ..Default::default() };
                 let pack = a.get("pack").is_some_and(|v| v.as_bool().unwrap_or(v.as_i64().unwrap_or(0) != 0));
                 each(s, a, "u3dUnfold", "Unfold", "Unfold3DUnfold", |m, t, tp| {
-                    let faces = target_faces(m, t, tp);
+                    // Flatten the whole shells the selection lies on; the unselected UVs stay pinned so the
+                    // selection is not cut off the main shell.
+                    let (faces, unselected) = shell_selection(m, t, tp);
+                    let mut o = o.clone();
+                    o.pinned = unselected;
                     unfold_with(m, &faces, &o);
                     if pack {
                         let tp = topo(m);
@@ -1901,65 +2466,39 @@ pub fn register(c: &mut Commands<Session>) {
                 let axis = a.int("optimizeAxis", 0).clamp(0, 2);
                 let to_shells = a.get("applyToShell").is_some_and(|v| v.as_bool().unwrap_or(v.as_i64().unwrap_or(0) != 0));
                 each(s, a, "unfold", "Unfold", "Unfold3DUnfold", |m, t, tp| {
-                    let mut o = UnfoldOpts { iterations, pin_border, ..Default::default() };
+                    let mut o = UnfoldOpts {
+                        iterations,
+                        pin_border,
+                        axis: match axis {
+                            1 => Some(0),
+                            2 => Some(1),
+                            _ => None,
+                        },
+                        ..Default::default()
+                    };
                     if pin_selected {
-                        o.pinned = corners_of_maps(tp, &t.maps);
+                        o.pinned = selected_corners(m, t, tp);
                     }
-                    // UVs alone named or picked: the shells they are on.
-                    let faces = if t.faces.is_empty() && t.edges.is_empty() && !t.whole && !t.maps.is_empty() {
-                        let mut f: Vec<Index> = corners_of_maps(tp, &t.maps).into_iter().map(|c| m.corner_face(c)).collect();
-                        f.sort_unstable();
-                        f.dedup();
-                        shells_of(tp, &f).concat()
-                    } else {
-                        target_faces(m, t, tp)
-                    };
-                    // -applyToShell: whole shells, those with something selected or with UVs pinned.
-                    let faces = if to_shells {
+                    let selected_faces = target_faces(m, t, tp);
+                    // Work on the whole shells the selection lies on: a chart clipped to the selection would cut it
+                    // off the main shell. -applyToShell also takes the shells with pinned UVs.
+                    let mut faces: Vec<Index> = shells_of(tp, &selected_faces).concat();
+                    if to_shells {
                         let pin = m.corner_attrs().get::<f32>("uvPin");
-                        let mut seeds: Vec<Index> = if t.whole { Vec::new() } else { faces };
-                        seeds.extend((0..m.face_capacity()).filter(|&f| m.face_valid(f)).filter(|&f| m.face_corners(f).iter().any(|&c| pin.get(c as usize).is_some_and(|&p| p > 0.5))));
-                        if t.whole && seeds.is_empty() {
-                            seeds = all_faces(m);
-                        }
-                        shells_of(tp, &seeds).concat()
-                    } else {
-                        faces
-                    };
-                    // -oa 1 unfolds along U alone, 2 along V alone: the other stays as it was, and each shell keeps the
-                    // span it had along the one unfolded.
-                    let before: Vec<(Vec<Index>, Vec<DVec2>)> = if axis == 0 {
-                        Vec::new()
-                    } else {
-                        shells_of(tp, &faces)
-                            .into_iter()
-                            .map(|sh| {
-                                let cs = corners_of(m, tp, &sh, &[]);
-                                let uv = m.corner_attrs().get::<[f32; 2]>(UV);
-                                let was = cs.iter().map(|&c| uv_of(uv, c)).collect();
-                                (cs, was)
-                            })
-                            .collect()
-                    };
-                    unfold_with(m, &faces, &o);
-                    let k = if axis == 1 { 0 } else { 1 };
-                    for (cs, was) in before {
-                        let layer = m.corner_attrs_mut().get_or_add::<[f32; 2]>(UV);
-                        let (mut lo0, mut hi0, mut lo1, mut hi1) = (f64::MAX, f64::MIN, f64::MAX, f64::MIN);
-                        for (i, &c) in cs.iter().enumerate() {
-                            lo0 = lo0.min(was[i][k]);
-                            hi0 = hi0.max(was[i][k]);
-                            let now = layer[c as usize][k] as f64;
-                            lo1 = lo1.min(now);
-                            hi1 = hi1.max(now);
-                        }
-                        let sc = if hi1 - lo1 > 1e-12 { (hi0 - lo0) / (hi1 - lo1) } else { 1.0 };
-                        for (i, &c) in cs.iter().enumerate() {
-                            let now = layer[c as usize][k] as f64;
-                            layer[c as usize][k] = (lo0 + (now - lo1) * sc) as f32;
-                            layer[c as usize][1 - k] = was[i][1 - k] as f32;
-                        }
+                        let pinned: Vec<Index> = (0..m.face_capacity())
+                            .filter(|&f| m.face_valid(f) && m.face_corners(f).iter().any(|&c| pin.get(c as usize).is_some_and(|&p| p > 0.5)))
+                            .collect();
+                        faces.extend(shells_of(tp, &pinned).concat());
                     }
+                    faces.sort_unstable();
+                    faces.dedup();
+                    if !pin_selected && !to_shells {
+                        // Only the selected UVs move; the rest of each shell, and so the boundary, holds.
+                        let selected = selected_corners(m, t, tp);
+                        let fixed: HashSet<Index> = faces.iter().flat_map(|&f| m.face_corners(f)).filter(|c| !selected.contains(c)).collect();
+                        o.pinned.extend(fixed);
+                    }
+                    unfold_with(m, &faces, &o);
                 })
             },
         )
@@ -2121,18 +2660,39 @@ pub fn register(c: &mut Commands<Session>) {
                 let scale = if use_scale { DVec2::new(a.float("scaleU", 1.0), a.float("scaleV", 1.0)) } else { DVec2::ONE };
                 let angle = if use_turn { a.float("angle", 0.0) * a.float("rotateRatio", 1.0) } else { 0.0 };
                 let pivot = DVec2::new(a.float("pivotU", 0.0), a.float("pivotV", 0.0));
-                each(s, a, "polyEditUV", "Edit UVs", "polyTweakUV", |m, t, tp| {
-                    let faces = if t.whole { all_faces(m) } else { t.faces.clone() };
-                    let corners = corners_of(m, tp, &faces, &t.maps);
-                    if rel {
-                        transform(m, &corners, DVec2::new(u.unwrap_or(0.0), v.unwrap_or(0.0)), scale, angle, pivot);
-                    } else {
-                        set_uv(m, &corners, u, v);
-                        if scale != DVec2::ONE || angle != 0.0 {
-                            transform(m, &corners, DVec2::ZERO, scale, angle, pivot);
+                let targets = targets(s, a, "polyEditUV")?;
+                // Global falloff measures from every selected UV in the targets, across meshes.
+                let global_seeds = global_soft_seeds(&mut s.graph, &targets);
+                // Edit every target as one undo chunk; soft selection weights extend the affected corners around the
+                // UV selection by the falloff curve and keep the whole weighted edit in one history node.
+                let g = &mut s.graph;
+                g.open_chunk("Edit UVs");
+                let mut made = Vec::new();
+                let r = (|| -> CmdResult<()> {
+                    for (mesh, t) in targets {
+                        let r = edit_mesh(g, mesh, "polyTweakUV", |m| {
+                            let tp = topo(m);
+                            let faces = if t.whole { all_faces(m) } else { t.faces.clone() };
+                            let corners = corners_of(m, &tp, &faces, &t.maps);
+                            let (affected, corner_w) = soft_corner_weights(m, &tp, &corners, &global_seeds);
+                            if rel {
+                                transform_weighted(m, &affected, Some(&corner_w), DVec2::new(u.unwrap_or(0.0), v.unwrap_or(0.0)), scale, angle, pivot);
+                            } else {
+                                set_uv_weighted(m, &affected, Some(&corner_w), u, v);
+                                if scale != DVec2::ONE || angle != 0.0 {
+                                    transform_weighted(m, &affected, Some(&corner_w), DVec2::ZERO, scale, angle, pivot);
+                                }
+                            }
+                        })?;
+                        if let Some(h) = r {
+                            made.push(json!(g.path(h)));
                         }
                     }
-                })
+                    Ok(())
+                })();
+                g.close_chunk();
+                r?;
+                Ok(Value::Array(made))
             },
         )
         .positional("UVs (pCube1.map[0:3]), faces or meshes")
@@ -2235,7 +2795,8 @@ pub fn register(c: &mut Commands<Session>) {
                 })
             },
         )
-        .positional("angle, then UVs, faces or meshes"),
+        .positional("angle, then UVs, faces or meshes")
+        .flag(f("allSelected", "all", ArgType::Bool, Value::Null, "The Rotate UVs option box passes it; the selected UVs are rotated either way.")),
     );
 }
 
@@ -2244,9 +2805,14 @@ pub fn editor_data(g: &mut Graph, mesh: NodeId) -> Option<Value> {
     let m = crate::modifiers::cage(g, mesh)?;
     let tp = topo(&m);
     let uv = m.corner_attrs().get::<[f32; 2]>(UV);
+    let pin = m.corner_attrs().get::<f32>(PIN);
     let maps: Vec<Value> = tp.maps.iter().map(|cs| {
         let p = uv_of(uv, cs[0]);
         json!([p.x, p.y, m.corner_point(cs[0])])
+    }).collect();
+    // Pin weight per UV point and per face corner, for the editor's weighted gradient overlay.
+    let pins: Vec<f32> = tp.maps.iter().map(|cs| {
+        cs.iter().map(|&c| pin.get(c as usize).copied().unwrap_or(0.0)).fold(0.0f32, f32::max)
     }).collect();
     let mut faces = Vec::new();
     for f in 0..m.face_capacity() {
@@ -2256,7 +2822,8 @@ pub fn editor_data(g: &mut Graph, mesh: NodeId) -> Option<Value> {
         let cs = m.face_corners(f);
         let ids: Vec<Index> = cs.iter().map(|&c| tp.corner_map[c as usize]).collect();
         let edges: Vec<Index> = cs.iter().map(|&c| m.corner_edge(c)).collect();
-        faces.push(json!([f, tp.face_shell[f as usize], ids, edges, m.face_area(f)]));
+        let weights: Vec<f32> = cs.iter().map(|&c| pin.get(c as usize).copied().unwrap_or(0.0)).collect();
+        faces.push(json!([f, tp.face_shell[f as usize], ids, edges, m.face_area(f), weights]));
     }
     let mut borders = Vec::new();
     for c in 0..m.corner_capacity() {
@@ -2268,7 +2835,7 @@ pub fn editor_data(g: &mut Graph, mesh: NodeId) -> Option<Value> {
             borders.push(json!([tp.corner_map[c as usize], tp.corner_map[m.corner_next(c) as usize], e]));
         }
     }
-    Some(json!({"path": components::display_path(g, mesh), "maps": maps, "faces": faces, "borders": borders, "shells": tp.shells.len(), "hasUVs": m.corner_attrs().has(UV)}))
+    Some(json!({"path": components::display_path(g, mesh), "maps": maps, "pins": pins, "faces": faces, "borders": borders, "shells": tp.shells.len(), "hasUVs": m.corner_attrs().has(UV)}))
 }
 
 pub fn is_uv_node(type_name: &str) -> bool {
@@ -2301,7 +2868,17 @@ pub(crate) fn evaluate(m: &Mesh, t: &Target, flag: &str, shell: i64, what: &str)
         }
         "boundingBox2d" | "boundingBoxComponent2d" => {
             let faces = target_faces(m, t, &tp);
-            let corners: Vec<Index> = if flag == "boundingBox2d" { (0..m.corner_capacity()).filter(|&c| m.corner_valid(c)).collect() } else { corners_of(m, &tp, &faces, &t.maps) };
+            let corners: Vec<Index> = if flag == "boundingBox2d" {
+                (0..m.corner_capacity()).filter(|&c| m.corner_valid(c)).collect()
+            } else if !t.maps.is_empty() && t.faces.is_empty() {
+                // Selected UVs only, not every corner of the faces those UVs lie on.
+                let mut cs: Vec<Index> = t.maps.iter().filter_map(|&i| tp.maps.get(i as usize)).flatten().copied().collect();
+                cs.sort_unstable();
+                cs.dedup();
+                cs
+            } else {
+                corners_of(m, &tp, &faces, &t.maps)
+            };
             let (mut lo, mut hi) = ([f64::MAX; 2], [f64::MIN; 2]);
             for c in corners {
                 let q = uv_of(uv, c);

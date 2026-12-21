@@ -1,0 +1,7 @@
+// ikSpringSolverInitStrings: registers the spring IK solver's localized strings.
+
+global proc ikSpringSolverInitStrings()
+{
+	if (`exists loadPluginLanguageResources`)
+		catchQuiet(`loadPluginLanguageResources("ikSpringSolver", "ikSpringSolver.pres.mel")`);
+}

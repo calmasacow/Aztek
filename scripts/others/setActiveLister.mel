@@ -1,0 +1,13 @@
+// setActiveLister: gives focus to one lister of the multi-lister panel and shows it.
+
+global proc setActiveLister(string $listerLongName, string $nameRoot)
+{
+	if ($nameRoot == "" || !`scriptedPanel -query -exists $nameRoot`)
+		return;
+	string $control = "";
+	catchQuiet($control = `scriptedPanel -query -control $nameRoot`);
+	if ($control != "")
+		catchQuiet(`setFocus $control`);
+	if (`exists multiListerValues`)
+		catchQuiet(`multiListerValues $listerLongName $nameRoot`);
+}

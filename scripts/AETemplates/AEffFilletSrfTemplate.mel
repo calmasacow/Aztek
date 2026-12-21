@@ -1,0 +1,18 @@
+// AEffFilletSrfTemplate: Attribute Editor page.
+global proc AEffFilletSrfTemplate(string $nodeName)
+{
+string $leftCurve = "Left Curve";
+string $rightCurve = "Right Curve";
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Freeform Fillet Surface" -collapse 0;
+editorTemplate -callCustom ("AEinputNew \""+$leftCurve+"\"") ("AEinputReplace \""+$leftCurve+"\"") "leftCurve";
+editorTemplate -callCustom ("AEinputNew \""+$rightCurve+"\"") ("AEinputReplace \""+$rightCurve+"\"") "rightCurve";
+string $controls1[] = {"bias", "depth", "positionTolerance", "tangentTolerance"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+if (`exists AEabstractBaseCreateTemplate`) AEabstractBaseCreateTemplate $nodeName; else if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

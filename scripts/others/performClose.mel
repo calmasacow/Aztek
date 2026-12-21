@@ -1,0 +1,6 @@
+// performClose: the old name for the curve close/open action.
+global proc string performClose(int $action)
+{
+    if (`exists "performCloseCurve"`) return `performCloseCurve $action ""`;
+    return "closeCurve";
+}

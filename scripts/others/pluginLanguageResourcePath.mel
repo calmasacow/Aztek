@@ -1,0 +1,17 @@
+// pluginLanguageResourcePath: the localized resource file for a plug-in, when the UI is localized.
+global proc string pluginLanguageResourcePath(string $file)
+{
+    if (!`about -uiLanguageIsLocalized`) return "";
+    string $path = `getenv "MAYA_PLUG_IN_RESOURCE_PATH"`;
+    if ($path == "") return "";
+    string $sep = `about -win` ? ";" : ":";
+    string $dirs[] = stringToStringArray($path, $sep);
+    for ($dir in $dirs) {
+        string $candidate = $dir + "/" + $file;
+        int $readable = 0;
+        if (`exists "filetest"`) catchQuiet($readable = `filetest -r $candidate`);
+        else catchQuiet($readable = `file -q -exists $candidate`);
+        if ($readable) return $candidate;
+    }
+    return "";
+}

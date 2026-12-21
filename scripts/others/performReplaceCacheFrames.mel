@@ -1,0 +1,18 @@
+// performReplaceCacheFrames: replace the cache of whichever selected objects carry a fluid or nCloth cache.
+global proc string performReplaceCacheFrames(int $action)
+{
+    string $fluids[]; string $cloths[];
+    if (`exists "getFluidObjectsToCache"`) catchQuiet($fluids = `getFluidObjectsToCache 0`);
+    if (`exists "getNclothObjectsToCache"`) catchQuiet($cloths = `getNclothObjectsToCache 0`);
+    if (size($fluids) > 0 && size($cloths) == 0) {
+        if (`exists "performReplaceFluidCacheFrames"`) return `performReplaceFluidCacheFrames $action`;
+        error "Fluid cache replacement is not available in this build.";
+    }
+    if (size($cloths) > 0 && size($fluids) == 0) {
+        if (`exists "performReplaceNclothCacheFrames"`) return `performReplaceNclothCacheFrames $action`;
+        error "nCloth cache replacement is not available in this build.";
+    }
+    if ($action == 1) error "Select a fluid or an nCloth to replace its cache frames.";
+    else error "Select an object whose cache frames can be replaced.";
+    return "";
+}

@@ -1,0 +1,91 @@
+// doBlendClip: blends the two selected clips and shapes the weight curve between them. buildWeightCurve writes the
+// curve the option box picks.
+
+global proc buildWeightCurve(string $node, int $weightCurve)
+{
+	if (!`objExists $node`) {
+		warning ("buildWeightCurve: there is no node " + $node + ".");
+		return;
+	}
+
+	// 2 is ease in, 3 ease out, 4 both, and 1 or anything else is linear.
+	int $easeIn = ($weightCurve == 2 || $weightCurve == 4);
+	int $easeOut = ($weightCurve == 3 || $weightCurve == 4);
+
+	string $startTangent = $easeIn ? "spline" : "linear";
+	string $endTangent = $easeOut ? "spline" : "linear";
+	catchQuiet(`setKeyframe -at weight -t 0.0 -v 0.0 -inTangentType $startTangent -outTangentType $startTangent $node`);
+	catchQuiet(`setKeyframe -at weight -t 1.0 -v 1.0 -inTangentType $endTangent -outTangentType $endTangent $node`);
+
+	if ($easeIn) {
+		catchQuiet(`keyTangent -edit -absolute true -time 0 -inAngle 0.0 -inWeight 1.0 $node`);
+		catchQuiet(`keyTangent -edit -absolute true -time 0 -outAngle 0.0 -outWeight 1.0 $node`);
+	}
+	if ($easeOut) {
+		catchQuiet(`keyTangent -edit -absolute true -time 1 -inAngle 0.0 -inWeight 0.0 $node`);
+		catchQuiet(`keyTangent -edit -absolute true -time 1 -outAngle 0.0 -outWeight 0.0 $node`);
+	}
+}
+
+// The clips to blend: those the clip editor reports, else the selected clips, else all the selected character's.
+proc string[] _dbcClips()
+{
+	string $clips[] = {};
+	if (`exists getSelectedClips`)
+		catchQuiet($clips = getSelectedClips("noOptions"));
+	if (size($clips) == 0)
+		catchQuiet($clips = `ls -selection -type animClip`);
+	if (size($clips) == 0) {
+		string $characters[] = {};
+		catchQuiet($characters = `ls -selection -type character`);
+		for ($character in $characters) {
+			string $scheduler = "";
+			catchQuiet($scheduler = `character -q -scheduler $character`);
+			if ($scheduler == "")
+				continue;
+			string $lines[] = {};
+			catchQuiet($lines = `clipSchedule $scheduler -q -name`);
+			for ($line in $lines) {
+				string $fields[];
+				if (`tokenize $line "," $fields` < 1)
+					continue;
+				if (!stringArrayContains($fields[0], $clips))
+					$clips[size($clips)] = $fields[0];
+			}
+		}
+	}
+	return $clips;
+}
+
+global proc doBlendClip(string $clipEd, int $weightCurve, int $rotInterp)
+{
+	string $clips[] = `_dbcClips()`;
+
+	if (size($clips) == 0)
+		error("doBlendClip: no clips are selected.");
+	if (size($clips) != 2)
+		error("doBlendClip: exactly two clips must be selected.");
+
+	string $firstScheduler = getClipScheduler($clips[0]);
+	string $secondScheduler = getClipScheduler($clips[1]);
+	if ($firstScheduler == "" || $firstScheduler != $secondScheduler)
+		error("doBlendClip: both clips must be on the same character.");
+
+	int $firstIndex = getClipIndex($clips[0], $firstScheduler);
+	int $secondIndex = getClipIndex($clips[1], $firstScheduler);
+	if ($firstIndex < 0 || $secondIndex < 0)
+		error("doBlendClip: both clips must be scheduled.");
+
+	catchQuiet(`clipSchedule -blend $firstIndex $secondIndex $firstScheduler`);
+
+	// The blend node is the one the schedule made for this pair.
+	string $blendNodes[] = {};
+	catchQuiet($blendNodes = `clipSchedule -blendNode $firstIndex $secondIndex -query $firstScheduler`);
+	if (size($blendNodes) == 0) {
+		optionVar -stringValue doBlendClipLastPair ($firstIndex + "," + $secondIndex);
+		return;
+	}
+
+	buildWeightCurve($blendNodes[0], $weightCurve);
+	catchQuiet(`setAttr ($blendNodes[0] + ".rotateInterp") $rotInterp`);
+}

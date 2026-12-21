@@ -385,9 +385,9 @@ fn editors_scripts_make() {
     c.take_log();
     aztek_host::take_ui_requests_for_tests();
     assert_eq!(ok(&mut c, "clipEditor;"), json!("clipEditor1"));
-    assert!(aztek_host::take_ui_requests_for_tests().to_string().contains("DopeSheetEditor"));
-    assert!(c.take_log().to_string().contains("clips are not available"));
-    assert_eq!(ok(&mut c, "clipEditor -ex x;"), json!(false));
+    assert!(aztek_host::take_ui_requests_for_tests().to_string().contains("TraxEditor"));
+    assert!(!c.take_log().to_string().contains("clips are not available"));
+    assert_eq!(ok(&mut c, "clipEditor -ex clipEditor1;"), json!(true));
     errors(&mut c);
 }
 

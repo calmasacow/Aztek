@@ -1,0 +1,40 @@
+// typeInitPlugin: set the Type plug-in up once, when it is loaded, and register its SVG file type.
+
+global proc registerSVGPath()
+{
+	if (`about -batch` || !`exists filePathEditor`) {
+		return;
+	}
+	if (size(`filePathEditor -query -typeLabel "svgToPoly.svgFilepath"`) == 0) {
+		catchQuiet(`filePathEditor -registerType "svgToPoly.svgFilepath" -typeLabel "SVG"`);
+	}
+}
+
+global proc typeInitPlugin()
+{
+	global int $gTypeInitPluginDone = 0;
+
+	if (!`pluginInfo -query -loaded "Type"` || $gTypeInitPluginDone) {
+		return;
+	}
+
+	string $files[] = {"AEshellDeformerTemplate", "AEtypeAdjustTemplate", "AEvectorExtrudeTemplate",
+		"createTypeFalloffCurve", "typeUtilityScriptsMEL", "typeToolCreateUI", "typeManipulatorToolScript"};
+	for ($file in $files) {
+		if (`exists $file`) {
+			catchQuiet(eval("source \"" + $file + ".mel\""));
+		}
+	}
+
+	catchQuiet(eval("python \"import maya.app.type.svgSetup\""));
+	catchQuiet(eval("python \"import maya.app.type.typeUtilityScripts\""));
+	if (!`about -batch`) {
+		catchQuiet(eval("python \"import maya.app.type.typeToolSetup\""));
+		catchQuiet(eval("python \"import maya.app.type.templates; maya.app.type.templates.register();\""));
+	}
+
+	catchQuiet(eval("registerSVGPath"));
+	catchQuiet(eval("loadPlugin -quiet \"svgFileTranslator\""));
+	$gTypeInitPluginDone = 1;
+	catchQuiet(eval("callPython \"maya.app.type.plugin\" \"register\" {}"));
+}

@@ -1,0 +1,49 @@
+// doMergeClipArgList: merges the selected clips in their scheduler into one clip with the given name.
+global proc doMergeClipArgList(string $version, string $args[])
+{
+    if (size($args) < 3) {
+        error "doMergeClipArgList has too few settings.";
+        return;
+    }
+    string $name = $args[0];
+    int $keep = $args[2];
+    string $clips[];
+    if (size($args) > 1 && $args[1] != "")
+        catchQuiet($clips = `eval("ls -type \"clip\" " + $args[1])`);
+    if (size($clips) == 0)
+        catchQuiet($clips = `ls -type "clip" -selection`);
+    if (size($clips) < 2) {
+        error "Select at least two clips to merge.";
+        return;
+    }
+    string $scheduler = "";
+    for ($clip in $clips) {
+        string $other = "";
+        catchQuiet($other = `listConnections -type "clipScheduler" $clip`);
+        if ($scheduler == "")
+            $scheduler = $other;
+        else if ($other != $scheduler) {
+            error "All the clips must be in one scheduler.";
+            return;
+        }
+    }
+    string $indices = "";
+    for ($clip in $clips) {
+        string $index = "";
+        catchQuiet($index = `getAttr ($clip + ".clipIndex")`);
+        if ($index != "")
+            $indices += (($indices == "") ? "" : " ") + $index;
+    }
+    string $command = "clipSchedule -merge -name \"" + $name + "\" -clipIndices " + $indices + " " + $scheduler;
+    catchQuiet(`eval $command`);
+    if (!`exists getGhostShapeForClip`)
+        return;
+    if (!$keep) {
+        for ($clip in $clips) {
+            string $ghost = "";
+            catchQuiet($ghost = getGhostShapeForClip($clip));
+            if ($ghost != "" && `objExists $ghost`)
+                catchQuiet(`delete $ghost`);
+        }
+    }
+}

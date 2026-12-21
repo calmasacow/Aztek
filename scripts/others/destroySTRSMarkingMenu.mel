@@ -1,0 +1,19 @@
+// destroySTRSMarkingMenu: builds its menu items under the menu the caller names. Each item runs a command of the same name when
+// the host has one, and otherwise records the choice in an option variable.
+
+global proc destroySTRSMarkingMenu(string $toolCmd)
+{
+    optionVar -intValue "destroySTRSMarkingMenu_built" 1;
+    optionVar -stringValue "destroySTRSMarkingMenu_toolCmd" $toolCmd;
+    if ($toolCmd == "" || !`menu -exists $toolCmd`) {
+        optionVar -stringValue "destroySTRSMarkingMenu_parent" $toolCmd;
+        return;
+    }
+    catchQuiet(`menu -edit -deleteAllItems $toolCmd`);
+    setParent -menu $toolCmd;
+    menuItem -label "Create" -command "optionVar -stringValue \"destroySTRSMarkingMenu_last\" \"Create\";";
+    menuItem -label "Edit" -command "optionVar -stringValue \"destroySTRSMarkingMenu_last\" \"Edit\";";
+    menuItem -divider true;
+    menuItem -label "Options" -command "optionVar -stringValue \"destroySTRSMarkingMenu_last\" \"Options\";";
+    optionVar -stringValue "destroySTRSMarkingMenu_parent" $toolCmd;
+}

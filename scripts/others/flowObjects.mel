@@ -1,0 +1,64 @@
+// flowObjects: flows the selected transforms along their motion paths, mapping the front, up and side divisions to the
+// path's local axes. Only objects whose rotation is driven by a motion path are flowed; the rest are counted as skipped.
+global proc int flowObject(string $object, int $front, int $up, int $side, int $aroundObject, int $localEffect, int $localFront, int $localUp, int $localSide)
+{
+	string $axes[] = {"rotate", "rotateX", "rotateY", "rotateZ"};
+	string $path = "";
+	for ($attribute in $axes) {
+		string $links[] = {};
+		if (catch($links = `listConnections ($object + "." + $attribute)`))
+			continue;
+		for ($link in $links) {
+			string $kind[] = {};
+			catchQuiet($kind = `ls -showType $link`);
+			if (size($kind) > 1 && $kind[1] == "motionPath") {
+				$path = $link;
+				break;
+			}
+		}
+		if ($path != "")
+			break;
+	}
+	if ($path == "")
+		return 0;
+
+	int $frontAxis = 0;
+	int $upAxis = 1;
+	catchQuiet($frontAxis = `getAttr ($path + ".frontAxis")`);
+	catchQuiet($upAxis = `getAttr ($path + ".upAxis")`);
+	int $divisions[3];
+	int $local[3];
+	int $sourceDivisions[] = {$front, $up, $side};
+	int $sourceLocal[] = {$localFront, $localUp, $localSide};
+	$divisions[$frontAxis] = $front;
+	$local[$frontAxis] = $localFront;
+	int $upSlot = -1;
+	for ($axis = 0; $axis < 3; $axis++) {
+		if ($axis == $frontAxis)
+			continue;
+		if ($upSlot < 0) {
+			$upSlot = $axis;
+			$divisions[$axis] = $sourceDivisions[1];
+			$local[$axis] = $sourceLocal[1];
+		} else {
+			$divisions[$axis] = $sourceDivisions[2];
+			$local[$axis] = $sourceLocal[2];
+		}
+	}
+	catchQuiet(`evalEcho("flow -divisions " + $divisions[0] + " " + $divisions[1] + " " + $divisions[2] + " -objectCentered " + $aroundObject + " -localCompute " + $localEffect + " -localDivisions " + $local[0] + " " + $local[1] + " " + $local[2] + " " + $object)`);
+	return 1;
+}
+
+global proc int flowObjects(int $front, int $up, int $side, int $aroundObject, int $localEffect, int $localFront, int $localUp, int $localSide)
+{
+	int $processed = 0;
+	string $result[] = `ls -selection -showType`;
+	for ($i = 0; $i + 1 < size($result); $i += 2) {
+		if ($result[$i + 1] != "transform")
+			continue;
+		$processed += flowObject($result[$i], $front, $up, $side, $aroundObject, $localEffect, $localFront, $localUp, $localSide);
+	}
+	if ($processed == 0)
+		warning "flowObjects: none of the selected objects is animated by a motion path with follow.";
+	return $processed;
+}

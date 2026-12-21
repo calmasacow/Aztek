@@ -1,0 +1,79 @@
+// pivotKeyUpdate: keeps an object still at the frames where its rotate pivot changes. pivotKey keys rotatePivotTranslate
+// to compensate for the rotation, so a later change of the rotation needs those keys remade; pivotKeyUpdate walks the
+// rotate pivot keys and remakes each one, and pivotKeyUpdateOneFrame remakes the key at the current frame.
+
+// Remakes the pivot compensation key at the current frame: puts the pivot back to its value on the frame before, works
+// out where it moves to, and keys the compensate from there.
+global proc pivotKeyUpdateOneFrame()
+{
+	float $time = `currentTime -query`;
+
+	string $selected[] = {};
+	catchQuiet($selected = `ls -selection`);
+	if (!size($selected))
+		error "Select the object whose pivot keys are to be updated.\n";
+	string $object = $selected[0];
+
+	// The pivot on the frame before the change, with the compensate it used.
+	currentTime ($time - 1);
+	float $px = `getAttr ($object + ".rotatePivotX")`;
+	float $py = `getAttr ($object + ".rotatePivotY")`;
+	float $pz = `getAttr ($object + ".rotatePivotZ")`;
+	float $tx = `getAttr ($object + ".rotatePivotTranslateX")`;
+	float $ty = `getAttr ($object + ".rotatePivotTranslateY")`;
+	float $tz = `getAttr ($object + ".rotatePivotTranslateZ")`;
+
+	// Where the pivot moves to on this frame.
+	currentTime $time;
+	float $nx = `getAttr ($object + ".rotatePivotX")`;
+	float $ny = `getAttr ($object + ".rotatePivotY")`;
+	float $nz = `getAttr ($object + ".rotatePivotZ")`;
+
+	// Put the old state back, then key the move again so the compensate follows the current rotation.
+	setAttr ($object + ".rotatePivotX") $px;
+	setAttr ($object + ".rotatePivotY") $py;
+	setAttr ($object + ".rotatePivotZ") $pz;
+	setAttr ($object + ".rotatePivotTranslateX") $tx;
+	setAttr ($object + ".rotatePivotTranslateY") $ty;
+	setAttr ($object + ".rotatePivotTranslateZ") $tz;
+
+	float $sx = `getAttr ($object + ".scaleX")`;
+	float $sy = `getAttr ($object + ".scaleY")`;
+	float $sz = `getAttr ($object + ".scaleZ")`;
+	float $cx = ($sx != 0) ? ($nx / $sx) : $nx;
+	float $cy = ($sy != 0) ? ($ny / $sy) : $ny;
+	float $cz = ($sz != 0) ? ($nz / $sz) : $nz;
+	if (`exists pivotKey`)
+		catchQuiet(`pivotKey($cx, $cy, $cz)`);
+	else
+		warning "pivotKey is not loaded, so the pivot key was not remade.\n";
+
+	currentTime $time;
+}
+
+// Remakes the compensation at every frame the rotate pivot is keyed on, then puts the current time back.
+global proc pivotKeyUpdate()
+{
+	float $time = `currentTime -query`;
+
+	string $selected[] = {};
+	catchQuiet($selected = `ls -selection`);
+	if (!size($selected))
+		error "Select the object whose pivot keys are to be updated.\n";
+	string $object = $selected[0];
+
+	float $keys[] = {};
+	catchQuiet($keys = `keyframe -query -timeChange ($object + ".rotatePivotX")`);
+	optionVar -intValue pivotKeyUpdateCount (size($keys));
+	if (!size($keys)) {
+		currentTime $time;
+		return;
+	}
+
+	for ($frame in $keys) {
+		currentTime $frame;
+		pivotKeyUpdateOneFrame();
+	}
+
+	currentTime $time;
+}

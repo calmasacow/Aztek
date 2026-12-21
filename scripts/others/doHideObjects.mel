@@ -1,0 +1,33 @@
+// doHideObjects: hides the selected objects, or everything that is not selected, keeping the selection. In component mode
+// the components that are not picked are hidden instead.
+global proc doHideObjects(int $selected)
+{
+    string $objects[];
+    string $message = "";
+    int $invertComponents = 0;
+    if ($selected) {
+        $objects = `ls -selection`;
+        if (size($objects) != 0)
+            $message = (`selectMode -query -component`) ? "Hidden the selected components." : "Hidden the selected objects.";
+        else
+            $message = "There is nothing selected to hide.";
+    } else if (`selectMode -query -component`) {
+        $invertComponents = 1;
+        $objects = `ls -selection`;
+        $message = (size($objects) != 0) ? "Hidden the unselected components." : "There is nothing selected to hide around.";
+    } else {
+        string $all[] = `ls -assemblies`;
+        if (size($all) == 0)
+            $all = `ls`;
+        string $picked[] = `ls -selection`;
+        for ($one in $all) {
+            if (!stringArrayContains($one, $picked))
+                $objects[size($objects)] = $one;
+        }
+        $message = (size($objects) != 0) ? "Hidden the unselected objects." : "Everything is selected; nothing to hide.";
+    }
+    if (`exists hideKeepSelection`)
+        catchQuiet(`hideKeepSelection $objects $invertComponents`);
+    if (`exists inViewMessage` && $message != "")
+        catchQuiet(`inViewMessage -annotate $message -fade`);
+}

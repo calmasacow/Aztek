@@ -49,7 +49,7 @@ impl Default for SampleOut {
     }
 }
 
-impl Tracer<'_> {
+impl<const GROUPS: bool> Tracer<'_, GROUPS> {
     fn samples_for(&self, c: Category) -> u32 {
         let o = &self.s.options;
         match c {
@@ -91,8 +91,10 @@ impl Tracer<'_> {
                     let fog = self.fog_single(&ray, t, sampler, &mut g);
                     out.slots[VOLUME] += throughput * fog;
                     out.color += throughput * fog;
-                    for (x, y) in out.groups.iter_mut().zip(g.iter()) {
-                        *x += throughput * *y;
+                    if GROUPS {
+                        for (x, y) in out.groups.iter_mut().zip(g.iter()) {
+                            *x += throughput * *y;
+                        }
                     }
                     throughput *= tr;
                 }
@@ -107,8 +109,10 @@ impl Tracer<'_> {
                 }
                 out.slots[BACKGROUND] += bg;
                 out.color += bg;
-                for (x, y) in out.groups.iter_mut().zip(g.iter()) {
-                    *x += *y;
+                if GROUPS {
+                    for (x, y) in out.groups.iter_mut().zip(g.iter()) {
+                        *x += *y;
+                    }
                 }
                 break;
             };
@@ -212,7 +216,9 @@ impl Tracer<'_> {
                 let v = throughput * *color;
                 out.slots[EMISSION] += v;
                 out.color += v;
-                out.groups[0] += v;
+                if GROUPS {
+                    out.groups[0] += v;
+                }
             }
             Resolved::ShadowMatte { shadow_color, background } => {
                 let (lit, open) = self.shadow_fraction(sp, time, sampler);
@@ -268,7 +274,9 @@ impl Tracer<'_> {
                 let tr = if light.cast_shadows { self.transmittance(p, ls.wi, ls.dist, ray.time, sampler.rng()) } else { Vec3::ONE };
                 let v = a.color * ls.le * tr * (ph * w * light.volume / ls.pdf) * p_scatter / n as f32;
                 sum += v;
-                g[light.group as usize % MAX_GROUPS] += v;
+                if GROUPS {
+                    g[light.group as usize % MAX_GROUPS] += v;
+                }
             }
         }
         sum
@@ -300,7 +308,9 @@ impl Tracer<'_> {
         let em = throughput * bsdf.emission;
         out.slots[EMISSION] += em;
         out.color += em;
-        out.groups[0] += em;
+        if GROUPS {
+            out.groups[0] += em;
+        }
         let present = bsdf.mask();
         let mut counts = [0.0f32; 6];
         for c in CATEGORIES {
@@ -322,8 +332,10 @@ impl Tracer<'_> {
             out.slots[DIRECT + c] += v;
             out.color += v;
         }
-        for (x, y) in out.groups.iter_mut().zip(g.iter()) {
-            *x += throughput * *y;
+        if GROUPS {
+            for (x, y) in out.groups.iter_mut().zip(g.iter()) {
+                *x += throughput * *y;
+            }
         }
         // Indirect, and direct found by the BSDF's own samples: per category, its square of samples.
         for c in CATEGORIES {
@@ -347,8 +359,10 @@ impl Tracer<'_> {
                         let v = self.lights_along(&ray, hit_t, &prev, 1, false, &mut g2, throughput * smp.weight * inv);
                         out.slots[DIRECT + ci] += v;
                         out.color += v;
-                        for (x, y) in out.groups.iter_mut().zip(g2.iter()) {
-                            *x += *y;
+                        if GROUPS {
+                            for (x, y) in out.groups.iter_mut().zip(g2.iter()) {
+                                *x += *y;
+                            }
                         }
                     }
                     continue;
@@ -366,13 +380,17 @@ impl Tracer<'_> {
                     out.slots[DIRECT + ci] += v;
                     out.color += v;
                     let Some(s2) = lam.sample(exit.ng, Category::Diffuse.bit(), 0.0, sub.next_2d()) else {
-                        for (x, y) in out.groups.iter_mut().zip(g2.iter()) {
-                            *x += w * *y;
+                        if GROUPS {
+                            for (x, y) in out.groups.iter_mut().zip(g2.iter()) {
+                                *x += w * *y;
+                            }
                         }
                         continue;
                     };
-                    for (x, y) in out.groups.iter_mut().zip(g2.iter()) {
-                        *x += w * *y;
+                    if GROUPS {
+                        for (x, y) in out.groups.iter_mut().zip(g2.iter()) {
+                            *x += w * *y;
+                        }
                     }
                     g2 = [Vec3::ZERO; MAX_GROUPS];
                     w *= s2.weight;
@@ -388,8 +406,10 @@ impl Tracer<'_> {
                 let direct_v = if medium.is_none() { self.lights_along(&ray, t, &prev, 1, false, &mut g_direct, w) } else { Vec3::ZERO };
                 out.slots[DIRECT + ci] += direct_v;
                 out.color += direct_v;
-                for (x, y) in out.groups.iter_mut().zip(g_direct.iter()) {
-                    *x += *y;
+                if GROUPS {
+                    for (x, y) in out.groups.iter_mut().zip(g_direct.iter()) {
+                        *x += *y;
+                    }
                 }
                 if hit.is_none() && medium.is_none() {
                     continue;
@@ -401,8 +421,10 @@ impl Tracer<'_> {
                 let scale = if raw.max_element() > 0.0 { v.max_element() / raw.max_element() } else { 1.0 };
                 out.slots[INDIRECT + ci] += v;
                 out.color += v;
-                for (x, y) in out.groups.iter_mut().zip(g2.iter()) {
-                    *x += w * *y * scale;
+                if GROUPS {
+                    for (x, y) in out.groups.iter_mut().zip(g2.iter()) {
+                        *x += w * *y * scale;
+                    }
                 }
             }
         }

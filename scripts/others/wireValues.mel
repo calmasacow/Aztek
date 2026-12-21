@@ -1,0 +1,60 @@
+// wireValues: fills the Wire tool sheet from its context.
+
+global proc wireValues(string $toolName)
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		catchQuiet(`setParent ($parent + "|wire")`);
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, "wire.png", "WireTool");
+	int $holders = 0;
+	float $envelope = 0.0;
+	float $crossing = 0.0;
+	float $local = 0.0;
+	float $dropoff = 0.0;
+	int $group = 0;
+	catchQuiet($holders = `wireContext -query -holder $toolName`);
+	catchQuiet($envelope = `wireContext -query -envelope $toolName`);
+	catchQuiet($crossing = `wireContext -query -crossingEffect $toolName`);
+	catchQuiet($local = `wireContext -query -localInfluence $toolName`);
+	catchQuiet($dropoff = `wireContext -query -dropoffDistance $toolName`);
+	catchQuiet($group = `wireContext -query -groupWire $toolName`);
+	if (`checkBoxGrp -exists holderBox`)
+		checkBoxGrp -edit -value1 $holders holderBox;
+	if (`floatSliderGrp -exists envelopeSlider`)
+		floatSliderGrp -edit -value $envelope envelopeSlider;
+	if (`floatSliderGrp -exists conSlider`)
+		floatSliderGrp -edit -value $crossing conSlider;
+	if (`floatSliderGrp -exists locSlider`)
+		floatSliderGrp -edit -value $local locSlider;
+	if (`floatSliderGrp -exists ddSlider`)
+		floatSliderGrp -edit -value $dropoff ddSlider;
+	if (`checkBoxGrp -exists groupWireBox`)
+		checkBoxGrp -edit -value1 $group groupWireBox;
+	string $positioning = "";
+	catchQuiet($positioning = `wireContext -query -deformationOrder $toolName`);
+	int $index = 1;
+	if ($positioning == "Before")
+		$index = 2;
+	else if ($positioning == "After")
+		$index = 3;
+	else if ($positioning == "Split")
+		$index = 4;
+	else if ($positioning == "Parallel")
+		$index = 5;
+	if (`optionMenuGrp -exists wirePositioningWidget`)
+		optionMenuGrp -edit -select $index wirePositioningWidget;
+	int $exclusive = 0;
+	catchQuiet($exclusive = `wireContext -query -exclusive $toolName`);
+	string $partition = "";
+	catchQuiet($partition = `wireContext -query -exclusivePartition $toolName`);
+	if (`checkBoxGrp -exists exclWidget`)
+		checkBoxGrp -edit -value1 $exclusive exclWidget;
+	if (`textFieldGrp -exists partitionNameWidget`)
+		textFieldGrp -edit -text $partition -enable $exclusive partitionNameWidget;
+	if (`optionMenuGrp -exists partitionListWidget`)
+		optionMenuGrp -edit -enable $exclusive partitionListWidget;
+	if (`exists toolPropertySelect`)
+		toolPropertySelect("wire");
+}

@@ -1,0 +1,54 @@
+// SymmetrizeUVBrushProperties: the Symmetrize UV brush's tool settings page. The page follows the current context by
+// name and keeps its values in the option variables the option box and the reset tool share.
+
+proc string symUVParent()
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	return $parent;
+}
+
+global proc SymmetrizeUVBrushProperties()
+{
+	catchQuiet(`setUITemplate -pushTemplate OptionsTemplate`);
+	string $parent = symUVParent();
+	if ($parent != "")
+		setParent $parent;
+	columnLayout SymmetrizeUVBrush;
+		frameLayout -collapsable true -collapse false -label "Symmetrize UV Brush Options" SymmetrizeUVBrushFrame;
+			columnLayout SymmetrizeUVBrushOptions;
+				floatSliderGrp -label "Brush Size" -field true -minValue 0.0 -maxValue 2.0
+					-fieldMinValue 0.0 -fieldMaxValue 100.0 brushSize;
+				radioButtonGrp -numberOfRadioButtons 2 -label "Mirror Axis" -label1 "U Axis"
+					-label2 "V Axis" -vertical brushUVAxis;
+				floatFieldGrp -label "Mirror Axis Position" brushUVAxisPos;
+				floatFieldGrp -label "Mirror Axis Increment" brushUVAxisIncrement;
+				checkBoxGrp -label "Flood Shells Mode" -value1 false brushUVFloodShells;
+			setParent ..;
+		setParent ..;
+	setParent ..;
+	catchQuiet(`setUITemplate -popTemplate`);
+	polySymmetrizeUVBrushSetCallbacks((symUVParent() == "" ? "" : symUVParent()));
+}
+
+global proc polySymmetrizeUVBrushSetCallbacks(string $parent)
+{
+	if ($parent != "")
+		setParent $parent;
+	string $whichCtx = "";
+	catchQuiet($whichCtx = `currentCtx`);
+	if (`floatSliderGrp -exists brushSize`)
+		floatSliderGrp -edit -changeCommand ("optionVar -floatValue polySymmetrizeUVSize #1; if (`exists SymmetrizeUVContext`) SymmetrizeUVContext -edit -sizeuv #1 " + $whichCtx) brushSize;
+	if (`radioButtonGrp -exists brushUVAxis`) {
+		radioButtonGrp -edit
+			-changeCommand1 ("optionVar -intValue polySymmetrizeUVAxis 0; if (`exists SymmetrizeUVContext`) SymmetrizeUVContext -edit -a 0 " + $whichCtx)
+			-changeCommand2 ("optionVar -intValue polySymmetrizeUVAxis 1; if (`exists SymmetrizeUVContext`) SymmetrizeUVContext -edit -a 1 " + $whichCtx)
+			brushUVAxis;
+	}
+	if (`floatFieldGrp -exists brushUVAxisPos`)
+		floatFieldGrp -edit -changeCommand ("optionVar -floatValue polySymmetrizeUVAxisOffset #1; if (`exists SymmetrizeUVContext`) SymmetrizeUVContext -edit -ap `optionVar -query polySymmetrizeUVAxisOffset` " + $whichCtx) brushUVAxisPos;
+	if (`floatFieldGrp -exists brushUVAxisIncrement`)
+		floatFieldGrp -edit -changeCommand ("optionVar -floatValue polySymmetrizeUVAxisIncrement #1; if (`exists SymmetrizeUVContext`) SymmetrizeUVContext -edit -ai `optionVar -query polySymmetrizeUVAxisIncrement` " + $whichCtx) brushUVAxisIncrement;
+	if (`checkBoxGrp -exists brushUVFloodShells`)
+		checkBoxGrp -edit -changeCommand1 ("optionVar -intValue polySymmetrizeUVFloodShells #1; if (`exists SymmetrizeUVContext`) SymmetrizeUVContext -edit -fs `optionVar -query polySymmetrizeUVFloodShells` " + $whichCtx) brushUVFloodShells;
+}

@@ -1,0 +1,55 @@
+// stlExportOptions: the STL exporter's option box: binary or text and the units.
+
+global proc int stlExportOptions(string $parent, string $action, string $initialSettings,
+	string $resultCallback)
+{
+	string $options = "";
+	if ($action == "post") {
+		if ($parent != "")
+			setParent $parent;
+		columnLayout -adjustableColumn true stlExportColumn;
+			radioButtonGrp -label "Binary" -numberOfRadioButtons 2 -columnWidth3 175 75 75
+				-labelArray2 "On" "Off" StlBinary;
+			separator;
+			string $currentUnits = "";
+			catchQuiet($currentUnits = `currentUnit -query -linear`);
+			optionMenuGrp -label "Units" unitOpts;
+				menuItem -label "Use Default";
+				menuItem -label ("Use Current (" + $currentUnits + ")");
+				menuItem -label "Millimeter";
+				menuItem -label "Centimeter";
+				menuItem -label "Meter";
+				menuItem -label "Inch";
+				menuItem -label "Foot";
+				menuItem -label "Yard";
+		string $settings = $initialSettings;
+		if ($settings != "") {
+			string $entries[];
+			tokenize $settings ";" $entries;
+			for ($entry in $entries) {
+				string $parts[];
+				tokenize $entry "=" $parts;
+				if (size($parts) < 2)
+					continue;
+				if ($parts[0] == "Binary" && `radioButtonGrp -exists StlBinary`)
+					radioButtonGrp -edit -select ($parts[1] == "0" ? 2 : 1) StlBinary;
+				else if ($parts[0] == "linearUnits" && `optionMenuGrp -exists unitOpts`)
+					optionMenuGrp -edit -select $parts[1] unitOpts;
+			}
+		}
+		return 1;
+	}
+	if ($action == "query") {
+		int $binary = 1;
+		if (`radioButtonGrp -exists StlBinary`)
+			catchQuiet($binary = `radioButtonGrp -query -select StlBinary`);
+		$options += "Binary=" + ($binary == 1 ? 1 : 0);
+		int $units = 0;
+		if (`optionMenuGrp -exists unitOpts`)
+			catchQuiet($units = `optionMenuGrp -query -select unitOpts`);
+		$options += ";linearUnits=" + $units;
+		catchQuiet(`eval($resultCallback + " \"" + $options + "\"")`);
+		return 1;
+	}
+	return 0;
+}

@@ -1,0 +1,50 @@
+// artAttrBlendShapeValues: fills the blend shape paint page: the target list, the common attribute paint values, the
+// paintable node and the current target. The context is read when the host has one.
+global proc artBlendShapePaintValues(string $artCommand, string $currTool)
+{
+	if (`exists artAttrBlendShapeTargetMenu`)
+		catchQuiet(`artAttrBlendShapeTargetMenu "blendShapeTargetList" $artCommand`);
+	if (`exists artAttrCommonValues`)
+		catchQuiet(`artAttrCommonValues $artCommand $currTool`);
+	if (`exists artAttrSetPaintableNode`)
+		catchQuiet(`artAttrSetPaintableNode`);
+	if (`exists artBlendShapeSelectTarget`)
+		catchQuiet(`artBlendShapeSelectTarget $artCommand ""`);
+}
+
+global proc artAttrBlendShapeValues(string $toolName)
+{
+	source "artisanCallback.mel";
+	source "artisanValues.mel";
+	source "artisanRampCallback.mel";
+	source "artAttrValues.mel";
+	string $artCommand = "artAttrCtx";
+	string $context = "";
+	catchQuiet($context = `currentCtx`);
+	string $currTool = "";
+	catchQuiet($currTool = `contextInfo -class $context`);
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "") {
+		string $looked = $parent + "|artAttrBlendShape";
+		if (`columnLayout -exists $looked`)
+			catchQuiet(`setParent $looked`);
+	}
+	if (`exists toolPropertySetCommon`)
+		catchQuiet(`toolPropertySetCommon $toolName "paintBlendshape.png" "PaintBlendShapeWeightsTool"`);
+	if (`exists artisanBrushValues`)
+		catchQuiet(`artisanBrushValues $artCommand $currTool`);
+	artBlendShapePaintValues($artCommand, $currTool);
+	if (`exists artisanRampCallback`)
+		catchQuiet(`artisanRampCallback $artCommand`);
+	if (`exists artisanStrokeValues`)
+		catchQuiet(`artisanStrokeValues $artCommand $currTool`);
+	if (`exists artisanPressureValues`)
+		catchQuiet(`artisanPressureValues $artCommand $currTool`);
+	if (`exists artisanAttrMapValues`)
+		catchQuiet(`artisanAttrMapValues $artCommand $currTool`);
+	if (`exists artisanDisplayValues`)
+		catchQuiet(`artisanDisplayValues $artCommand $currTool`);
+	if (`exists toolPropertySelect`)
+		catchQuiet(`toolPropertySelect artAttrBlendShape`);
+}

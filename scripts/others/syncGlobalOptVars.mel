@@ -1,0 +1,53 @@
+// syncGlobalOptVars: copy the user interface's current state into its saved option variables.
+proc int sgovInt(string $cmd, int $fallback)
+{
+    int $v = $fallback;
+    catchQuiet($v = eval($cmd));
+    return $v;
+}
+proc string sgovStr(string $cmd, string $fallback)
+{
+    string $v = $fallback;
+    catchQuiet($v = eval($cmd));
+    return $v;
+}
+
+global proc syncGlobalOptVars()
+{
+    global string $gCommandLine;
+    string $ws = "";
+    catchQuiet($ws = `workspace -fn`);
+    if ($ws != "") optionVar -category "Files/Projects" -sv lastLocalWS $ws;
+    if ($gCommandLine != "" && `paneLayout -exists $gCommandLine`) {
+        int $dims[] = `paneLayout -q -ps $gCommandLine`;
+        if (size($dims) > 0) optionVar -category "Interface" -iv commandLineInputFieldWidth $dims[0];
+        catchQuiet(`optionVar -iv commandLineNumHistoryLines `commandLine -q -numberOfHistoryLines $gCommandLine``);
+    }
+    if (`exists "hotBox"`) {
+        catchQuiet(`optionVar -sv hotBoxDisplayStyle `hotBox -q -displayStyle``);
+        catchQuiet(`optionVar -iv hotBoxTransparencyLevel `hotBox -q -tr``);
+        catchQuiet(`optionVar -iv isHotBoxRiggingRowVisible `hotBox -q -rgt``);
+        catchQuiet(`optionVar -iv isHotBoxModelingRowVisible `hotBox -q -mdt``);
+        catchQuiet(`optionVar -iv isHotBoxAnimationRowVisible `hotBox -q -at``);
+        catchQuiet(`optionVar -iv isHotBoxPolygonsRowVisible `hotBox -q -plt``);
+        catchQuiet(`optionVar -iv isHotBoxSurfacesRowVisible `hotBox -q -st``);
+        catchQuiet(`optionVar -iv isHotBoxDynamicsRowVisible `hotBox -q -dt``);
+        catchQuiet(`optionVar -iv isHotBoxRenderingRowVisible `hotBox -q -rt``);
+        catchQuiet(`optionVar -iv isHotBoxShowAll `hotBox -q -a``);
+    }
+    catchQuiet(`optionVar -iv showLineNumbersIsOn `commandEcho -q -lineNumbers``);
+    catchQuiet(`optionVar -iv melDuplicateVariableWarnings `melOptions -q -dvw``);
+    catchQuiet(`optionVar -iv currentDisplayLayerActive `editDisplayLayerGlobals -q -uc``);
+    catchQuiet(`optionVar -iv timeSliderAnimLayerWeight `timeControl -q -animLayerShowWeight``);
+    catchQuiet(`optionVar -iv symmetricModellingOption `symmetricModelling -q -symmetry``);
+    catchQuiet(`optionVar -sv symmetricModellingSpaceOption `symmetricModelling -q -about``);
+    catchQuiet(`optionVar -sv symmetricModellingAxisOption `symmetricModelling -q -axis``);
+    catchQuiet(`optionVar -fv symmetricModellingToleranceValue `symmetricModelling -q -tolerance``);
+    catchQuiet(`optionVar -fv symmetricModellingSeamTolerance `symmetricModelling -q -seamTolerance``);
+    catchQuiet(`optionVar -iv trsManipsPinPivot `manipMoveContext -q -pinPivot Move``);
+    catchQuiet(`optionVar -iv trsManipsTweakMode `manipMoveContext -q -tweakMode Move``);
+    int $manip[] = `manipOptions -q -showExtrudeSliders`;
+    if (size($manip) > 0) optionVar -iv ShowExtrudeAttributeViewportSliders $manip[0];
+    catchQuiet(`optionVar -iv TrackSelectionOrder `selectPref -q -trackSelectionOrder``);
+    catchQuiet(`optionVar -sv currentHotkeySet `hotkeySet -q -current``);
+}

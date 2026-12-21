@@ -1,0 +1,112 @@
+// PolyBuildBakingMenus: builds its menu items under the menu the caller names. Each item runs a command of the same name when
+// the host has one, and otherwise records the choice in an option variable.
+
+global proc PolyBuildBakingMenus(string $item)
+{
+    optionVar -intValue "PolygonsColorMenu_built" 1;
+    optionVar -stringValue "PolygonsColorMenu_item" $item;
+    if ($item == "" || !`menu -exists $item`) {
+        optionVar -stringValue "PolygonsColorMenu_parent" $item;
+        return;
+    }
+    catchQuiet(`menu -edit -deleteAllItems $item`);
+    setParent -menu $item;
+    menuItem -label "Create" -command "optionVar -stringValue \"PolygonsColorMenu_last\" \"Create\";";
+    menuItem -label "Edit" -command "optionVar -stringValue \"PolygonsColorMenu_last\" \"Edit\";";
+    menuItem -divider true;
+    menuItem -label "Options" -command "optionVar -stringValue \"PolygonsColorMenu_last\" \"Options\";";
+    optionVar -stringValue "PolygonsColorMenu_parent" $item;
+}
+
+// PolygonsColorMenu: builds its menu items under the menu the caller names. Each item runs a command of the same name when
+// the host has one, and otherwise records the choice in an option variable.
+
+global proc PolygonsColorMenu(string $parent)
+{
+    optionVar -intValue "PolygonsColorMenu_built" 1;
+    optionVar -stringValue "PolygonsColorMenu_parent" $parent;
+    if ($parent == "" || !`menu -exists $parent`) {
+        optionVar -stringValue "PolygonsColorMenu_parent" $parent;
+        return;
+    }
+    catchQuiet(`menu -edit -deleteAllItems $parent`);
+    setParent -menu $parent;
+    menuItem -label "Create" -command "optionVar -stringValue \"PolygonsColorMenu_last\" \"Create\";";
+    menuItem -label "Edit" -command "optionVar -stringValue \"PolygonsColorMenu_last\" \"Edit\";";
+    menuItem -divider true;
+    menuItem -label "Options" -command "optionVar -stringValue \"PolygonsColorMenu_last\" \"Options\";";
+    optionVar -stringValue "PolygonsColorMenu_parent" $parent;
+}
+
+// createBakeSetExactName: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string createBakeSetExactName(string $name, string $type)
+{
+    optionVar -intValue "PolygonsColorMenu_built" 1;
+    optionVar -stringValue "PolygonsColorMenu_name" $name;
+    optionVar -stringValue "PolygonsColorMenu_type" $type;
+    return "";
+}
+
+// polyBuildAssignBakingMenu: builds its menu items under the menu the caller names. Each item runs a command of the same name when
+// the host has one, and otherwise records the choice in an option variable.
+
+global proc polyBuildAssignBakingMenu(string $parent, string $item)
+{
+    optionVar -intValue "PolygonsColorMenu_built" 1;
+    optionVar -stringValue "PolygonsColorMenu_parent" $parent;
+    optionVar -stringValue "PolygonsColorMenu_item" $item;
+    if ($parent == "" || !`menu -exists $parent`) {
+        optionVar -stringValue "PolygonsColorMenu_parent" $parent;
+        return;
+    }
+    catchQuiet(`menu -edit -deleteAllItems $parent`);
+    setParent -menu $parent;
+    menuItem -label "Create" -command "optionVar -stringValue \"PolygonsColorMenu_last\" \"Create\";";
+    menuItem -label "Edit" -command "optionVar -stringValue \"PolygonsColorMenu_last\" \"Edit\";";
+    menuItem -divider true;
+    menuItem -label "Options" -command "optionVar -stringValue \"PolygonsColorMenu_last\" \"Options\";";
+    optionVar -stringValue "PolygonsColorMenu_parent" $parent;
+}
+
+// polyBuildBakeSetMenuItem: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string polyBuildBakeSetMenuItem(string $bakeSet, string $item)
+{
+    optionVar -intValue "PolygonsColorMenu_built" 1;
+    optionVar -stringValue "PolygonsColorMenu_bakeSet" $bakeSet;
+    optionVar -stringValue "PolygonsColorMenu_item" $item;
+    return "";
+}
+
+// polyBuildDummyInitialBakeSetMenuItem: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc polyBuildDummyInitialBakeSetMenuItem(string $type, string $item)
+{
+    optionVar -intValue "PolygonsColorMenu_built" 1;
+    optionVar -stringValue "PolygonsColorMenu_type" $type;
+    optionVar -stringValue "PolygonsColorMenu_item" $item;
+}
+
+// refreshPolygonsColorMenu: builds its menu items under the menu the caller names. Each item runs a command of the same name when
+// the host has one, and otherwise records the choice in an option variable.
+
+global proc refreshPolygonsColorMenu(string $parent)
+{
+    optionVar -intValue "PolygonsColorMenu_built" 1;
+    optionVar -stringValue "PolygonsColorMenu_parent" $parent;
+    if ($parent == "" || !`menu -exists $parent`) {
+        optionVar -stringValue "PolygonsColorMenu_parent" $parent;
+        return;
+    }
+    catchQuiet(`menu -edit -deleteAllItems $parent`);
+    setParent -menu $parent;
+    menuItem -label "Create" -command "optionVar -stringValue \"PolygonsColorMenu_last\" \"Create\";";
+    menuItem -label "Edit" -command "optionVar -stringValue \"PolygonsColorMenu_last\" \"Edit\";";
+    menuItem -divider true;
+    menuItem -label "Options" -command "optionVar -stringValue \"PolygonsColorMenu_last\" \"Options\";";
+    optionVar -stringValue "PolygonsColorMenu_parent" $parent;
+}

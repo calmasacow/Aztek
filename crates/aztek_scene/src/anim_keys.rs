@@ -91,6 +91,12 @@ impl KeyPick {
 }
 
 fn delete_curve(s: &mut Session, curve: NodeId, plug: PlugRef) -> CmdResult<()> {
+    if crate::characters::is_clip_curve(&s.graph, curve) {
+        let mut k = anim::keys_of(&s.graph, curve);
+        k.keys.clear();
+        anim::set_keys(&mut s.graph, curve, k)?;
+        return Ok(());
+    }
     let v = anim::plug_scalar(&mut s.graph, &plug);
     s.graph.delete_node(curve)?;
     // Left with nothing driving it, the channel keeps the value it had; in a layer the blend node carries on.
@@ -104,6 +110,14 @@ fn delete_curve(s: &mut Session, curve: NodeId, plug: PlugRef) -> CmdResult<()> 
 // setKeyframe
 
 fn set_keyframe(s: &mut Session, a: &Args) -> CmdResult {
+    let mut clip_curves: Vec<NodeId> = Vec::new();
+    for name in aztek_ops::objects(s, a) {
+        if let Ok(Some(id)) = s.graph.find(&name) {
+            if crate::characters::is_clip_curve(&s.graph, id) && !clip_curves.contains(&id) {
+                clip_curves.push(id);
+            }
+        }
+    }
     let mut plugs = anim::targets(s, a, "setKeyframe")?;
     if a.positional.is_empty() && !a.has("attribute") && !a.bool("query") && !a.bool("edit") && a.string("hierarchy", "none") == "none" {
         let targets = crate::hik_rig::prepare_key(s);
@@ -165,6 +179,24 @@ fn set_keyframe(s: &mut Session, a: &Args) -> CmdResult {
                 anim::set_keys(&mut s.graph, c, k)?;
             }
         }
+        for c in &clip_curves {
+            let mut k = anim::keys_of(&s.graph, *c);
+            let mut changed = false;
+            for &t in &times {
+                if let Some(e) = k.keys.iter_mut().find(|e| (e.t - t).abs() < 1e-6) {
+                    if a.bool("query") {
+                        out.push(json!(e.breakdown));
+                    } else if let Some(b) = breakdown {
+                        e.breakdown = b;
+                        changed = true;
+                        out.push(json!(b));
+                    }
+                }
+            }
+            if changed {
+                anim::set_keys(&mut s.graph, *c, k)?;
+            }
+        }
         return Ok(if a.bool("query") { Value::Array(out) } else { json!(out.len()) });
     }
     let animated = a.bool("animated");
@@ -175,6 +207,67 @@ fn set_keyframe(s: &mut Session, a: &Args) -> CmdResult {
     let opt_on = |s: &Session, n: &str| s.option_vars.get(n).is_some_and(|v| v.as_f64().is_some_and(|x| x != 0.0) || v.as_bool() == Some(true));
     let preserve = a.get("preserveCurveShape").and_then(Value::as_bool).unwrap_or_else(|| opt_on(s, "keySetPreserveCurveShape"));
     let mut n = 0;
+    for c in &clip_curves {
+        let curve = *c;
+        if anim::curve_locked(&s.graph, curve) {
+            continue;
+        }
+        let unit = aztek_ops::units::factor(anim::curve_unit(&s.graph, curve));
+        let mut k = anim::keys_of(&s.graph, curve);
+        for &t in &times {
+            let shape_insert = insert
+                || (preserve
+                    && value.is_none()
+                    && k.keys.len() >= 2
+                    && !k.keys.iter().any(|e| (e.t - t).abs() < 1e-6)
+                    && t > k.keys[0].t
+                    && t < k.keys[k.keys.len() - 1].t);
+            if shape_insert {
+                let before = k.clone();
+                if k.insert(t) {
+                    if !adjust {
+                        for e in k.keys.iter_mut() {
+                            if let Some(b) = before.keys.iter().find(|b| (b.t - e.t).abs() < 1e-9) {
+                                *e = *b;
+                            }
+                        }
+                    }
+                    if let (Some(b), Some(e)) = (breakdown, k.keys.iter_mut().find(|e| (e.t - t).abs() < 1e-6)) {
+                        e.breakdown = b;
+                    }
+                    anim::set_keys(&mut s.graph, curve, k.clone())?;
+                    n += 1;
+                }
+                continue;
+            }
+            let v = value.map(|x| if aztek_ops::units::user_call() { x * unit } else { x });
+            if let Some(e) = k.keys.iter_mut().find(|e| (e.t - t).abs() < 1e-6) {
+                if let Some(v) = v {
+                    e.v = v;
+                }
+                if let Some(x) = itt {
+                    e.itt = x;
+                }
+                if let Some(x) = ott {
+                    e.ott = x;
+                }
+                if let Some(b) = breakdown {
+                    e.breakdown = b;
+                }
+            } else {
+                let r = anim::range();
+                let v = v.unwrap_or_else(|| k.eval(t, anim::Infinity::Constant, anim::Infinity::Constant));
+                let mut key = anim::Key::new(t, v, itt.unwrap_or(r.default_in), ott.unwrap_or(r.default_out));
+                if let Some(b) = breakdown {
+                    key.breakdown = b;
+                }
+                k.keys.push(key);
+                k.sort();
+            }
+            anim::set_keys(&mut s.graph, curve, k.clone())?;
+            n += 1;
+        }
+    }
     let mut solved: std::collections::HashMap<(NodeId, i32, u64), glam::DVec3> = Default::default();
     for p in plugs {
         if respect && !anim::is_keyable(&s.graph, &p) {
@@ -384,6 +477,9 @@ fn keyframe(s: &mut Session, a: &Args) -> CmdResult {
     };
     let mut n = 0;
     for (_, c) in &curves {
+        if anim::curve_locked(&s.graph, *c) {
+            continue;
+        }
         let vu = aztek_ops::units::factor(anim::curve_unit(&s.graph, *c));
         let mut k = anim::keys_of(&s.graph, *c);
         let before = k.keys.clone();
@@ -513,6 +609,9 @@ fn cut_key(s: &mut Session, a: &Args) -> CmdResult {
         let mut clip = crate::anim_edit::KeyClipboard::default();
         let (mut lo, mut hi) = (f64::MAX, f64::MIN);
         for (p, c) in &curves {
+            if anim::curve_locked(&s.graph, *c) {
+                continue;
+            }
             let keys: Vec<Key> = anim::keys_of(&s.graph, *c).keys.iter().enumerate().filter(|(i, k)| pick.hits(*c, *i, k)).map(|(_, k)| *k).collect();
             if keys.is_empty() {
                 continue;
@@ -523,7 +622,7 @@ fn cut_key(s: &mut Session, a: &Args) -> CmdResult {
             }
             let g = &s.graph;
             let (pre, post) = g.node(*c).map(|n| (n.data().int(PRE), n.data().int(POST))).unwrap_or((0, 0));
-            clip.entries.push(crate::anim_edit::ClipEntry { node: crate::anim_edit::short_name(g, p.node), attr: anim::channel_name(g, p), keys, pre, post, rot_interp: g.node(*c).map(|x| x.data().int(anim::ROT_INTERP)).unwrap_or(0) });
+            clip.entries.push(crate::anim_edit::ClipEntry { curve: g.path(*c), node: crate::anim_edit::short_name(g, p.node), attr: anim::channel_name(g, p), keys, pre, post, rot_interp: g.node(*c).map(|x| x.data().int(anim::ROT_INTERP)).unwrap_or(0) });
         }
         if !clip.entries.is_empty() {
             clip.start = lo;
@@ -534,6 +633,9 @@ fn cut_key(s: &mut Session, a: &Args) -> CmdResult {
     let mut n = 0;
     let mut cut_curves: Vec<NodeId> = Vec::new();
     for (p, c) in curves {
+        if anim::curve_locked(&s.graph, c) {
+            continue;
+        }
         let mut k = anim::keys_of(&s.graph, c);
         // Removing keys of a curve whose range is given: the range's ends, whether or not there are keys on them.
         let (lo, hi) = pick.range().filter(|r| r.0.is_finite() && r.1.is_finite()).unwrap_or_else(|| {
@@ -620,10 +722,32 @@ fn slope_of_xy(x: f64, y: f64) -> f64 {
     y / (x * anim::fps()).max(1e-12)
 }
 
+/// The stored mixed-unit norm for a user-space length at this slope, in the current value unit.
+fn user_dir(slope: f64, vu: f64, user: bool) -> f64 {
+    if user {
+        let a = (slope / vu * anim::fps()).atan();
+        (a.cos().powi(2) + (vu * a.sin()).powi(2)).sqrt()
+    } else {
+        1.0
+    }
+}
+
+/// A weighted handle's length as people see it: seconds and current value units.
+fn user_length(k: &Keys, i: usize, out: bool, vu: f64, user: bool) -> f64 {
+    if !k.weighted {
+        return 0.0;
+    }
+    let (x, y) = k.tangent_vector(i, out);
+    if user { x.hypot(y / vu) } else { x.hypot(y) }
+}
+
 /// Writes one side's edits (angle, then x and y, then weight), absolute or relative.
 fn edited(t: Tan, k: &Keys, i: usize, out: bool, flags: [Option<f64>; 4], rel: bool, vu: f64) -> Tan {
     let [angle, x, y, weight] = flags;
     let mut t = t;
+    let user = aztek_ops::units::user_call();
+    // The old user-visible length (seconds, current value units), kept by Lock Tangent Length as the angle turns.
+    let old_user_len = user_length(k, i, out, vu, user);
     if let Some(d) = angle {
         t.slope = slope_of_angle(if rel { angle_of(t.slope, vu) + d } else { d }, vu);
     }
@@ -632,12 +756,18 @@ fn edited(t: Tan, k: &Keys, i: usize, out: bool, flags: [Option<f64>; 4], rel: b
         let nx = x.map(|v| if rel { cx + v } else { v }).unwrap_or(cx);
         let ny = y.map(|v| if rel { cy + v } else { v }).unwrap_or(cy);
         t.slope = slope_of_xy(nx, ny);
-        if k.weighted {
+        if k.weighted && !k.keys[i].weight_lock {
             t.weight = nx.hypot(ny);
         }
     }
     if let Some(w) = weight {
-        t.weight = if rel { t.weight + w } else { w }.max(0.0);
+        // Weight is the length of the user-visible (seconds, value) tangent vector. Convert a user length to the stored
+        // mixed-unit norm for the current direction, and back for relative edits.
+        let dir = if k.weighted { user_dir(t.slope, vu, user) } else { 1.0 };
+        t.weight = if rel { (t.weight / dir + w).max(0.0) * dir } else { w.max(0.0) * dir };
+    } else if k.weighted && k.keys[i].weight_lock && (angle.is_some() || x.is_some() || y.is_some()) {
+        // Lock Tangent Length preserves the user-space length for the new direction in the current value unit.
+        t.weight = old_user_len * user_dir(t.slope, vu, user);
     }
     t
 }
@@ -658,15 +788,22 @@ fn key_tangent(s: &mut Session, a: &Args) -> CmdResult {
     }
     let rel = a.bool("relative");
     let fl = |n: &str| a.get(n).and_then(Value::as_f64);
-    let in_flags = [fl("inAngle"), fl("ix"), fl("iy"), fl("inWeight")];
-    let out_flags = [fl("outAngle"), fl("ox"), fl("oy"), fl("outWeight")];
+    let in_raw = [fl("inAngle"), fl("ix"), fl("iy"), fl("inWeight")];
+    let out_raw = [fl("outAngle"), fl("ox"), fl("oy"), fl("outWeight")];
     let weight_lock = a.get("weightLock").and_then(bool_value);
     let lock = a.get("lock").and_then(bool_value);
     let unify = a.bool("unify");
     let weighted = a.get("weightedTangents").and_then(bool_value);
     let mut n = 0;
     for (_, c) in &curves {
+        if anim::curve_locked(&s.graph, *c) {
+            continue;
+        }
         let vu = aztek_ops::units::factor(anim::curve_unit(&s.graph, *c));
+        // Tangent x/y values arrive in the current units from scripts and the interface.
+        let scale_y = |v: Option<f64>| v.map(|x| if aztek_ops::units::user_call() { x * vu } else { x });
+        let in_flags = [in_raw[0], in_raw[1], scale_y(in_raw[2]), in_raw[3]];
+        let out_flags = [out_raw[0], out_raw[1], scale_y(out_raw[2]), out_raw[3]];
         let mut k = anim::keys_of(&s.graph, *c);
         if let Some(w) = weighted {
             if w != k.weighted {
@@ -705,25 +842,42 @@ fn key_tangent(s: &mut Session, a: &Args) -> CmdResult {
             let edit_out = out_flags.iter().any(Option::is_some);
             if edit_in || edit_out {
                 let (ti, to) = (tan_of(&k, i, false), tan_of(&k, i, true));
+                let user = aztek_ops::units::user_call();
+                // Sides not named keep their own user-space length even when the locked direction turns them.
+                let (old_in_len, old_out_len) = (
+                    user_length(&k, i, false, vu, user),
+                    user_length(&k, i, true, vu, user),
+                );
                 let new_in = edited(ti, &k, i, false, in_flags, rel, vu);
                 let new_out = edited(to, &k, i, true, out_flags, rel, vu);
                 let locked = k.keys[i].tan_lock;
+                let key_length_lock = k.keys[i].weight_lock;
                 // Locked tangents turn together; only the side named changes length.
                 let (slope_in, slope_out) = match (edit_in, edit_out, locked) {
                     (true, false, true) => (new_in.slope, new_in.slope),
                     (false, true, true) => (new_out.slope, new_out.slope),
                     _ => (new_in.slope, new_out.slope),
                 };
+                let mut in_weight = new_in.weight;
+                let mut out_weight = new_out.weight;
+                if locked && key_length_lock {
+                    if !edit_in {
+                        in_weight = old_in_len * user_dir(slope_in, vu, user);
+                    }
+                    if !edit_out {
+                        out_weight = old_out_len * user_dir(slope_out, vu, user);
+                    }
+                }
                 let key = &mut k.keys[i];
                 if edit_in || locked {
                     key.itt = Tangent::Fixed;
                     key.in_slope = slope_in;
-                    key.in_weight = new_in.weight;
+                    key.in_weight = in_weight;
                 }
                 if edit_out || locked {
                     key.ott = Tangent::Fixed;
                     key.out_slope = slope_out;
-                    key.out_weight = new_out.weight;
+                    key.out_weight = out_weight;
                 }
             }
             if unify {
@@ -808,6 +962,7 @@ fn key_tangent_query(s: &Session, a: &Args, curves: &[(PlugRef, NodeId)], pick: 
         asked.push("inTangentType".into());
     }
     let mut out = Vec::new();
+    let user = aztek_ops::units::user_call();
     for (_, c) in curves {
         let vu = aztek_ops::units::factor(anim::curve_unit(&s.graph, *c));
         let k = anim::keys_of(g, *c);
@@ -818,16 +973,25 @@ fn key_tangent_query(s: &Session, a: &Args, curves: &[(PlugRef, NodeId)], pick: 
             let (si, so) = k.slopes(i);
             let (ix, iy) = k.tangent_vector(i, false);
             let (ox, oy) = k.tangent_vector(i, true);
+            // In the current units a weighted vector's y is a value, and an unweighted unit vector is at the user angle.
+            let (uix, uiy, uox, uoy) = if !user {
+                (ix, iy, ox, oy)
+            } else if k.weighted {
+                (ix, iy / vu, ox, oy / vu)
+            } else {
+                let (ai, ao) = (angle_of(si, vu).to_radians(), angle_of(so, vu).to_radians());
+                (ai.cos(), ai.sin(), ao.cos(), ao.sin())
+            };
             for q in &asked {
                 out.push(match q.as_str() {
                     "inAngle" => json!(angle_of(si, vu)),
                     "outAngle" => json!(angle_of(so, vu)),
-                    "inWeight" => json!(ix.hypot(iy)),
-                    "outWeight" => json!(ox.hypot(oy)),
-                    "ix" => json!(ix),
-                    "iy" => json!(iy),
-                    "ox" => json!(ox),
-                    "oy" => json!(oy),
+                    "inWeight" => json!(uix.hypot(uiy)),
+                    "outWeight" => json!(uox.hypot(uoy)),
+                    "ix" => json!(uix),
+                    "iy" => json!(uiy),
+                    "ox" => json!(uox),
+                    "oy" => json!(uoy),
                     "outTangentType" => json!(key.ott.name()),
                     "lock" => json!(key.tan_lock),
                     "weightLock" => json!(key.weight_lock),

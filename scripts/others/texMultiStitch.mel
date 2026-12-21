@@ -1,0 +1,7 @@
+// texMultiStitch: stitch the open UV edges of adjacent shells, moving, rotating and scaling the shell chosen by $order:
+// 0 stitches the smaller shell to the larger (A to B), 1 the larger to the smaller (B to A).
+global proc texMultiStitch(int $order)
+{
+    texCheckSelection("edgeUV");
+    texMultiStitchCmd -order $order;
+}

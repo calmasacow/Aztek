@@ -1,0 +1,9 @@
+// AEcolorProfileTemplate: Attribute Editor page.
+global proc AEcolorProfileTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+editorTemplate -addControl "colorProfileType";
+if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

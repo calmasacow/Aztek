@@ -211,6 +211,7 @@ struct GpuMesh {
     mesh_gen: u64,
     topology_gen: u64,
     vertex_corner: Vec<Index>,
+    corner_vertex: Vec<Index>,
     smooth: i32,
     /// The subdivided mesh smooth preview draws.
     display: Option<Arc<Mesh>>,
@@ -470,9 +471,10 @@ pub enum Tool {
 /// Radius of the Edit Pivot rings, in handle lengths: outside the arrows.
 const PIVOT_RING: f32 = 1.22;
 
-/// Translate channels picked in the channel box: the Move manipulator takes the parent's axes, whatever orientation it
-/// is set to, as in the reference, until they are let go (#136).
-static CHANNEL_SPACE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+thread_local! {
+    // Independent of highlighted channels and the regular tool's saved settings.
+    static CHANNEL_TOOL: std::cell::Cell<Option<Tool>> = const { std::cell::Cell::new(None) };
+}
 
 /// The Live Constraint Options: the wire drawn over a mesh built on the live surface and its colour, the mesh's own colour
 /// and how see-through it is, how far off the surface new points sit, and whether points land on back faces.
@@ -514,13 +516,18 @@ impl LiveOpts {
     }
 }
 
-/// Whether it changed.
 pub fn set_channel_space(on: bool) -> bool {
-    CHANNEL_SPACE.swap(on, std::sync::atomic::Ordering::Relaxed) != on
+    set_channel_tool(if on { "parent" } else { "" })
 }
 
-pub fn channel_space() -> bool {
-    CHANNEL_SPACE.load(std::sync::atomic::Ordering::Relaxed)
+pub fn set_channel_tool(attr: &str) -> bool {
+    let tool = match attr {
+        "parent" | "translateX" | "translateY" | "translateZ" | "tx" | "ty" | "tz" => Some(Tool::Move),
+        "rotateX" | "rotateY" | "rotateZ" | "rx" | "ry" | "rz" => Some(Tool::Rotate),
+        "scaleX" | "scaleY" | "scaleZ" | "sx" | "sy" | "sz" => Some(Tool::Scale),
+        _ => None,
+    };
+    CHANNEL_TOOL.replace(tool) != tool
 }
 
 /// The handle each transform tool has active (Move, Rotate, Scale): the last one clicked, or the one its context's -ah
@@ -847,6 +854,7 @@ pub struct Viewport {
     pub axis_mode: String,
     /// The manipulator's axes as columns.
     pub frame: DMat3,
+    joint_selection: bool,
     /// What the modelling tools draw over the scene, world space.
     pub tool_lines: Vec<(DVec3, DVec3, [u8; 4])>,
     pub tool_points: Vec<(DVec3, [u8; 4])>,
@@ -933,6 +941,7 @@ impl Viewport {
             curve_degree: 3,
             axis_mode: "world".into(),
             frame: DMat3::IDENTITY,
+            joint_selection: false,
             tool_lines: Vec::new(),
             tool_points: Vec::new(),
             tool_texts: Vec::new(),
@@ -1373,6 +1382,7 @@ impl Viewport {
                 mesh_gen: 0,
                 topology_gen: 0,
                 vertex_corner: Vec::new(),
+                corner_vertex: Vec::new(),
                 smooth: 0,
                 display: None,
                 tris: None,
@@ -1420,10 +1430,14 @@ impl Viewport {
                     None => only_points = false,
                 }
             }
-            if only_points {
+            let moved = if only_points {
                 let opts = RenderMeshOptions { max_uv_sets: 1, ..Default::default() };
                 let shown = entry.display.clone().unwrap_or_else(|| it.mesh.clone());
-                let (positions, normals) = aztek_geo::render_mesh::moved_vertices(&shown, &entry.vertex_point, &entry.vertex_corner, &opts);
+                aztek_geo::render_mesh::moved_vertices(&shown, &entry.vertex_point, &entry.vertex_corner, &entry.corner_vertex, &opts)
+            } else {
+                None
+            };
+            if let Some((positions, normals)) = moved {
                 let verts: Vec<ShadedVertex> = positions.iter().zip(&normals).map(|(p, n)| ShadedVertex { pos: p.to_array(), nrm: n.to_array() }).collect();
                 if let Some((old, indices, count)) = entry.tris.take() {
                     gpu.drop_buffer(old);
@@ -1473,6 +1487,7 @@ impl Viewport {
                 entry.tri_faces = rm.triangle_faces.clone();
                 entry.tri_indices = rm.indices.clone();
                 entry.vertex_corner = rm.vertex_corner.clone();
+                entry.corner_vertex = rm.corner_vertex.clone();
                 entry.bvh = None;
                 entry.drawn = Some(it.mesh.clone());
                 entry.mesh_gen += 1;
@@ -1781,7 +1796,7 @@ impl Viewport {
             // The mesh being built on a live surface: pulled forward to stay in sight, and seen through in blue as the
             // reference shows it (#127).
             let on_live = !s.live_surface.is_empty() && !s.live_surface.contains(&it.shape) && (sel.contains(&it.xf) || sel.contains(&it.shape) || self.tool == Tool::QuadDraw);
-            let retopo = if on_live { 0.03 } else { 0.0 };
+            let retopo = if on_live { self.cam.component_bias(0.03) } else { 0.0 };
             // Bounding box display: twelve lines and nothing else.
             if self.disp.bounding_box || style.bounding_box || crate::ui_cmds::node_flag(&s.graph, "boundingBox", it.xf) {
                 let (mut lo, mut hi) = (DVec3::splat(f64::MAX), DVec3::splat(f64::MIN));
@@ -1806,7 +1821,7 @@ impl Viewport {
                 let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &v);
                 r.bind(gpu, Kind::Lines);
                 r.set_line_width(gpu, 1.0);
-                r.push(gpu, &push(mvp, world, view, [1.0; 4], 1e-3, 1.0));
+                r.push(gpu, &push(mvp, world, view, [1.0; 4], self.cam.component_bias(1e-3), 1.0));
                 r.draw(gpu, &b, None, v.len() as u32);
                 gpu.drop_buffer(b);
                 continue;
@@ -1978,12 +1993,12 @@ impl Viewport {
                     if !planar && !self.back {
                     if let Some((ti, tn)) = &entry.mirror_tint {
                         r.bind(gpu, Kind::Tint);
-                        r.push(gpu, &push(mvp, world, view, [0.2, 0.6, 1.0, 0.45], 2e-4, 1.0));
+                        r.push(gpu, &push(mvp, world, view, [0.2, 0.6, 1.0, 0.45], self.cam.component_bias(2e-4), 1.0));
                         r.draw(gpu, vb, Some((ti, *tn)), 0);
                     }
                     if let Some((ti, tn)) = &entry.tint {
                         r.bind(gpu, Kind::Tint);
-                        r.push(gpu, &push(mvp, world, view, [1.0, 0.45, 0.05, 0.45], 2e-4, 1.0));
+                        r.push(gpu, &push(mvp, world, view, [1.0, 0.45, 0.05, 0.45], self.cam.component_bias(2e-4), 1.0));
                         r.draw(gpu, vb, Some((ti, *tn)), 0);
                     }
                     }
@@ -2008,7 +2023,7 @@ impl Viewport {
                     let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &lv);
                     r.bind(gpu, Kind::Lines);
                     r.set_line_width(gpu, 1.0);
-                    r.push(gpu, &push(mvp, world, view, [1.0; 4], 1.5e-3 + retopo, 1.0));
+                    r.push(gpu, &push(mvp, world, view, [1.0; 4], self.cam.component_bias(1.5e-3) + retopo, 1.0));
                     r.draw(gpu, &b, None, lv.len() as u32);
                     gpu.drop_buffer(b);
                 }
@@ -2016,13 +2031,13 @@ impl Viewport {
             if let Some((lb, ln)) = entry.lines.as_ref().filter(|_| overlay.is_none() && !planar && !self.back) {
                 r.bind(gpu, if self.disp.xray_active && hilited { Kind::LinesOnTop } else { Kind::Lines });
                 r.set_line_width(gpu, if selected && mode == ComponentMode::Object { 1.5 } else { 1.0 });
-                r.push(gpu, &push(mvp, world, view, [1.0; 4], 1.5e-3 + retopo, 1.0));
+                r.push(gpu, &push(mvp, world, view, [1.0; 4], self.cam.component_bias(1.5e-3) + retopo, 1.0));
                 r.draw(gpu, lb, None, *ln);
             }
             if !planar && !self.back {
                 if let Some((pb, pn)) = &entry.points {
                     r.bind(gpu, if self.disp.xray_active && hilited { Kind::PointsOnTop } else { Kind::Points });
-                    r.push(gpu, &push(mvp, world, view, [1.0; 4], 2e-3, (5.0 * scale) as f32));
+                    r.push(gpu, &push(mvp, world, view, [1.0; 4], self.cam.component_bias(2e-3), (5.0 * scale) as f32));
                     r.draw(gpu, pb, None, *pn);
                 }
             }
@@ -2194,7 +2209,7 @@ impl Viewport {
             let v: Vec<LineVertex> = self.tool_points.iter().map(|(p, c)| LineVertex { pos: p.as_vec3().to_array(), color: c8(*c) }).collect();
             let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &v);
             r.bind(gpu, Kind::Points);
-            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], 0.05, (7.0 * scale) as f32));
+            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], self.cam.component_bias(0.05), (7.0 * scale) as f32));
             r.draw(gpu, &b, None, v.len() as u32);
             gpu.drop_buffer(b);
         }
@@ -2202,7 +2217,7 @@ impl Viewport {
 
     /// Whether the tool has a manipulator.
     fn manipulates(&self) -> bool {
-        self.disp.manipulators && matches!(self.tool, Tool::Move | Tool::Rotate | Tool::Scale)
+        self.disp.manipulators && matches!(CHANNEL_TOOL.get().unwrap_or(self.tool), Tool::Move | Tool::Rotate | Tool::Scale)
     }
 
     /// Display > Polygons: border, hard and crease edges, face and vertex normals, as lines over the mesh.
@@ -2337,14 +2352,14 @@ impl Viewport {
                 let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &v);
                 r.bind(gpu, Kind::Lines);
                 r.set_line_width(gpu, w);
-                r.push(gpu, &push(mvp, it.world, self.cam.view(), [1.0; 4], 2e-3, 1.0));
+                r.push(gpu, &push(mvp, it.world, self.cam.view(), [1.0; 4], self.cam.component_bias(2e-3), 1.0));
                 r.draw(gpu, &b, None, v.len() as u32);
                 gpu.drop_buffer(b);
             }
             if !dots.is_empty() {
                 let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &dots);
                 r.bind(gpu, Kind::Points);
-                r.push(gpu, &push(mvp, it.world, self.cam.view(), [1.0; 4], 2e-3, 5.0));
+                r.push(gpu, &push(mvp, it.world, self.cam.view(), [1.0; 4], self.cam.component_bias(2e-3), 5.0));
                 r.draw(gpu, &b, None, dots.len() as u32);
                 gpu.drop_buffer(b);
             }
@@ -2404,7 +2419,7 @@ impl Viewport {
             let pv = [LineVertex { pos: at.as_vec3().to_array(), color: col }];
             let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &pv);
             r.bind(gpu, Kind::Points);
-            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], 1e-3, (8.0 * scale) as f32));
+            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], self.cam.component_bias(1e-3), (8.0 * scale) as f32));
             r.draw(gpu, &b, None, 1);
             gpu.drop_buffer(b);
             if let Some(f) = from {
@@ -2412,7 +2427,7 @@ impl Viewport {
                 let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &lv);
                 r.bind(gpu, Kind::Lines);
                 r.set_line_width(gpu, (1.5 * scale) as f32);
-                r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], 1e-3, 1.0));
+                r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], self.cam.component_bias(1e-3), 1.0));
                 r.draw(gpu, &b, None, 2);
                 gpu.drop_buffer(b);
             }
@@ -2426,7 +2441,7 @@ impl Viewport {
         let mut pv: Vec<LineVertex> = self.curve_points.iter().map(|p| LineVertex { pos: p.as_vec3().to_array(), color: col }).collect();
         let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &pv);
         r.bind(gpu, Kind::Points);
-        r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], 1e-3, (6.0 * scale) as f32));
+        r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], self.cam.component_bias(1e-3), (6.0 * scale) as f32));
         r.draw(gpu, &b, None, pv.len() as u32);
         gpu.drop_buffer(b);
         pv.clear();
@@ -2441,7 +2456,7 @@ impl Viewport {
             let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &pv);
             r.bind(gpu, Kind::Lines);
             r.set_line_width(gpu, (1.5 * scale) as f32);
-            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], 1e-3, 1.0));
+            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], self.cam.component_bias(1e-3), 1.0));
             r.draw(gpu, &b, None, pv.len() as u32);
             gpu.drop_buffer(b);
         }
@@ -2963,7 +2978,7 @@ impl Viewport {
             let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &joints_v);
             r.bind(gpu, Kind::LinesOnTop);
             r.set_line_width(gpu, (1.5 * scale) as f32);
-            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], 1e-3, 1.0));
+            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], self.cam.component_bias(1e-3), 1.0));
             r.draw(gpu, &b, None, joints_v.len() as u32);
             gpu.drop_buffer(b);
         }
@@ -2971,7 +2986,7 @@ impl Viewport {
             let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &v);
             r.bind(gpu, Kind::Lines);
             r.set_line_width(gpu, (1.5 * scale) as f32);
-            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], 1e-3, 1.0));
+            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], self.cam.component_bias(1e-3), 1.0));
             r.draw(gpu, &b, None, v.len() as u32);
             gpu.drop_buffer(b);
         }
@@ -3051,7 +3066,7 @@ impl Viewport {
             let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &wires);
             r.bind(gpu, Kind::Lines);
             r.set_line_width(gpu, (1.5 * scale) as f32);
-            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], 1.5e-3, 1.0));
+            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], self.cam.component_bias(1.5e-3), 1.0));
             r.draw(gpu, &b, None, wires.len() as u32);
             gpu.drop_buffer(b);
         }
@@ -3127,14 +3142,14 @@ impl Viewport {
             let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &hull);
             r.bind(gpu, Kind::Lines);
             r.set_line_width(gpu, 1.0);
-            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], 1e-3, 1.0));
+            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], self.cam.component_bias(1e-3), 1.0));
             r.draw(gpu, &b, None, hull.len() as u32);
             gpu.drop_buffer(b);
         }
         if !points.is_empty() {
             let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &points);
             r.bind(gpu, Kind::Points);
-            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], 2e-3, (6.0 * scale) as f32));
+            r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], self.cam.component_bias(2e-3), (6.0 * scale) as f32));
             r.draw(gpu, &b, None, points.len() as u32);
             gpu.drop_buffer(b);
         }
@@ -3337,11 +3352,11 @@ impl Viewport {
         let mvp = self.view_proj() * it.world;
         if matches!(kind, ComponentMode::Vertex | ComponentMode::Uv | ComponentMode::VertexFace) {
             r.bind(gpu, Kind::Points);
-            r.push(gpu, &push(mvp, it.world, self.cam.view(), [1.0; 4], 2.5e-3, (7.0 * scale) as f32));
+            r.push(gpu, &push(mvp, it.world, self.cam.view(), [1.0; 4], self.cam.component_bias(2.5e-3), (7.0 * scale) as f32));
         } else {
             r.bind(gpu, Kind::Lines);
             r.set_line_width(gpu, (2.0 * scale) as f32);
-            r.push(gpu, &push(mvp, it.world, self.cam.view(), [1.0; 4], 2.5e-3, 1.0));
+            r.push(gpu, &push(mvp, it.world, self.cam.view(), [1.0; 4], self.cam.component_bias(2.5e-3), 1.0));
         }
         r.draw(gpu, &b, None, v.len() as u32);
         gpu.drop_buffer(b);
@@ -3566,6 +3581,10 @@ impl Viewport {
         if !self.manipulates() {
             return None;
         }
+        self.selection_pivot(s, items)
+    }
+
+    fn selection_pivot(&self, s: &mut Session, items: &[DrawItem]) -> Option<DVec3> {
         if let Some(p) = crate::ctx_cmds::manip_pivot_override() {
             if !s.graph.selection().is_empty() {
                 return Some(p);
@@ -3617,10 +3636,21 @@ impl Viewport {
         (n > 0.0).then(|| sum / n)
     }
 
+    pub fn soft_circle(&mut self, s: &mut Session, items: &[DrawItem], px: DVec2) -> (DVec3, DVec3) {
+        if let Some(pivot) = self.selection_pivot(s, items) {
+            return (pivot, self.cam.dir_to_eye());
+        }
+        match self.brush_hit(s, items, px) {
+            Some((_, wp, n)) => (wp, n),
+            None => (self.place_point(px), self.cam.dir_to_eye()),
+        }
+    }
+
     /// Works out the manipulator's axes for the axis orientation in Tool Settings. The move tool honours every mode; rotate
     /// and scale read them too.
     pub fn update_frame(&mut self, s: &mut Session) {
         let g = &mut s.graph;
+        self.joint_selection = !g.selection().is_empty() && g.selection().iter().all(|&id| aztek_scene::rig::is_joint(g, id));
         self.frame = DMat3::IDENTITY;
         // An object's pivot has axes of its own (pivotOrient). Edit Pivot shows them whatever the orientation chosen.
         let pivot_of = |g: &mut aztek_scene::graph::Graph| {
@@ -3635,8 +3665,7 @@ impl Viewport {
                 return;
             }
         }
-        let channel_parent = channel_space() && self.eff_tool() == Tool::Move && components::mode(g) == ComponentMode::Object;
-        let axis_mode = if channel_parent { "parent".to_string() } else { self.axis_mode.clone() };
+        let axis_mode = self.effective_axis_mode().to_owned();
         if axis_mode == "world" {
             return;
         }
@@ -4130,8 +4159,23 @@ impl Viewport {
         if self.pivot_mode && self.manipulates() {
             Tool::Move
         } else {
-            self.tool
+            CHANNEL_TOOL.get().unwrap_or(self.tool)
         }
+    }
+
+    fn effective_axis_mode(&self) -> &str {
+        match CHANNEL_TOOL.get() {
+            Some(Tool::Move) => "parent",
+            Some(Tool::Rotate) => "gimbal",
+            Some(Tool::Scale) => "object",
+            _ => &self.axis_mode,
+        }
+    }
+
+    /// Keep Grab at the stroke's depth, even when the pointer crosses the silhouette.
+    pub fn grab_hit(&self, px: DVec2, anchor: DVec3) -> Option<(DVec3, DVec3)> {
+        let normal = self.cam.dir_to_eye();
+        self.plane_hit(anchor, normal, px).map(|p| (p, normal))
     }
 
     fn plane_hit(&self, pivot: DVec3, n: DVec3, px: DVec2) -> Option<DVec3> {
@@ -4251,7 +4295,9 @@ impl Viewport {
                 };
                 // Absolute step snap in Gimbal: the channel turned lands on a whole step, not the angle swept. Gimbal's
                 // axes are the channels' own, so the handle turns that channel alone.
-                let absolute = !self.snap_relative && step > 0.0 && self.axis_mode == "gimbal" && d.targets.len() == 1 && !comps;
+                let absolute = !self.snap_relative && step > 0.0 && self.effective_axis_mode() == "gimbal" && d.targets.len() == 1 && !comps;
+                // Measure the sweep on the lead object's ring, then turn each target around its own axis.
+                let per_object = self.joint_selection && self.effective_axis_mode() == "object" && d.targets.len() > 1 && matches!(d.handle, Handle::Axis(_)) && !comps && !self.use_manip_pivot;
                 let by: [f64; 3] = match d.handle {
                     Handle::Axis(i) => {
                         let ax = self.frame.col(i);
@@ -4263,7 +4309,7 @@ impl Viewport {
                             }
                             _ => snap(sweep(ax)),
                         };
-                        if self.frame == DMat3::IDENTITY {
+                        if per_object || self.frame == DMat3::IDENTITY {
                             let mut by = [0.0; 3];
                             by[i] = ang.to_radians();
                             by
@@ -4285,17 +4331,19 @@ impl Viewport {
                 };
                 Some(if comps {
                     ("rotateComponents".into(), serde_json::json!({ "by": by, "pivot": d.pivot.to_array() }))
-                } else if self.use_manip_pivot {
-                    // The manipulator's pivot moves the objects themselves, by translate.
-                    let mut call = serde_json::json!({ "args": targets, "by": by, "pivot": d.pivot.to_array(), "translate": true });
+                } else {
+                    let mut call = serde_json::json!({ "args": targets, "by": by });
+                    if self.use_manip_pivot {
+                        // The manipulator's pivot moves the objects themselves, by translate.
+                        call["pivot"] = serde_json::json!(d.pivot.to_array());
+                        call["translate"] = serde_json::json!(true);
+                    } else if per_object {
+                        call["space"] = serde_json::json!("object");
+                    }
                     if self.preserve_children {
                         call["preserveChildPosition"] = serde_json::json!(true);
                     }
                     ("rotate".into(), call)
-                } else if self.preserve_children {
-                    ("rotate".into(), serde_json::json!({ "args": targets, "by": by, "preserveChildPosition": true }))
-                } else {
-                    ("rotate".into(), serde_json::json!({ "args": targets, "by": by }))
                 })
             }
             Tool::Scale => {

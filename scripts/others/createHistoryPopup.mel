@@ -1,0 +1,26 @@
+// createHistoryPopup: fills the history popup with the history operations that apply to the picked node.
+
+proc string chpLead()
+{
+	string $lead = "";
+	string $nodes[] = `ls -long -selection -tail 1 -type dagNode`;
+	if (size($nodes) > 0)
+		return $nodes[0];
+	$nodes = `ls -selection -tail 1`;
+	return (size($nodes) > 0) ? $nodes[0] : "";
+}
+
+global proc createHistoryPopup()
+{
+	if (!`popupMenu -exists historyPopup`)
+		return;
+	catchQuiet(`popupMenu -edit -deleteAllItems historyPopup`);
+	setParent -menu historyPopup;
+	if (`exists historyPopupFill`)
+		historyPopupFill(chpLead(), false, 1);
+	else {
+		string $lead = chpLead();
+		if ($lead != "")
+			menuItem -label ("Show History: " + $lead) -command ("showEditorExact \"" + $lead + "\"");
+	}
+}

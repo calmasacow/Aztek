@@ -1,0 +1,19 @@
+// AEclosestPointOnSurfaceTemplate: Attribute Editor page.
+global proc AEclosestPointOnSurfaceTemplate(string $nodeName)
+{
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Closest Point On Surface Attr" -collapse 0;
+string $inputSurface = "Input Surface";
+editorTemplate -callCustom ("AEinputNew \""+$inputSurface+"\"") ("AEinputReplace \""+$inputSurface+"\"") "inputSurface";
+editorTemplate -addControl "inPosition";
+editorTemplate -beginLayout "Result";
+string $controls1[] = {"position", "parameterU", "parameterV"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+editorTemplate -endLayout;
+if (`exists AEabstractBaseCreateTemplate`) AEabstractBaseCreateTemplate $nodeName; else if (`exists AEdependNodeTemplate`) AEdependNodeTemplate $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

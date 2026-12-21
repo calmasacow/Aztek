@@ -1,0 +1,36 @@
+// saveHypergraphSettings: keeps each Hypergraph panel's state string so a new scene can put the panels back as they were.
+global string $gSavedHypergraphPanelStates[] = {};
+global string $gSavedHypergraphPanelNames[] = {};
+global int $gDoRestoreHypergraphSettings[] = {};
+
+global proc int findSavedHypergraphPanelName(string $thePanel)
+{
+	global string $gSavedHypergraphPanelNames[];
+	int $i;
+	for ($i = 0; $i < size($gSavedHypergraphPanelNames); $i++)
+		if ($gSavedHypergraphPanelNames[$i] == $thePanel)
+			return $i;
+	return -1;
+}
+
+global proc saveHypergraphSettings()
+{
+	global string $gSavedHypergraphPanelNames[];
+	global string $gSavedHypergraphPanelStates[];
+	global int $gDoRestoreHypergraphSettings[];
+	string $panels[] = {};
+	catchQuiet($panels = `getPanel -scriptType hyperGraphPanel`);
+	string $callback = "";
+	catchQuiet($callback = `scriptedPanelType -query -saveStateCallback hyperGraphPanel`);
+	for ($panel in $panels) {
+		string $state = "";
+		if ($callback != "")
+			catchQuiet($state = `eval($callback + " " + $panel)`);
+		int $i = findSavedHypergraphPanelName($panel);
+		if ($i == -1)
+			$i = size($gSavedHypergraphPanelNames);
+		$gSavedHypergraphPanelNames[$i] = $panel;
+		$gSavedHypergraphPanelStates[$i] = $state;
+		$gDoRestoreHypergraphSettings[$i] = 1;
+	}
+}

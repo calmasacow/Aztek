@@ -1016,6 +1016,8 @@ struct MaFace {
 struct UvSet {
     name: String,
     uvs: Vec<[f32; 2]>,
+    /// Corner pin weights for this set (written under uvst[k].uvPin for sets other than the current one).
+    pin: Vec<f32>,
 }
 
 #[derive(Debug, Default)]
@@ -1027,6 +1029,8 @@ struct MaMesh {
     holes: usize,
     uv_sets: BTreeMap<i64, UvSet>,
     current_uv: String,
+    /// Corner pin weights (uvPin), in face/corner order.
+    pin: Vec<f32>,
 }
 
 impl MaMesh {
@@ -1071,10 +1075,26 @@ impl MaMesh {
                                 put(&mut set.uvs, at + k, uv);
                             }
                         }
+                        "uvpin" | "uvPin" => {
+                            let at = s.path[1].range.map_or(0, |r| r.0.max(0) as usize);
+                            for (k, c) in s.values.iter().enumerate() {
+                                if let Some(v) = c.num() {
+                                    put(&mut set.pin, at + k, v as f32);
+                                }
+                            }
+                        }
                         _ => {}
                     }
                 }
                 ("cuvs" | "currentUVSet", None) => m.current_uv = s.values.first().and_then(Tok::text).unwrap_or("").to_string(),
+                ("uvPin", None) => {
+                    let at = first.range.map_or(0, |r| r.0.max(0) as usize);
+                    for (k, c) in s.values.iter().enumerate() {
+                        if let Some(v) = c.num() {
+                            put(&mut m.pin, at + k, v as f32);
+                        }
+                    }
+                }
                 _ => {}
             }
         }
@@ -1249,6 +1269,12 @@ impl MaMesh {
         if !set_names.is_empty() {
             crate::uv_sets::name_layers(&mut m, &set_names, &set_names[current]);
         }
+        let mut pin_offsets = Vec::with_capacity(self.faces.len() + 1);
+        let mut pin_count = 0usize;
+        for f in &self.faces {
+            pin_offsets.push(pin_count);
+            pin_count += f.edges.len();
+        }
         for (at, set_id) in order.iter().enumerate() {
             let slot = if at == current { 0 } else if at < current { at + 1 } else { at };
             let set = &self.uv_sets[set_id];
@@ -1282,9 +1308,39 @@ impl MaMesh {
                 }
                 crate::uv_sets::set_seams(&mut m, &set_names[at], &seams);
             }
+            if !set.pin.is_empty() && set.pin.iter().any(|&w| w != 0.0) {
+                let attr = crate::uv_sets::pin_attr(&m, &set_names[at]);
+                let assigns = pin_face_assigns(&m, &kept, &pin_offsets, &set.pin);
+                let layer = m.corner_attrs_mut().get_or_add::<f32>(&attr);
+                for (c, w) in assigns {
+                    if let Some(slot) = layer.get_mut(c as usize) {
+                        *slot = w;
+                    }
+                }
+            }
+        }
+        // Older files store only the current set's pins in the shape's top-level uvPin array.
+        if !self.pin.is_empty() && self.pin.iter().any(|&w| w != 0.0) {
+            let assigns = pin_face_assigns(&m, &kept, &pin_offsets, &self.pin);
+            let layer = m.corner_attrs_mut().get_or_add::<f32>(crate::uv_ops::PIN);
+            for (c, w) in assigns {
+                if let Some(slot) = layer.get_mut(c as usize) {
+                    *slot = w;
+                }
+            }
         }
         m
     }
+}
+
+fn pin_face_assigns(m: &Mesh, kept: &[usize], offsets: &[usize], pin: &[f32]) -> Vec<(Index, f32)> {
+    kept.iter()
+        .enumerate()
+        .flat_map(|(built, &fi)| {
+            let base = offsets.get(fi).copied().unwrap_or(0);
+            m.face_corners(built as Index).into_iter().enumerate().filter_map(move |(k, c)| pin.get(base + k).map(|&w| (c, w)))
+        })
+        .collect()
 }
 
 fn put<T: Default + Clone>(v: &mut Vec<T>, at: usize, x: T) {
@@ -1356,7 +1412,7 @@ const DRAW_CHANNELS: &[&str] = &[
 ];
 
 /// Rigging and animation nodes that are all attributes and connections.
-const PLAIN_NODES: &[&str] = &[crate::skin_layers::DATA_TYPE, "geomBind", "timeSliderBookmark", "audio", "xgmSplineBase", "xgmModifierScale", "xgmModifierSculpt", "xgmModifierClump", "xgmModifierNoise", "xgmModifierCut", "xgmModifierCollide", "xgmModifierDisplace", "xgmModifierGuide", "xgmModifierLinearWire", "xgmCurveToSpline", "xgmModifierSplineCache", "AlembicNode", "collider", "rigidBody", "dynamicConstraint", "heldNode", "unknown", "network", "blendWeighted", "makeNurbCircle", "makeNurbPlane", "makeNurbsSquare", "motionPath", "ramp", "extrude", "reverseSurface", "transformGeometry", "pointOnCurveInfo", "curveInfo", "nearestPointOnCurve", "container", "controller", "timeWarp", "hierarchyTreeNode", "curveFromMeshEdge", "characterMap", "keyingGroup", "filter", "filterEuler", "filterResample", "filterSimplify", "filterClosestSample", "characterOffset"];
+const PLAIN_NODES: &[&str] = &[crate::skin_layers::DATA_TYPE, "geomBind", "timeSliderBookmark", "audio", "xgmSplineBase", "xgmModifierScale", "xgmModifierSculpt", "xgmModifierClump", "xgmModifierNoise", "xgmModifierCut", "xgmModifierCollide", "xgmModifierDisplace", "xgmModifierGuide", "xgmModifierLinearWire", "xgmCurveToSpline", "xgmModifierSplineCache", "AlembicNode", "collider", "rigidBody", "dynamicConstraint", "heldNode", "unknown", "network", "blendWeighted", "makeThreePointCircularArc", "makeTwoPointCircularArc", "makeNurbCircle", "makeNurbPlane", "makeNurbsSquare", "motionPath", "ramp", "extrude", "reverseSurface", "transformGeometry", "pointOnCurveInfo", "curveInfo", "nearestPointOnCurve", "container", "controller", "timeWarp", "hierarchyTreeNode", "curveFromMeshEdge", "characterMap", "keyingGroup", "filter", "filterEuler", "filterResample", "filterSimplify", "filterClosestSample", "characterOffset"];
 /// The same under a transform.
 const PLAIN_SHAPES: &[&str] = &["hairSystem", "imagePlane", "poseInterpolator", "xgmSplineDescription", "solver", "particles", "field", "emitter", "follicle", "distanceDimShape", "paramDimension", "annotationShape", "dropoffLocator", "lattice", "baseLattice", "softModHandle", "mayaUsdProxyShape", "AL_usdmaya_ProxyShape", "ProxyUsdGeomCamera"];
 
@@ -1986,34 +2042,85 @@ impl Build<'_> {
             if self.ids[i].is_some() || !plain_object_set(doc, i) {
                 continue;
             }
-            let quick = doc.nodes[i].text(&["an", "annotation"]) == Some("gCharacterSet");
+            let text = doc.nodes[i].text(&["an", "annotation"]).unwrap_or("");
+            let quick = text == "gCharacterSet";
             match crate::object_sets::create(&mut self.s.graph, doc.nodes[i].name.trim_start_matches(':'), &[], quick) {
                 Ok(id) => {
                     self.ids[i] = Some(id);
                     self.used[i] = true;
+                    // A note (customChannelSet), its dope sheet colour, and other kept values.
+                    let g = &mut self.s.graph;
+                    let ty = g.node(id).unwrap().ty().clone();
+                    if let Some(at) = ty.attr_index("annotation").filter(|_| !text.is_empty()) {
+                        let _ = g.set_value(PlugRef::new(id, at as i32), PlugValue::String(text.to_string()));
+                    }
+                    if let Some(ci) = doc.nodes[i].num(&["csci", "channelSetColorIndex"]) {
+                        if let Some(at) = ty.attr_index("channelSetColorIndex") {
+                            let _ = g.set_value(PlugRef::new(id, at as i32), PlugValue::Int(ci as i64));
+                        }
+                    }
+                    if let Some(c) = doc.nodes[i].vec3(&["csc", "channelSetColor"]) {
+                        if let Some(at) = ty.attr_index("channelSetColor") {
+                            let _ = g.set_value(PlugRef::new(id, at as i32), c.into());
+                        }
+                    }
                 }
                 Err(e) => self.warnings.push(format!("{}: {e}", doc.nodes[i].name)),
             }
         }
-        let mut held: BTreeMap<NodeId, Vec<crate::object_sets::Member>> = BTreeMap::new();
+        // Connections are written sorted, so each member is restored by its destination index: dsm holds DAG
+        // objects and dnsm non-DAG nodes and attribute plugs, in the order the set itself holds them.
+        let mut held: BTreeMap<NodeId, BTreeMap<(u8, usize), crate::object_sets::Member>> = BTreeMap::new();
+        // Older files connect without an index; keep those in encounter order after the indexed members.
+        let mut unindexed: BTreeMap<(NodeId, u8), usize> = BTreeMap::new();
         for c in &doc.conns {
             if !plain_object_set(doc, c.dst) {
                 continue;
             }
             let into = plain_attr(&c.dst_attr);
-            if !matches!(into.as_str(), "dsm" | "dagSetMembers" | "dnsm" | "dnSetMembers") {
-                continue;
-            }
+            let category = match into.as_str() {
+                "dsm" | "dagSetMembers" => 0u8,
+                "dnsm" | "dnSetMembers" => 1u8,
+                _ => continue,
+            };
             let (Some(set), Some(member)) = (self.id(c.dst), self.id(c.src)) else { continue };
             if !self.s.graph.node(set).is_some_and(crate::object_sets::is_set) {
                 continue;
             }
-            let list = held.entry(set).or_default();
-            if !list.iter().any(|m| m.node == member) {
-                list.push(crate::object_sets::Member::object(member));
-            }
+            let src_attr = plain_attr(&c.src_attr);
+            let m = if matches!(src_attr.as_str(), "msg" | "message" | "iog" | "instObjGroups") {
+                crate::object_sets::Member::object(member)
+            } else {
+                // An attribute plug member: connectAttr "pCube1.tx" "channelSet1.dnsm[0]".
+                let path = format!("{}.{}", self.s.graph.path(member), c.src_attr.trim_start_matches('.'));
+                match self.s.graph.plug(&path) {
+                    Ok(p) => {
+                        let full = self.s.graph.plug_name(&p);
+                        let prefix = format!("{}.", self.s.graph.path(p.node));
+                        let suffix = full.strip_prefix(&prefix).unwrap_or(&full).to_string();
+                        crate::object_sets::Member { node: p.node, kind: crate::components::ComponentMode::Object, ids: Vec::new(), plug: Some(suffix) }
+                    }
+                    Err(_) => continue,
+                }
+            };
+            let index = match first_index(&c.dst_attr) {
+                Some(i) => i as usize,
+                None => {
+                    let next = unindexed.entry((set, category)).or_insert(1 << 30);
+                    let i = *next;
+                    *next += 1;
+                    i
+                }
+            };
+            held.entry(set).or_default().insert((category, index), m);
         }
-        for (set, list) in held {
+        for (set, slots) in held {
+            let mut list = Vec::new();
+            for m in slots.into_values() {
+                if !list.iter().any(|x: &crate::object_sets::Member| x.node == m.node && x.plug == m.plug) {
+                    list.push(m);
+                }
+            }
             if let Err(e) = crate::object_sets::add(&mut self.s.graph, set, &list) {
                 self.warnings.push(format!("{}: {e}", self.s.graph.path(set)));
             }
@@ -4165,6 +4272,8 @@ struct Stored {
     uv_current: String,
     /// The geometry's component tags: (name, components as written).
     tags: Vec<(String, Vec<String>)>,
+    /// Per UV set, pin weights per face corner matching the faces' corner order.
+    pins: Vec<Vec<f32>>,
 }
 
 /// A mesh node's componentTags as the file sets them: `.gtag[0].gtagnm` and `.gtag[0].gtagcmp`, into the geometry.
@@ -4268,6 +4377,9 @@ fn stored_mesh(m: &Mesh) -> Stored {
         uv_sets.push(vals);
         corner_uv.push(map);
     }
+    let pin_attrs: Vec<String> = uv_names.iter().map(|name| crate::uv_sets::pin_attr(m, name)).collect();
+    let pin_layers: Vec<&[f32]> = pin_attrs.iter().map(|attr| m.corner_attrs().get::<f32>(attr)).collect();
+    let mut pins: Vec<Vec<f32>> = vec![Vec::new(); uv_names.len()];
     let mut faces = Vec::with_capacity(m.num_faces() as usize);
     let mut corners = 0;
     for f in 0..m.face_capacity() {
@@ -4276,6 +4388,9 @@ fn stored_mesh(m: &Mesh) -> Stored {
         }
         let cs = m.face_corners(f);
         corners += cs.len();
+        for (k, layer) in pin_layers.iter().enumerate() {
+            pins[k].extend(cs.iter().map(|&c| layer.get(c as usize).copied().unwrap_or(0.0)));
+        }
         let signed: Vec<i64> = cs
             .iter()
             .map(|&c| {
@@ -4317,7 +4432,7 @@ fn stored_mesh(m: &Mesh) -> Stored {
             Some((name, crate::component_tags::text(&crate::component_tags::Sel { cat: sel.cat, on })))
         })
         .collect();
-    Stored { points, point_of, edges, faces, corners, uv_sets, uv_names, uv_current, tags }
+    Stored { points, point_of, edges, faces, corners, uv_sets, uv_names, uv_current, tags, pins }
 }
 
 fn write_stored(out: &mut String, m: &Stored) {
@@ -4334,6 +4449,7 @@ fn write_stored(out: &mut String, m: &Stored) {
     if m.uv_sets.is_empty() {
         let _ = writeln!(out, "\tsetAttr \".uvst[0].uvsn\" -type \"string\" \"map1\";");
     }
+    let current_index = m.uv_names.iter().position(|n| n == &m.uv_current);
     for (k, set) in m.uv_sets.iter().enumerate() {
         let name = m.uv_names.get(k).cloned().unwrap_or_else(|| format!("map{}", k + 1)).replace('\\', "\\\\").replace('"', "\\\"");
         let _ = writeln!(out, "\tsetAttr \".uvst[{k}].uvsn\" -type \"string\" \"{name}\";");
@@ -4345,6 +4461,19 @@ fn write_stored(out: &mut String, m: &Stored) {
                 let _ = write!(out, " {} {}", uv[0], uv[1]);
             }
             let _ = writeln!(out, " ;");
+        }
+        if current_index != Some(k) {
+            if let Some(pin) = m.pins.get(k).filter(|p| p.iter().any(|&w| w != 0.0)) {
+                let _ = writeln!(out, "\tsetAttr -s {} \".uvst[{k}].uvPin\";", pin.len());
+                for (c, chunk) in pin.chunks(UV_CHUNK).enumerate() {
+                    let a = c * UV_CHUNK;
+                    let _ = write!(out, "\tsetAttr \".uvst[{k}].uvPin[{}]\" -type \"float\"", range_text(a, a + chunk.len() - 1));
+                    for w in chunk {
+                        let _ = write!(out, " {}", fmt_num(*w as f64));
+                    }
+                    let _ = writeln!(out, " ;");
+                }
+            }
         }
     }
     let current = if m.uv_names.contains(&m.uv_current) { m.uv_current.replace('\\', "\\\\").replace('"', "\\\"") } else { "map1".to_string() };
@@ -4387,6 +4516,17 @@ fn write_stored(out: &mut String, m: &Stored) {
             }
         }
         let _ = writeln!(out, " ;");
+    }
+    if let Some(pin) = current_index.and_then(|k| m.pins.get(k)).filter(|p| p.iter().any(|&w| w != 0.0)) {
+        let _ = writeln!(out, "\tsetAttr -s {} \".uvPin\";", pin.len());
+        for (c, chunk) in pin.chunks(UV_CHUNK).enumerate() {
+            let a = c * UV_CHUNK;
+            let _ = write!(out, "\tsetAttr \".uvPin[{}]\" -type \"float\"", range_text(a, a + chunk.len() - 1));
+            for w in chunk {
+                let _ = write!(out, " {}", fmt_num(*w as f64));
+            }
+            let _ = writeln!(out, ";");
+        }
     }
 }
 
@@ -5440,15 +5580,32 @@ impl Writer<'_> {
         let n = g.node(id).unwrap();
         let name = n.name().to_string();
         let quick = n.bool(os::QUICK_SELECT);
+        let ann = n.ty().attr_index("annotation").map(|i| n.data().string(i).to_string()).unwrap_or_default();
         let mut body = String::new();
         let _ = writeln!(body, "createNode objectSet -n {};", quoted(&name));
         let _ = writeln!(body, "\tsetAttr \".ihi\" 0;");
         if quick {
             let _ = writeln!(body, "\tsetAttr \".an\" -type \"string\" \"gCharacterSet\";");
+        } else if !ann.is_empty() {
+            let _ = writeln!(body, "\tsetAttr \".an\" -type \"string\" {};", quoted(&ann));
         }
-        let (mut dag, mut dg, mut parts) = (Vec::new(), Vec::new(), 0usize);
+        let ci = n.ty().attr_index("channelSetColorIndex").map(|i| n.data().int(i)).unwrap_or(0);
+        if ci != 0 {
+            let _ = writeln!(body, "\tsetAttr \".csci\" {ci};");
+        }
+        if ci == -1 {
+            let c = n.ty().attr_index("channelSetColor").map(|i| n.data().vec3(i)).unwrap_or_default();
+            let _ = writeln!(body, "\tsetAttr \".csc\" -type \"double3\" {};", vec_text(c));
+        }
+        let (mut dag, mut dnsm, mut parts) = (Vec::new(), Vec::new(), 0usize);
         for m in os::members(g, id) {
             if !self.keep.contains(&m.node) || g.node(m.node).is_none() {
+                continue;
+            }
+            // dnSetMembers holds non-DAG nodes, sets and attribute plugs together; their indices follow the set's
+            // own member order, not the order of the connections once the file's lines are sorted.
+            if let Some(plug) = &m.plug {
+                dnsm.push(format!("{}.{}", g.path(m.node), plug));
                 continue;
             }
             if m.kind != crate::components::ComponentMode::Object {
@@ -5458,15 +5615,15 @@ impl Writer<'_> {
             if g.node(m.node).is_some_and(|x| x.ty().dag) {
                 dag.push(g.path(m.node));
             } else {
-                dg.push(g.path(m.node));
+                dnsm.push(format!("{}.msg", g.path(m.node)));
             }
         }
         self.pending.push(body);
         for (k, m) in dag.iter().enumerate() {
             self.conn(&format!("{m}.iog"), &format!("{name}.dsm[{k}]"));
         }
-        for (k, m) in dg.iter().enumerate() {
-            self.conn(&format!("{m}.msg"), &format!("{name}.dnsm[{k}]"));
+        for (k, src) in dnsm.iter().enumerate() {
+            self.conn(src, &format!("{name}.dnsm[{k}]"));
         }
         if parts > 0 {
             self.warnings.push(format!("{name}: {parts} component member(s) not written"));
@@ -6060,6 +6217,9 @@ pub fn write_text(s: &mut Session, file_name: &str, only: Option<&[NodeId]>) -> 
             continue;
         }
         let Some(n) = w.s.graph.node(id) else { continue };
+        if crate::characters::is_clip_curve(&w.s.graph, id) {
+            continue;
+        }
         let t = n.type_arc().clone();
         let ty = t.name.as_str();
         if w.dag_written(id) {
@@ -6388,7 +6548,68 @@ pub(crate) fn write_anim_file(s: &mut Session, path: &str, format: Format, curve
     }
 }
 
-/// What export would write for these nodes: what export selected takes with them, or just them when strict.
+/// Writes exactly these nodes and nothing they need: the Trax Editor's clip export, a character and its members
+/// without the meshes under them.
+pub(crate) fn write_only(s: &mut Session, path: &str, format: Format, nodes: &[NodeId]) -> Result<Vec<String>, String> {
+    EXPORT_STRICT.with(|c| c.set(true));
+    let r = write_file(s, path, format, Some(nodes));
+    EXPORT_STRICT.with(|c| c.set(false));
+    r
+}
+
+/// The file's scene text: a `.ma` as it is, a `.mb` decoded to the `.ma` text it was written from.
+pub(crate) fn scene_text(path: &str) -> Result<String, String> {
+    Ok(read_scene_text(path)?.text)
+}
+
+/// A curve for a file of curves alone: its node type, name, keys and the plug it drives, by name.
+pub(crate) struct CurveOut {
+    pub ty: &'static str,
+    pub name: String,
+    pub keys: Keys,
+    pub dest: String,
+}
+
+/// Writes curves and what they drive, without a scene: the Trax Editor's baked clip export. The file names each
+/// driven plug (`node.attr`), so an import connects the curves to the nodes of those names.
+pub(crate) fn write_curve_file(_s: &Session, path: &str, format: Format, character: &str, curves: &[CurveOut]) -> Result<(), String> {
+    let body = || {
+        let mut text = String::new();
+        for c in curves {
+            text.push_str(&curve_lines(c.ty, &c.name, &c.keys, 0, 0));
+            let _ = writeln!(text, "connectAttr {} {};", quoted(&format!("{}.o", c.name)), quoted(&c.dest));
+        }
+        text
+    };
+    let header = |body: &str| {
+        let mut out = String::new();
+        out.push_str("//Maya ASCII 2024 scene\n");
+        out.push_str("requires maya \"2024\";\n");
+        let _ = writeln!(out, "currentUnit -l {} -a {} -t {};", units::linear_full_name(), units::angle_full_name(), time_unit_name(anim::fps()));
+        let _ = writeln!(out, "fileInfo \"clipCharacter\" {};", quoted(character));
+        out.push_str(body);
+        let _ = writeln!(out, "// End of {path}.");
+        out
+    };
+    match format {
+        Format::Ma => std::fs::write(path, header(&body())).map_err(|e| format!("{path}: {e}")),
+        Format::Mb => {
+            let (lin, ang) = (units::cm_per_unit(), units::rad_per_unit());
+            let (linear, angle) = (units::linear_name().to_string(), units::angle_name().to_string());
+            units::set_linear(1.0);
+            units::set_angle(1.0);
+            let text = header(&body());
+            units::set_linear(lin);
+            units::set_angle(ang);
+            let fps = anim::fps();
+            let hints = crate::mb_write::Hints { linear, angle, time: time_unit_name(fps), fps, dag_roots: Default::default(), transform_types: Default::default() };
+            let (bytes, _) = crate::mb_write::encode(&text, &hints);
+            std::fs::write(path, bytes).map_err(|e| format!("{path}: {e}"))
+        }
+    }
+}
+
+
 pub(crate) fn export_closure(s: &Session, only: &[NodeId], strict: bool) -> Vec<NodeId> {
     let g = &s.graph;
     let keep: HashSet<NodeId> = if strict { only.iter().copied().collect() } else { closure(g, only) };

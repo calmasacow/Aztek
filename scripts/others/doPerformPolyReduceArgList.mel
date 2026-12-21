@@ -1,0 +1,39 @@
+// doPerformPolyReduceArgList: reduces the selected meshes with the settings the polyReduce option box collected. The
+// arguments are the option box's, in versions 1 to 3, and are turned into the polyReduce command.
+global proc doPerformPolyReduceArgList(string $version, string $args[])
+{
+    int $intVersion = $version;
+    if (($intVersion == 1 && size($args) != 32) || ($intVersion == 2 && size($args) != 33) ||
+        ($intVersion == 3 && size($args) != 34)) {
+        print "doPerformPolyReduceArgList has the wrong number of settings for its version.";
+        return;
+    }
+    string $cmd = "polyReduce -constructionHistory " + $args[0]
+        + " -keepBorder " + $args[3] + " -keepMapBorder " + $args[4] + " -keepColorBorder " + $args[5]
+        + " -keepFaceGroupBorder " + $args[6] + " -keepHardEdge " + $args[7] + " -keepCreaseEdge " + $args[8]
+        + " -keepQuadsWeight " + $args[9] + " -vertexPlacement " + $args[10]
+        + " -percentReduction " + $args[2] + " -triangulate " + $args[1];
+    string $meshes[] = `ls -selection -dag -type "mesh"`;
+    if (size($meshes) == 0) {
+        string $picked[] = `ls -selection`;
+        for ($node in $picked) {
+            string $shapes[] = `listRelatives -shapes $node`;
+            for ($shape in $shapes) {
+                string $kind = "";
+                catchQuiet($kind = `nodeType $shape`);
+                if ($kind == "mesh")
+                    $meshes[size($meshes)] = $shape;
+            }
+        }
+    }
+    if (size($meshes) == 0) {
+        error "Select a mesh to reduce.";
+        return;
+    }
+    for ($mesh in $meshes)
+        $cmd += " " + $mesh;
+    string $made[];
+    catchQuiet($made = `eval($cmd)`);
+    if (size($made) > 0)
+        catchQuiet(`select -replace $made`);
+}

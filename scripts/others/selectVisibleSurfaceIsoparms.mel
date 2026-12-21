@@ -1,0 +1,7 @@
+// selectVisibleSurfaceIsoparms: appends a surface's visible isoparms, first and last included.
+
+global proc int selectVisibleSurfaceIsoparms(string $surfaceList[], string $curveList[], int $curveCount,
+	int $UorVorBoth)
+{
+	return selectVisibleIsoparms($surfaceList, $curveList, $curveCount, $UorVorBoth, true);
+}

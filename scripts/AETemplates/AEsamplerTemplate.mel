@@ -1,0 +1,16 @@
+// AEsamplerTemplate: Attribute Editor page.
+global proc AEsamplerTemplate(string $nodeName)
+{
+if (`exists AEmathNodeTemplate`) {
+    AEmathNodeTemplate($nodeName, "Sampler", {"minimum", "maximum", "step", "invert", "value", "function"});
+} else {
+    editorTemplate -beginLayout "Sampler" -collapse 0;
+    editorTemplate -addControl "minimum";
+    editorTemplate -addControl "maximum";
+    editorTemplate -addControl "step";
+    editorTemplate -addControl "invert";
+    editorTemplate -addControl "value";
+    editorTemplate -addControl "function";
+    editorTemplate -endLayout;
+}
+}

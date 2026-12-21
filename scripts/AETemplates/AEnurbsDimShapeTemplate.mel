@@ -1,0 +1,11 @@
+// AEnurbsDimShapeTemplate: the NURBS geometry a dimension measures, then the dimension shape section.
+
+global proc AEnurbsDimShapeTemplate(string $nodeName)
+{
+	string $geometry ="Nurbs Geometry";
+	AEtPanelOpen("NURBS Dimension Attributes", 0);
+	AEtRows({"uParamValue", "vParamValue"});
+	AEtLink("AEinputNew \"" + $geometry + "\"", "AEinputReplace \"" + $geometry + "\"", "nurbsGeometry");
+	AEtPanelClose();
+	AEtCall("AEdimensionShapeTemplate", $nodeName);
+}

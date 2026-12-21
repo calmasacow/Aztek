@@ -1,0 +1,65 @@
+// doMatchClip: lines the selected clips up after the first one, in start order, and makes them all share its length, so
+// their keys line up in time.
+proc float[] _dmcTimes(string $clips[])
+{
+    float $times[];
+    for ($clip in $clips) {
+        float $start = 0.0;
+        float $sourceStart = 0.0;
+        float $sourceEnd = 1.0;
+        float $scale = 1.0;
+        float $pre = 0.0;
+        catchQuiet($start = `getAttr ($clip + ".startFrame")`);
+        catchQuiet($sourceStart = `getAttr ($clip + ".sourceStart")`);
+        catchQuiet($sourceEnd = `getAttr ($clip + ".sourceEnd")`);
+        catchQuiet($scale = `getAttr ($clip + ".scale")`);
+        catchQuiet($pre = `getAttr ($clip + ".preCycle")`);
+        $times[size($times)] = $start - $pre * $scale * ($sourceEnd - $sourceStart);
+    }
+    return $times;
+}
+
+global proc doMatchClip(string $clips[])
+{
+    if (size($clips) < 2) {
+        error "Select at least two clips to match.";
+        return;
+    }
+    string $scheduler = "";
+    catchQuiet($scheduler = `listConnections -type "clipScheduler" $clips[0]`);
+    for ($clip in $clips) {
+        string $other = "";
+        catchQuiet($other = `listConnections -type "clipScheduler" $clip`);
+        if ($other == "" || $other != $scheduler) {
+            error "All the clips must be in one scheduler.";
+            return;
+        }
+    }
+    // Start order, so the shortest one can lead.
+    float $times[] = _dmcTimes($clips);
+    for ($i = 1; $i < size($clips); $i++) {
+        string $value = $clips[$i];
+        float $time = $times[$i];
+        int $j = $i - 1;
+        while ($j >= 0 && $times[$j] > $time) {
+            $clips[$j + 1] = $clips[$j];
+            $times[$j + 1] = $times[$j];
+            $j--;
+        }
+        $clips[$j + 1] = $value;
+        $times[$j + 1] = $time;
+    }
+    float $start = 0.0;
+    catchQuiet($start = `getAttr ($clips[0] + ".startFrame")`);
+    float $at = $start;
+    for ($clip in $clips) {
+        catchQuiet(`setAttr ($clip + ".startFrame") $at`);
+        float $sourceStart = 0.0;
+        float $sourceEnd = 1.0;
+        float $scale = 1.0;
+        catchQuiet($sourceStart = `getAttr ($clip + ".sourceStart")`);
+        catchQuiet($sourceEnd = `getAttr ($clip + ".sourceEnd")`);
+        catchQuiet($scale = `getAttr ($clip + ".scale")`);
+        $at += ($sourceEnd - $sourceStart) * $scale;
+    }
+}

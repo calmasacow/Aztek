@@ -1,0 +1,9 @@
+// transferToLayer: retired; the layer editor moves objects between display layers now.
+
+global proc transferToLayer()
+{
+	if (`exists obsoleteProc`)
+		obsoleteProc("transferToLayer", "transferToLayer.mel");
+	else
+		warning "transferToLayer is obsolete.";
+}

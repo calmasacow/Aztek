@@ -1,0 +1,43 @@
+// textureStackSimilarUVShells: stack shells whose UV borders have the same shape onto the first one.
+proc float tssDistance(float $u0, float $v0, float $u1, float $v1)
+{
+    return sqrt(($u1 - $u0) * ($u1 - $u0) + ($v1 - $v0) * ($v1 - $v0));
+}
+
+proc string[] tssBorderUVs(string $shell)
+{
+    string $uvs[] = stringToStringArray($shell, " ");
+    catchQuiet(`select -r $uvs`);
+    string $border[] = `ls -selection -flatten`;
+    return $border;
+}
+
+global proc textureStackSimilarUVShells()
+{
+    string $saved[] = `ls -sl`;
+    string $shells[] = texGetShells();
+    if (size($shells) < 2) return;
+    string $reference[] = tssBorderUVs($shells[0]);
+    int $refCount = size($reference);
+    if ($refCount < 2) { select -r $saved; return; }
+    float $refU0 = 0.0; float $refV0 = 0.0; float $refU1 = 0.0; float $refV1 = 0.0;
+    float $a[] = `polyEditUV -q $reference[0]`;
+    float $b[] = `polyEditUV -q $reference[1]`;
+    $refU0 = $a[0]; $refV0 = $a[1]; $refU1 = $b[0]; $refV1 = $b[1];
+    float $refLen = tssDistance($refU0, $refV0, $refU1, $refV1);
+    for ($i = 1; $i < size($shells); $i++) {
+        string $border[] = tssBorderUVs($shells[$i]);
+        if (size($border) != $refCount) continue;
+        float $p0[] = `polyEditUV -q $border[0]`;
+        float $p1[] = `polyEditUV -q $border[1]`;
+        float $len = tssDistance($p0[0], $p0[1], $p1[0], $p1[1]);
+        if ($refLen <= 0.0 || $len <= 0.0) continue;
+        if (abs($len - $refLen) > $refLen * 0.1) continue;
+        float $ratio = $refLen / $len;
+        string $uvs[] = stringToStringArray($shells[$i], " ");
+        catchQuiet(`select -r $uvs`);
+        catchQuiet(`polyEditUV -u ($refU0 - $p0[0]) -v ($refV0 - $p0[1])`);
+        catchQuiet(`polyEditUV -pivotU $refU0 -pivotV $refV0 -scaleU $ratio -scaleV $ratio -relative true`);
+    }
+    select -r $saved;
+}

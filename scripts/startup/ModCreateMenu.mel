@@ -20,6 +20,17 @@ global proc updateModCreateMenu(string $parent)
 
 global proc ModCreateMenu(string $parent)
 {
+	azBuildModCreateMenu($parent);
+}
+
+global proc azBuildModCreateMenu(string $parent)
+{
+	optionVar -intValue "ModCreateMenu_built" 1;
+	optionVar -stringValue "ModCreateMenu_parent" $parent;
+	if ($parent == "" || !`menu -exists $parent`)
+		return;
+	if (!`exists azMenuCall`)
+		source azMenuHelpers;
 	setParent -menu $parent;
 	if (`menu -q -ni $parent` != 0) {
 		updateModCreateMenu($parent);

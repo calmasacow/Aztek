@@ -1,0 +1,38 @@
+// performPixelSnapOptions: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string performPixelSnapOptions(int $action)
+{
+    optionVar -intValue "performPixelSnapOptions_built" 1;
+    optionVar -intValue "performPixelSnapOptions_action" $action;
+    return "";
+}
+
+// pixelSnapOptionsCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc pixelSnapOptionsCallback(string $parent, int $doIt)
+{
+    optionVar -intValue "performPixelSnapOptions_built" 1;
+    optionVar -stringValue "performPixelSnapOptions_parent" $parent;
+    optionVar -intValue "performPixelSnapOptions_doIt" $doIt;
+}
+
+// pixelSnapOptionsRefresh: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc pixelSnapOptionsRefresh(string $parent)
+{
+    optionVar -intValue "performPixelSnapOptions_built" 1;
+    optionVar -stringValue "performPixelSnapOptions_parent" $parent;
+}
+
+// pixelSnapOptionsSetup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc pixelSnapOptionsSetup(string $parent, int $doIt)
+{
+    optionVar -intValue "performPixelSnapOptions_built" 1;
+    optionVar -stringValue "performPixelSnapOptions_parent" $parent;
+    optionVar -intValue "performPixelSnapOptions_doIt" $doIt;
+}

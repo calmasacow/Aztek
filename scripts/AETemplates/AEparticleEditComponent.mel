@@ -1,0 +1,67 @@
+// Particle component editor: one slider per editable component attribute.
+
+global proc pEditCompSetSliderLabels(string $attrName)
+{
+    if (`floatSliderGrp -exists pEditCompSlider`)
+    {
+        float $value = 0.0;
+        string $label = $attrName;
+        floatSliderGrp -edit -label $label -value $value pEditCompSlider;
+    }
+}
+
+global proc pEditCompAttrNameCB(string $attrName)
+{
+    pEditCompSetSliderLabels($attrName);
+}
+
+global proc pEditCompObjNameCB(string $nodeName)
+{
+    if (`textFieldGrp -exists pEditCompNodeField`)
+        textFieldGrp -edit -text $nodeName pEditCompNodeField;
+}
+
+global proc pEditCompGetAttrCB(string $nodeName, string $attrName, string $attrType)
+{
+    float $value = 0.0;
+    if (`objExists ($nodeName + "." + $attrName)`)
+        $value = `getAttr ($nodeName + "." + $attrName)`;
+    if (`floatSliderGrp -exists pEditCompSlider`)
+        floatSliderGrp -edit -value $value pEditCompSlider;
+    return $value;
+}
+
+global proc pEditCompSetAttrCB(string $nodeName, string $attrName, string $attrType)
+{
+    if (!`objExists ($nodeName + "." + $attrName)`)
+        return;
+    float $value = `floatSliderGrp -q -value pEditCompSlider`;
+    setAttr ($nodeName + "." + $attrName) $value;
+}
+
+global proc pEditCompSetAverage(string $nodeName, string $attrName, string $attrType, int $editType)
+{
+    if (`floatSliderGrp -exists pEditCompSlider`)
+        floatSliderGrp -edit -value 0.0 pEditCompSlider;
+}
+
+global proc pEditCompSelectTypeCB(string $nodeName, string $attrName, string $attrType, int $editType)
+{
+    pEditCompSetAverage($nodeName, $attrName, $attrType, $editType);
+}
+
+global proc AEparticleEditComponent(string $nodeName, string $attrName, string $attrType)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Particle Component" -collapse 0;
+        editorTemplate -callCustom "pEditCompObjNameCB" "pEditCompObjNameCB" $nodeName;
+        textFieldGrp -label "Node" -text $nodeName pEditCompNodeField;
+        textFieldGrp -label "Attribute" -text $attrName
+            -changeCommand ("pEditCompAttrNameCB \"" + $attrName + "\"") pEditCompAttrField;
+        floatSliderGrp -label $attrName -min -1.0 -max 1.0 -value 0.0 pEditCompSlider;
+        button -label "Set" -command
+            ("pEditCompSetAttrCB \"" + $nodeName + "\" \"" + $attrName + "\" \"" + $attrType + "\"") pEditCompSetButton;
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

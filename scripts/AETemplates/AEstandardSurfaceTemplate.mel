@@ -1,0 +1,166 @@
+// AEstandardSurfaceTemplate: the standard surface page and the value hooks that dim the rows a weight of
+// zero or one makes meaningless. Renderers may add their own rows through the callback list.
+
+global string $gAEstandardSurfaceTemplateCallbacks[];
+
+// Layout ids handed to the callbacks.
+global int $gAEstandardSurfaceLayout_Base = 0;
+global int $gAEstandardSurfaceLayout_Specular = 1;
+global int $gAEstandardSurfaceLayout_Transmission = 2;
+global int $gAEstandardSurfaceLayout_Subsurface = 3;
+global int $gAEstandardSurfaceLayout_Coat = 4;
+global int $gAEstandardSurfaceLayout_Sheen = 5;
+global int $gAEstandardSurfaceLayout_Emission = 6;
+global int $gAEstandardSurfaceLayout_ThinFilm = 7;
+global int $gAEstandardSurfaceLayout_Geometry = 8;
+
+global proc executeCallbacks(int $layoutID)
+{
+	global string $gAEstandardSurfaceTemplateCallbacks[];
+	for ($callback in $gAEstandardSurfaceTemplateCallbacks)
+		eval ($callback + " " + $layoutID);
+}
+
+global proc AEstandardSurfaceOnAttrChanged(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return;
+
+	float $metal = `getAttr ($nodeName + ".metalness")`;
+	float $transmit = `getAttr ($nodeName + ".transmission")`;
+	float $subsurface = `getAttr ($nodeName + ".subsurface")`;
+	int $thin = `getAttr ($nodeName + ".thinWalled")`;
+	int $thinWalled = $thin != 0;
+	int $metalAtZero = $metal == 0;
+	int $metalAtOne = $metal == 1;
+	int $transmitAtZero = $transmit == 0;
+	int $transmitAtOne = $transmit == 1;
+	int $subsurfaceAtZero = $subsurface == 0;
+
+	// A driven value has no fixed end, so neither end dims anything.
+	if (size(`listConnections -destination false -source true ($nodeName + ".metalness")`) > 0) {
+		$metalAtZero = 0;
+		$metalAtOne = 0;
+	}
+	if (size(`listConnections -destination false -source true ($nodeName + ".transmission")`) > 0) {
+		$transmitAtZero = 0;
+		$transmitAtOne = 0;
+	}
+	if (size(`listConnections -destination false -source true ($nodeName + ".subsurface")`) > 0)
+		$subsurfaceAtZero = 0;
+
+	int $dimBase = $metalAtZero && $transmitAtOne;
+	int $dimTransmission = $metalAtOne || $transmitAtZero;
+	int $dimTransmissionInside = $dimTransmission || $thinWalled;
+	int $dimSubsurface = $metalAtOne || $transmitAtOne || $subsurfaceAtZero;
+	int $dimSubsurfaceRadius = $dimSubsurface || $thinWalled;
+
+	editorTemplate -dimControl $nodeName "specularIOR" $metalAtOne;
+	editorTemplate -dimControl $nodeName "diffuseRoughness" ($metalAtOne || $transmitAtOne);
+	editorTemplate -dimControl $nodeName "base" $dimBase;
+	editorTemplate -dimControl $nodeName "baseColor" $dimBase;
+	editorTemplate -dimControl $nodeName "transmission" $metalAtOne;
+	for ($attr in {"transmissionColor", "transmitAovs"})
+		editorTemplate -dimControl $nodeName $attr $dimTransmission;
+	for ($attr in {"transmissionDepth", "transmissionScatter", "transmissionScatterAnisotropy",
+		"transmissionDispersion", "transmissionExtraRoughness"})
+		editorTemplate -dimControl $nodeName $attr $dimTransmissionInside;
+	editorTemplate -dimControl $nodeName "subsurface" ($metalAtOne || $transmitAtOne);
+	for ($attr in {"subsurfaceColor", "subsurfaceType", "subsurfaceAnisotropy"})
+		editorTemplate -dimControl $nodeName $attr $dimSubsurface;
+	for ($attr in {"subsurfaceRadius", "subsurfaceScale"})
+		editorTemplate -dimControl $nodeName $attr $dimSubsurfaceRadius;
+}
+
+global proc AEstandardSurfaceTemplate(string $nodeName)
+{
+	global int $gAEstandardSurfaceLayout_Base;
+	global int $gAEstandardSurfaceLayout_Specular;
+	global int $gAEstandardSurfaceLayout_Transmission;
+	global int $gAEstandardSurfaceLayout_Subsurface;
+	global int $gAEstandardSurfaceLayout_Coat;
+	global int $gAEstandardSurfaceLayout_Sheen;
+	global int $gAEstandardSurfaceLayout_Emission;
+	global int $gAEstandardSurfaceLayout_ThinFilm;
+	global int $gAEstandardSurfaceLayout_Geometry;
+
+	if (`exists AEswatchDisplay`)
+		AEswatchDisplay($nodeName);
+	editorTemplate -beginScrollLayout;
+	if (`exists AEshaderTypeNew`)
+		editorTemplate -callCustom "AEshaderTypeNew" "AEshaderTypeReplace" "message";
+
+	editorTemplate -beginLayout "Base" -collapse 0;
+	for ($attr in {"base", "baseColor", "diffuseRoughness"})
+		editorTemplate -addControl $attr;
+	editorTemplate -addControl "metalness" "AEstandardSurfaceOnAttrChanged";
+	executeCallbacks($gAEstandardSurfaceLayout_Base);
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout "Specular" -collapse 0;
+	for ($attr in {"specular", "specularColor", "specularRoughness", "specularIOR", "specularAnisotropy", "specularRotation"})
+		editorTemplate -addControl $attr;
+	executeCallbacks($gAEstandardSurfaceLayout_Specular);
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout "Transmission" -collapse 1;
+	editorTemplate -addControl "transmission" "AEstandardSurfaceOnAttrChanged";
+	for ($attr in {"transmissionColor", "transmissionDepth", "transmissionScatter",
+		"transmissionScatterAnisotropy", "transmissionDispersion", "transmissionExtraRoughness", "transmitAovs"})
+		editorTemplate -addControl $attr;
+	executeCallbacks($gAEstandardSurfaceLayout_Transmission);
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout "Subsurface" -collapse 1;
+	editorTemplate -addControl "subsurface" "AEstandardSurfaceOnAttrChanged";
+	for ($attr in {"subsurfaceColor", "subsurfaceRadius", "subsurfaceScale", "subsurfaceAnisotropy", "subsurfaceType"})
+		editorTemplate -addControl $attr;
+	executeCallbacks($gAEstandardSurfaceLayout_Subsurface);
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout "Coat" -collapse 1;
+	for ($attr in {"coat", "coatColor", "coatRoughness", "coatIOR", "coatAnisotropy", "coatRotation",
+		"coatAffectColor", "coatAffectRoughness", "coatNormal"})
+		editorTemplate -addControl $attr;
+	executeCallbacks($gAEstandardSurfaceLayout_Coat);
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout "Sheen" -collapse 1;
+	for ($attr in {"sheen", "sheenColor", "sheenRoughness"})
+		editorTemplate -addControl $attr;
+	executeCallbacks($gAEstandardSurfaceLayout_Sheen);
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout "Emission" -collapse 1;
+	for ($attr in {"emission", "emissionColor"})
+		editorTemplate -addControl $attr;
+	executeCallbacks($gAEstandardSurfaceLayout_Emission);
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout "Thin Film" -collapse 1;
+	for ($attr in {"thinFilmThickness", "thinFilmIOR"})
+		editorTemplate -addControl $attr;
+	executeCallbacks($gAEstandardSurfaceLayout_ThinFilm);
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout "Geometry" -collapse 1;
+	editorTemplate -addControl "thinWalled" "AEstandardSurfaceOnAttrChanged";
+	for ($attr in {"opacity", "normalCamera", "tangentUCamera"})
+		editorTemplate -addControl $attr;
+	executeCallbacks($gAEstandardSurfaceLayout_Geometry);
+	editorTemplate -endLayout;
+
+	AEstandardSurfaceOnAttrChanged($nodeName);
+
+	editorTemplate -beginLayout "Hardware Shading";
+	editorTemplate -addControl "hardwareShader";
+	editorTemplate -endLayout;
+	editorTemplate -suppress "pointCamera";
+	editorTemplate -suppress "rayDirection";
+
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

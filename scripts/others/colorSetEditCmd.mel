@@ -1,0 +1,53 @@
+// colorSetEditCmd: the color set editor's new, rename, delete, copy and current set commands.
+
+global proc renameColorSet(string $currentColorSetName)
+{
+	string $base = $currentColorSetName;
+	string $parts[];
+	if (`tokenize $currentColorSetName "()" $parts` > 1)
+		$base = $parts[0];
+	string $answer = "";
+	catchQuiet($answer = `promptDialog -title "Rename Color Set" -message "Enter a new color set name:"
+		-text $base -button "OK" -button "Cancel" -defaultButton "OK" -cancelButton "Cancel"
+		-dismissString "Cancel"`);
+	if ($answer != "OK")
+		return;
+	string $name = "";
+	catchQuiet($name = `promptDialog -query -text`);
+	if ($name != "")
+		catchQuiet(`polyColorSet -edit -rename $name $currentColorSetName`);
+}
+
+global proc colorSetEditCmd(string $command, string $scrollList)
+{
+	colorSetEditCmdNew($command, $scrollList, 0, "RGBA", 0);
+}
+
+global proc colorSetEditCmdNew(string $command, string $scrollList, int $clamped,
+	string $representation, int $sharing)
+{
+	string $set = "";
+	if ($scrollList == "none") {
+		string $sets[] = {};
+		catchQuiet($sets = `polyColorSet -query -allColorSets`);
+		if (size($sets) > 0)
+			$set = $sets[0];
+	} else {
+		string $names[] = {};
+		catchQuiet($names = `textScrollList -query -selectItem $scrollList`);
+		if (size($names) > 0)
+			$set = $names[0];
+	}
+	if ($command == "new") {
+		catchQuiet(`polyColorSet -create -clamped $clamped -representation $representation
+			-shared ($sharing == 0) -perInstance ($sharing == 1)`);
+	} else if ($command == "rename" && $set != "") {
+		renameColorSet($set);
+	} else if ($command == "delete" && $set != "") {
+		catchQuiet(`polyColorSet -delete -colorSet $set`);
+	} else if ($command == "copy" && $set != "") {
+		catchQuiet(`polyColorSet -create -copy $set`);
+	} else if ($command == "setCurrent" && $set != "") {
+		catchQuiet(`polyColorSet -currentColorSet -colorSet $set`);
+	}
+}

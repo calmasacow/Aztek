@@ -1,0 +1,17 @@
+// hypergraphConvertSelectedPsdNodesToLT: converts each selected PSD texture to a layered texture network.
+
+global proc hypergraphConvertSelectedPsdNodesToLT()
+{
+	if (!`exists hypergraphConvertPsdToLTNetwork`)
+		source "hypergraphConvertPsdToLTNetwork.mel";
+	string $selection[] = `ls -selection`;
+	int $converted = 0;
+	for ($node in $selection) {
+		if (`nodeType $node` != "psdFileTex")
+			continue;
+		hypergraphConvertPsdToLTNetwork($node);
+		$converted++;
+	}
+	if ($converted == 0)
+		error "Select a PSD texture to convert.";
+}

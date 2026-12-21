@@ -715,6 +715,38 @@ fn array_elements_set_connect_and_remove() {
 }
 
 #[test]
+fn setting_a_range_of_elements_keeps_the_ones_outside_it() {
+    let mut g = new_scene();
+    let a = loc(&mut g, "a");
+    loc(&mut g, "b");
+    let mut def = user("inputs", PlugType::Float, None, None);
+    def.flags |= flags::ARRAY;
+    g.add_attr(a, def).unwrap();
+    let arr = plug(&g, "a.inputs");
+    g.set_elements(&arr, &[1.0.into(), 2.0.into(), 3.0.into(), 4.0.into()]).unwrap();
+    // Elements 2 and 3 become one element, 2; 0 and 1 stay.
+    g.set_element_range(&arr, 2..4, &[7.0.into()]).unwrap();
+    let kept: Vec<i32> = g.elements(&arr).iter().map(|e| e.element).collect();
+    assert_eq!(kept, vec![0, 1, 2]);
+    assert_eq!(get(&mut g, "a.inputs[1]").as_float(), 2.0);
+    assert_eq!(get(&mut g, "a.inputs[2]").as_float(), 7.0);
+    g.undo();
+    assert_eq!(g.elements(&arr).len(), 4);
+    assert_eq!(get(&mut g, "a.inputs[3]").as_float(), 4.0);
+    // Values that do not fit in the range are refused rather than written past it.
+    assert!(g.set_element_range(&arr, 0..1, &[5.0.into(), 6.0.into()]).is_err());
+    assert_eq!(get(&mut g, "a.inputs[1]").as_float(), 2.0);
+    // A connection outside the range does not stop it; one inside does, and so it does the whole array.
+    let dst = g.connect(&plug(&g, "b.ty"), &arr, false).unwrap();
+    assert_eq!(dst.element, 4);
+    g.set_element_range(&arr, 0..2, &[8.0.into(), 9.0.into()]).unwrap();
+    assert_eq!(get(&mut g, "a.inputs[0]").as_float(), 8.0);
+    assert!(g.source(&dst).is_some());
+    assert!(g.set_element_range(&arr, 3..5, &[1.0.into()]).is_err());
+    assert!(g.set_elements(&arr, &[1.0.into()]).is_err());
+}
+
+#[test]
 fn deleting_a_parent_deletes_children_and_undo_restores_everything() {
     let mut g = new_scene();
     loc(&mut g, "p");
@@ -760,4 +792,25 @@ fn listeners_hear_changes_and_batches_collapse_to_reset() {
         heard.lock().unwrap().as_slice(),
         [aztek_scene::Change::Reset]
     );
+}
+
+#[test]
+fn joint_parenting_preserves_rotate_channels_and_world_pose() {
+    let mut g = new_scene();
+    aztek_scene::rig::register_types();
+    make(&mut g, "joint", "root", None);
+    make(&mut g, "joint", "bone", None);
+    set(&mut g, "root.rotateY", 37.0).unwrap();
+    set(&mut g, "bone.rotateX", 12.0).unwrap();
+    set(&mut g, "bone.jointOrientZ", 18.0).unwrap();
+    set(&mut g, "bone.translateX", 3.0).unwrap();
+    let pose = world(&mut g, "bone");
+    let bone = id(&g, "bone");
+    for target in [id(&g, "root"), NO_NODE] {
+        g.chunk("parent", |g| g.set_parent(bone, target, true, usize::MAX)).unwrap();
+        assert!(world(&mut g, "bone").abs_diff_eq(pose, 1e-9));
+        for (channel, expected) in [("rotateX", 12.0), ("rotateY", 0.0), ("rotateZ", 0.0)] {
+            assert!(matches!(get(&mut g, &format!("bone.{channel}")), PlugValue::Float(v) if v == expected), "{channel}");
+        }
+    }
 }

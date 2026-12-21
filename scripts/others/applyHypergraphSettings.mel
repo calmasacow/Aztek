@@ -1,0 +1,21 @@
+// applyHypergraphSettings: restores a Hypergraph panel's saved settings the first time its state is asked for. The panel
+// name in the saved command text is replaced with the panel it applies to.
+global proc applyHypergraphSettings(string $thePanel)
+{
+    global string $gSavedHypergraphPanelNames[];
+    global string $gSavedHypergraphPanelStates[];
+    global int $gDoRestoreHypergraphSettings[];
+    if (!`exists findSavedHypergraphPanelName`)
+        return;
+    int $at = `findSavedHypergraphPanelName $thePanel`;
+    if ($at < 0 || $gDoRestoreHypergraphSettings[$at] != 1)
+        return;
+    string $state = $gSavedHypergraphPanelStates[$at];
+    string $parts[];
+    int $count = `tokenize $state "$panelName" $parts`;
+    string $replaced = $parts[0];
+    for ($i = 1; $i < $count; $i++)
+        $replaced += "\"" + $thePanel + "\"" + $parts[$i];
+    catchQuiet(`eval $replaced`);
+    $gDoRestoreHypergraphSettings[$at] = 0;
+}

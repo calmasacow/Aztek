@@ -1,0 +1,24 @@
+// AEconnectionOverrideTemplate: the connection override page. The attribute row is locked once a value
+// attribute has been made, because the two would then disagree.
+
+global proc AEconnectionOverrideAttrChanged(string $nodeName)
+{
+	// Aztek takes the attributeQuery attribute positionally, so the existence test is the same one objExists
+	// makes on the plug.
+	int $hasValue = `objExists ($nodeName + ".attrValue")`;
+	editorTemplate -dimControl $nodeName "attribute" $hasValue;
+}
+
+global proc AEconnectionOverrideTemplate(string $nodeName)
+{
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout "Override Properties" -collapse 0;
+	editorTemplate -label "Enabled" -addControl "enabled";
+	editorTemplate -label "Attribute" -addControl "attribute" "AEconnectionOverrideAttrChanged";
+	editorTemplate -endLayout;
+	for ($attr in {"attrValue", "parentList", "previous", "selfEnabled", "parentEnabled",
+		"parentNumIsolatedChildren", "connectionStr", "localRender"})
+		editorTemplate -suppress $attr;
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

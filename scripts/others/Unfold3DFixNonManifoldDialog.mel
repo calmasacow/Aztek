@@ -1,0 +1,34 @@
+// Unfold3DFixNonManifoldDialog: asks whether to fix a mesh's non-manifold topology before an Unfold 3D command runs. The
+// answers are kept per command: "always fix" and "always ask", so the dialog can be skipped next time.
+global proc Unfold3DFixNonManifoldDialogDismiss(int $alwaysFix, int $alwaysShow, int $sel, string $commandName)
+{
+	string $fixName = "Unfold3DFixNonManifoldBefore" + $commandName;
+	string $askName = "Unfold3DAskToFixNonManifoldBefore" + $commandName;
+	if ($alwaysFix && $sel)
+		optionVar -intValue $fixName 1;
+	optionVar -intValue $askName $alwaysShow;
+	if ($sel == 1)
+		catchQuiet(`layoutDialog -dismiss "yes"`);
+	else if ($sel == 2)
+		catchQuiet(`layoutDialog -dismiss "abort"`);
+	else
+		catchQuiet(`layoutDialog -dismiss "no"`);
+}
+
+global proc Unfold3DFixNonManifoldDialog(string $commandName, string $commandDisplayName)
+{
+	string $message = "The mesh has non-manifold topology. Fix it before " + $commandDisplayName + " runs?";
+	columnLayout -columnAttach "both" 10 -rowSpacing 10 -columnWidth 450;
+		text -height 60 -align "left" -wordWrap true -label $message;
+		string $alwaysFix = `checkBox -height 15 -label "Always fix" -value 0`;
+		string $alwaysShow = `checkBox -height 15 -label "Always show this message" -value 1`;
+		rowLayout -numberOfColumns 3;
+			string $fix = `button -width 80 -label "Fix"`;
+			string $ignore = `button -width 80 -label "Ignore"`;
+			string $abort = `button -width 80 -label "Abort"`;
+		setParent ..;
+	setParent ..;
+	button -edit -command ("Unfold3DFixNonManifoldDialogDismiss(`checkBox -query -value " + $alwaysFix + "`,`checkBox -query -value " + $alwaysShow + "`,1,\"" + $commandName + "\")") $fix;
+	button -edit -command ("Unfold3DFixNonManifoldDialogDismiss(`checkBox -query -value " + $alwaysFix + "`,`checkBox -query -value " + $alwaysShow + "`,0,\"" + $commandName + "\")") $ignore;
+	button -edit -command ("Unfold3DFixNonManifoldDialogDismiss(`checkBox -query -value " + $alwaysFix + "`,`checkBox -query -value " + $alwaysShow + "`,2,\"" + $commandName + "\")") $abort;
+}

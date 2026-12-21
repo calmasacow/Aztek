@@ -1,0 +1,42 @@
+// artAttrPaintMenu: fills the paint target popup from the current attribute paint context. The context's attribute list
+// is filtered by the node type in the tool's filter label, and the vertex colour entries are left out because they have
+// their own tool.
+global proc artAttrPaintMenu(string $parent)
+{
+    if (!`popupMenu -exists $parent`)
+        return;
+
+    string $filterNode = "";
+    string $label = "";
+    catchQuiet($label = `artAttrFilterLabel`);
+    string $words[];
+    tokenize $label " " $words;
+    if (size($words) == 2 && $words[1] != "all")
+        $filterNode = $words[1];
+
+    string $list = "";
+    string $context = "";
+    catchQuiet($context = `currentCtx`);
+    if ($context != "")
+        catchQuiet($list = `artAttrCtx -query -objattrArray $context`);
+
+    string $items[];
+    tokenize $list " " $items;
+    string $kept = "";
+    for ($item in $items) {
+        string $parts[];
+        int $count = `tokenize $item "|" $parts`;
+        string $type = ($count >= 3) ? $parts[0] : "";
+        string $attr = ($count >= 3) ? $parts[2] : "";
+        if ($filterNode != "" && $type != $filterNode)
+            continue;
+        if ($attr == "vertexColorRGB" || $attr == "vertexFaceColorRGB")
+            continue;
+        $kept += (($kept == "") ? "" : " ") + $item;
+    }
+
+    popupMenu -edit -deleteAllItems $parent;
+    setParent -menu $parent;
+    string $none[];
+    artAttrCreateMenuItems($parent, $kept, $none);
+}

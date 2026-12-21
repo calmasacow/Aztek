@@ -1,0 +1,115 @@
+// performCreateCameraLayer: Render Setup > Create Camera Layer. A camera layer is a cameraSet node with a camera appended;
+// the dialog lists the scene's cameras and adds the picked one.
+
+global proc createCameraLayerSetup(string $parent, int $forceFactorySettings)
+{
+    if ($parent != "")
+        setParent $parent;
+    if (`optionMenuGrp -exists cameraLayerCameraListWidget`)
+        optionMenuGrp -edit -enable true cameraLayerCameraListWidget;
+}
+
+global proc createCameraLayerCmd(string $cameraSetNode, string $cameraName)
+{
+    if ($cameraName == "")
+        $cameraName = "persp";
+    if (`exists cameraSet`)
+        catchQuiet(`eval("cameraSet -edit -appendTo -camera " + $cameraName + " " + $cameraSetNode)`);
+    catchQuiet(`refresh -force`);
+}
+
+global proc createCameraLayerCallback(string $parent, string $cameraSet, int $doIt)
+{
+    if ($parent != "")
+        setParent $parent;
+    catchQuiet(`layoutDialog -dismiss ""`);
+    if ($doIt) {
+        performCreateCameraLayer($cameraSet, 0);
+        addToRecentCommandQueue ("performCreateCameraLayer \"" + $cameraSet + "\" 0") "Create Camera Layer";
+    }
+}
+
+proc string createCameraLayerCommand(string $cameraSet)
+{
+    string $camera = "persp";
+    if (`optionMenuGrp -exists cameraLayerCameraListWidget`)
+        $camera = `optionMenuGrp -query -value cameraLayerCameraListWidget`;
+    return "$createCameraLayerResult = `createCameraLayerCmd " + $cameraSet + " " + $camera + "`;";
+}
+
+global proc createCameraLayerDialog(string $cameraSetName)
+{
+    string $form = `setParent -query`;
+    formLayout -edit -width 400 $form;
+
+    string $first = `text -align "left" -label "Create a camera layer by choosing a camera."`;
+    string $second = `text -align "left" -label "The camera is appended to the layer's camera set."`;
+    optionMenuGrp -label "Camera" -width 250 cameraLayerCameraListWidget;
+
+    string $cameras[] = `ls -cameras`;
+    string $transforms[];
+    for ($camera in $cameras) {
+        string $parent[] = `listRelatives -fullPath -parent $camera`;
+        if (size($parent)) {
+            string $path = $parent[0];
+            if (`startsWith $path "|"`)
+                $path = `substring $path 2 (size($path))`;
+            $transforms[size($transforms)] = $path;
+        }
+    }
+    $transforms = `sort $transforms`;
+    string $last = "";
+    for ($name in $transforms) {
+        if ($name == $last)
+            continue;
+        menuItem -label $name;
+        $last = $name;
+    }
+
+    string $picked[] = `ls -selection`;
+    string $items[] = `optionMenuGrp -query -itemListLong cameraLayerCameraListWidget`;
+    int $found = 0;
+    for ($item in $picked) {
+        for (int $i = 0; $i < size($items); $i++) {
+            if (`menuItem -query -label $items[$i]` != $item)
+                continue;
+            optionMenuGrp -edit -select ($i + 1) cameraLayerCameraListWidget;
+            $found = 1;
+            break;
+        }
+        if ($found)
+            break;
+    }
+    setParent $form;
+
+    string $cancel = `button -width 100 -label "Cancel"
+        -command ("createCameraLayerCallback \"" + $form + "\" \"" + $cameraSetName + "\" 0")`;
+    string $create = `button -width 100 -label "Create Layer"
+        -command ("createCameraLayerCallback \"" + $form + "\" \"" + $cameraSetName + "\" 1")`;
+
+    formLayout -edit
+        -attachForm $first "top" 5 -attachForm $first "left" 5 -attachForm $first "right" 5
+        -attachControl $second "top" 2 $first -attachForm $second "left" 5 -attachForm $second "right" 5
+        -attachControl cameraLayerCameraListWidget "top" 10 $second
+        -attachControl $cancel "top" 10 cameraLayerCameraListWidget
+        -attachForm $cancel "left" 5 -attachForm $cancel "bottom" 5
+        -attachControl $create "top" 10 cameraLayerCameraListWidget
+        -attachForm $create "right" 5 -attachForm $create "bottom" 5
+        $form;
+
+    createCameraLayerSetup($form, 0);
+}
+
+// 0 appends the camera, 1 opens the dialog, 2 only returns the command.
+global proc string performCreateCameraLayer(string $cameraSetName, int $action)
+{
+    string $cmd = "";
+    if ($action == 1) {
+        layoutDialog -title "Create Camera Layer" -ui ("createCameraLayerDialog \"" + $cameraSetName + "\"");
+    } else {
+        $cmd = `createCameraLayerCommand $cameraSetName`;
+        if ($action == 0)
+            evalEcho $cmd;
+    }
+    return $cmd;
+}

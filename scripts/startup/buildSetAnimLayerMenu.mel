@@ -1,0 +1,95 @@
+// buildSetAnimLayerMenu: the animation layer radio menu of the Time Slider and the layer editors. It lists the base layer
+// and the child layers, marks the one current layer with a radio button, and marks multiple selection when more than one
+// layer is current. selectLayer makes one layer current, or none, and tells the layer editor which rows changed.
+
+// One layer's row, and its children under it. A row the active layer filter leaves out is skipped, together with its
+// children, so the menu shows only the layers that affect the selection.
+proc bsalmLayerItem(string $layer, string $currentLayer, string $affectedLayers[])
+{
+	global string $gSelectedAnimLayers[];
+
+	int $filterActive = 0;
+	catchQuiet($filterActive = `optionVar -query animLayerFilterActive`);
+	if ($filterActive && !isAffectedLayer($layer, $affectedLayers, 1))
+		return;
+
+	int $isCurrent = ($layer == $currentLayer);
+	string $command = "selectLayer(\"" + $layer + "\");";
+	string $annotation = "Animation layer " + $layer + ".";
+
+	string $children[] = `animLayer -query -children $layer`;
+	int $hasChildren = size($children) > 0;
+
+	menuItem -label $layer -command $command -annotation $annotation -radioButton $isCurrent
+		-subMenu $hasChildren;
+	if ($hasChildren) {
+		// The group's own row again, so the parent can be picked as well as opened.
+		menuItem -label $layer -command $command -annotation $annotation -radioButton $isCurrent;
+		menuItem -divider true;
+		for ($child in $children)
+			bsalmLayerItem($child, $currentLayer, $affectedLayers);
+		setParent -menu ..;
+	}
+}
+
+global proc buildSetAnimLayerMenu(string $menu)
+{
+	menu -edit -deleteAllItems $menu;
+	setParent -menu $menu;
+
+	string $rootLayer = "";
+	catchQuiet($rootLayer = `animLayer -query -root`);
+	if ($rootLayer == "")
+		return;
+
+	string $layers[] = `animLayer -query -children $rootLayer`;
+
+	global string $gSelectedAnimLayers[];
+	string $currentLayers[] = $gSelectedAnimLayers;
+	string $currentLayer = "";
+	if (size($currentLayers) == 1)
+		$currentLayer = $currentLayers[0];
+
+	string $affectedLayers[] = {};
+	int $filterActive = 0;
+	catchQuiet($filterActive = `optionVar -query animLayerFilterActive`);
+	if ($filterActive)
+		catchQuiet($affectedLayers = `animLayer -query -afl`);
+
+	radioMenuItemCollection;
+
+	menuItem -label "None" -command "selectLayer(\"\");" -annotation "No animation layer is current."
+		-radioButton 0;
+	menuItem -divider true;
+
+	menuItem -label $rootLayer -command ("selectLayer(\"" + $rootLayer + "\");")
+		-annotation ("Animation layer " + $rootLayer + ".") -radioButton ($currentLayer == $rootLayer);
+
+	for ($layer in $layers)
+		bsalmLayerItem($layer, $currentLayer, $affectedLayers);
+
+	if (size($currentLayers) > 1) {
+		menuItem -divider true;
+		menuItem -label "Multiple" -command "" -annotation "More than one animation layer is current."
+			-radioButton 1;
+	}
+}
+
+global proc selectLayer(string $selected)
+{
+	global string $gSelectedAnimLayers[];
+	if ($selected != "")
+		$gSelectedAnimLayers = { $selected };
+	else
+		$gSelectedAnimLayers = { };
+
+	string $layers[] = buildAnimLayerArray();
+	for ($layer in $layers) {
+		if ($layer != $selected)
+			catchQuiet(`animLayerEditorOnSelect($layer, 0)`);
+	}
+	if ($selected != "")
+		catchQuiet(`animLayerEditorOnSelect($selected, 1)`);
+
+	catchQuiet(`animLayer -forceUIRefresh`);
+}

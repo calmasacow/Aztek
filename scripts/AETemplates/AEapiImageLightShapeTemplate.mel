@@ -1,0 +1,11 @@
+// AEapiImageLightShapeTemplate: the Attribute Editor page of the AEapiImageLightShapeTemplate node, built from the shared page helper.
+global proc AEapiImageLightShapeTemplate(string $nodeName)
+{
+	AEtCall("AEswatchDisplay", $nodeName);
+	AEtBeginPage();
+	AEtPanelOpen("General Lighting", 0);
+	AEtRows({"color", "intensity", "exposure"});
+	AEtPanelClose();
+	AEtCall("AEshapeTemplate", $nodeName);
+	AEtEndPage();
+}

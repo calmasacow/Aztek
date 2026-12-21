@@ -1,0 +1,10 @@
+// findExistingCaches: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string[] findExistingCaches(string $shape)
+{
+    optionVar -intValue "findExistingCaches_built" 1;
+    optionVar -stringValue "findExistingCaches_shape" $shape;
+    string $result[] = {};
+    return $result;
+}

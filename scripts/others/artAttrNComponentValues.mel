@@ -1,0 +1,54 @@
+// artAttrNComponentValues: fills the nComponent paint page and keeps the current paintable attribute in a global. The
+// page reads the attribute menu and the common attribute paint values when they are there.
+global string $gArtAttrNComponentCurrentAttr = "";
+
+global proc artNComponentPaintValues(string $artCommand, string $currTool)
+{
+	if (`exists artAttrCommonValues`)
+		catchQuiet(`artAttrCommonValues $artCommand $currTool`);
+}
+
+global proc artAttrNComponentValues(string $toolName)
+{
+	global string $gArtAttrNComponentCurrentAttr;
+	source "artisanCallback.mel";
+	source "artisanValues.mel";
+	source "artisanRampCallback.mel";
+	source "artAttrValues.mel";
+	string $artCommand = "artAttrCtx";
+	string $context = "";
+	catchQuiet($context = `currentCtx`);
+	string $currTool = "";
+	catchQuiet($currTool = `contextInfo -class $context`);
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "") {
+		string $looked = $parent + "|artAttrNComponent";
+		if (`columnLayout -exists $looked`)
+			catchQuiet(`setParent $looked`);
+	}
+	if ($gArtAttrNComponentCurrentAttr != "") {
+		if (!`exists nComponentAttributeToPaint_melToUI`)
+			source "artAttrNComponentProperties.mel";
+		string $shown = nComponentAttributeToPaint_melToUI($gArtAttrNComponentCurrentAttr);
+		if (`optionMenuGrp -exists NComponentPaintAttrMenu`)
+			catchQuiet(`optionMenuGrp -edit -value $shown NComponentPaintAttrMenu`);
+	}
+	if (`exists toolPropertySetCommon`)
+		catchQuiet(`toolPropertySetCommon $toolName "paintNComponentWeights.png" "PaintNComponentWeightsTool"`);
+	if (`exists artisanBrushValues`)
+		catchQuiet(`artisanBrushValues $artCommand $currTool`);
+	artNComponentPaintValues($artCommand, $currTool);
+	if (`exists artisanRampCallback`)
+		catchQuiet(`artisanRampCallback $artCommand`);
+	if (`exists artisanStrokeValues`)
+		catchQuiet(`artisanStrokeValues $artCommand $currTool`);
+	if (`exists artisanPressureValues`)
+		catchQuiet(`artisanPressureValues $artCommand $currTool`);
+	if (`exists artisanAttrMapValues`)
+		catchQuiet(`artisanAttrMapValues $artCommand $currTool`);
+	if (`exists artisanDisplayValues`)
+		catchQuiet(`artisanDisplayValues $artCommand $currTool`);
+	if (`exists toolPropertySelect`)
+		catchQuiet(`toolPropertySelect artAttrNComponent`);
+}

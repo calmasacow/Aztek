@@ -1,0 +1,19 @@
+// texMoveUVShellProperties: the Move UV Shell tool settings page.
+global proc texMoveUVShellProperties()
+{
+    string $parent = `toolPropertyWindow -q -location`;
+    if ($parent != "") setParent $parent;
+    if (`uiTemplate -exists OptionsTemplate`) if (`uiTemplate -exists OptionsTemplate`) setUITemplate -pushTemplate OptionsTemplate;
+    if (`columnLayout -exists texMoveUVShell`) deleteUI texMoveUVShell;
+    columnLayout texMoveUVShell;
+        frameLayout -collapsable true -collapse false -label ("Move Settings") textureMoveShellFrame;
+            columnLayout textureMoveShellOptions;
+                checkBoxGrp -label "" -label1 ("Prevent Overlap") textureMoveShellMaskButton;
+                floatSliderGrp -label ("Shell Spacing") -field true
+                    -minValue 0.0 -fieldMinValue 0.0 textureMoveShellSpacing;
+                intSliderGrp -label ("Shell Iteration") -field true
+                    -minValue 1 -fieldMinValue 1 -maxValue 64 -fieldMaxValue 100 textureMoveIteration;
+            setParent ..;
+        setParent ..;
+    if (`uiTemplate -exists OptionsTemplate`) catchQuiet(`setUITemplate -popTemplate`);
+}

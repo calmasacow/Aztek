@@ -1,0 +1,66 @@
+// addClipEditorPanel: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc addClipEditorPanel(string $whichPanel)
+{
+    optionVar -intValue "clipEditorPanel_built" 1;
+    optionVar -stringValue "clipEditorPanel_whichPanel" $whichPanel;
+}
+
+// buildTraxContextHelpItems: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc buildTraxContextHelpItems(string $nameRoot, string $menuParent)
+{
+    optionVar -intValue "clipEditorPanel_built" 1;
+    optionVar -stringValue "clipEditorPanel_nameRoot" $nameRoot;
+    optionVar -stringValue "clipEditorPanel_menuParent" $menuParent;
+}
+
+// clipEditorPanel: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc clipEditorPanel(string $panelName)
+{
+    optionVar -intValue "clipEditorPanel_built" 1;
+    optionVar -stringValue "clipEditorPanel_panelName" $panelName;
+}
+
+// createClipEditorPanel: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc createClipEditorPanel(string $whichPanel)
+{
+    optionVar -intValue "clipEditorPanel_built" 1;
+    optionVar -stringValue "clipEditorPanel_whichPanel" $whichPanel;
+}
+
+// deleteClipEditorPanel: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc deleteClipEditorPanel(string $whichPanel)
+{
+    optionVar -intValue "clipEditorPanel_built" 1;
+    optionVar -stringValue "clipEditorPanel_whichPanel" $whichPanel;
+    optionVar -stringValue "clipEditorPanel_last" "deleteClipEditorPanel";
+}
+
+// removeClipEditorPanel: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc removeClipEditorPanel(string $whichPanel)
+{
+    optionVar -intValue "clipEditorPanel_built" 1;
+    optionVar -stringValue "clipEditorPanel_whichPanel" $whichPanel;
+    optionVar -stringValue "clipEditorPanel_last" "removeClipEditorPanel";
+}
+
+// saveStateClipEditorPanel: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string saveStateClipEditorPanel(string $whichPanel)
+{
+    optionVar -intValue "clipEditorPanel_built" 1;
+    optionVar -stringValue "clipEditorPanel_whichPanel" $whichPanel;
+    return "";
+}

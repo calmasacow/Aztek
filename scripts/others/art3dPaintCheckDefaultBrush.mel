@@ -1,0 +1,45 @@
+// art3dPaintCheckDefaultBrush: makes sure the saved 3D paint brush of a mode exists before it is used or replaced. The
+// host has no paint-effects brush nodes, so the saved brush is a named option variable per mode and a brush node is
+// made only when the brush type exists.
+global string $gArt3dPaintLastPaintBrush = "art3dPaintLastPaintBrush";
+global string $gArt3dPaintLastBlurBrush = "art3dPaintLastBlurBrush";
+global string $gArt3dPaintLastSmearBrush = "art3dPaintLastSmearBrush";
+global string $gArt3dPaintLastPaintBrushName = "";
+global string $gArt3dPaintLastBlurBrushName = "";
+global string $gArt3dPaintLastSmearBrushName = "";
+
+global proc art3dPaintCheckDefaultBrush(string $mode)
+{
+    global string $gArt3dPaintLastPaintBrush;
+    global string $gArt3dPaintLastBlurBrush;
+    global string $gArt3dPaintLastSmearBrush;
+    global string $gArt3dPaintLastPaintBrushName;
+    global string $gArt3dPaintLastBlurBrushName;
+    global string $gArt3dPaintLastSmearBrushName;
+    string $node = "";
+    string $default = "";
+    if ($mode == "Paint") {
+        $node = $gArt3dPaintLastPaintBrush;
+        $default = "defaultPaint";
+        $gArt3dPaintLastPaintBrushName = $default;
+    } else if ($mode == "Smear") {
+        $node = $gArt3dPaintLastSmearBrush;
+        $default = "defaultSmear";
+        $gArt3dPaintLastSmearBrushName = $default;
+    } else if ($mode == "Blur") {
+        $node = $gArt3dPaintLastBlurBrush;
+        $default = "defaultBlur";
+        $gArt3dPaintLastBlurBrushName = $default;
+    } else {
+        error "art3dPaintCheckDefaultBrush: the mode must be Paint, Smear or Blur.";
+    }
+    if (`objExists $node`)
+        return;
+    string $kind = "";
+    catchQuiet($kind = `nodeType $node`);
+    if ($kind == "")
+        catchQuiet(`createNode "brush" -name $node`);
+    if (!`objExists $node`)
+        optionVar -stringValue ("art3dPaintBrush_" + $mode) $default;
+    optionVar -stringValue ("art3dPaintBrushNode_" + $mode) $node;
+}

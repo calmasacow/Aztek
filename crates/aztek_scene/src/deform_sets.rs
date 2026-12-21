@@ -103,7 +103,7 @@ fn all_points(g: &mut Graph, mesh: NodeId) -> Vec<u32> {
 pub(crate) fn make_set(g: &mut Graph, n: NodeId, mesh: NodeId) -> CmdResult<()> {
     let name = format!("{}Set", g.node(n).map(|x| x.name().to_string()).unwrap_or_default());
     let ids = all_points(g, mesh);
-    let set = object_sets::create(g, &name, &[Member { node: mesh, kind: ComponentMode::Vertex, ids }], false)?;
+    let set = object_sets::create(g, &name, &[Member { node: mesh, kind: ComponentMode::Vertex, ids, plug: None }], false)?;
     g.connect(&plug(set, object_sets::USED_BY), &plug(n, DEFORMER_SET), false)?;
     Ok(())
 }
@@ -113,7 +113,7 @@ pub(crate) fn replace_members(g: &mut Graph, n: NodeId, mesh: NodeId, ids: &[u32
     let Some(set) = set_of(g, n) else { return Ok(()) };
     let mut list: Vec<Member> = object_sets::members(g, set).into_iter().filter(|m| m.node != mesh).collect();
     if !ids.is_empty() {
-        list.push(Member { node: mesh, kind: ComponentMode::Vertex, ids: ids.to_vec() });
+        list.push(Member { node: mesh, kind: ComponentMode::Vertex, ids: ids.to_vec(), plug: None });
     }
     object_sets::set_members_raw(g, set, &list)
 }
@@ -147,7 +147,7 @@ pub(crate) fn as_points(g: &mut Graph, list: &[Member]) -> Vec<Member> {
                 None => continue,
             },
         };
-        out.push(Member { node: mesh, kind: ComponentMode::Vertex, ids });
+        out.push(Member { node: mesh, kind: ComponentMode::Vertex, ids, plug: None });
     }
     out
 }

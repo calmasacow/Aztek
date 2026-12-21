@@ -1,0 +1,67 @@
+// dynamicAttrbPaint: a demo paint tool that writes the painted values into a dynamic doubleArray.
+global string $objNameList[];
+global int $freeSlotInObjList = 0;
+global int $nFreeSlots = 0;
+
+global proc string initDynamicAttrbPaint(string $name)
+{
+    global string $objNameList[];
+    global int $freeSlotInObjList;
+    global int $nFreeSlots;
+    int $slot = $freeSlotInObjList;
+    while ($slot < $nFreeSlots && $objNameList[$slot] != "") $slot++;
+    if ($slot == $nFreeSlots) { $nFreeSlots++; $freeSlotInObjList = $nFreeSlots; }
+    $objNameList[$slot] = $name;
+    int $there = 0;
+    catchQuiet($there = `objExists ($name + ".testAttr")`);
+    if (!$there) {
+        catchQuiet(`addAttr -longName "testAttr" -dataType doubleArray $name`);
+        string $zeros = "36 ";
+        for ($i = 0; $i < 36; $i++) $zeros += "0 ";
+        catchQuiet(`eval("setAttr " + $name + ".testAttr -type doubleArray " + $zeros)`);
+    }
+    return (" -id " + $slot);
+}
+
+global proc finishDynamicAttrbPaint(int $slot)
+{
+    global string $objNameList[];
+    global int $freeSlotInObjList;
+    $objNameList[$slot] = "";
+    if ($slot < $freeSlotInObjList) $freeSlotInObjList = $slot;
+}
+
+global proc setDynamicAttrbPaintValue(int $slot, int $index, float $val)
+{
+    global string $objNameList[];
+    if ($slot >= size($objNameList) || $objNameList[$slot] == "") return;
+    float $values[] = `getAttr ($objNameList[$slot] + ".testAttr")`;
+    if ($index >= 0 && $index < size($values)) $values[$index] = $val;
+    string $list = (string)size($values) + " ";
+    for ($v in $values) $list += ($v + " ");
+    catchQuiet(`eval("setAttr " + $objNameList[$slot] + ".testAttr -type doubleArray " + $list)`);
+}
+
+global proc float getDynamicAttrbPaintValue(int $slot, int $index)
+{
+    global string $objNameList[];
+    if ($slot >= size($objNameList) || $objNameList[$slot] == "") return 0.0;
+    float $values[] = `getAttr ($objNameList[$slot] + ".testAttr")`;
+    return ($index >= 0 && $index < size($values)) ? $values[$index] : 0.0;
+}
+
+global proc dynamicAttrbPaint(string $context)
+{
+    string $shape[] = `polyPlane -w 1 -h 1 -sx 5 -sy 5 -ax 0 1 0 -ch 1`;
+    if (size($shape) == 0) return;
+    if (`exists "fitPanel"`) catchQuiet(`fitPanel -selected`);
+    string $made = "";
+    catchQuiet($made = `artUserPaintCtx -i1 "userPaint.png" -cf false -dl true -whichTool "userPaint"`);
+    if ($made == "") $made = "dynamicAttrbPaintContext";
+    catchQuiet(`artUserPaintCtx -e -ic "initDynamicAttrbPaint" -fc "finishDynamicAttrbPaint"
+        -svc "setDynamicAttrbPaintValue" -gvc "getDynamicAttrbPaintValue" -gsc "" -cc "" -tcc "" -gac "" $made`);
+    catchQuiet(`setToolTo $made`);
+    if (`exists "toolPropertyWindow"`) catchQuiet(`toolPropertyWindow`);
+    catchQuiet(`artAttrCtx -e -radius 0.1 $made`);
+    catchQuiet(`artAttrCtx -e -opacity 1 $made`);
+}

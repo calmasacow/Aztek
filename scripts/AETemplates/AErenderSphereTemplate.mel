@@ -1,0 +1,12 @@
+// AErenderSphereTemplate: Attribute Editor page.
+global proc AErenderSphereTemplate(string $nodeName)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $nodeName;
+editorTemplate -beginScrollLayout;
+editorTemplate -beginLayout "Render Sphere Attributes" -collapse 0;
+if (`exists AEimplicitSphereCommon`) AEimplicitSphereCommon $nodeName;
+editorTemplate -endLayout;
+if (`exists AEimplicitSphereInclude`) AEimplicitSphereInclude $nodeName;
+editorTemplate -addExtraControls;
+editorTemplate -endScrollLayout;
+}

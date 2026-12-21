@@ -1,0 +1,7 @@
+// AEnetworkTemplate: the Attribute Editor page of the AEnetworkTemplate node, built from the shared page helper.
+global proc AEnetworkTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtEndPage();
+}

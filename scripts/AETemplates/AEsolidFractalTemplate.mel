@@ -1,0 +1,27 @@
+// Attribute Editor settings for solidFractal.
+
+global proc AEsolidFractalCheckAnimated(string $nodeName)
+{
+    int $animated = 0;
+    if (`objExists ($nodeName + ".animated")`)
+        $animated = `getAttr ($nodeName + ".animated")`;
+    editorTemplate -dimControl $nodeName "time" (!$animated);
+    editorTemplate -dimControl $nodeName "timeRatio" (!$animated);
+}
+
+global proc AEsolidFractalTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Fractal pattern" -collapse 0;
+    AEtRows({"threshold", "amplitude", "ratio", "frequencyRatio", "ripples", "depth", "bias", "inflection"});
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Fractal motion" -collapse 0;
+    editorTemplate -addControl "animated" "AEsolidFractalCheckAnimated";
+    AEtRows({"time", "timeRatio"});
+    editorTemplate -endLayout;
+    AEsolidFractalCheckAnimated($nodeName);
+    AEswatchDisplay($nodeName);
+    AEtexture3dCommon($nodeName);
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

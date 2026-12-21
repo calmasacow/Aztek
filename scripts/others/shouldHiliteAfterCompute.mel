@@ -1,0 +1,10 @@
+// shouldHiliteAfterCompute: whether a computed selection should stay hilited.
+
+global proc int shouldHiliteAfterCompute()
+{
+	int $hiliteAfter = 0;
+	int $component = 0;
+	catchQuiet($hiliteAfter = `selectPref -query -affectsHilite`);
+	catchQuiet($component = `selectMode -query -component`);
+	return $hiliteAfter && $component;
+}

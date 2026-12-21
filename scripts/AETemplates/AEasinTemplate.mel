@@ -1,0 +1,5 @@
+// AEasinTemplate: the Attribute Editor page of the AEasinTemplate node, built from the shared page helper.
+global proc AEasinTemplate(string $nodeName)
+{
+	AEmathNodeTemplate($nodeName, "Arc Sine Attrs", {"input"});
+}

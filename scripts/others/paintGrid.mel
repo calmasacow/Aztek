@@ -1,0 +1,68 @@
+// paintGrid: lay a grid of surface curves over the selected surfaces and turn each into a paint stroke.
+global proc paintGrid(int $uspans, int $vspans, int $uedge, int $vedge, int $degree,
+    int $strokesPerSpan, int $pointsPerCurve, float $noiseScale, float $noiseFrequency,
+    float $sampleDensity, int $arcLengthDensity, float $surfaceOffsetMin, float $surfaceOffsetMax,
+    int $shareOneBrush)
+{
+    string $targets[] = `ls -sl -dag -type nurbsSurface`;
+    string $meshes[] = `ls -sl -dag -type mesh`;
+    for ($m in $meshes) $targets[size($targets)] = $m;
+    if (size($targets) == 0) {
+        warning "Select a surface to paint the grid on.";
+        return;
+    }
+    if ($uspans <= 0) $uspans = 1;
+    if ($vspans <= 0) $vspans = 1;
+    if ($strokesPerSpan < 1) $strokesPerSpan = 1;
+    if ($pointsPerCurve < 2) $pointsPerCurve = 2;
+    if ($uedge) $uspans += 2;
+    if ($vedge) $vspans += 2;
+
+    string $strokes[];
+    for ($surface in $targets) {
+        float $u0 = 0.0; float $v0 = 0.0; float $u1 = 1.0; float $v1 = 1.0;
+        if (`objectType -isType "nurbsSurface" $surface`) {
+            $u0 = `getAttr ($surface + ".minValueU")`;
+            $v0 = `getAttr ($surface + ".minValueV")`;
+            $u1 = `getAttr ($surface + ".maxValueU")`;
+            $v1 = `getAttr ($surface + ".maxValueV")`;
+        }
+        float $ur = $u1 - $u0; float $vr = $v1 - $v0;
+        for ($pass = 0; $pass < 2; $pass++) {
+            int $count = ($pass == 0) ? $uspans : $vspans;
+            int $across = ($pass == 0) ? $vspans : $uspans;
+            string $axis = ($pass == 0) ? "u" : "v";
+            for ($line = 0; $line < $count; $line++) {
+                for ($seg = 0; $seg < $strokesPerSpan; $seg++) {
+                    float $fixed = ($line + 1.0) / ($count + 1.0);
+                    string $cmd = "curveOnSurface -d " + $degree;
+                    for ($p = 0; $p < $pointsPerCurve; $p++) {
+                        float $along = ($seg + (float)$p / ($pointsPerCurve - 1)) / $strokesPerSpan;
+                        float $nu = ($axis == "u") ? $along : $fixed;
+                        float $nv = ($axis == "u") ? $fixed : $along;
+                        $nu += (rand(1.0) - 0.5) * $noiseScale * 0.02;
+                        $nv += (rand(1.0) - 0.5) * $noiseScale * 0.02;
+                        $cmd += " -uv " + ($u0 + $nu * $ur) + " " + ($v0 + $nv * $vr);
+                    }
+                    $cmd += " " + $surface;
+                    string $made[];
+                    if (`exists "curveOnSurface"`) {
+                        catchQuiet($made = `eval($cmd)`);
+                    }
+                    if (size($made) > 0 && `exists "convertCurvesToStrokes"`)
+                        catchQuiet(`convertCurvesToStrokes`);
+                }
+            }
+        }
+        string $newStrokes[] = `ls -sl -dag -type stroke`;
+        for ($s in $newStrokes) {
+            catchQuiet(`setAttr ($s + ".sampleDensity") $sampleDensity`);
+            catchQuiet(`setAttr ($s + ".surfaceOffset") (($surfaceOffsetMin + $surfaceOffsetMax) * 0.5)`);
+            $strokes[size($strokes)] = $s;
+        }
+    }
+    if (size($strokes) > 0) {
+        select -r $strokes;
+        if ($shareOneBrush && `exists "useSameBrush"`) catchQuiet(`useSameBrush`);
+    }
+}

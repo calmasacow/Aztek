@@ -1,0 +1,19 @@
+// surfaceEditorProperties: the Surface Editing tool settings page.
+global proc surfaceEditorProperties()
+{
+    string $parent = "";
+    if (`exists "toolPropertyWindow"`) $parent = `toolPropertyWindow -q -location`;
+    if (`uiTemplate -exists OptionsTemplate`) if (`uiTemplate -exists OptionsTemplate`) setUITemplate -pushTemplate OptionsTemplate;
+    if (`columnLayout -exists surfaceEditor`) deleteUI surfaceEditor;
+    columnLayout -adj true surfaceEditor;
+        frameLayout -collapsable true -collapse false -label ("Settings");
+            columnLayout;
+                floatSliderGrp -field true -label ("Tangent Manip Size")
+                    -min 0.1 -max 10.0 -fieldMinValue 0.01 -fieldMaxValue 100.0 -value 1.0 scaleField;
+            setParent ..;
+        setParent ..;
+    if (`uiTemplate -exists OptionsTemplate`) catchQuiet(`setUITemplate -popTemplate`);
+    if (`floatSliderGrp -exists scaleField` && `exists "curveEditorCtx"`)
+        floatSliderGrp -e -cc "curveEditorCtx -e -rts #1 `currentCtx`" scaleField;
+    if ($parent == "") catchQuiet(`setParent ""`);
+}

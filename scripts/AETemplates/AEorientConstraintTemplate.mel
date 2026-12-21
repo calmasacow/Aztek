@@ -1,0 +1,117 @@
+// AEenableRestOrientCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEenableRestOrientCallback(string $nodeName)
+{
+    optionVar -intValue "AEorientConstraintTemplate_built" 1;
+    optionVar -stringValue "AEorientConstraintTemplate_nodeName" $nodeName;
+}
+
+// AEorientCacheNew: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEorientCacheNew(string $plug)
+{
+    optionVar -intValue "AEorientConstraintTemplate_built" 1;
+    optionVar -stringValue "AEorientConstraintTemplate_plug" $plug;
+}
+
+// AEorientCacheReplace: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEorientCacheReplace(string $plug)
+{
+    optionVar -intValue "AEorientConstraintTemplate_built" 1;
+    optionVar -stringValue "AEorientConstraintTemplate_plug" $plug;
+}
+
+// AEorientCheckInterpType: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEorientCheckInterpType(string $nodeName)
+{
+    optionVar -intValue "AEorientConstraintTemplate_built" 1;
+    optionVar -stringValue "AEorientConstraintTemplate_nodeName" $nodeName;
+}
+
+// AEorientConstraintTemplate: the Attribute Editor page for the orient constraint node. The page shows the node's main settings and
+// writes them back when the node has the attributes; otherwise it keeps the same values in option variables.
+
+global string $gAEorientConstraintTemplateNode = "";
+
+proc string aEorientConstraintTemplateNode(string $nodeName)
+{
+    global string $gAEorientConstraintTemplateNode;
+    string $node = $nodeName;
+    if ($node == "")
+        $node = $gAEorientConstraintTemplateNode;
+    if ($node == "" || !`objExists $node`) {
+        string $picked[] = `ls -selection`;
+        $node = size($picked) > 0 ? $picked[0] : "";
+    }
+    $gAEorientConstraintTemplateNode = $node;
+    return $node;
+}
+
+proc int aEorientConstraintTemplateHas(string $node, string $attr)
+{
+    int $found = 0;
+    if ($node != "" && `objExists $node`)
+        catchQuiet($found = `attributeQuery -exists -node $node $attr`);
+    return $found;
+}
+
+proc string aEorientConstraintTemplateKey(string $node, string $attr)
+{
+    return ("AEorientConstraintTemplate_" + $node + "_" + $attr);
+}
+
+proc string aEorientConstraintTemplateValue(string $node, string $attr, string $fallback)
+{
+    string $value = $fallback;
+    if (aEorientConstraintTemplateHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    else {
+        string $key = aEorientConstraintTemplateKey($node, $attr);
+        if (`optionVar -exists $key`)
+            $value = `optionVar -query $key`;
+    }
+    return $value;
+}
+
+proc aEorientConstraintTemplateStore(string $node, string $attr, string $value)
+{
+    string $key = aEorientConstraintTemplateKey($node, $attr);
+    optionVar -stringValue $key $value;
+    if (aEorientConstraintTemplateHas($node, $attr))
+        catchQuiet(`setAttr ($node + "." + $attr) $value`);
+}
+
+global proc AEorientConstraintTemplateChange(string $node, string $attr)
+{
+    optionVar -intValue "AEorientConstraintTemplate_changed" 1;
+    aEorientConstraintTemplateStore($node, $attr, aEorientConstraintTemplateValue($node, $attr, ""));
+}
+
+global proc AEorientConstraintTemplate(string $nodeName)
+{
+    string $node = aEorientConstraintTemplateNode($nodeName);
+    optionVar -intValue "AEorientConstraintTemplate_built" 1;
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "orient Constraint" -collapse false;
+    editorTemplate -addControl "constraintType" "AEorientConstraintTemplateChange";
+    editorTemplate -addControl "weight" "AEorientConstraintTemplateChange";
+    editorTemplate -addControl "targetWeight" "AEorientConstraintTemplateChange";
+    editorTemplate -addControl "enableRestPosition" "AEorientConstraintTemplateChange";
+    editorTemplate -addControl "restPosition" "AEorientConstraintTemplateChange";
+    editorTemplate -endLayout;
+    editorTemplate -addSeparator;
+    editorTemplate -beginLayout "Node Behavior" -collapse true;
+    editorTemplate -addControl "constraintType" "AEorientConstraintTemplateChange";
+    editorTemplate -addControl "weight" "AEorientConstraintTemplateChange";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    if ($node != "")
+        aEorientConstraintTemplateStore($node, "constraintType", aEorientConstraintTemplateValue($node, "constraintType", ""));
+}

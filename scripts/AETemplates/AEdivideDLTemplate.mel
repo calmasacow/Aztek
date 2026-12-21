@@ -1,0 +1,12 @@
+// AEdivideDLTemplate: Attribute Editor page.
+global proc AEdivideDLTemplate(string $nodeName)
+{
+if (`exists AEmathNodeTemplate`) {
+    AEmathNodeTemplate($nodeName, "Divide", {"input1", "input2"});
+} else {
+    editorTemplate -beginLayout "Divide" -collapse 0;
+    editorTemplate -addControl "input1";
+    editorTemplate -addControl "input2";
+    editorTemplate -endLayout;
+}
+}

@@ -1,0 +1,11 @@
+// AEblendColorsTemplate: the Attribute Editor page of the AEblendColorsTemplate node, built from the shared page helper.
+global proc AEblendColorsTemplate(string $nodeName)
+{
+	AEtCall("AEswatchDisplay", $nodeName);
+	AEtBeginPage();
+	AEtPanelOpen("Blend Color Attributes", 0);
+	AEtRows({"blender", "color1", "color2", "renderPassMode"});
+	AEtPanelClose();
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtEndPage();
+}

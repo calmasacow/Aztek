@@ -1,0 +1,49 @@
+// AEcolorCorrectTemplate: Attribute Editor page.
+global proc AEcolorCorrectTemplate(string $node)
+{
+if (`exists AEswatchDisplay`) AEswatchDisplay $node;
+editorTemplate -beginScrollLayout;
+editorTemplate -beginNoOptimize;
+editorTemplate -beginLayout "Inputs" -collapse 0;
+editorTemplate -label "Color" -addControl "inColor";
+editorTemplate -label "Alpha" -addControl "inAlpha";
+editorTemplate -endLayout;
+editorTemplate -beginLayout "Color Correct" -collapse 0;
+editorTemplate -addControl "hueShift";
+editorTemplate -label "Saturation" -addControl "satGain";
+editorTemplate -label "Value" -addControl "valGain";
+editorTemplate -addSeparator;
+editorTemplate -label "Color Gain" -addControl "colGain";
+editorTemplate -label "Color Offset" -addControl "colOffset";
+editorTemplate -addSeparator;
+editorTemplate -label "Gamma" -addControl "colGamma";
+editorTemplate -endLayout;
+editorTemplate -beginLayout "Alpha Correct" -collapse 0;
+editorTemplate -label "Alpha Gain" -addControl "alphaGain";
+editorTemplate -label "Alpha Offset" -addControl "alphaOffset";
+editorTemplate -addSeparator;
+editorTemplate -label "Alpha Gamma" -addControl "alphaGamma";
+editorTemplate -endLayout;
+editorTemplate -beginLayout "Clamp Ouput" -collapse 0;
+editorTemplate -label "Clamp Color" -addControl "colClamp";
+editorTemplate -label "Min Color" -addControl "colClampMin";
+editorTemplate -label "Max Color" -addControl "colClampMax";
+editorTemplate -addSeparator;
+editorTemplate -label "Clamp Alpha" -addControl "alphaClamp";
+editorTemplate -label "Min Alpha" -addControl "alphaClampMin";
+editorTemplate -label "Max Alpha" -addControl "alphaClampMax";
+editorTemplate -endLayout;
+editorTemplate -beginLayout "Premultiply" -collapse 0;
+string $controls1[] = {"unpremultiplyInput", "premultiplyResult"};
+string $item1;
+for ($item1 in $controls1)
+    editorTemplate -addControl $item1;
+editorTemplate -endLayout;
+editorTemplate -addExtraControls;
+string $hidden2[] = {"caching", "nodeState"};
+string $item2;
+for ($item2 in $hidden2)
+    editorTemplate -suppress $item2;
+editorTemplate -endNoOptimize;
+editorTemplate -endScrollLayout;
+}

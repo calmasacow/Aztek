@@ -1,0 +1,45 @@
+// ik2Bsolver: makes the two bone IK solver available in the scene, as a solver node the IK handle tool can pick. The
+// solver is a plug-in of the reference; this host has no such node type, so the request is kept in an option variable and
+// the solver list is refreshed, with a warning that the solver is not in this build.
+
+// The solver node, made once and registered with its callbacks.
+global proc ik2BsolverCreate()
+{
+	string $selected[] = {};
+	catchQuiet($selected = `ls -selection`);
+
+	string $made = "";
+	catchQuiet($made = `createNode -skipSelect -name "ik2Bsolver" "ik2Bsolver"`);
+	if ($made == "") {
+		optionVar -intValue ik2BsolverRequested 1;
+		warning "This host has no two bone IK solver node, so it was not made.\n";
+	} else {
+		optionVar -intValue ik2BsolverRequested 1;
+		optionVar -stringValue ik2BsolverNode $made;
+		if (`exists addIK2BsolverCallbacks`)
+			catchQuiet(`addIK2BsolverCallbacks()`);
+	}
+
+	catchQuiet(`select -replace $selected`);
+}
+
+global proc ik2Bsolver()
+{
+	// The solver's plug-in, when this host has one.
+	int $loaded = 0;
+	catchQuiet($loaded = `pluginInfo -query -loaded "ik2Bsolver"`);
+	if (!$loaded)
+		catchQuiet(`loadPlugin "ik2Bsolver"`);
+
+	if (!`objExists "ik2Bsolver"`) {
+		int $undo = 1;
+		catchQuiet($undo = `undoInfo -query -state`);
+		catchQuiet(`undoInfo -stateWithoutFlush false`);
+		catch(`ik2BsolverCreate()`);
+		catchQuiet(`undoInfo -stateWithoutFlush true`);
+	}
+
+	// The solver menus and the IK handle tool list the solvers again.
+	if (`exists ikUpdateSolverUI`)
+		catchQuiet(`ikUpdateSolverUI()`);
+}

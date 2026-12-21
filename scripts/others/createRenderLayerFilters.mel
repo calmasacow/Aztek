@@ -1,0 +1,31 @@
+// createRenderLayerFilters: the two item filters the render layer editor lists layers through. A layer is on the
+// render layer manager when the manager's layer id plug reaches it.
+
+global proc int layerOnRenderManager(string $findRenderLayer)
+{
+	if (!`objExists $findRenderLayer`)
+		return 0;
+	if (`nodeType $findRenderLayer` != "renderLayer")
+		return 0;
+
+	string $layers[] = {};
+	catchQuiet($layers = `listConnections renderLayerManager.renderLayerId`);
+	for ($layer in $layers) {
+		if ($layer == $findRenderLayer)
+			return 1;
+	}
+	return 0;
+}
+
+global proc createRenderLayerFilters()
+{
+	// Item filters live for the session, so they are only made once.
+	if (!`exists itemFilter`)
+		return;
+
+	if (!`itemFilter -exists defaultRenderLayerFilter`)
+		catchQuiet(`itemFilter -byName "defaultRenderLayer" -classification "builtIn" defaultRenderLayerFilter`);
+
+	if (!`itemFilter -exists renderLayerFilter`)
+		catchQuiet(`itemFilter -byScript layerOnRenderManager -classification "builtIn" renderLayerFilter`);
+}

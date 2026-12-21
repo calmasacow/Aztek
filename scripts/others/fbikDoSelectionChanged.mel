@@ -1,0 +1,17 @@
+// fbikDoSelectionChanged: refreshes the selection so a character selection change reaches the UI. The host has no
+// selection-changed callback of its own, so the selection is dropped and made again as one edit.
+global proc fbikDoSelectionChangedImp()
+{
+	string $selected[] = `ls -selection`;
+	for ($object in $selected)
+		catchQuiet(`select -deselect $object`);
+	for ($object in $selected)
+		catchQuiet(`select -add $object`);
+}
+
+global proc fbikDoSelectionChanged()
+{
+	catchQuiet(`undoInfo -stateWithoutFlush 0`);
+	catchQuiet(`fbikDoSelectionChangedImp`);
+	catchQuiet(`undoInfo -stateWithoutFlush 1`);
+}

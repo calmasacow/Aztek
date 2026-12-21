@@ -1,0 +1,23 @@
+// addCameraToStereoCameraSet: adds a camera to the stereo set of a panel. Aztek has no stereo rig plug-in, so the camera
+// is made as a left/right pair of the named rig type and the panel's stereo set name is kept in an option variable.
+global proc addCameraToStereoCameraSet(string $rigType, string $panel)
+{
+    string $rig = "";
+    if (`exists stereoCamera`) {
+        string $made[];
+        catchQuiet($made = `stereoCamera -createRig $rigType`);
+        if (size($made) > 0)
+            $rig = $made[0];
+    }
+    if ($rig == "") {
+        string $leftCam[] = `camera -name ($rigType + "_left")`;
+        string $rightCam[] = `camera -name ($rigType + "_right")`;
+        string $left = (size($leftCam) > 0) ? $leftCam[0] : "";
+        string $right = (size($rightCam) > 0) ? $rightCam[0] : "";
+        $rig = ($left != "") ? $left : $right;
+        if ($right != "")
+            catchQuiet(`setAttr ($right + ".translateX") 0.25`);
+    }
+    if ($panel != "")
+        optionVar -stringValue ("stereoCameraSet_" + $panel) $rig;
+}

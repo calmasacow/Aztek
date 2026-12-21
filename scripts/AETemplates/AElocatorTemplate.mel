@@ -1,0 +1,10 @@
+// AElocatorTemplate: the Attribute Editor page of the AElocatorTemplate node, built from the shared page helper.
+global proc AElocatorTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("Locator Attributes", 0);
+	AEtCall("AElocatorCommon", $nodeName);
+	AEtPanelClose();
+	AEtCall("AElocatorInclude", $nodeName);
+	AEtEndPage();
+}

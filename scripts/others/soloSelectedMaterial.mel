@@ -1,0 +1,99 @@
+// soloSelectedMaterial: routes the shading engines of the selected material through a hidden surface shader, so only
+// that material is drawn. removeMaterialSoloing puts the scene back.
+proc soloCollectShadingEngines(string $engines[], string $material, string $visited[])
+{
+	string $destinations[] = {};
+	catchQuiet($destinations = `listConnections -source false -destination true $material`);
+	for ($destination in $destinations) {
+		if (!`objExists $destination` || stringArrayContains($destination, $visited))
+			continue;
+		$visited[size($visited)] = $destination;
+		string $kind = "";
+		catchQuiet($kind = `nodeType $destination`);
+		if ($kind == "shadingEngine")
+			$engines[size($engines)] = $destination;
+		else
+			soloCollectShadingEngines($engines, $destination, $visited);
+	}
+}
+
+global proc int soloMaterialNode(string $node, string $attribName)
+{
+	global string $gSoloShaderName;
+	if (!`exists removeMaterialSoloing`)
+		catchQuiet(`eval("source \"removeMaterialSoloing.mel\"")`);
+	string $kind = "";
+	catchQuiet($kind = `nodeType $node`);
+	int $isShader = 0;
+	int $isSurface = 0;
+	catchQuiet($isShader = `getClassification -satisfies "shader" $kind`);
+	catchQuiet($isSurface = `getClassification -satisfies "surface" $kind`);
+	if (!$isShader)
+		return 0;
+	if ($isSurface) {
+		if (`exists removeMaterialSoloing`)
+			catchQuiet(`removeMaterialSoloing`);
+		if ($gSoloShaderName != "" && `objExists $gSoloShaderName`)
+			catchQuiet(`delete $gSoloShaderName`);
+		$gSoloShaderName = "";
+		return 1;
+	}
+	int $named = ($attribName != "");
+	if (!$named) {
+		string $outputs[] = {"outColor", "output", "outValue"};
+		for ($output in $outputs) {
+			int $has = 0;
+			catchQuiet($has = `attributeExists $output $node`);
+			if ($has) {
+				$attribName = $output;
+				break;
+			}
+		}
+		if ($attribName == "")
+			return 0;
+	}
+	if (`exists removeMaterialSoloing`)
+		catchQuiet(`removeMaterialSoloing`);
+	if (!`objExists $gSoloShaderName`) {
+		catchQuiet($gSoloShaderName = `createNode surfaceShader -name "vp2_soloShader" -skipSelect`);
+		if ($gSoloShaderName != "")
+			catchQuiet(`hide $gSoloShaderName`);
+	}
+	if ($gSoloShaderName == "")
+		return 0;
+	string $shaderOut = $gSoloShaderName + ".outColor";
+	string $outputName = $node + "." + $attribName;
+	string $engines[];
+	string $visited[];
+	if ($named)
+		soloCollectShadingEngines($engines, $node, $visited);
+	else
+		soloCollectShadingEngines($engines, $outputName, $visited);
+	for ($engine in $engines) {
+		int $has = 0;
+		catchQuiet($has = `attributeExists "soloShader" $engine`);
+		if (!$has)
+			catchQuiet(`addAttr -longName "soloShader" -niceName "Solo Shader" -attributeType float3 -usedAsColor $engine`);
+		catchQuiet(`connectAttr -force $shaderOut ($engine + ".soloShader")`);
+	}
+	string $type = "";
+	catchQuiet($type = `getAttr -type $outputName`);
+	if ($type == "float") {
+		catchQuiet(`connectAttr -force $outputName ($shaderOut + "R")`);
+		catchQuiet(`connectAttr -force $outputName ($shaderOut + "G")`);
+		catchQuiet(`connectAttr -force $outputName ($shaderOut + "B")`);
+	} else if ($type == "float2") {
+		catchQuiet(`connectAttr -force $outputName ($shaderOut + "R")`);
+		catchQuiet(`connectAttr -force $outputName ($shaderOut + "G")`);
+	} else if ($type == "float3")
+		catchQuiet(`connectAttr -force $outputName $shaderOut`);
+	return 1;
+}
+
+global proc soloSelectedMaterial()
+{
+	string $selected[] = `ls -selection`;
+	for ($node in $selected)
+		if (soloMaterialNode($node, "") != 0)
+			return;
+}

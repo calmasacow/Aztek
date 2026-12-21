@@ -1,0 +1,7 @@
+// AElightGroupTemplate: the Attribute Editor page of the AElightGroupTemplate node, built from the shared page helper.
+global proc AElightGroupTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtHide({"parentList", "previous", "firstItem", "lastItem"});
+	AEtEndPage();
+}

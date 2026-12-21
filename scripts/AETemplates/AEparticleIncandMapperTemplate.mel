@@ -1,0 +1,28 @@
+// Particle incandescence mapper page.
+
+global proc AEparticleIncandescenceNew(string $attrName)
+{
+    attrFieldGrp -attribute $attrName -label "Incandescence"
+        particleIncandescenceGrp;
+}
+
+global proc AEparticleIncandescenceReplace(string $attrName)
+{
+    if (`attrFieldGrp -exists particleIncandescenceGrp`)
+        attrFieldGrp -edit -attribute $attrName -label "Incandescence"
+            particleIncandescenceGrp;
+}
+
+global proc AEparticleIncandMapperTemplate(string $nodeName)
+{
+    AEswatchDisplay $nodeName;
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Incandescence Mapper Attributes" -collapse 0;
+        editorTemplate -callCustom "AEparticleIncandescenceNew"
+            "AEparticleIncandescenceReplace" "particleIncandescence";
+    editorTemplate -endLayout;
+    if (`exists AEdependNodeTemplate`)
+        AEdependNodeTemplate $nodeName;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

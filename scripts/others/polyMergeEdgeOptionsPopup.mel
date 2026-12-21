@@ -1,0 +1,9 @@
+// polyMergeEdgeOptionsPopup: which end of the two edges the merge uses.
+global proc polyMergeEdgeOptionsPopup(string $node)
+{
+    int $mode = 0;
+    catchQuiet($mode = `getAttr ($node + ".mergeMode")`);
+    menuItem -label "First" -radialPosition "W" -checkBox ($mode == 0) -command ("setAttr " + $node + ".mergeMode 0");
+    menuItem -label "Middle" -radialPosition "N" -checkBox ($mode == 1) -command ("setAttr " + $node + ".mergeMode 1");
+    menuItem -label "Second" -radialPosition "E" -checkBox ($mode == 2) -command ("setAttr " + $node + ".mergeMode 2");
+}

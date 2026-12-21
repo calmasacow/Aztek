@@ -1,0 +1,20 @@
+// strsTweakMode: turns tweak mode on or off for the transform tools.
+
+global proc strsTweakModeSetTool(int $turnOn)
+{
+	optionVar -intValue tweakMode $turnOn;
+	if (`exists setToolTo`)
+		catchQuiet(`setToolTo moveSuperContext`);
+}
+
+global proc strsTweakModeDoIt(int $option)
+{
+	int $current = 0;
+	catchQuiet($current = `optionVar -query tweakMode`);
+	strsTweakModeSetTool(!$current);
+}
+
+global proc strsTweakMode(int $option)
+{
+	strsTweakModeSetTool(!$option);
+}

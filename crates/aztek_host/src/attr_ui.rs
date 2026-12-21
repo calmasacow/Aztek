@@ -540,16 +540,150 @@ pub(crate) fn after_command(s: &mut Session, cmd: &str, a: &Args, made: &CmdResu
     }
 }
 
-/// clipEditor: there is no Time Editor here. The nearest window is the Dope Sheet.
-fn clip_editor(a: &Args) -> CmdResult {
+/// Whether a query asked for this flag: a bool flag is in `flags`, a value-less one in the `queried` list.
+fn asked(a: &Args, name: &str) -> bool {
+    a.has(name) || a.get("queried").and_then(Value::as_array).is_some_and(|q| q.iter().any(|x| x.as_str() == Some(name)))
+}
+
+fn clip_character_for(s: &Session, clip: &str) -> Option<String> {
+    let v = aztek_scene::characters::trax(&s.graph, &s.current_characters);
+    for c in v["characters"].as_array().into_iter().flatten() {
+        if c["clips"].as_array().is_some_and(|list| list.iter().any(|k| k.get("name").and_then(Value::as_str) == Some(clip))) {
+            if let Some(path) = c.get("path").and_then(Value::as_str) {
+                return Some(path.to_string());
+            }
+        }
+    }
+    None
+}
+
+fn set_clip_selection_vars(s: &mut Session, pairs: &[(String, String)]) {
+    if pairs.is_empty() {
+        s.option_vars.remove("clipEditorSelectedClips");
+    } else {
+        let arr: Vec<Value> = pairs.iter().map(|(ch, cl)| json!({"character": ch, "clip": cl})).collect();
+        let raw = Value::Array(arr).to_string();
+        s.option_vars.insert("clipEditorSelectedClips".into(), json!(raw));
+    }
+}
+
+fn parse_clip_selection_arg(s: &Session, v: &Value) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    match v {
+        Value::String(n) => {
+            if let Some(ch) = clip_character_for(s, n) {
+                out.push((ch, n.clone()));
+            } else if let Some((ch, cl)) = n.split_once('\t').or_else(|| n.split_once('|')) {
+                out.push((ch.to_string(), cl.to_string()));
+            } else {
+                out.push((String::new(), n.clone()));
+            }
+        }
+        Value::Array(items) => {
+            // [character, clip] is one pair; a list of pairs or clip names is several.
+            if items.len() == 2 && items.iter().all(Value::is_string) {
+                let a0 = items[0].as_str().unwrap_or("");
+                let a1 = items[1].as_str().unwrap_or("");
+                if s.graph.find(a0).ok().flatten().is_some_and(|id| aztek_scene::characters::is_character(&s.graph, id)) && clip_character_for(s, a1).as_deref() == Some(a0) {
+                    out.push((a0.to_string(), a1.to_string()));
+                    return out;
+                }
+            }
+            for item in items {
+                match item {
+                    Value::String(n) => {
+                        if let Some(ch) = clip_character_for(s, n) {
+                            out.push((ch, n.clone()));
+                        } else {
+                            out.push((String::new(), n.clone()));
+                        }
+                    }
+                    _ => out.extend(parse_clip_selection_arg(s, item)),
+                }
+            }
+        }
+        _ => {}
+    }
+    out
+}
+
+/// clipEditor: opens the Trax Editor, the panel that shows a character's scheduled clips. Queries list the characters,
+/// the track heights and the clip style; edits set the panel's style/snap and send it frame and selection requests.
+fn clip_editor(s: &mut Session, a: &Args) -> CmdResult {
     if a.bool("exists") {
-        return Ok(json!(false));
+        return Ok(json!(true));
     }
     if a.bool("query") {
+        if a.bool("listAllCharacters") {
+            let names: Vec<String> = s.graph.nodes().into_iter().filter(|&n| aztek_scene::characters::is_character(&s.graph, n)).map(|n| s.graph.path(n)).collect();
+            return Ok(json!(names));
+        }
+        if a.bool("listCurrentCharacters") {
+            return Ok(json!(s.current_characters.iter().map(|&c| s.graph.path(c)).collect::<Vec<_>>()));
+        }
+        if asked(a, "allTrackHeights") {
+            let h = s.option_vars.get("clipEdTrackHeight").and_then(Value::as_i64).unwrap_or(26);
+            return Ok(json!([h.max(16)]));
+        }
+        if asked(a, "clipStyle") {
+            return Ok(s.option_vars.get("clipEditorClipStyle").cloned().unwrap_or(json!("absolute")));
+        }
+        if asked(a, "snapTime") {
+            return Ok(s.option_vars.get("clipEditorSnapTime").cloned().unwrap_or(json!(true)));
+        }
+        if asked(a, "highlightedClip") || asked(a, "selectClip") {
+            return Ok(s.option_vars.get("clipEditorHighlightedClip").cloned().unwrap_or(Value::Null));
+        }
+        if asked(a, "highlightedBlend") || asked(a, "selectBlend") {
+            return Ok(s.option_vars.get("clipEditorHighlightedBlend").cloned().unwrap_or(Value::Null));
+        }
         return Ok(Value::Null);
     }
-    crate::script_jobs::warn_once("clipEditor", "clipEditor: clips are not available here; opening the Dope Sheet, the nearest window.");
-    crate::core::push_ui_request("DopeSheetEditor".to_string());
+    // Edits: the panel's settings first, then its view and selection.
+    if let Some(v) = a.get("clipStyle") {
+        s.option_vars.insert("clipEditorClipStyle".into(), v.clone());
+    }
+    if let Some(v) = a.get("snapTime") {
+        s.option_vars.insert("clipEditorSnapTime".into(), v.clone());
+    }
+    if a.has("autoFit") || a.has("autoFitTime") {
+        let key = if a.has("autoFit") { "clipEditorAutoFit" } else { "clipEditorAutoFitTime" };
+        s.option_vars.insert(key.into(), a.get(if key == "clipEditorAutoFit" { "autoFit" } else { "autoFitTime" }).cloned().unwrap_or(json!(true)));
+    }
+    if a.bool("deselectAll") {
+        set_clip_selection_vars(s, &[]);
+        crate::core::push_ui_request("TraxDeselectAll".to_string());
+    }
+    if a.bool("frameAll") {
+        crate::core::push_ui_request("TraxFrameAll".to_string());
+    }
+    if let Some(Value::Array(v)) = a.get("frameRange") {
+        let vals: Vec<f64> = v.iter().filter_map(Value::as_f64).collect();
+        if vals.len() >= 2 {
+            crate::core::push_ui_request(format!("TraxFrameRange|{}|{}", vals[0], vals[1]));
+        }
+    }
+    if let Some(v) = a.get("selectClip") {
+        let pairs = parse_clip_selection_arg(s, v);
+        set_clip_selection_vars(s, &pairs);
+        if let Some((_, n)) = pairs.first() {
+            crate::core::push_ui_request(format!("TraxSelectClip|{n}"));
+        }
+    }
+    if let Some(n) = a.get("highlightedClip").and_then(Value::as_str) {
+        s.option_vars.insert("clipEditorHighlightedClip".into(), json!(n));
+        let pairs = parse_clip_selection_arg(s, &json!(n));
+        set_clip_selection_vars(s, &pairs);
+        crate::core::push_ui_request(format!("TraxHighlightClip|{n}"));
+    }
+    if let Some(Value::Array(v)) = a.get("selectBlend").or_else(|| a.get("highlightedBlend")) {
+        let vals: Vec<i64> = v.iter().filter_map(Value::as_i64).collect();
+        if vals.len() >= 2 {
+            s.option_vars.insert("clipEditorHighlightedBlend".into(), json!([vals[0], vals[1]]));
+            crate::core::push_ui_request(format!("TraxSelectBlend|{}|{}", vals[0], vals[1]));
+        }
+    }
+    crate::core::push_ui_request("TraxEditor".to_string());
     Ok(json!(a.pos_str(0).unwrap_or("clipEditor1")))
 }
 
@@ -985,7 +1119,7 @@ pub(crate) fn register(s: &mut Session) {
         s.register(c);
     }
     s.register(add_flags(
-        Cmd::new("clipEditor", "Clips are not available here: warns, and opens the Dope Sheet.", |_s, a| clip_editor(a)).positional("[name]").undoable(false),
+        Cmd::new("clipEditor", "The Trax Editor: lists characters, track heights and clip style; edits frame and select clips.", |s, a| clip_editor(s, a)).positional("[name]").undoable(false),
         "allTrackHeights:th:a autoFit:af:a autoFitTime:aft:a clipDropCmd:cd:a clipStyle:cs:a deleteCmd:dlc:a deselectAll:da:b displayActiveKeyTangents:dat:a displayActiveKeys:dak:a displayInfinities:di:a displayKeys:dk:a displayTangents:dtn:a displayValues:dv:a frameAll:fa:b frameRange:fr:a highlightConnection:hlc:a highlightedBlend:hb:a highlightedClip:hc:a initialized:in:b listAllCharacters:lac:b listCurrentCharacters:lc:b lockMainConnection:lck:b lookAt:la:a mainListConnection:mlc:a manageSequencer:ms:b menuContext:mc:b parent:p:a selectBlend:sb:a selectClip:sc:a selectionConnection:slc:a snapTime:st:a snapValue:sv:a stateString:sts:b useTemplate:ut:a defineTemplate:dt:a exists:ex:b query:q:b edit:e:b queried::a",
     ));
     s.register(

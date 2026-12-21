@@ -1,0 +1,48 @@
+// artAttrCacheValues: fills the cache weights paint page: the cache file list, the common attribute paint values and the
+// paintable node. Reading a context that the host lacks leaves the last choices in place.
+global proc artCachePaintValues(string $artCommand, string $currTool)
+{
+	if (`exists artAttrCacheFileMenu`)
+		catchQuiet(`artAttrCacheFileMenu $artCommand`);
+	if (`exists artAttrCommonValues`)
+		catchQuiet(`artAttrCommonValues $artCommand $currTool`);
+	if (`exists artAttrSetPaintableNode`)
+		catchQuiet(`artAttrSetPaintableNode`);
+}
+
+global proc artAttrCacheValues(string $toolName)
+{
+	source "artisanCallback.mel";
+	source "artisanValues.mel";
+	source "artisanRampCallback.mel";
+	source "artAttrValues.mel";
+	string $artCommand = "artAttrCtx";
+	string $context = "";
+	catchQuiet($context = `currentCtx`);
+	string $currTool = "";
+	catchQuiet($currTool = `contextInfo -class $context`);
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "") {
+		string $looked = $parent + "|artAttrCache";
+		if (`columnLayout -exists $looked`)
+			catchQuiet(`setParent $looked`);
+	}
+	if (`exists toolPropertySetCommon`)
+		catchQuiet(`toolPropertySetCommon $toolName "paintCacheWeights.png" "PaintCacheWeightsTool"`);
+	if (`exists artisanBrushValues`)
+		catchQuiet(`artisanBrushValues $artCommand $currTool`);
+	artCachePaintValues($artCommand, $currTool);
+	if (`exists artisanRampCallback`)
+		catchQuiet(`artisanRampCallback $artCommand`);
+	if (`exists artisanStrokeValues`)
+		catchQuiet(`artisanStrokeValues $artCommand $currTool`);
+	if (`exists artisanPressureValues`)
+		catchQuiet(`artisanPressureValues $artCommand $currTool`);
+	if (`exists artisanAttrMapValues`)
+		catchQuiet(`artisanAttrMapValues $artCommand $currTool`);
+	if (`exists artisanDisplayValues`)
+		catchQuiet(`artisanDisplayValues $artCommand $currTool`);
+	if (`exists toolPropertySelect`)
+		catchQuiet(`toolPropertySelect artAttrCache`);
+}

@@ -53,10 +53,11 @@ QWidget* section(QVBoxLayout* page, const QString& title, QFormLayout*& form) {
 // Soft select's falloff: weight up, distance across. Drag a key, double-click adds one, right-click takes it away.
 class FalloffCurve : public QWidget {
 public:
-    explicit FalloffCurve(QWidget* parent) : QWidget(parent) {
+    explicit FalloffCurve(QWidget* parent, std::function<void()> changed = {}) : QWidget(parent), changed_(std::move(changed)) {
         setMinimumHeight(90);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     }
+    void set_changed(std::function<void()> changed) { changed_ = std::move(changed); }
     void reload() {
         if (grabbed_ >= 0) return;
         keys_ = ask("softSelectCurve").toObject()["keys"].toArray();
@@ -71,7 +72,10 @@ protected:
         }
         return -1;
     }
-    void send() { exec_quiet("softSelectCurve", QJsonObject{{"keys", keys_}}); }
+    void send() {
+        exec_quiet("softSelectCurve", QJsonObject{{"keys", keys_}});
+        if (changed_) changed_();
+    }
     void paintEvent(QPaintEvent*) override {
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
@@ -145,6 +149,7 @@ protected:
 private:
     QJsonArray keys_;
     int grabbed_ = -1;
+    std::function<void()> changed_;
 };
 
 // Orientation labels to each tool's mode numbers, as the command reference has them.
@@ -154,8 +159,9 @@ const QList<Orient> kRotateModes = {{"Object", 0}, {"World", 1}, {"Gimbal", 2}, 
 
 } // namespace
 
-QWidget* falloff_curve(QWidget* parent, std::function<void()>* reload) {
+QWidget* falloff_curve(QWidget* parent, std::function<void()>* reload, std::function<void()> changed) {
     auto* c = new FalloffCurve(parent);
+    c->set_changed(std::move(changed));
     c->reload();
     if (reload) *reload = [p = QPointer<FalloffCurve>(c)] {
         if (p) p->reload();

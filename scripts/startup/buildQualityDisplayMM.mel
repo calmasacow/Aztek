@@ -1,0 +1,71 @@
+// buildQualityDisplayMM: the viewport quality marking menu. Picking an item sets that quality on release; releasing with
+// no pick steps to the next quality, from low to medium to high and back to low. The quality is kept in a global so the
+// next release knows where it is, and each level sets the mesh display fineness and, when the host has subdivision
+// display, its level too.
+
+global int $currentDisplayQuality = 0;
+global string $MMcmd = "";
+
+// Applies one quality: the display fineness, then the subdivision smoothness for a host that draws subdivision surfaces.
+proc qualityDisplayApply(int $quality)
+{
+	global int $currentDisplayQuality;
+	string $levels[] = { "low", "medium", "high" };
+	if ($quality < 0 || $quality > 2)
+		$quality = 0;
+	if ($levels[$quality] == "low") {
+		catchQuiet(`displaySmoothness -du 0 -dv 0 -pw 4 -ps 1 -po 1`);
+		if (`exists subdivDisplaySmoothness`)
+			catchQuiet(`subdivDisplaySmoothness -smoothness 1`);
+	} else if ($levels[$quality] == "medium") {
+		catchQuiet(`displaySmoothness -du 1 -dv 1 -pw 8 -ps 2 -po 2`);
+		if (`exists subdivDisplaySmoothness`)
+			catchQuiet(`subdivDisplaySmoothness -smoothness 2`);
+	} else {
+		catchQuiet(`displaySmoothness -du 2 -dv 2 -pw 16 -ps 4 -po 3`);
+		if (`exists subdivDisplaySmoothness`)
+			catchQuiet(`subdivDisplaySmoothness -smoothness 3`);
+	}
+	$currentDisplayQuality = $quality;
+}
+
+global proc buildQualityDisplayMM()
+{
+	if (`popupMenu -exists tempMM`)
+		deleteUI tempMM;
+
+	global string $MMcmd = "";
+
+	popupMenu -mm 1 -b 1 -aob 1 -p `findPanelPopupParent` tempMM;
+
+	menuItem -radialPosition "S" -label "Low Quality Display" -command "$MMcmd = \"low\"";
+	menuItem -radialPosition "E" -label "Medium Quality Display" -command "$MMcmd = \"medium\"";
+	menuItem -radialPosition "N" -label "High Quality Display" -command "$MMcmd = \"high\"";
+	setParent -menu ..;
+}
+
+global proc buildQualityDisplayMM_release()
+{
+	global int $currentDisplayQuality;
+	global string $MMcmd;
+
+	if ($MMcmd == "") {
+		// No pick cycles on: low, medium, high, low.
+		qualityDisplayApply(($currentDisplayQuality + 1) % 3);
+	} else {
+		switch ($MMcmd) {
+			case "low":
+				qualityDisplayApply(0);
+				break;
+			case "medium":
+				qualityDisplayApply(1);
+				break;
+			case "high":
+				qualityDisplayApply(2);
+				break;
+		}
+	}
+
+	if (`popupMenu -exists tempMM`)
+		deleteUI tempMM;
+}

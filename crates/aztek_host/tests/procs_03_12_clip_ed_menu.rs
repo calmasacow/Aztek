@@ -88,6 +88,24 @@ fn menus_build_and_actions_run() {
 }
 
 #[test]
+fn clip_editor_lists_characters_and_style() {
+    let mut c = Core::new();
+    ok(&mut c, "polyCube -n p; character -n hero p.tx;");
+    assert_eq!(ok(&mut c, "clipEditor -q -listAllCharacters;"), json!(["hero"]));
+    assert_eq!(ok(&mut c, "clipEditor -q -listCurrentCharacters;"), json!([]));
+    ok(&mut c, "currentCharacters hero;");
+    assert_eq!(ok(&mut c, "clipEditor -q -listCurrentCharacters;"), json!(["hero"]));
+    ok(&mut c, "optionVar -intValue clipEdTrackHeight 40;");
+    assert_eq!(ok(&mut c, "clipEditor -q -allTrackHeights;"), json!([40]));
+    assert_eq!(ok(&mut c, "clipEditor -q -clipStyle;"), json!("absolute"));
+    ok(&mut c, "clipEditor -e -clipStyle relative;");
+    assert_eq!(ok(&mut c, "clipEditor -q -clipStyle;"), json!("relative"));
+    assert_eq!(ok(&mut c, "clipEditor -q -snapTime;"), json!(true));
+    ok(&mut c, "clipEditor -e -snapTime false;");
+    assert_eq!(ok(&mut c, "clipEditor -q -snapTime;"), json!(false));
+}
+
+#[test]
 fn batch_check() {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/batch/clip_ed_menu.mel");
     let args: Vec<String> = ["aztek", "--batch", "--script", path].iter().map(|s| s.to_string()).collect();

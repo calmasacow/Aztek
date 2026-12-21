@@ -1,0 +1,6 @@
+// AEdimensionShapeTemplate: a dimension shape is a shape with the dimension attributes on top.
+
+global proc AEdimensionShapeTemplate(string $nodeName)
+{
+	AEtCall("AEshapeTemplate", $nodeName);
+}

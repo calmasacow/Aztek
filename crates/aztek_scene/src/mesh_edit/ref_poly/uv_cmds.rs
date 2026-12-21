@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 
 use aztek_geo::{colors, names, Index, Mesh};
 use aztek_ops::{execute, fail, ArgType as T, CallSource, CmdResult, Commands};
-use glam::DVec2;
+use glam::{DVec2, DVec3};
 use serde_json::{json, Value};
 
 use super::*;
@@ -23,6 +23,178 @@ fn corners_of(m: &Mesh, t: &Target, tp: &UvTopo) -> Vec<Index> {
     out.into_iter().collect()
 }
 
+/// Canonical form of a polygon's vertex loop, up to cyclic rotation and reversal. Two faces with the same vertex set
+/// but different boundary edges (for example A B C D E and A D B C E) get different keys.
+fn canonical_face_loop(pts: &[Index]) -> Vec<Index> {
+    if pts.is_empty() {
+        return Vec::new();
+    }
+    let n = pts.len();
+    let min = *pts.iter().min().unwrap();
+    let cyclic = |start: usize, reversed: bool, k: usize| -> Index {
+        let raw = if reversed { start + n - k } else { start + k };
+        pts[if raw >= n { raw - n } else { raw }]
+    };
+    // Both orientations of the lexicographically smallest rotation start at an occurrence of the minimum vertex.
+    // Compare those lazily and allocate only the winning loop, so an ordinary simple polygon is linear.
+    let better = |(start, reversed): (usize, bool), (best_start, best_reversed): (usize, bool)| -> bool {
+        for k in 0..n {
+            let a = cyclic(start, reversed, k);
+            let b = cyclic(best_start, best_reversed, k);
+            if a != b {
+                return a < b;
+            }
+        }
+        false
+    };
+    let mut best: Option<(usize, bool)> = None;
+    for reversed in [false, true] {
+        for (start, &p) in pts.iter().enumerate() {
+            if p != min {
+                continue;
+            }
+            let candidate = (start, reversed);
+            if best.is_none_or(|b| better(candidate, b)) {
+                best = Some(candidate);
+            }
+        }
+    }
+    let (start, reversed) = best.unwrap();
+    let mut out = Vec::with_capacity(n);
+    for k in 0..n {
+        out.push(cyclic(start, reversed, k));
+    }
+    out
+}
+
+/// Maps a source UV set onto a target mesh of the same topology, returning the target corners with their UVs.
+/// Reordered faces or vertices and reversed corner order are matched by point position; identical indexing falls back
+/// to the corner ids only after verifying each face's corners and vertices still correspond. None when the target's
+/// topology, face sizes or face connectivity differ.
+fn propagated_uv_corners(src: &Mesh, src_uv: &[[f32; 2]], dst: &Mesh) -> Option<Vec<(Index, [f32; 2])>> {
+    let valid_faces = |m: &Mesh| -> Vec<Index> { (0..m.face_capacity()).filter(|&f| m.face_valid(f)).collect() };
+    let (sf, df) = (valid_faces(src), valid_faces(dst));
+    if sf.len() != df.len() {
+        return None;
+    }
+    let mut sc: Vec<usize> = sf.iter().map(|&f| src.face_corners(f).len()).collect();
+    let mut dc: Vec<usize> = df.iter().map(|&f| dst.face_corners(f).len()).collect();
+    sc.sort_unstable();
+    dc.sort_unstable();
+    if sc != dc {
+        return None;
+    }
+    let valid_points = |m: &Mesh| -> Vec<Index> { (0..m.point_capacity()).filter(|&p| m.point_valid(p)).collect() };
+    let (sp, dp) = (valid_points(src), valid_points(dst));
+    if sp.len() != dp.len() {
+        return None;
+    }
+    // Try matching points by object-space position: handles a target whose vertices or faces were reordered/reversed.
+    let mut lo = DVec3::splat(f64::MAX);
+    let mut hi = DVec3::splat(f64::MIN);
+    for &p in &sp {
+        let q = src.position(p);
+        lo = lo.min(q);
+        hi = hi.max(q);
+    }
+    let extent = (hi - lo).length().max(1.0);
+    let eps2 = (extent * 1e-5).max(1e-5).powi(2);
+    let mut point_map: Vec<Option<Index>> = vec![None; dst.point_capacity() as usize];
+    let mut used = BTreeSet::new();
+    let mut all_matched = true;
+    for &p in &dp {
+        let q = dst.position(p);
+        let mut hit: Option<Index> = None;
+        for &s in &sp {
+            let r = src.position(s);
+            if (q - r).length_squared() <= eps2 {
+                if hit.is_some() {
+                    hit = Some(aztek_geo::INVALID);
+                    break;
+                }
+                hit = Some(s);
+            }
+        }
+        match hit {
+            Some(s) if s != aztek_geo::INVALID && used.insert(s) => point_map[p as usize] = Some(s),
+            _ => {
+                all_matched = false;
+                break;
+            }
+        }
+    }
+    if all_matched && used.len() == sp.len() {
+        // Every point has a unique positional partner. That confirms the vertex correspondence, so a face that
+        // cannot be matched against the source means the topology genuinely differs: reject rather than falling
+        // back to raw corner indices.
+        let mut src_face_of: std::collections::BTreeMap<Vec<Index>, Index> = Default::default();
+        for &f in &sf {
+            let pts: Vec<Index> = src.face_corners(f).into_iter().map(|c| src.corner_point(c)).collect();
+            if src_face_of.insert(canonical_face_loop(&pts), f).is_some() {
+                return None;
+            }
+        }
+        let mut out = Vec::new();
+        let mut matched_src_faces = BTreeSet::new();
+        for &f in &df {
+            let pts: Vec<Index> = dst
+                .face_corners(f)
+                .into_iter()
+                .map(|c| point_map.get(dst.corner_point(c) as usize).copied().flatten())
+                .collect::<Option<Vec<Index>>>()?;
+            let &sf_id = src_face_of.get(&canonical_face_loop(&pts))?;
+            if !matched_src_faces.insert(sf_id) {
+                return None;
+            }
+            let sc = src.face_corners(sf_id);
+            for c in dst.face_corners(f) {
+                let sp = point_map.get(dst.corner_point(c) as usize).copied().flatten()?;
+                let &src_c = sc.iter().find(|&&k| src.corner_point(k) == sp)?;
+                out.push((c, *src_uv.get(src_c as usize)?));
+            }
+        }
+        if matched_src_faces.len() != sf.len() {
+            return None;
+        }
+        out.sort_unstable_by_key(|x| x.0);
+        return Some(out);
+    }
+    // Same indexing: the common case of two identical meshes; still requires matching faces, corners, vertex
+    // correspondence on every face and counts. A different triangulation can share capacities, counts and face
+    // sizes, so compare each face's corners and their points before trusting raw corner ids.
+    if dst.face_capacity() != src.face_capacity() || dst.point_capacity() != src.point_capacity() {
+        return None;
+    }
+    for f in 0..dst.face_capacity() {
+        if dst.face_valid(f) != src.face_valid(f) {
+            return None;
+        }
+        if !dst.face_valid(f) {
+            continue;
+        }
+        let (dc, sc) = (dst.face_corners(f), src.face_corners(f));
+        if dc != sc {
+            return None;
+        }
+        for &c in &dc {
+            if dst.corner_point(c) != src.corner_point(c) {
+                return None;
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for f in 0..dst.face_capacity() {
+        if !dst.face_valid(f) {
+            continue;
+        }
+        for c in dst.face_corners(f) {
+            out.push((c, *src_uv.get(c as usize)?));
+        }
+    }
+    out.sort_unstable_by_key(|x| x.0);
+    Some(out)
+}
+
 pub(super) fn register(c: &mut Commands<Session>) {
     c.register(with_table(
         Cmd::new(
@@ -35,9 +207,10 @@ pub(super) fn register(c: &mut Commands<Session>) {
                 };
                 let (t, sc, pv) = (two("translate", "translateU", "translateV", 0.0), two("scale", "scaleU", "scaleV", 1.0), two("pivot", "pivotU", "pivotV", 0.0));
                 let angle = a.float("rotationAngle", 0.0);
-                uv_ops::each(s, a, "polyMoveUV", "Move UVs", "polyMoveUV", |m, target, tp| {
+                uv_ops::each_with_soft_seeds(s, a, "polyMoveUV", "Move UVs", "polyMoveUV", |m, target, tp, seeds| {
                     let corners = corners_of(m, target, tp);
-                    uv_ops::transform(m, &corners, t, sc, angle, pv);
+                    let (affected, weights) = uv_ops::soft_corner_weights(m, tp, &corners, seeds);
+                    uv_ops::transform_weighted(m, &affected, Some(&weights), t, sc, angle, pv);
                 })
             },
         )
@@ -135,6 +308,116 @@ pub(super) fn register(c: &mut Commands<Session>) {
             })
         },
     ));
+    c.register(
+        Cmd::new(
+            "texPropagateUVSet",
+            "Copy a UV set's UVs to target meshes that do not have a set of that name yet, creating it there and making it current. -uvSet names the set; -source names the mesh to copy from (the first target with the set by default). Returns the target meshes changed.",
+            |s, a| {
+                let set_name = a.string("uvSet", "");
+                if set_name.is_empty() {
+                    fail!("texPropagateUVSet: name the UV set with -uvSet");
+                }
+                let sources = uv_ops::targets(s, a, "texPropagateUVSet")?;
+                let mut target_ids: Vec<NodeId> = sources.keys().copied().collect();
+                let requested_source = a.string("source", "");
+                s.graph.evaluate();
+                let source_id = if !requested_source.is_empty() {
+                    let id = crate::mesh_edit::mesh_arg(&s.graph, &requested_source, "texPropagateUVSet")?;
+                    Some(id)
+                } else {
+                    target_ids.iter().copied().find(|&id| {
+                        crate::modifiers::cage(&mut s.graph, id).is_some_and(|m| crate::uv_sets::all(&m).iter().any(|n| n == &set_name))
+                    })
+                };
+                let Some(source_id) = source_id else { fail!("texPropagateUVSet: no mesh has UV set {set_name}") };
+                s.graph.evaluate();
+                let src_mesh = crate::modifiers::cage(&mut s.graph, source_id).map(|m| (*m).clone()).ok_or_else(|| aztek_ops::CommandError::new("texPropagateUVSet: source is not a mesh"))?;
+                let Some(src_layer_name) = crate::uv_sets::layer(&src_mesh, &set_name) else { fail!("texPropagateUVSet: source has no UV set {set_name}") };
+                let src_uv: Vec<[f32; 2]> = src_mesh.corner_attrs().get::<[f32; 2]>(src_layer_name.as_str()).to_vec();
+                // Resolve every target read-only first: a target that already has the set is skipped without touching
+                // its history or mesh, and topology mismatches are skipped with a warning rather than corrupting UVs.
+                let targets_and_cages: Vec<(NodeId, Mesh)> = target_ids
+                    .drain(..)
+                    .filter(|&target| target != source_id)
+                    .filter_map(|target| crate::modifiers::cage(&mut s.graph, target).map(|m| (target, (*m).clone())))
+                    .collect();
+                let mut work = Vec::new();
+                for (target, cage) in targets_and_cages {
+                    if crate::uv_sets::all(&cage).iter().any(|n| n == &set_name) {
+                        continue;
+                    }
+                    let Some(corners) = propagated_uv_corners(&src_mesh, &src_uv, &cage) else {
+                        log::warn!(
+                            "texPropagateUVSet: {} does not share topology with the source; skipped",
+                            crate::components::display_path(&s.graph, crate::dag::transform_of(&s.graph, target))
+                        );
+                        continue;
+                    };
+                    let uv: Vec<Value> = corners.iter().map(|(c, p)| json!([c, p[0], p[1]])).collect();
+                    let action = json!({"op": "copySet", "set": set_name, "uv": uv});
+                    work.push((target, action));
+                }
+                let mut changed = Vec::new();
+                if work.is_empty() {
+                    return Ok(Value::Array(changed));
+                }
+                let g = &mut s.graph;
+                g.open_chunk("Propagate UV Set");
+                let result = (|| -> CmdResult<()> {
+                    let mut updated_history = false;
+                    for (target, action) in work {
+                        // Keep existing history: append the copy to the nearest history node's uvState when there is
+                        // one, or add a createUVSet node above the chain when history can record. Only a mesh with no
+                        // history at all is changed directly.
+                        let top = crate::history::history_of(g, target)
+                            .into_iter()
+                            .find(|&id| g.node(id).is_some_and(|n| n.ty().attr_index("uvState").is_some()));
+                        if let Some(h) = top {
+                            let idx = g
+                                .node(h)
+                                .and_then(|n| n.ty().attr_index("uvState"))
+                                .ok_or_else(|| aztek_ops::CommandError::new("texPropagateUVSet: history node cannot hold UV set state"))?;
+                            let old = g.node(h).map(|n| n.data().string(idx).to_string()).unwrap_or_default();
+                            let next = crate::history::push_uv_state(&old, &action);
+                            g.set_value(crate::plug::PlugRef::new(h, idx as i32), crate::plug::PlugValue::String(next))?;
+                            updated_history = true;
+                        } else if crate::history::can_record(g, target) || !crate::history::history_of(g, target).is_empty() {
+                            let op = crate::history::op("createUVSet").ok_or_else(|| aztek_ops::CommandError::new("texPropagateUVSet: no createUVSet history op"))?;
+                            let mut args = aztek_ops::Args { positional: Vec::new(), flags: Default::default() };
+                            args.flags.insert("create".into(), json!(true));
+                            args.flags.insert("uvSet".into(), json!(set_name));
+                            let h = crate::history::insert(g, target, &op, &args, &[], None)?;
+                            let idx = g
+                                .node(h)
+                                .and_then(|n| n.ty().attr_index("uvState"))
+                                .ok_or_else(|| aztek_ops::CommandError::new("texPropagateUVSet: createUVSet node cannot hold UV set state"))?;
+                            let next = crate::history::push_uv_state("", &action);
+                            g.set_value(crate::plug::PlugRef::new(h, idx as i32), crate::plug::PlugValue::String(next))?;
+                            updated_history = true;
+                        } else {
+                            // No history to preserve (construction history off or a non-recordable mesh).
+                            let base = crate::mesh_edit::base_plug(g, target)?;
+                            let mut m = crate::mesh_edit::base_mesh(g, &base);
+                            let state = Value::Array(vec![action]).to_string();
+                            crate::history::apply_uv_state(&mut m, &state);
+                            g.set_value(base, crate::plug::PlugValue::Mesh(Some(std::sync::Arc::new(m))))?;
+                        }
+                        changed.push(json!(crate::components::display_path(g, crate::dag::transform_of(g, target))));
+                    }
+                    if updated_history {
+                        let _ = g.evaluate();
+                    }
+                    Ok(())
+                })();
+                g.close_chunk();
+                result?;
+                Ok(Value::Array(changed))
+            },
+        )
+        .positional("target meshes (the selection when none)")
+        .flag(fl("uvSet", "uvs", T::String, Value::String(String::new()), "The UV set to propagate."))
+        .flag(fl("source", "src", T::String, Value::String(String::new()), "The mesh whose UV set values are copied.")),
+    );
     c.register(ref_cmd(
         "polyForceUV",
         "Change UVs in place: -u gives each face round the UVs its own (UV > Split), -fh -fv flip about their middle, -uni gives each face all of 0 to 1, -nor \"transform\" or \"unitize\" fits them. Returns the node.",
@@ -210,7 +493,7 @@ pub(super) fn register(c: &mut Commands<Session>) {
     ));
     c.register(ref_cmd(
         "polyPinUV",
-        "Pin UVs so Unfold holds them: -v 1 pins, 0 unpins; -op 1 adds, 2 clears everything. -unp works on the rest. Changes the mesh directly.",
+        "Pin UVs so transforms, unfold and relaxation hold them: -v 1 pins, 0 unpins, partial weights paint a gradient; -op 2 unpins all; -unp inverts the selected UVs' pinning. Records a polyPinUV history node.",
         &[],
         |s, a| {
             let value = match a.get("value") {
@@ -252,7 +535,13 @@ pub(super) fn register(c: &mut Commands<Session>) {
             r?;
             Ok(Value::Null)
         },
-    ));
+    ).flag(aztek_ops::FlagDef::new(
+        "allSelected",
+        "all",
+        T::Bool,
+        Value::Null,
+        "The Pin UVs option box passes it; the selected UVs are pinned either way.",
+    )));
     c.register(ref_cmd(
         "polyTransfer",
         "Copy from another mesh of the same topology, -ao names it: -uv UVs (on by default), -v vertices, -vc colours. UVs go through a polyTransfer node; vertices and \
@@ -308,4 +597,33 @@ pub(super) fn register(c: &mut Commands<Session>) {
             Ok(out)
         },
     ));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn canonical_face_loop_handles_large_and_reordered_polygons() {
+        let n = 10_000usize;
+        let forward: Vec<Index> = (0..n as Index).collect();
+        let canonical = canonical_face_loop(&forward);
+        assert_eq!(canonical, forward);
+
+        let mut rotated = forward.clone();
+        rotated.rotate_left(4321);
+        assert_eq!(canonical_face_loop(&rotated), canonical);
+
+        let reversed: Vec<Index> = forward.iter().rev().copied().collect();
+        assert_eq!(canonical_face_loop(&reversed), canonical);
+
+        // Same vertex set in a different boundary order (the pentagon case) is not the same key.
+        let pentagon: [Index; 5] = [0, 1, 2, 3, 4];
+        let other: [Index; 5] = [0, 3, 1, 2, 4];
+        assert_ne!(canonical_face_loop(&pentagon), canonical_face_loop(&other));
+
+        // Repeated minimum values keep the canonical cyclic rotation.
+        let repeated: [Index; 4] = [0, 2, 0, 1];
+        assert_eq!(canonical_face_loop(&repeated), vec![0, 1, 0, 2]);
+    }
 }

@@ -107,6 +107,12 @@ Host::Host() {
     timer_.start();
 }
 
+void Host::set_trax_selection(const QJsonArray& selection) {
+    if (trax_selection_ == selection) return;
+    trax_selection_ = selection;
+    emit traxSelectionChanged();
+}
+
 void Host::poke() {
     // A dialog's event loop on top of a suspended command: nothing new starts until it returns.
     if (aztek_ui_in_hook()) return;

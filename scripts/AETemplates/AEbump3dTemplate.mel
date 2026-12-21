@@ -1,0 +1,14 @@
+// AEbump3dTemplate: the Attribute Editor page of the AEbump3dTemplate node, built from the shared page helper.
+global proc AEbump3dTemplate(string $nodeName)
+{
+	AEtCall("AEswatchDisplay", $nodeName);
+	AEtBeginPage();
+	AEtPanelOpen("Three D Bump Attributes", 0);
+	AEtRows({"bumpValue", "bumpDepth"});
+	AEtPanelClose();
+	AEtPanelOpen("Effects", 1);
+	AEtRows({"bumpFilter", "bumpFilterOffset"});
+	AEtPanelClose();
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtEndPage();
+}

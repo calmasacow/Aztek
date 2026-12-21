@@ -1,0 +1,8 @@
+// AEaddMatrixTemplate: the Attribute Editor page of the AEaddMatrixTemplate node, built from the shared page helper.
+global proc AEaddMatrixTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtRows({"matrixIn"});
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtEndPage();
+}

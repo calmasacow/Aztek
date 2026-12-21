@@ -10,7 +10,10 @@ proc performPolyBridgeEdge_options(int $force)
         -iv polyBridgeEdgeTwist 0
         -fv polyBridgeEdgeTaper 1.0
         -fv polyBridgeEdgeSmoothingAngle 30.0
-        -iv polyBridgeEdgeBridgeOffset 0;
+        -iv polyBridgeEdgeBridgeOffset 0
+        -iv polyBridgeEdgeDirectionOption 0
+        -iv polyBridgeEdgeSourceDirection 0
+        -iv polyBridgeEdgeTargetDirection 0;
 }
 
 proc string performPolyBridgeEdge_command()
@@ -25,6 +28,41 @@ proc string performPolyBridgeEdge_command()
         + " -bridgeOffset " + `optionVar -query polyBridgeEdgeBridgeOffset`;
 }
 
+// The source and target directions only matter when the direction is custom.
+global proc updateDirections()
+{
+	int $custom = 0;
+	catchQuiet($custom = `optionVar -query polyBridgeEdgeDirectionOption`);
+	if (`radioButtonGrp -exists PolyBridgeEdgeDirectionOptionRadio`)
+		catchQuiet($custom = `radioButtonGrp -query -select PolyBridgeEdgeDirectionOptionRadio` - 1);
+	optionVar -intValue polyBridgeEdgeDirectionOption $custom;
+
+	if (`radioButtonGrp -exists PolyBridgeEdgeSourceDirOptionRadio`)
+		catchQuiet(`radioButtonGrp -edit -enable ($custom == 1) PolyBridgeEdgeSourceDirOptionRadio`);
+	if (`radioButtonGrp -exists PolyBridgeEdgeTargetDirOptionRadio`)
+		catchQuiet(`radioButtonGrp -edit -enable ($custom == 1) PolyBridgeEdgeTargetDirOptionRadio`);
+}
+
+// A curved bridge can twist and taper the new faces; a straight one cannot.
+global proc updatePolyBridgeEdgeUI()
+{
+	int $curveType = 1;
+	if (`radioButtonGrp -exists polyBridgeEdgeTypeRadio`)
+		catchQuiet($curveType = `radioButtonGrp -query -select polyBridgeEdgeTypeRadio`);
+	if ($curveType < 1)
+		catchQuiet($curveType = `optionVar -query polyBridgeEdgeCurveType` + 1);
+	int $curved = ($curveType != 1);
+
+	if (`floatSliderGrp -exists polyBridgeEdgeTwistSlider`)
+		catchQuiet(`floatSliderGrp -edit -enable $curved polyBridgeEdgeTwistSlider`);
+	if (`floatSliderGrp -exists polyBridgeEdgeTaperSlider`)
+		catchQuiet(`floatSliderGrp -edit -enable $curved polyBridgeEdgeTaperSlider`);
+	if (`floatSliderGrp -exists PolyBridgeEdgeTwistOptionSlider`)
+		catchQuiet(`floatSliderGrp -edit -enable $curved PolyBridgeEdgeTwistOptionSlider`);
+	if (`floatSliderGrp -exists PolyBridgeEdgeTaperOptionSlider`)
+		catchQuiet(`floatSliderGrp -edit -enable $curved PolyBridgeEdgeTaperOptionSlider`);
+}
+
 global proc performPolyBridgeEdgeSetup(string $parent, int $forceFactorySettings)
 {
     performPolyBridgeEdge_options($forceFactorySettings);
@@ -35,6 +73,8 @@ global proc performPolyBridgeEdgeSetup(string $parent, int $forceFactorySettings
     floatSliderGrp -edit -value `optionVar -query polyBridgeEdgeTaper` polyBridgeEdgeTaperSlider;
     floatSliderGrp -edit -value `optionVar -query polyBridgeEdgeSmoothingAngle` polyBridgeEdgeAngleSlider;
     intSliderGrp -edit -value `optionVar -query polyBridgeEdgeBridgeOffset` polyBridgeEdgeOffsetSlider;
+    updatePolyBridgeEdgeUI();
+    updateDirections();
 }
 
 global proc performPolyBridgeEdgeCallback(string $parent, int $doIt)
@@ -46,6 +86,12 @@ global proc performPolyBridgeEdgeCallback(string $parent, int $doIt)
     optionVar -floatValue polyBridgeEdgeTaper `floatSliderGrp -query -value polyBridgeEdgeTaperSlider`;
     optionVar -floatValue polyBridgeEdgeSmoothingAngle `floatSliderGrp -query -value polyBridgeEdgeAngleSlider`;
     optionVar -intValue polyBridgeEdgeBridgeOffset `intSliderGrp -query -value polyBridgeEdgeOffsetSlider`;
+    if (`radioButtonGrp -exists PolyBridgeEdgeDirectionOptionRadio`)
+        optionVar -intValue polyBridgeEdgeDirectionOption (`radioButtonGrp -query -select PolyBridgeEdgeDirectionOptionRadio` - 1);
+    if (`radioButtonGrp -exists PolyBridgeEdgeSourceDirOptionRadio`)
+        optionVar -intValue polyBridgeEdgeSourceDirection (`radioButtonGrp -query -select PolyBridgeEdgeSourceDirOptionRadio` - 1);
+    if (`radioButtonGrp -exists PolyBridgeEdgeTargetDirOptionRadio`)
+        optionVar -intValue polyBridgeEdgeTargetDirection (`radioButtonGrp -query -select PolyBridgeEdgeTargetDirOptionRadio` - 1);
     if ($doIt) {
         performPolyBridgeEdge 0;
         addToRecentCommandQueue "performPolyBridgeEdge 0" "Bridge";
@@ -61,7 +107,17 @@ proc performPolyBridgeEdge_optionBox()
         setUITemplate -pushTemplate OptionBoxTemplate;
     string $parent = `columnLayout -adjustableColumn true polyBridgeEdgeOptions`;
     radioButtonGrp -label "Bridge type:" -numberOfRadioButtons 3 -labelArray3 "Linear path" "Smooth path" "Smooth path + curve"
-        polyBridgeEdgeTypeRadio;
+        -changeCommand "updatePolyBridgeEdgeUI" polyBridgeEdgeTypeRadio;
+    radioButtonGrp -label "Direction:" -numberOfRadioButtons 2 -labelArray2 "Automatic" "Custom"
+        -changeCommand "updateDirections" PolyBridgeEdgeDirectionOptionRadio;
+    rowColumnLayout -numberOfColumns 2 -columnWidth 1 70;
+        text -label " ";
+        radioButtonGrp -label "Source direction:" -numberOfRadioButtons 2 -labelArray2 "+" "-"
+            PolyBridgeEdgeSourceDirOptionRadio;
+        text -label " ";
+        radioButtonGrp -label "Target direction:" -numberOfRadioButtons 2 -labelArray2 "+" "-"
+            PolyBridgeEdgeTargetDirOptionRadio;
+    setParent ..;
     intSliderGrp -label "Divisions:" -field true -minValue 0 -maxValue 50 polyBridgeEdgeDivisionsSlider;
     intSliderGrp -label "Twist:" -field true -minValue -10 -maxValue 10 polyBridgeEdgeTwistSlider;
     floatSliderGrp -label "Taper:" -field true -minValue 0 -maxValue 5 polyBridgeEdgeTaperSlider;

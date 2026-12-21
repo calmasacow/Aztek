@@ -1,0 +1,17 @@
+// pivotKeyCur: key the selected transform's pivot at its current world position.
+global proc pivotKeyCur()
+{
+    string $sel[] = `ls -sl -transforms`;
+    if (size($sel) == 0) { error "Select a transform to key its pivot."; return; }
+    string $o = $sel[0];
+    float $px = `getAttr ($o + ".rotatePivotX")`;
+    float $py = `getAttr ($o + ".rotatePivotY")`;
+    float $pz = `getAttr ($o + ".rotatePivotZ")`;
+    float $sx = `getAttr ($o + ".scaleX")`;
+    float $sy = `getAttr ($o + ".scaleY")`;
+    float $sz = `getAttr ($o + ".scaleZ")`;
+    if ($sx == 0.0) $sx = 1.0;
+    if ($sy == 0.0) $sy = 1.0;
+    if ($sz == 0.0) $sz = 1.0;
+    pivotKey($px / $sx, $py / $sy, $pz / $sz);
+}

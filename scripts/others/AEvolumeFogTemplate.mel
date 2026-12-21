@@ -1,0 +1,54 @@
+// AEvolumeFogTemplate: the Attribute Editor controls for a volume fog shader.
+
+global proc AEvolumeFogDropoff(string $node)
+{
+	int $shape = 0;
+	int $method = 0;
+	catchQuiet($shape = `getAttr ($node + ".dropoffShape")`);
+	catchQuiet($method = `getAttr ($node + ".dropoffMethod")`);
+	int $noShape = $shape == 0;
+	if (`exists editorTemplate`) {
+		catchQuiet(`editorTemplate -dimControl $node "edgeDropoff" $noShape`);
+		catchQuiet(`editorTemplate -dimControl $node "axialDropoff" ($shape < 3)`);
+		catchQuiet(`editorTemplate -dimControl $node "dropoffMethod" $noShape`);
+		catchQuiet(`editorTemplate -dimControl $node "dropoffSubtract" ($noShape || $method != 1)`);
+	}
+}
+
+global proc AEvolumeFogMatteOpacity(string $nodeName)
+{
+	string $attribute = $nodeName + ".matteOpacityMode";
+	int $value = 0;
+	catchQuiet($value = `getAttr $attribute`);
+	if (`exists editorTemplate`)
+		catchQuiet(`editorTemplate -dimControl $nodeName "matteOpacity" ($value == 0)`);
+}
+
+global proc AEvolumeFogTemplate(string $nodeName)
+{
+	if (`exists AEswatchDisplay`)
+		catchQuiet(`AEswatchDisplay $nodeName`);
+	if (!`exists editorTemplate`)
+		return;
+	catchQuiet(`editorTemplate -beginScrollLayout`);
+		catchQuiet(`editorTemplate -beginLayout "Volume Fog Attributes" -collapse 0`);
+			for ($attribute in { "color", "transparency", "incandescence", "glowIntensity", "density", "densityMode", "illuminated", "lightScatter" })
+				catchQuiet(`editorTemplate -addControl $attribute`);
+		catchQuiet(`editorTemplate -endLayout`);
+		catchQuiet(`editorTemplate -beginLayout "Dropoff" -collapse 1`);
+			catchQuiet(`editorTemplate -addControl "dropoffShape" "AEvolumeFogDropoff"`);
+			catchQuiet(`editorTemplate -addControl "edgeDropoff"`);
+			catchQuiet(`editorTemplate -addControl "axialDropoff"`);
+			catchQuiet(`editorTemplate -addControl "dropoffMethod" "AEvolumeFogDropoff"`);
+			catchQuiet(`editorTemplate -addControl "dropoffSubtract"`);
+		catchQuiet(`editorTemplate -endLayout`);
+		catchQuiet(`editorTemplate -beginLayout "Matte Opacity" -collapse 1`);
+			catchQuiet(`editorTemplate -addControl "matteOpacityMode" "AEvolumeFogMatteOpacity"`);
+			catchQuiet(`editorTemplate -addControl "matteOpacity"`);
+		catchQuiet(`editorTemplate -endLayout`);
+		catchQuiet(`editorTemplate -suppress "matrixWorldToEye"`);
+		if (`exists AEdependNodeTemplate`)
+			catchQuiet(`AEdependNodeTemplate $nodeName`);
+		catchQuiet(`editorTemplate -addExtraControls`);
+	catchQuiet(`editorTemplate -endScrollLayout`);
+}

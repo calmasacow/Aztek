@@ -1,0 +1,57 @@
+// AEopticalFXTemplate: the optical FX page: glow, halo, lens flare and noise, with the flare rows live only
+// while the flare is on.
+
+global proc checkLensFlare(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return;
+	int $on = `getAttr ($nodeName + ".lensFlare")` == 1;
+	for ($attr in {"flareColor", "flareIntensity", "flareNumCircles", "flareMinSize", "flareMaxSize",
+		"hexagonFlare", "flareColSpread", "flareFocus", "flareVertical", "flareHorizontal", "flareLength"})
+		editorTemplate -dimControl $nodeName $attr (!$on);
+}
+
+global proc AEopticalFXTemplate(string $nodeName)
+{
+	if (`exists AEswatchDisplay`)
+		AEswatchDisplay($nodeName);
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout "Optical FX Attributes" -collapse 0;
+	for ($attr in {"active", "glowType", "haloType", "radialFrequency", "starPoints", "rotation", "ignoreLight"})
+		editorTemplate -addControl $attr;
+	editorTemplate -addControl "lensFlare" "checkLensFlare";
+
+	editorTemplate -beginLayout "Glow Attributes";
+	for ($attr in {"glowColor", "glowIntensity", "glowSpread", "glowNoise", "glowRadialNoise",
+		"glowStarLevel", "glowOpacity"})
+		editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout "Halo Attributes";
+	for ($attr in {"haloColor", "haloIntensity", "haloSpread"})
+		editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout "Lens Flare Attributes";
+	for ($attr in {"flareColor", "flareIntensity", "flareNumCircles", "flareMinSize", "flareMaxSize",
+		"hexagonFlare", "flareColSpread", "flareFocus", "flareVertical", "flareHorizontal", "flareLength"})
+		editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout "Noise";
+	for ($attr in {"noiseUscale", "noiseVscale", "noiseUoffset", "noiseVoffset", "noiseThreshold"})
+		editorTemplate -addControl $attr;
+	editorTemplate -endLayout;
+
+	if (`exists AEdependNodeTemplate`)
+		AEdependNodeTemplate($nodeName);
+
+	for ($attr in {"fogType", "fogColor", "fogIntensity", "fogSpread", "fogNoise", "fogRadialNoise",
+		"fogStarlevel", "fogOpacity", "lightWorldMat", "visibility", "glowVisibility", "lightColor",
+		"lightConnection"})
+		editorTemplate -suppress $attr;
+
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

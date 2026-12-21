@@ -1,0 +1,11 @@
+// AEmaterialFacadeTemplate: the Attribute Editor page of the AEmaterialFacadeTemplate node, built from the shared page helper.
+global proc AEmaterialFacadeTemplate(string $nodeName)
+{
+	AEtCall("AEswatchDisplay", $nodeName);
+	AEtBeginPage();
+	AEtPanelOpen("Default Material Attributes", 0);
+	AEtPanelClose();
+	AEtHide({"surfaceShader", "volumeShader", "imageShader", "displacementShader", "defaultLights", "defaultShadows", "dagSetMembers", "dnSetMembers", "groupNodes", "usedBy", "unsolicited", "linkedLights", "ignoredLights", "linkedShadows", "ignoredShadows", "channelSetColor", "channelSetColorIndex", "bogusAttribute"});
+	AEtCall("AEobjectSetNoScroll", $nodeName);
+	AEtEndPage();
+}

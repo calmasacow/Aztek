@@ -1,0 +1,46 @@
+// convertTypeCapsToCurves: for each selected Type node, groups the edges of every cap shell and of every hole into
+// curves. The Type plug-in is not in this build, so without its shells the request is recorded and no curves are made.
+
+global proc convertTypeCapsToCurves()
+{
+	string $selection[] = `ls -selection`;
+	if (size($selection) == 0) {
+		error "Select a Type node or its SVG.";
+		return;
+	}
+	int $made = 0;
+	for ($node in $selection) {
+		string $connections[] = `listConnections ($node + ".message")`;
+		for ($object in $connections) {
+			if (!`objExists ($object + ".numberOfShells")`) {
+				warning "Select only Type nodes or their SVG.";
+				continue;
+			}
+			string $group = "";
+			catchQuiet($group = `group -empty -name ($node + "Curves#")`);
+			int $shells = 0;
+			catchQuiet($shells = `getAttr ($object + ".numberOfShells")`);
+			string $shapes[] = `listRelatives -fullPath -shapes $selection`;
+			if (size($shapes) == 0)
+				continue;
+			int $i;
+			for ($i = 0; $i < $shells; $i++) {
+				select -clear;
+				select -add ($shapes[0] + ".f[" + $i + "]");
+				if (`exists ConvertSelectionToEdges`)
+					ConvertSelectionToEdges;
+				string $curves[];
+				if (`exists polyToCurve`)
+					catchQuiet($curves = `polyToCurve -ch false -form 2 -degree 1`);
+				if (size($curves) > 0) {
+					if ($group != "")
+						catchQuiet(`parent $curves[0] $group`);
+					$made++;
+				}
+			}
+			if ($group != "")
+				select $group;
+		}
+	}
+	optionVar -intValue convertTypeCapsToCurvesMade $made;
+}

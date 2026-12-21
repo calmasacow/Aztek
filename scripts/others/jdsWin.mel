@@ -1,0 +1,43 @@
+// jdsWin: the Joint Display Scale window: one slider that sets the size the joints are drawn at, and a Reset menu that
+// puts it back to 1.
+
+global proc jdsReset()
+{
+	catchQuiet(`jointDisplayScale 1.0`);
+	if (`floatSliderGrp -exists jdswidget`)
+		catchQuiet(`floatSliderGrp -edit -value 1.0 jdswidget`);
+}
+
+global proc jdsWin()
+{
+	float $value = 1.0;
+	catchQuiet($value = `jointDisplayScale -query`);
+
+	if (`window -exists jdsWnd`) {
+		showWindow jdsWnd;
+		return;
+	}
+
+	window -retain true -title "Joint Display Scale" -iconName "JDS" -menuBar true -height 75 jdsWnd;
+
+	menu -parent jdsWnd -label "Reset" -enable true jdsResetMenu;
+		menuItem -parent jdsResetMenu -label "100%" -command "jdsReset" jdsResetToItem;
+	setParent jdsWnd;
+
+	formLayout jdsform;
+	columnLayout jdscol;
+		floatSliderGrp -field true -minValue 0.01 -maxValue 10.0 -fieldMaxValue 1000.0
+			-value $value
+			-dragCommand "jointDisplayScale #1"
+			-changeCommand "jointDisplayScale #1"
+			jdswidget;
+
+		formLayout -edit
+			-attachForm jdscol top 3
+			-attachForm jdscol left 3
+			-attachForm jdscol right 3
+			-attachForm jdscol bottom 3
+			jdsform;
+
+	showWindow jdsWnd;
+}

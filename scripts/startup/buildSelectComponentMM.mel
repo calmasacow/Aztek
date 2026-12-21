@@ -1,0 +1,115 @@
+// buildSelectComponentMM: the component mask marking menu. Each item turns one component mask on and shows its state as
+// a check box, the submenu heads turn a whole group on through setComponentPickMask, and the overflow items turn every
+// component mask on or off, save the mask to the shelf, or go back to object mode. A mask the host does not have reads as
+// off and its item still builds, so the menu keeps the reference's shape.
+
+// One mask's state, 0 when the host has no such mask.
+proc int scmmOn(string $flag)
+{
+	int $on = 0;
+	catchQuiet($on = eval("selectType -query -" + $flag));
+	return $on ? 1 : 0;
+}
+
+// Turns one mask on, quietly when the host has no such mask.
+proc string scmmSet(string $flag)
+{
+	return "catchQuiet(`selectType -" + $flag + " 1`)";
+}
+
+// A leaf item: the mask's state as a check box and the command that turns it on.
+proc scmmLeaf(string $label, string $position, string $flag)
+{
+	menuItem -radialPosition $position -label $label -checkBox (scmmOn($flag)) -command (scmmSet($flag));
+}
+
+// A group head: on when any of the group's masks is on, and its command turns the whole group on.
+proc scmmGroup(string $label, string $position, string $group, string $flags[])
+{
+	int $on = 0;
+	for ($flag in $flags)
+		$on += scmmOn($flag);
+	menuItem -radialPosition $position -label $label -subMenu true -checkBox ($on ? 1 : 0);
+	menuItem -radialPosition $position -label ("All " + $label)
+		-checkBox ($on ? 1 : 0)
+		-command ("setComponentPickMask \"" + $group + "\" 1");
+}
+
+global proc doSelectComponentMM()
+{
+	// Points.
+	scmmGroup("Points", "N", "Point", { "cv", "polymeshVertex", "subdivMeshPoint", "latticePoint", "particle" });
+	scmmLeaf("CVs", "E", "cv");
+	scmmLeaf("Polygon Vertices", "SE", "polymeshVertex");
+	scmmLeaf("Lattice Points", "S", "latticePoint");
+	scmmLeaf("Particles", "W", "particle");
+	scmmLeaf("Subdiv Mesh Points", "SW", "subdivMeshPoint");
+	setParent -menu ..;
+
+	// Parametric points.
+	scmmGroup("Parametric Points", "NE", "ParmPoint",
+		{ "editPoint", "curveParameterPoint", "surfaceParameterPoint" });
+	scmmLeaf("Edit Points", "E", "editPoint");
+	scmmLeaf("Curve Points", "S", "curveParameterPoint");
+	scmmLeaf("Surface Points", "W", "surfaceParameterPoint");
+	scmmLeaf("Subdiv Mesh UVs", "SW", "subdivMeshUV");
+	setParent -menu ..;
+
+	// Lines.
+	scmmGroup("Lines", "E", "Line", { "polymeshEdge", "isoparm", "surfaceEdge" });
+	scmmLeaf("Polygon Edges", "S", "polymeshEdge");
+	scmmLeaf("Isoparms", "W", "isoparm");
+	scmmLeaf("Trim Edges", "N", "surfaceEdge");
+	scmmLeaf("Springs", "SE", "springComponent");
+	setParent -menu ..;
+
+	// Faces.
+	menuItem -radialPosition "SE" -label "Faces"
+		-checkBox ((scmmOn("facet") + scmmOn("surfaceFace")) ? 1 : 0)
+		-command (scmmSet("facet") + "; " + scmmSet("surfaceFace"));
+
+	// Hulls.
+	scmmLeaf("Hulls", "S", "hull");
+
+	// Pivots.
+	scmmGroup("Pivots", "SW", "Pivot", { "rotatePivot", "scalePivot", "jointPivot" });
+	scmmLeaf("Rotate Pivots", "NW", "rotatePivot");
+	scmmLeaf("Scale Pivots", "NE", "scalePivot");
+	scmmLeaf("Joint Pivots", "SE", "jointPivot");
+	setParent -menu ..;
+
+	// Handles.
+	scmmLeaf("Handles", "W", "selectHandle");
+
+	// Misc.
+	scmmGroup("Misc", "NW", "Other", { "imagePlane", "localRotationAxis" });
+	scmmLeaf("Local Rotation Axes", "E", "localRotationAxis");
+	scmmLeaf("Image Planes", "S", "imagePlane");
+	setParent -menu ..;
+
+	// Overflow.
+	if (!`menuItem -exists selCompMMOvflItem1`) {
+		menuItem -label "All Components On" -command "setComponentPickMask \"All\" 1" selCompMMOvflItem1;
+		menuItem -label "All Components Off" -command "setComponentPickMask \"All\" 0" selCompMMOvflItem2;
+		menuItem -divider true selCompMMOvflItem3;
+		menuItem -label "Save to Shelf" -command "saveComponentMaskToShelf" selCompMMOvflItem4;
+		menuItem -divider true selCompMMOvflItem5;
+		menuItem -label "Select Objects" -command "selectMode -object" selCompMMOvflItem6;
+	}
+	setParent -menu ..;
+}
+
+global proc buildSelectComponentMM()
+{
+	if (`popupMenu -exists tempMM`)
+		deleteUI tempMM;
+
+	global string $gSelect;
+	if ($gSelect == "")
+		$gSelect = "selectSuperContext";
+	catchQuiet(`setToolTo $gSelect`);
+
+	catchQuiet(`selectMode -component`);
+
+	popupMenu -sh 1 -mm 1 -b 1 -aob 1 -p `findPanelPopupParent` -pmc "doSelectComponentMM" tempMM;
+}

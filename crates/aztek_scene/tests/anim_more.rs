@@ -82,6 +82,106 @@ fn weighted_handles_stay_inside_their_span_in_time() {
 }
 
 #[test]
+fn locked_tangent_length_keeps_weight_when_the_direction_turns() {
+    let mut s = Session::new();
+    second_long(&mut s);
+    run(&mut s, "keyTangent", json!({"args": ["pCube1.tx"], "edit": true, "weightedTangents": true}));
+    run(&mut s, "keyTangent", json!({"args": ["pCube1.tx"], "edit": true, "time": 1, "lock": false, "outAngle": 0.0, "outWeight": 3.0}));
+    run(&mut s, "keyTangent", json!({"args": ["pCube1.tx"], "edit": true, "time": 1, "weightLock": true}));
+    run(&mut s, "keyTangent", json!({"args": ["pCube1.tx"], "edit": true, "time": 1, "ox": 1.0, "oy": 1.0}));
+    near(floats(&run(&mut s, "keyTangent", json!({"args": ["pCube1.tx"], "query": true, "time": 1, "queried": ["outWeight"]})))[0], 3.0, 1e-9, "locked length");
+    run(&mut s, "keyTangent", json!({"args": ["pCube1.tx"], "edit": true, "time": 1, "weightLock": false}));
+    run(&mut s, "keyTangent", json!({"args": ["pCube1.tx"], "edit": true, "time": 1, "ox": 1.0, "oy": 1.0}));
+    near(floats(&run(&mut s, "keyTangent", json!({"args": ["pCube1.tx"], "query": true, "time": 1, "queried": ["outWeight"]})))[0], 2f64.sqrt(), 1e-9, "free length");
+}
+
+#[test]
+fn locked_channels_keep_their_keys_when_editing_a_mixed_selection() {
+    let mut s = Session::new();
+    cube(&mut s);
+    for t in [1.0, 2.0] {
+        key(&mut s, "pCube1.tx", t, t);
+        key(&mut s, "pCube1.ty", t, t);
+    }
+    run(&mut s, "setAttr", json!({"args": ["pCube1.tx"], "lock": true}));
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["pCube1.tx"], "lock": true})), json!(true));
+    // A mixed selection edits the unlocked channel and leaves the locked one alone.
+    let n = run(&mut s, "editKeys", json!({"keys": [["pCube1_translateX", 0], ["pCube1_translateY", 0]], "delete": true}));
+    assert_eq!(n, json!(1));
+    assert_eq!(q(&mut s, "keyframe", "pCube1.tx", "timeChange"), json!([1.0, 2.0]));
+    assert_eq!(q(&mut s, "keyframe", "pCube1.ty", "timeChange"), json!([2.0]));
+    let n = run(&mut s, "editKeys", json!({"keys": [["pCube1_translateX", 0], ["pCube1_translateY", 0]], "timeOffset": 5.0}));
+    assert_eq!(n, json!(1));
+    assert_eq!(q(&mut s, "keyframe", "pCube1.tx", "timeChange"), json!([1.0, 2.0]));
+    assert_eq!(q(&mut s, "keyframe", "pCube1.ty", "timeChange"), json!([7.0]));
+}
+
+#[test]
+fn paste_leaves_locked_channels_alone() {
+    let mut s = Session::new();
+    cube(&mut s);
+    key(&mut s, "pCube1.tx", 1.0, 1.0);
+    key(&mut s, "pCube1.ty", 1.0, 7.0);
+    key(&mut s, "pCube1.tz", 1.0, 3.0);
+    run(&mut s, "copyKey", json!({"args": ["pCube1.ty"]}));
+    run(&mut s, "setKeyframe", json!({"args": ["pCube1.ty"], "time": 1.0, "value": 9.0}));
+    run(&mut s, "setAttr", json!({"args": ["pCube1.tx"], "lock": true}));
+    // A locked target takes nothing.
+    assert_eq!(run(&mut s, "pasteKey", json!({"args": ["pCube1.tx"], "option": "merge"})), json!(0));
+    near(at(&mut s, "pCube1.tx", 1.0), 1.0, 1e-9, "locked target");
+    // A mixed target pastes only its unlocked channel.
+    assert_eq!(run(&mut s, "pasteKey", json!({"args": ["pCube1.tx", "pCube1.ty"], "option": "merge"})), json!(1));
+    near(at(&mut s, "pCube1.tx", 1.0), 1.0, 1e-9, "locked target in a mixed selection");
+    near(at(&mut s, "pCube1.ty", 1.0), 7.0, 1e-9, "unlocked target");
+    // Locked targets are skipped without shifting clipboard positions for later targets.
+    run(&mut s, "setAttr", json!({"args": ["pCube1.tx"], "lock": false}));
+    run(&mut s, "setKeyframe", json!({"args": ["pCube1.sx"], "time": 1.0, "value": 1.0}));
+    run(&mut s, "setKeyframe", json!({"args": ["pCube1.sy"], "time": 1.0, "value": 1.0}));
+    run(&mut s, "setKeyframe", json!({"args": ["pCube1.tx"], "time": 1.0, "value": 2.0}));
+    run(&mut s, "setKeyframe", json!({"args": ["pCube1.ty"], "time": 1.0, "value": 7.0}));
+    run(&mut s, "copyKey", json!({"args": ["pCube1.tx", "pCube1.ty"]}));
+    assert_eq!(run(&mut s, "pasteKey", json!({"args": ["pCube1.sx", "pCube1.sy"], "option": "merge"})), json!(2));
+    near(at(&mut s, "pCube1.sx", 1.0), 2.0, 1e-9, "first target");
+    near(at(&mut s, "pCube1.sy", 1.0), 7.0, 1e-9, "second target");
+    run(&mut s, "setKeyframe", json!({"args": ["pCube1.sx"], "time": 1.0, "value": 1.0}));
+    run(&mut s, "setKeyframe", json!({"args": ["pCube1.sy"], "time": 1.0, "value": 1.0}));
+    run(&mut s, "setAttr", json!({"args": ["pCube1.sx"], "lock": true}));
+    assert_eq!(run(&mut s, "pasteKey", json!({"args": ["pCube1.sx", "pCube1.sy"], "option": "merge"})), json!(1));
+    near(at(&mut s, "pCube1.sx", 1.0), 1.0, 1e-9, "locked first target");
+    near(at(&mut s, "pCube1.sy", 1.0), 7.0, 1e-9, "second target keeps its clipboard entry");
+    // All targets locked: nothing is pasted and no other unlocked channel is touched.
+    run(&mut s, "setKeyframe", json!({"args": ["pCube1.ty"], "time": 1.0, "value": 11.0}));
+    run(&mut s, "copyKey", json!({"args": ["pCube1.tx"]}));
+    run(&mut s, "setAttr", json!({"args": ["pCube1.tx"], "lock": true}));
+    run(&mut s, "setAttr", json!({"args": ["pCube1.ty"], "lock": true}));
+    assert_eq!(run(&mut s, "pasteKey", json!({"args": ["pCube1.tx", "pCube1.ty"], "option": "merge"})), json!(0));
+    near(at(&mut s, "pCube1.tx", 1.0), 2.0, 1e-9, "locked tx");
+    near(at(&mut s, "pCube1.ty", 1.0), 11.0, 1e-9, "locked ty");
+    near(at(&mut s, "pCube1.tz", 1.0), 3.0, 1e-9, "other visible channel");
+}
+
+#[test]
+fn paste_layer_keeps_clipboard_positions() {
+    let mut s = Session::new();
+    cube(&mut s);
+    for (plug, value) in [("pCube1.tx", 2.0), ("pCube1.ty", 7.0), ("pCube1.sx", 1.0), ("pCube1.sy", 1.0)] {
+        key(&mut s, plug, 1.0, value);
+    }
+    run(&mut s, "animLayer", json!({"args": ["L1"]}));
+    run(&mut s, "copyKey", json!({"args": ["pCube1.tx", "pCube1.ty"]}));
+    let layer = "BaseAnimation";
+    assert_eq!(run(&mut s, "pasteKey", json!({"args": ["pCube1.sx", "pCube1.sy"], "option": "merge", "animLayer": layer})), json!(2));
+    near(at(&mut s, "pCube1.sx", 1.0), 2.0, 1e-9, "first layer target");
+    near(at(&mut s, "pCube1.sy", 1.0), 7.0, 1e-9, "second layer target");
+    key(&mut s, "pCube1.sx", 1.0, 1.0);
+    key(&mut s, "pCube1.sy", 1.0, 1.0);
+    run(&mut s, "setAttr", json!({"args": ["pCube1.sx"], "lock": true}));
+    assert_eq!(run(&mut s, "pasteKey", json!({"args": ["pCube1.sx", "pCube1.sy"], "option": "merge", "animLayer": layer})), json!(1));
+    near(at(&mut s, "pCube1.sx", 1.0), 1.0, 1e-9, "locked first layer target");
+    near(at(&mut s, "pCube1.sy", 1.0), 7.0, 1e-9, "second layer target keeps its clipboard entry");
+}
+
+#[test]
 fn angles_are_in_value_per_second_and_locks_join_them() {
     let mut s = Session::new();
     cube(&mut s);

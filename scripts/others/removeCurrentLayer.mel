@@ -1,0 +1,9 @@
+// removeCurrentLayer: retired; the Display Layer editor removes layers now.
+
+global proc removeCurrentLayer()
+{
+	if (`exists obsoleteProc`)
+		obsoleteProc("removeCurrentLayer", "removeCurrentLayer.mel");
+	else
+		warning "removeCurrentLayer is obsolete.";
+}

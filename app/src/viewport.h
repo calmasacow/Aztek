@@ -15,6 +15,9 @@ class QGridLayout;
 
 namespace az {
 
+// Returns the number of preview edits to retract before the next slider update.
+int apply_channel_slide(const QList<QPair<QString, double>>& plugs, double delta, bool final);
+
 class ViewportWidget : public QWidget {
     Q_OBJECT
 public:

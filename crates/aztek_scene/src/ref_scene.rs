@@ -1040,7 +1040,7 @@ fn sets_cmd(s: &mut Session, a: &Args) -> CmdResult {
         let id = set_named(g, name)?;
         let wanted = if items.is_empty() { os::from_selection(g) } else { parse(g, &items)? };
         let held = os::members(g, id);
-        let any = wanted.iter().any(|w| held.iter().any(|h| h.node == w.node && (h.kind == crate::components::ComponentMode::Object || (h.kind == w.kind && w.ids.iter().any(|i| h.ids.contains(i))))));
+        let any = wanted.iter().any(|w| held.iter().any(|h| os::covers(h, w, false)));
         return Ok(json!(any));
     }
     // -copy: a new set holding the named set's members; -split: the items move out of it into a new set.
@@ -1063,7 +1063,7 @@ fn sets_cmd(s: &mut Session, a: &Args) -> CmdResult {
         let wanted = if items.is_empty() { os::from_selection(g) } else { parse(g, &items)? };
         let wanted = if crate::deform_sets::deformer_of_set(g, id).is_some() { crate::deform_sets::as_points(g, &wanted) } else { wanted };
         let held = os::members(g, id);
-        let inside = wanted.iter().all(|w| held.iter().any(|h| h.node == w.node && (h.kind == crate::components::ComponentMode::Object || (h.kind == w.kind && w.ids.iter().all(|i| h.ids.contains(i))))));
+        let inside = wanted.iter().all(|w| held.iter().any(|h| os::covers(h, w, true)));
         return Ok(json!(inside));
     }
     if a.has("union") || a.has("intersection") || a.has("subtract") || a.has("isIntersecting") {

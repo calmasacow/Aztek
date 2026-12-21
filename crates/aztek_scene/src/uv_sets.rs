@@ -13,6 +13,33 @@ const NAMES: &str = "uvnames:";
 const CURRENT: &str = "uvcurrent:";
 const SEAM_OF: &str = "uvseam:";
 const HOLD: &str = "uvhold:";
+const PIN_OF: &str = "uvpin:";
+
+/// The corner layer holding a set's pin weights. The current set's weights live in `uvPin` (where chart and pin
+/// commands read them); other sets park theirs in `uvpin:<name>` until they become current.
+pub fn pin_attr(m: &Mesh, set: &str) -> String {
+    if set == current(m) {
+        crate::uv_ops::PIN.to_string()
+    } else {
+        format!("{PIN_OF}{set}")
+    }
+}
+
+fn park_pins(m: &mut Mesh, set: &str) {
+    let parked = format!("{PIN_OF}{set}");
+    m.corner_attrs_mut().remove(&parked);
+    if m.corner_attrs().has(crate::uv_ops::PIN) {
+        m.corner_attrs_mut().rename(crate::uv_ops::PIN, &parked);
+    }
+}
+
+fn take_pins(m: &mut Mesh, set: &str) {
+    let parked = format!("{PIN_OF}{set}");
+    m.corner_attrs_mut().remove(crate::uv_ops::PIN);
+    if m.corner_attrs().has(&parked) {
+        m.corner_attrs_mut().rename(&parked, crate::uv_ops::PIN);
+    }
+}
 
 fn marker(m: &Mesh, prefix: &str) -> Option<String> {
     m.face_attrs().names().into_iter().find_map(|n| n.strip_prefix(prefix).map(str::to_string))
@@ -147,8 +174,10 @@ pub fn set_current(m: &mut Mesh, set: &str) -> bool {
         return true;
     }
     park_seams(m, &cur);
+    park_pins(m, &cur);
     arrange(m, &order, set);
     take_seams(m, set);
+    take_pins(m, set);
     true
 }
 
@@ -193,6 +222,18 @@ pub fn copy(m: &mut Mesh, from: &str, to: &str) -> Option<String> {
     } else if name != cur {
         m.edge_attrs_mut().remove(&seam_of(&name));
     }
+    // The copy's pin weights are the source's too; an unpinned source leaves the destination unpinned.
+    let src_pin = pin_attr(m, from);
+    let dst_pin = pin_attr(m, &name);
+    let src_weights: Vec<f32> = m.corner_attrs().get::<f32>(&src_pin).to_vec();
+    if src_weights.iter().any(|&w| w != 0.0) {
+        let dst = m.corner_attrs_mut().get_or_add::<f32>(&dst_pin);
+        for (i, w) in dst.iter_mut().enumerate() {
+            *w = src_weights.get(i).copied().unwrap_or(0.0);
+        }
+    } else {
+        m.corner_attrs_mut().remove(&dst_pin);
+    }
     Some(name)
 }
 
@@ -212,6 +253,7 @@ pub fn delete(m: &mut Mesh, set: &str) -> Result<(), String> {
     let rest: Vec<String> = order.into_iter().filter(|n| n != set).collect();
     let cur = current(m);
     m.edge_attrs_mut().remove(&format!("{SEAM_OF}{set}"));
+    m.corner_attrs_mut().remove(&format!("{PIN_OF}{set}"));
     arrange(m, &rest, &cur);
     Ok(())
 }
@@ -237,6 +279,14 @@ pub fn rename(m: &mut Mesh, set: &str, to: &str) -> Result<(), String> {
     if m.edge_attrs().has(&parked) {
         m.edge_attrs_mut().remove(&format!("{SEAM_OF}{to}"));
         m.edge_attrs_mut().rename(&parked, &format!("{SEAM_OF}{to}"));
+    }
+    if cur != set {
+        let parked_pin = format!("{PIN_OF}{set}");
+        if m.corner_attrs().has(&parked_pin) {
+            let to_pin = format!("{PIN_OF}{to}");
+            m.corner_attrs_mut().remove(&to_pin);
+            m.corner_attrs_mut().rename(&parked_pin, &to_pin);
+        }
     }
     set_marker(m, NAMES, &renamed.join("|"));
     set_marker(m, CURRENT, if cur == set { to } else { &cur });

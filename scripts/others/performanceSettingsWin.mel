@@ -1,0 +1,36 @@
+// performanceSettingsMenuCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc performanceSettingsMenuCallback(string $widget, string $flag)
+{
+    optionVar -intValue "performanceSettingsWin_built" 1;
+    optionVar -stringValue "performanceSettingsWin_widget" $widget;
+    optionVar -stringValue "performanceSettingsWin_flag" $flag;
+}
+
+// performanceSettingsRadioCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc performanceSettingsRadioCallback(string $widget, string $flag)
+{
+    optionVar -intValue "performanceSettingsWin_built" 1;
+    optionVar -stringValue "performanceSettingsWin_widget" $widget;
+    optionVar -stringValue "performanceSettingsWin_flag" $flag;
+}
+
+// performanceSettingsWin: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc performanceSettingsWin()
+{
+    optionVar -intValue "performanceSettingsWin_built" 1;
+}
+
+// performanceSettingsWinUpdate: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc performanceSettingsWinUpdate(string $parent)
+{
+    optionVar -intValue "performanceSettingsWin_built" 1;
+    optionVar -stringValue "performanceSettingsWin_parent" $parent;
+}

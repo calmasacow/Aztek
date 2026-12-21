@@ -686,10 +686,7 @@ global proc prefsChangeToolType(int $mode) {
 }
 
 global proc prefsChangeNodeNameScheme(int $mode) {
-    if (`exists modelNodeNameScheme`)
-        eval("modelNodeNameScheme " + $mode);
-    else
-        optionVar -intValue prefNodeNameScheme $mode;
+    optionVar -intValue prefNodeNameScheme $mode;
 }
 
 global proc prefPolyChangeMaterial () {

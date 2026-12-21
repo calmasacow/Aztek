@@ -1,0 +1,20 @@
+// animSweep: sweeps a profile along each selected NURBS curve over a frame range, through the one-curve sweep. It
+// answers 1 and warns when nothing was swept.
+global proc int animSweep(float $minTime, float $maxTime, int $ts, float $by, int $hist, int $deg, int $uniform, int $close, int $poly)
+{
+    int $processed = 0;
+    string $picked[] = `ls -selection -dag -showType`;
+    for ($i = 0; $i + 1 < size($picked); $i += 2) {
+        if ($picked[$i + 1] != "nurbsCurve")
+            continue;
+        if (!`exists animSweepOne`) {
+            warning "The one-curve animation sweep is not available.";
+            return 1;
+        }
+        catchQuiet(`animSweepOne $picked[$i] $minTime $maxTime $ts $by $hist $deg $uniform $close $poly`);
+        $processed = 1;
+    }
+    if ($processed == 0)
+        warning "No NURBS curves were selected to sweep.";
+    return 1;
+}

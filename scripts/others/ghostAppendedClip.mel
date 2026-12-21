@@ -1,0 +1,42 @@
+// ghostAppendedClip: keeps the ghost network right after a clip is copied or split. Aztek has no ghost
+// shape or clip-to-ghost node type, so each step checks for its helper and leaves what is not there.
+
+proc string ghostOffsetObject(string $character)
+{
+	if ($character == "")
+		return "";
+	string $objects[];
+	catchQuiet($objects = `character -query -attributeOffsetObject $character`);
+	return size($objects) > 0 ? $objects[0] : "";
+}
+
+global proc ghostAppendedClip(string $scheduler, string $newClips[], int $option)
+{
+	if ($scheduler == "" || size($newClips) < 2)
+		return;
+	if ($newClips[1] != "" && `exists verifyClipsAreValid`) {
+		string $characters[] = `clipSchedule $scheduler -query -character`;
+		if (size($characters) > 0) {
+			string $offset = ghostOffsetObject($characters[0]);
+			if ($offset != "")
+				verifyClipsAreValid($characters[0], $offset);
+		}
+	}
+	string $ghostTo = getClipToGhostForScheduler($scheduler);
+	if ($ghostTo == "")
+		return;
+	ghostReorderConnections($scheduler);
+	if (`exists connectClipAndClipToGhost`)
+		connectClipAndClipToGhost($newClips[1], $ghostTo, $scheduler);
+	if (`exists performCreateClipGhost`)
+		performCreateClipGhost({ $newClips[1] });
+	if ($newClips[0] == "" || !`exists clipsAreGhosted` || !clipsAreGhosted({ $newClips[0] }))
+		return;
+	string $ghost = getGhostShapeForClip($newClips[0]);
+	if ($ghost != "" && `objExists ($ghost + ".intermediatePoses")`) {
+		int $poses = `getAttr ($ghost + ".intermediatePoses")`;
+		$ghost = getGhostShapeForClip($newClips[1]);
+		if ($ghost != "")
+			setAttr ($ghost + ".intermediatePoses") $poses;
+	}
+}

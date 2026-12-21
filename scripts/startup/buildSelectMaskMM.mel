@@ -1,0 +1,39 @@
+// buildSelectMaskMM: the selection mask marking menu. Each item switches the status line's mask by name through
+// setSelectMode, and the last item flips between object and component mode.
+
+global proc doSelectMaskMMenu()
+{
+	menuItem -radialPosition "N" -label (localizedHotboxMenuItem("NURBS Mask")) -enableCommandRepeat false
+		-command "setSelectMode nurbsModeling NURBS";
+	menuItem -radialPosition "NE" -label (localizedHotboxMenuItem("Hierarchy")) -enableCommandRepeat false
+		-command "setSelectMode hierarchy Hierarchy";
+	menuItem -radialPosition "E" -label (localizedHotboxMenuItem("Animation Mask")) -enableCommandRepeat false
+		-command "setSelectMode animation Animation";
+	menuItem -radialPosition "SE" -label (localizedHotboxMenuItem("Deformations Mask")) -enableCommandRepeat false
+		-command "setSelectMode deformations Deformations";
+	menuItem -radialPosition "S" -label (localizedHotboxMenuItem("Dynamics Mask")) -enableCommandRepeat false
+		-command "setSelectMode dynamics Dynamics";
+	menuItem -radialPosition "SW" -label (localizedHotboxMenuItem("Polygons Mask")) -enableCommandRepeat false
+		-command "setSelectMode polyModeling Polygons";
+	menuItem -radialPosition "W" -label (localizedHotboxMenuItem("Rendering Mask")) -enableCommandRepeat false
+		-command "setSelectMode rendering Rendering";
+
+	// A component mode goes back to objects, any other mode goes to components.
+	menuItem -radialPosition "NW" -label "Object/Components" -enableCommandRepeat false
+		-command "if (`selectMode -query -component`) { setSelectMode objects Objects; } else { setSelectMode components Components; }";
+
+	setParent -menu ..;
+}
+
+global proc buildSelectMaskMM()
+{
+	if (`popupMenu -exists tempMM`)
+		deleteUI tempMM;
+
+	global string $gSelect;
+	if ($gSelect == "")
+		$gSelect = "selectSuperContext";
+	catchQuiet(`setToolTo $gSelect`);
+
+	popupMenu -mm 1 -b 1 -aob 1 -p `findPanelPopupParent` -pmc "doSelectMaskMMenu" tempMM;
+}

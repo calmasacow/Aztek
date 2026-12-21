@@ -1,0 +1,67 @@
+// attachBlendCurve: closes a selected curve with a blended seam: the curve is closed, rebuilt to the same span count and
+// degree, the original interior CVs are copied over, and the seam CV is put halfway between the first and last ones.
+global proc string attachBlendCurve()
+{
+    global int $gSelectNurbsCurvesBit;
+    string $curves[];
+    if ($gSelectNurbsCurvesBit > 0)
+        $curves = `filterExpand -ex true -sm $gSelectNurbsCurvesBit`;
+    if (size($curves) == 0) {
+        string $pickedCurves[] = `ls -selection`;
+        for ($node in $pickedCurves) {
+            string $kind = "";
+            catchQuiet($kind = `nodeType $node`);
+            if (`match "[Cc]urve" $kind` != "")
+                $curves[size($curves)] = $node;
+            else {
+                string $shapes[] = `listRelatives -shapes $node`;
+                for ($shape in $shapes) {
+                    string $shapeKind = "";
+                    catchQuiet($shapeKind = `nodeType $shape`);
+                    if (`match "[Cc]urve" $shapeKind` != "")
+                        $curves[size($curves)] = $shape;
+                }
+            }
+        }
+    }
+    if (size($curves) == 0) {
+        error "Select a NURBS curve.";
+        return "";
+    }
+    if (size($curves) > 1)
+        warning "Only the last selected curve is used.";
+    string $curve = $curves[size($curves) - 1];
+    int $degree = `getAttr ($curve + ".degree")`;
+    int $spans = `getAttr ($curve + ".spans")`;
+    int $minSpans = ($degree == 1) ? 3 : (($degree == 2) ? 4 : 2 * ($degree - 1));
+    if ($spans < $minSpans) {
+        warning "The curve has too few spans for its degree.";
+        return "";
+    }
+    string $closed[];
+    catchQuiet($closed = `closeCurve -constructionHistory false -replaceOriginal false -preserveShape false $curve`);
+    if (size($closed) == 0) {
+        warning "The curve could not be closed.";
+        return "";
+    }
+    string $rebuilt[] = `rebuildCurve -constructionHistory false -replaceOriginal true -rebuildType 0
+        -keepRange false -keepControlPoints false -keepEndPoints true -keepTangents false
+        -spans $spans -degree $degree -tolerance 0.05 $closed[0]`;
+    if (size($rebuilt) == 0) {
+        error "The curve could not be rebuilt.";
+        return "";
+    }
+    for ($i = 1; $i < $spans; $i++) {
+        float $cv[] = `getAttr ($curve + ".controlPoints[" + ($i + 1) + "]")`;
+        catchQuiet(`setAttr ($rebuilt[0] + ".controlPoints[" + $i + "]") -type "double3" $cv[0] $cv[1] $cv[2]`);
+    }
+    float $first[] = `getAttr ($curve + ".controlPoints[0]")`;
+    int $last = $spans + $degree - 1;
+    float $lastCv[] = `getAttr ($curve + ".controlPoints[" + $last + "]")`;
+    float $seam[3];
+    for ($i = 0; $i < 3; $i++)
+        $seam[$i] = ($first[$i] + $lastCv[$i]) * 0.5;
+    catchQuiet(`setAttr ($rebuilt[0] + ".controlPoints[0]") -type "double3" $seam[0] $seam[1] $seam[2]`);
+    select -replace $rebuilt[0];
+    return $rebuilt[0];
+}

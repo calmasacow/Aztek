@@ -1,0 +1,11 @@
+// typedLayerBar: the old typed layer bar is retired; callers are pointed at the replacement.
+
+global proc layerTypeChangedCB()
+{
+	obsoleteProc("layerTypeChangedCB", "typedLayerBar.mel");
+}
+
+global proc createTypedLayerBar(string $parent)
+{
+	obsoleteProc("createTypedLayerBar", "typedLayerBar.mel");
+}

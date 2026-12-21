@@ -254,6 +254,15 @@ OptionsDialog::OptionsDialog(const QString& command, const QString& title) : QDi
             }
             readers_.append([sbs, name](QJsonObject& o) { o[name] = QJsonArray{sbs[0]->value(), sbs[1]->value(), sbs[2]->value()}; });
             w = row;
+        } else if (kind == "searchReplace") {
+            const QJsonArray pair = dflt.toArray();
+            auto* search = new QLineEdit(pair.at(0).toString(), this);
+            auto* replace = new QLineEdit(pair.at(1).toString(), this);
+            form->addRow(r["label"].toString() + ":", search);
+            form->addRow("Replace with:", replace);
+            readers_.append([search, replace, name](QJsonObject& o) {
+                if (!search->text().isEmpty()) o[name] = QJsonArray{search->text(), replace->text()};
+            });
         } else if (kind == "axes") {
             // All, X, Y, Z: the axes left out are what the flag skips.
             auto* row = new QWidget(this);
@@ -427,6 +436,7 @@ QJsonObject OptionsDialog::collect() const {
 void OptionsDialog::store(const QJsonObject& call) const {
     QSettings s;
     s.beginGroup("options/" + command_);
+    if (command_ == "mirrorJoint" && !call.contains("searchReplace")) s.remove("searchReplace");
     for (auto it = call.begin(); it != call.end(); ++it) {
         QJsonArray wrap{it.value()};
         QString text = QString::fromUtf8(QJsonDocument(wrap).toJson(QJsonDocument::Compact));
@@ -445,9 +455,11 @@ public:
         setMouseTracking(true);
         setAttribute(Qt::WA_Hover);
         auto* h = new QHBoxLayout(this);
-        h->setContentsMargins(46, 2, 4, 2);
+        h->setContentsMargins(0, 2, 4, 2);
         h->setSpacing(6);
         auto* l = new QLabel(label, this);
+        l->setObjectName("menuOptionLabel");
+        l->setIndent(0);
         h->addWidget(l, 1);
         if (!shortcut.isEmpty()) {
             auto* s = new QLabel(shortcut, this);
@@ -482,11 +494,11 @@ protected:
         QPainter p(this);
         if (over_box_) {
             const QRect r = box_zone();
-            p.fillRect(r, QColor(82, 133, 166));
+            p.fillRect(r, palette().highlight());
             p.setPen(QColor(150, 190, 215));
             p.drawRect(r.adjusted(0, 0, -1, -1));
         } else {
-            p.fillRect(rect().adjusted(0, 0, -box_zone().width() - 2, 0), QColor(82, 133, 166));
+            p.fillRect(rect().adjusted(0, 0, -box_zone().width() - 2, 0), palette().highlight());
         }
     }
     void mouseMoveEvent(QMouseEvent* e) override {
@@ -497,6 +509,8 @@ protected:
         }
     }
     void enterEvent(QEnterEvent* e) override {
+        if (auto* menu = qobject_cast<QMenu*>(parentWidget()))
+            menu->setActiveAction(property("rowAction").value<QAction*>());
         over_box_ = box_zone().contains(e->position().toPoint());
         update();
     }

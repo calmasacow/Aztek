@@ -17,11 +17,14 @@
 namespace az {
 
 namespace {
+const int kH = 19;
 const int kRadius = 92;
-const int kH = 22;
-// Between compass rows, and from the dot to a side item's near edge.
-const int kRow = 27;
-const int kSide = 55;
+const int kListH = 19;
+const int kListLeft = 24;
+const int kListRight = 24;
+// Reference compass rows relative to the cursor: N, NE, E, SE, S, SW, W, NW; side offsets are the near edge.
+const int kRowY[8] = {-55, -29, 0, 29, 55, 29, 0, -29};
+const int kSideX[8] = {0, 40, 56, 40, 0, -40, -56, -40};
 bool painting_view = false;
 // The menus a submenu was opened from, outermost first: where each was centred and what it held.
 QList<QPair<QPoint, QList<MarkItem>>>& parents() {
@@ -88,52 +91,76 @@ void MarkingMenu::open(QPoint global, const QList<MarkItem>& items, QWidget* own
 MarkingMenu::MarkingMenu(QPoint global, const QList<MarkItem>& items, QWidget* owner, bool hotbox_zone, bool center_list)
     : QWidget(owner), items_(items),
       opening_point_(global), hotbox_zone_(hotbox_zone), center_list_(center_list) {
+    setCursor(Qt::ArrowCursor);
     setMouseTracking(true);
     setFocusPolicy(Qt::StrongFocus);
-    if (hotbox_zone_) {
+    {
         QFont text = font();
         text.setPixelSize(11);
-        text.setBold(true);
+        if (hotbox_zone_) text.setBold(true);
         setFont(text);
     }
     QFontMetrics fm(font());
     // Lay out round a centre, then size the window to fit.
     QList<QRect> rs;
     // A menu with nothing round the compass (a submenu's list) starts just under the cursor.
-    bool compass = false;
-    int list_w = 140;
+    compass_ = false;
+    for (const MarkItem& it : items_) compass_ |= it.dir >= 0;
+    int list_w = 40;
     for (const MarkItem& it : items_) {
-        compass |= it.dir >= 0;
-        if (it.dir < 0) list_w = qMax(list_w, fm.horizontalAdvance(it.label) + 24 + (it.checkable || !it.icon.isNull() ? 18 : 0) + (it.sub.isEmpty() ? 0 : 14) + (it.option ? 22 : 0));
+        if (it.dir < 0) {
+            const int w = kListLeft + fm.horizontalAdvance(it.label) + kListRight
+                + ((it.option || it.optionBox) ? 12 : 0) + (!it.sub.isEmpty() ? 12 : 0);
+            list_w = qMax(list_w, w);
+        }
     }
-    const int list_x = compass && center_list_ ? -list_w / 2 : -85;
-    int list_y = compass ? 2 * kRow + kH + 10 : 14;
+    const int list_x = compass_ ? -list_w / 2 : -list_w / 2;
+    int list_y = compass_ ? 88 : 14;
     QList<QRect> rules;
     for (const MarkItem& it : items_) {
-        int w = fm.horizontalAdvance(it.label) + (hotbox_zone_ ? 50 : 24)
-            + (it.checkable || !it.icon.isNull() ? 18 : 0) + (it.sub.isEmpty() || hotbox_zone_ ? 0 : 14) + (it.option ? 22 : 0);
         QRect r;
         if (it.dir >= 0) {
-            // The reference's compass (#183): five rows a little over an item apart, north and south centred over the
-            // dot, the sides with their near edge on a narrow ellipse.
-            static const int rows[8] = {-2, -1, 0, 1, 2, 1, 0, -1};
-            const double a = it.dir * M_PI / 4.0;
-            const int x = int(std::lround(std::sin(a) * kSide)), y = rows[it.dir] * kRow;
-            int left = it.dir == 0 || it.dir == 4 ? x - w / 2 : (it.dir < 4 ? x : x - w);
+            // Widths use the reference's 25/24 side padding; the compass rows and near edges are fixed by direction.
+            int icon_extra = it.option ? 4 : 0;
+            int w = qMax(24, fm.horizontalAdvance(it.label) + (hotbox_zone_ ? 50 : 49) + icon_extra);
+            if (it.checkable) w = qMax(w, fm.horizontalAdvance(it.label) + 49 + 11);
+            if (it.width > 0) w = it.width;
             const int h = hotbox_zone_ ? 21 : kH;
-            r = QRect(left, y - h / 2, w, h);
+            const int cx = kSideX[it.dir], cy = kRowY[it.dir];
+            int left;
+            if (it.dir == 0 || it.dir == 4) left = -w / 2;
+            else if (it.dir < 4) left = cx;
+            else left = cx - w + 1;
+            r = QRect(left, cy - h / 2, w, h);
         } else {
-            if (it.separator) {
-                rules.append(QRect(list_x, list_y, list_w, 7));
-                list_y += 7;
+            if (it.section) {
+                r = QRect(list_x, list_y, list_w, 14);
+                list_y += 16;
+            } else {
+                if (it.separator && !rs.isEmpty()) {
+                    list_y += 5;
+                    rules.append(QRect(list_x, list_y - 4, list_w, 1));
+                }
+                r = QRect(list_x, list_y, list_w, kListH);
+                list_y += 20;
             }
-            r = QRect(list_x, list_y, list_w, kH);
-            list_y += kH;
         }
         rs.append(r);
     }
+    list_bg_ = QRect();
+    bool first_list = true;
+    for (int i = 0; i < items_.size(); ++i) {
+        if (items_[i].dir >= 0) continue;
+        if (first_list) {
+            list_bg_ = rs[i];
+            first_list = false;
+        } else {
+            list_bg_ = list_bg_.united(rs[i]);
+        }
+    }
     QRect bound(-6, -6, 12, 12);
     for (const QRect& r : rs) bound = bound.united(r);
+    if (!list_bg_.isNull()) bound = bound.united(list_bg_);
     const QRect area = QRect(owner->mapToGlobal(QPoint()), owner->size()).adjusted(4, 4, -4, -4);
     if (area.width() >= bound.width())
         global.setX(qBound(area.left() - bound.left(), global.x(), area.right() - bound.right()));
@@ -148,6 +175,7 @@ MarkingMenu::MarkingMenu(QPoint global, const QList<MarkItem>& items, QWidget* o
     center_ = -bound.topLeft();
     for (QRect& r : rs) r.translate(center_);
     for (QRect& r : rules) r.translate(center_);
+    if (!list_bg_.isNull()) list_bg_.translate(center_);
     rects_ = rs;
     rules_ = rules;
     resize(bound.size());
@@ -227,7 +255,7 @@ void MarkingMenu::back_to_parent() {
 
 QRect MarkingMenu::option_box(int i) const {
     const QRect r = rects_[i];
-    return QRect(r.right() - 17, r.center().y() - 5, 11, 11);
+    return QRect(r.right() - 15, r.top() + 4, 11, 11);
 }
 
 void MarkingMenu::pick(int i, bool option) {
@@ -239,8 +267,8 @@ void MarkingMenu::pick(int i, bool option) {
     close();
     parents().clear();
     if (i < 0) return;
-    if (option && items_[i].option) {
-        items_[i].option();
+    if (option && (items_[i].option || items_[i].optionBox)) {
+        if (items_[i].optionEnabled && items_[i].option) items_[i].option();
         return;
     }
     if (items_[i].fn) {
@@ -253,42 +281,78 @@ void MarkingMenu::pick(int i, bool option) {
 void MarkingMenu::paintEvent(QPaintEvent*) {
     update_menu_overlays(window());
     QPainter p(this);
-    p.setRenderHint(QPainter::Antialiasing);
+    p.setRenderHint(QPainter::Antialiasing, true);
     if (hotbox_zone_) {
         p.setPen(QPen(QColor(215, 215, 215), 1));
         if (has_back_) p.drawLine(back_, center_);
         if (hover_ >= 0 && dragged_) p.drawLine(center_, cursor_);
     }
-    p.setPen(QPen(QColor(30, 30, 30), 1.0));
-    const QColor hotbox_dot(112, 112, 112);
-    p.setBrush(hotbox_zone_ ? hotbox_dot : QColor(200, 200, 200));
-    const int dot = hotbox_zone_ ? 6 : 4;
-    p.drawEllipse(center_, dot, dot);
+    // The cursor dot: 11 pixels across, flat grey, as the reference draws it.
+    p.setRenderHint(QPainter::Antialiasing, false);
+    p.setPen(Qt::NoPen);
+    p.setBrush(hotbox_zone_ ? QColor(112, 112, 112) : QColor(128, 128, 128));
+    p.drawEllipse(center_ - QPoint(5, 5), 10, 10);
     if (!hotbox_zone_ && hover_ >= 0 && items_[hover_].dir >= 0) {
+        p.setRenderHint(QPainter::Antialiasing, true);
         p.setPen(QPen(QColor(230, 230, 230), 1.5));
         p.drawLine(center_, rects_[hover_].center());
+        p.setRenderHint(QPainter::Antialiasing, false);
     }
     if (has_back_) {
         p.setPen(QPen(QColor(30, 30, 30), 1.0));
-        p.setBrush(hotbox_zone_ ? hotbox_dot : QColor(160, 160, 160));
-        p.drawEllipse(back_, dot, dot);
+        p.setBrush(hotbox_zone_ ? QColor(112, 112, 112) : QColor(160, 160, 160));
+        p.drawEllipse(back_, 4, 4);
+    }
+    // List background is one continuous panel in the reference; rows are packed with 1 px between and a 5 px rule gap.
+    if (!list_bg_.isNull()) {
+        p.fillRect(list_bg_, QColor(82, 82, 82));
+        for (const QRect& r : rules_) {
+            p.fillRect(QRect(list_bg_.left(), r.top(), list_bg_.width(), 1), QColor(111, 111, 111));
+        }
     }
     for (int i = 0; i < items_.size(); ++i) {
         const MarkItem& it = items_[i];
         QRect r = rects_[i];
-        bool hot = i == hover_;
-        p.setPen(QPen(QColor(25, 25, 25), 1.0));
-        p.setBrush(hot ? QColor(82, 133, 166) : QColor(78, 78, 78));
-        if (hotbox_zone_) p.drawRect(r.adjusted(0, 0, -1, -1));
-        else p.drawRoundedRect(r, 2, 2);
-        const QColor ink = it.enabled ? (hot ? QColor(Qt::white) : QColor(225, 225, 225)) : QColor(130, 130, 130);
+        bool hot = i == hover_ && !it.section;
+        if (it.section) {
+            p.setPen(QColor(150, 150, 150));
+            QFont sf = font();
+            sf.setItalic(true);
+            sf.setPixelSize(10);
+            p.setFont(sf);
+            const QFontMetrics sfm(sf);
+            const QString label = it.label;
+            p.drawText(QRect(r.left() + 6, r.top(), r.width() - 12, r.height()), Qt::AlignVCenter | Qt::AlignLeft, label);
+            const int lx = r.left() + 6 + sfm.horizontalAdvance(label) + 8;
+            if (lx < r.right() - 6) {
+                p.setPen(QColor(111, 111, 111));
+                p.drawLine(QPoint(lx, r.center().y()), QPoint(r.right() - 6, r.center().y()));
+            }
+            p.setFont(font());
+            continue;
+        }
+        if (it.dir >= 0) {
+            p.setPen(Qt::NoPen);
+            p.setBrush(hot ? QColor(82, 133, 166) : QColor(82, 82, 82));
+            if (hotbox_zone_) p.setBrush(hot ? QColor(82, 133, 166) : QColor(78, 78, 78));
+            p.drawRect(r);
+            if (hotbox_zone_) {
+                p.setPen(QPen(QColor(25, 25, 25), 1.0));
+                p.setBrush(Qt::NoBrush);
+                p.drawRect(r.adjusted(0, 0, -1, -1));
+            }
+        } else if (hot) {
+            p.setPen(Qt::NoPen);
+            p.setBrush(QColor(82, 133, 166));
+            p.drawRect(QRect(r.left(), r.top(), r.width(), kListH));
+        }
+        const QColor ink = it.enabled ? (hot ? QColor(Qt::white) : QColor(238, 238, 238)) : QColor(125, 125, 125);
         p.setPen(ink);
         QString text = it.label;
-        int left = 10;
+        int left = r.left() + 24;
         if (it.checkable) {
-            // A box, ticked when on, as the reference draws its option items.
-            QRect box(r.left() + 8, r.center().y() - 5, 11, 11);
-            p.setPen(QPen(QColor(20, 20, 20), 1.0));
+            const QRect box(r.left() + 4, r.top() + 4, 11, 11);
+            p.setPen(QPen(QColor(187, 187, 187), 1.0));
             p.setBrush(QColor(48, 48, 48));
             p.drawRect(box);
             if (it.checked) {
@@ -296,35 +360,37 @@ void MarkingMenu::paintEvent(QPaintEvent*) {
                 p.drawPolyline(QPolygon({box.topLeft() + QPoint(2, 5), box.topLeft() + QPoint(5, 8), box.topLeft() + QPoint(9, 2)}));
             }
             p.setPen(ink);
-            left = 26;
+            left = r.left() + 24;
         } else if (!it.icon.isNull()) {
-            it.icon.paint(&p, QRect(r.left() + 6, r.center().y() - 7, 14, 14),
-                          Qt::AlignCenter, it.enabled ? QIcon::Normal : QIcon::Disabled);
-            left = 24;
+            const QIcon::Mode mode = it.enabled ? QIcon::Normal : QIcon::Disabled;
+            it.icon.paint(&p, QRect(r.left() + 4, r.top() + 1, 16, 16), Qt::AlignCenter, mode);
+            left = r.left() + 24;
         } else if (it.checked) {
             text = QString::fromUtf8("✓ ") + text;
         }
+        const bool hasOption = it.option || it.optionBox;
+        int rightPad = hasOption ? 20 : 6;
+        if (!it.sub.isEmpty()) rightPad = qMax(rightPad, 16);
         if (hotbox_zone_) p.drawText(r, Qt::AlignCenter, text);
-        else p.drawText(r.adjusted(left, 0, -6, 0), Qt::AlignVCenter | Qt::AlignLeft, text);
-        if (it.option) {
+        else {
+            p.setRenderHint(QPainter::Antialiasing, true);
+            p.drawText(QRect(left, r.top(), r.right() - left - rightPad, kH), Qt::AlignVCenter | Qt::AlignLeft, text);
+            p.setRenderHint(QPainter::Antialiasing, false);
+        }
+        if (hasOption) {
             const QRect box = option_box(i);
-            p.setPen(QPen(ink, 1.0));
+            const bool optionOn = it.enabled && it.optionEnabled;
+            p.setPen(QPen(optionOn ? QColor(187, 187, 187) : QColor(110, 110, 110), 1.0));
             p.setBrush(Qt::NoBrush);
-            p.drawRect(box);
+            p.drawRect(box.adjusted(0, 0, -1, -1));
         }
         if (!it.sub.isEmpty()) {
-            const int x = r.right() - 11, y = r.center().y();
+            const int right = r.right() - (hasOption ? 2 : 0);
+            const int cy = r.top() + 8;
             p.setPen(Qt::NoPen);
             p.setBrush(ink);
-            p.drawPolygon(QPolygon({QPoint(x, y - 4), QPoint(x + 5, y), QPoint(x, y + 4)}));
+            p.drawPolygon(QPolygon({QPoint(right - 12, cy - 3), QPoint(right - 8, cy), QPoint(right - 12, cy + 3)}));
         }
-    }
-    for (const QRect& r : rules_) {
-        p.setPen(Qt::NoPen);
-        p.setBrush(QColor(78, 78, 78));
-        p.drawRect(r);
-        p.setPen(QPen(QColor(112, 112, 112), 1.0));
-        p.drawLine(r.left() + 6, r.center().y(), r.right() - 6, r.center().y());
     }
 }
 
@@ -348,6 +414,14 @@ void MarkingMenu::mouseMoveEvent(QMouseEvent* e) {
     const bool repaint = h != hover_ || (hotbox_zone_ && pos != cursor_);
     hover_ = h;
     cursor_ = pos;
+    int tip_i = h;
+    if (tip_i < 0)
+        for (int i = 0; i < rects_.size(); ++i)
+            if (rects_[i].contains(pos)) { tip_i = i; break; }
+    if (tip_i >= 0 && (items_[tip_i].option || items_[tip_i].optionBox) && !items_[tip_i].optionEnabled && option_box(tip_i).adjusted(-4, -6, 6, 6).contains(pos))
+        setToolTip(items_[tip_i].optionTip);
+    else if (tip_i >= 0 && !items_[tip_i].tip.isEmpty()) setToolTip(items_[tip_i].tip);
+    else setToolTip(QString());
     if (repaint) update();
     // On a submenu's own item, its menu opens there once the pointer rests on it, so the list under a compass
     // item can still be reached by passing over it, as in the reference.
@@ -370,7 +444,7 @@ void MarkingMenu::mouseReleaseEvent(QMouseEvent* e) {
     qint64 held = QDateTime::currentMSecsSinceEpoch() - opened_ms_;
     // A quick click leaves the menu open for a second click.
     if (i < 0 && !dragged_ && held < 400) return;
-    pick(i, i >= 0 && items_[i].option && option_box(i).adjusted(-4, -6, 6, 6).contains(pos));
+    pick(i, i >= 0 && (items_[i].option || items_[i].optionBox) && option_box(i).adjusted(-4, -6, 6, 6).contains(pos));
 }
 
 void MarkingMenu::mousePressEvent(QMouseEvent* e) {

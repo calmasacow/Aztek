@@ -1,0 +1,48 @@
+// PolygonsSelectMenu: the polygon select menu. It holds the component masks, the border and shortest-path tools, the
+// selection conversions, the grow and shrink rows, the contiguous-edge rows and the selection constraints.
+
+global proc PolygonsSelectMenu(string $parent)
+{
+    if (!`isTrue "PolygonsExists"`)
+        return;
+    setParent -menu $parent;
+    if (`menu -query -numberOfItems $parent` != 0)
+        return;
+
+    menuItem -label "Object/Component" -image "polyObjectComponent.png" -command "SelectToggleMode";
+    menuItem -label "Vertices" -image "polySelectVertex.png" -command "SelectVertexMask";
+    menuItem -label "Edges" -image "polySelectEdge.png" -command "SelectEdgeMask";
+    menuItem -label "Faces" -image "polySelectFace.png" -command "SelectFacetMask";
+    menuItem -label "Multi-Component" -image "polyMultiComponent.png" -command "SelectMultiComponentMask"
+        -enable `pluginInfo -query -loaded "modelingToolkit"`;
+    menuItem -label "UVs" -image "polySelectUV.png" -command "SelectUVMask";
+    menuItem -label "Vertex Faces" -image "polySelectVertexFace.png" -command "SelectVertexFaceMask";
+    menuItem -divider true;
+    menuItem -label "Select Border Edge Tool" -image "polySelectEdgeBorder.png" -command "selectBorderEdgeCtx";
+    menuItem -label "Select Shortest Edge Path Tool" -image "selectEdgePath.png" -command "selectShortestEdgePathCtx";
+    menuItem -divider true;
+    menuItem -label "Convert Selection" -subMenu true;
+    string $commands[] = {"ConvertSelectionToVertices", "ConvertSelectionToVertexFaces",
+                          "ConvertSelectionToVertexPerimeter", "ConvertSelectionToUVs",
+                          "ConvertSelectionToShell", "ConvertSelectionToShellBorder",
+                          "ConvertSelectionToUVPerimeter", "ConvertSelectionToUVEdgeLoop",
+                          "ConvertSelectionToEdges", "ConvertSelectionToEdgeLoop",
+                          "ConvertSelectionToEdgeRing", "ConvertSelectionToContainedEdges",
+                          "ConvertSelectionToEdgePerimeter", "ConvertSelectionToFaces",
+                          "ConvertSelectionToFacePath", "ConvertSelectionToContainedFaces"};
+    for ($command in $commands)
+        menuItem -label $command -command $command;
+    setParent -menu ..;
+    menuItem -divider true;
+    menuItem -label "Grow Selection Region" -image "polyGrowSelection.png" -command "polySelectConstraint -pp 1";
+    menuItem -label "Grow Loop Selection Region" -command "polySelectConstraint -pp 1";
+    menuItem -label "Shrink Selection Region" -image "polyShrinkSelection.png" -command "polySelectConstraint -pp 2";
+    menuItem -label "Shrink Loop Selection Region" -command "polySelectConstraint -pp 2";
+    menuItem -label "Select Selection Boundary" -image "polySelectBoundary.png" -command "polySelectConstraint -pp 3";
+    menuItem -label "Select Contiguous Edges" -image "polyLoopEdge.png" -command "polySelectContiguousEdges";
+    menuItem -optionBox true -image "polyLoopEdge.png" -command "polySelectContiguousEdgesOptions";
+    menuItem -divider true;
+    menuItem -label "Selection Constraints" -image "polySelectUsingConstraints.png"
+        -command "polySelectConstraintPanel";
+    setParent -menu ..;
+}

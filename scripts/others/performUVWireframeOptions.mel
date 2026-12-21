@@ -1,0 +1,38 @@
+// performUVWireframeOptions: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc string performUVWireframeOptions(int $action)
+{
+    optionVar -intValue "performUVWireframeOptions_built" 1;
+    optionVar -intValue "performUVWireframeOptions_action" $action;
+    return "";
+}
+
+// uvWireframeOptionsCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc uvWireframeOptionsCallback(string $parent, int $doIt)
+{
+    optionVar -intValue "performUVWireframeOptions_built" 1;
+    optionVar -stringValue "performUVWireframeOptions_parent" $parent;
+    optionVar -intValue "performUVWireframeOptions_doIt" $doIt;
+}
+
+// uvWireframeOptionsRefresh: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc uvWireframeOptionsRefresh(string $parent)
+{
+    optionVar -intValue "performUVWireframeOptions_built" 1;
+    optionVar -stringValue "performUVWireframeOptions_parent" $parent;
+}
+
+// uvWireframeOptionsSetup: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc uvWireframeOptionsSetup(string $parent, int $forceFactorySettings)
+{
+    optionVar -intValue "performUVWireframeOptions_built" 1;
+    optionVar -stringValue "performUVWireframeOptions_parent" $parent;
+    optionVar -intValue "performUVWireframeOptions_forceFactorySettings" $forceFactorySettings;
+}

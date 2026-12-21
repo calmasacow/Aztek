@@ -1,0 +1,51 @@
+// buildShadingMM: the viewport shading marking menu. Each item sets a display appearance on the focused model panel;
+// the active-only items apply to the selected objects, the others to every object. The wireframe, point and bounding box
+// modes also put the default lights and no textures back, the way the reference leaves the panel readable.
+
+// Sets a display appearance on the focused model panel, if the focused panel is one.
+global proc doShadingMenuStyle(string $mode, int $isActiveOnly)
+{
+	string $panel = "";
+	catchQuiet($panel = `getPanel -withFocus`);
+	if ($panel == "")
+		return;
+	string $kind = "";
+	catchQuiet($kind = `getPanel -to $panel`);
+	if ($kind != "modelPanel")
+		return;
+
+	catchQuiet(`modelEditor -edit -displayAppearance $mode -activeOnly $isActiveOnly $panel`);
+
+	switch ($mode) {
+		case "boundingBox":
+		case "points":
+		case "wireframe":
+			catchQuiet(`modelEditor -edit -displayLights "default" -displayTextures off $panel`);
+			break;
+	}
+}
+
+global proc buildShadingMM()
+{
+	if (`popupMenu -exists tempMM`)
+		deleteUI tempMM;
+
+	popupMenu -mm 1 -b 1 -aob 1 -p `findPanelPopupParent` tempMM;
+
+	menuItem -radialPosition "N" -label "Points"
+		-command ("doShadingMenuStyle \"points\" 0");
+	menuItem -radialPosition "NE" -label "Smooth Shade Selected"
+		-command ("doShadingMenuStyle \"smoothShaded\" 1");
+	menuItem -radialPosition "E" -label "Smooth Shade All"
+		-command ("doShadingMenuStyle \"smoothShaded\" 0");
+	menuItem -radialPosition "SE" -label "Flat Shade All"
+		-command ("doShadingMenuStyle \"flatShaded\" 0");
+	menuItem -radialPosition "S" -label "Flat Shade Selected"
+		-command ("doShadingMenuStyle \"flatShaded\" 1");
+	menuItem -radialPosition "SW" -label "Bounding Box"
+		-command ("doShadingMenuStyle \"boundingBox\" 0");
+	menuItem -radialPosition "W" -label "Wireframe"
+		-command ("doShadingMenuStyle \"wireframe\" 0");
+
+	setParent -menu ..;
+}

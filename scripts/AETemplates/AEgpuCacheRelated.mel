@@ -4,8 +4,8 @@
 global proc string[] AEgpuCacheRelated(string $node)
 {
 	string $related[0] = {$node};
-	string $tabNodes[] = `defaultNavigation -ren -d $node`;
-	string $preferred = `defaultNavigation -dwn -d $node`;
+	string $tabNodes[] = `defaultNavigation -relatedNodes -destination $node`;
+	string $preferred = `defaultNavigation -defaultWorkingNode -destination $node`;
 	for ($tab in $tabNodes)
 		$related[size($related)] = $tab;
 	string $plugs[] = `listConnections -source false -shapes true -destination true $node`;

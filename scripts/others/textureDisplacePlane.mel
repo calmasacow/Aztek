@@ -1,0 +1,15 @@
+// textureDisplacePlane: make a plane whose points follow the luminance of a texture.
+global proc textureDisplacePlane(int $res, string $texture)
+{
+    if (!`objExists $texture`) { error ("No texture node named " + $texture + "."); return; }
+    string $made[] = `polyPlane -w 1 -h 1 -sx $res -sy $res -ax 0 1 0 -cuv 1 -ch 1`;
+    if (size($made) == 0) return;
+    string $plane = $made[0];
+    int $count = ($res + 1) * ($res + 1);
+    string $expr = "float $u, $v;\nfloat $dummy = " + $texture + ".outColorR;\n";
+    float $minU = 0.0; float $minV = 0.0; float $maxU = 1.0; float $maxV = 1.0;
+    $expr += ("float $disp[] = `colorAtPoint -mu " + $minU + " -mv " + $minV + " -xu " + $maxU
+        + " -xv " + $maxV + " -su " + ($res + 1) + " -sv " + ($res + 1) + " " + $texture + "`;\n");
+    for ($i = 0; $i < $count; $i++) $expr += ($plane + ".pnts[" + $i + "].pnty = $disp[" + $i + "];\n");
+    catchQuiet(`expression -s $expr`);
+}

@@ -1,0 +1,13 @@
+// AEnonExtendedLightShapeShadowAttr: the radius and soft-shadow rows of a light that is not an area light.
+
+global proc AEnonExtendedLightShapeShadowAttr(string $nodeName)
+{
+	string $type = `nodeType $nodeName`;
+	if ($type == "volumeLight")
+		AEtRows({"lightRadius", "lightAngle"});
+	else if ($type != "areaLight")
+		AEtRows({"lightRadius"});
+	else
+		AEtHide({"lightRadius"});
+	AEtHide({"castSoftShadows"});
+}

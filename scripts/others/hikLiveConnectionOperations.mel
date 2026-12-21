@@ -1,0 +1,148 @@
+// hikLiveConnectionOperations: sending a Humanoid IK character to a live connection. The send locks the character's
+// definition, starts a stream of its hips and registers an acknowledgement that makes the character live. This host has no
+// live connection plug-in, so the send is recorded, the character is left as it was and a warning says so.
+
+// Loads the state client helpers when they are not sourced yet.
+global proc hikLiveEnsureUtils()
+{
+	if (!`exists hikGetLiveStateClient`)
+		catchQuiet(eval("source \"hikLiveConnectionUtils\""));
+}
+
+// The server address from the live connection page, or 127.0.0.1 when the field is empty.
+global proc string hikLiveServerAddress(string $character)
+{
+	string $field = $character + "serverNameTextField";
+	string $address = "";
+	if (`textField -exists $field`)
+		catchQuiet($address = `textField -query -text $field`);
+	if ($address == "")
+		$address = "127.0.0.1";
+	return $address;
+}
+
+// Puts the server address on the live state client when the character has one.
+global proc hikLiveSetServerAddress(string $character, string $address)
+{
+	string $client = hikGetLiveStateClient($character, 0);
+	if ($client == "" || !`attributeExists "serverName" $client`)
+		return;
+	string $current = "";
+	catchQuiet($current = `getAttr ($client + ".serverName")`);
+	if ($current != $address)
+		catchQuiet(`setAttr ($client + ".serverName") -type "string" $address`);
+}
+
+// Makes the character live once the other application answers. Kept for the acknowledgement callback.
+global proc hikDoLiveAcknowledgmentMakeCharacterLive(string $character, int $id, int $errorCode)
+{
+	hikLiveEnsureUtils();
+	if ($character != "" && `objExists $character`) {
+		if (`exists hikSetLiveCharacterInput`)
+			catchQuiet(`hikSetLiveCharacterInput($character)`);
+		if (`exists hikUpdateLiveConnectionUI`)
+			catchQuiet(`hikUpdateLiveConnectionUI()`);
+	}
+	optionVar -stringValue hikLiveLastAcknowledged $character;
+	optionVar -intValue hikLiveLastError $errorCode;
+
+	if (`exists OneClickAcknowledgeCallback`)
+		catchQuiet(`OneClickAcknowledgeCallback -deleteCallback $id`);
+
+	string $current = "";
+	if (`exists hikGetCurrentCharacter`)
+		catchQuiet($current = hikGetCurrentCharacter());
+	if ($current != "" && `exists hikSetCurrentSourceFromCharacter`)
+		catchQuiet(`hikSetCurrentSourceFromCharacter($current)`);
+	if (`exists hikUpdateSourceList`)
+		catchQuiet(`hikUpdateSourceList()`);
+	if (`exists hikUpdateContextualUI`)
+		catchQuiet(`hikUpdateContextualUI()`);
+	if (`exists hikEnableDisableLiveConnectionButton`)
+		catchQuiet(`hikEnableDisableLiveConnectionButton(1, $character)`);
+	else
+		optionVar -intValue ("hikLiveSendEnabled_" + $character) 1;
+}
+
+// Sends the character to the live connection: locks its definition, keeps the server address, and starts the stream when
+// the plug-in is there.
+global proc hikDoLiveSendAndConnectCharacter(string $character)
+{
+	hikLiveEnsureUtils();
+	if (`exists hikEnableDisableLiveConnectionButton`)
+		catchQuiet(`hikEnableDisableLiveConnectionButton(0, $character)`);
+	else
+		optionVar -intValue ("hikLiveSendEnabled_" + $character) 0;
+
+	// An unlocked definition cannot be sent.
+	int $locked = 1;
+	if (`exists hikIsDefinitionLocked`)
+		catchQuiet($locked = hikIsDefinitionLocked($character));
+	if (!$locked) {
+		if (`exists hikToggleLockDefinition`)
+			catchQuiet(`hikToggleLockDefinition()`);
+		if (`exists hikIsDefinitionLocked`)
+			catchQuiet($locked = hikIsDefinitionLocked($character));
+		if (!$locked) {
+			if (`exists hikEnableDisableLiveConnectionButton`)
+				catchQuiet(`hikEnableDisableLiveConnectionButton(1, $character)`);
+			else
+				optionVar -intValue ("hikLiveSendEnabled_" + $character) 1;
+			warning ("The definition of " + $character + " is not locked, so it was not sent.\n");
+			return;
+		}
+	}
+
+	string $address = hikLiveServerAddress($character);
+	optionVar -stringValue ("hikLiveServer_" + $character) $address;
+	hikLiveSetServerAddress($character, $address);
+
+	// The live connection plug-in and its commands.
+	int $live = 0;
+	catchQuiet($live = `pluginInfo -query -loaded "OneClick"`);
+	if (!$live)
+		catchQuiet(`loadPlugin "OneClick"`);
+	catchQuiet($live = `pluginInfo -query -loaded "OneClick"`);
+
+	string $current[] = {};
+	catchQuiet($current = `ls -selection`);
+	string $hips[] = {};
+	catchQuiet($hips = `listConnections -destination false -source true ($character + ".Hips")`);
+
+	if ($live && size($hips)) {
+		catchQuiet(`select -replace $hips[0]`);
+		string $client = hikGetLiveStateClient($character, 1);
+		string $remote = $address;
+		if ($client != "" && `attributeExists "serverName" $client`)
+			catchQuiet($remote = `getAttr ($client + ".serverName")`);
+		if (`exists OneClickMotionBuilderSendToCurrentScene`)
+			catchQuiet(`OneClickMotionBuilderSendToCurrentScene($remote)`);
+		int $id = 0;
+		if (`exists OneClickAcknowledgeCallback`)
+			catchQuiet($id = `OneClickAcknowledgeCallback -registerCallback ("hikDoLiveAcknowledgmentMakeCharacterLive " + $character)`);
+		if (`exists OneClickSetupMotionBuilderCharacterStream`)
+			catchQuiet(`OneClickSetupMotionBuilderCharacterStream($character, $id, $remote)`);
+		catchQuiet(`select -replace $current`);
+	} else {
+		catchQuiet(`select -replace $current`);
+		warning ("This host has no live connection plug-in, so " + $character + " was not sent.\n");
+	}
+
+	// Send the button back on after a moment, in case the other application says nothing.
+	string $command = "hikLiveSendTimeout(\"" + $character + "\");";
+	if (`exists hikExecuteDelayedCommand`)
+		catchQuiet(`hikExecuteDelayedCommand(5, $command)`);
+	else
+		catchQuiet(`evalDeferred($command)`);
+}
+
+// Puts the send button back on after the wait for an acknowledgement.
+global proc hikLiveSendTimeout(string $character)
+{
+	if (`optionVar -exists ("hikLiveAcknowledged_" + $character)`)
+		return;
+	if (`exists hikEnableDisableLiveConnectionButton`)
+		catchQuiet(`hikEnableDisableLiveConnectionButton(1, $character)`);
+	else
+		optionVar -intValue ("hikLiveSendEnabled_" + $character) 1;
+}

@@ -1,0 +1,7 @@
+// AEnucleusRelated: a nucleus and the dynamics nodes around it.
+
+global proc string[] AEnucleusRelated(string $nNode)
+{
+	string $types[] = {"nucleus", "nCloth", "nRigid", "dynamicConstraint", "hairSystem"};
+	return getNucleusRelated($nNode, $types, $nNode, 1);
+}

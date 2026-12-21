@@ -1,0 +1,12 @@
+global proc dynExecuteEmitterCommands(int $isCreate, string $emitterCmd, int $createNParticle)
+{
+    optionVar -intValue "dynExecuteEmitterCommands_built" 1;
+    optionVar -intValue "dynExecuteEmitterCommands_isCreate" $isCreate;
+    optionVar -stringValue "dynExecuteEmitterCommands_emitterCmd" $emitterCmd;
+    optionVar -intValue "dynExecuteEmitterCommands_createNParticle" $createNParticle;
+    if ($emitterCmd == "")
+        return;
+    if (!`exists performDynamics_executeEmitter`)
+        source performDynamics;
+    performDynamics_executeEmitter($isCreate, $emitterCmd, $createNParticle);
+}

@@ -256,6 +256,19 @@ fn selected(s: &mut Session, path: &str, which: &str) -> Vec<String> {
     out
 }
 
+// A deselection and reselection can both happen before the shell next refreshes.
+pub(crate) fn clear_picks() {
+    crate::viewport::set_channel_tool("");
+    PICKS.with(|p| {
+        let mut p = p.borrow_mut();
+        if !p.attrs.is_empty() || !p.plugs.is_empty() {
+            p.attrs.clear();
+            p.plugs.clear();
+            p.serial += 1;
+        }
+    });
+}
+
 /// What the shell picked: attribute names, and the plugs of input and output nodes.
 pub fn shell_picks(arg: &str) {
     let v: Value = serde_json::from_str(arg).unwrap_or(Value::Null);

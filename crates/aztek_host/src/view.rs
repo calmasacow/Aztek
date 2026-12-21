@@ -384,12 +384,9 @@ impl View {
             }
         }
         self.vp.node_lines = if self.vp.tool == Tool::ShowManip && !self.brush_adjust { crate::node_manip::draw_lines(core, &self.vp, self.dpr) } else { Vec::new() };
-        // B held: the falloff's reach as a circle on the surface under the mouse.
+        // B held: show the falloff at the selection pivot, or under the mouse without a pivot.
         if let (true, Some(px)) = (self.brush_adjust, self.soft_cursor) {
-            let (centre, normal) = match self.vp.brush_hit(&core.s, &items, px) {
-                Some((_, wp, n)) => (wp, n),
-                None => (self.vp.place_point(px), self.vp.cam.dir_to_eye()),
-            };
+            let (centre, normal) = self.vp.soft_circle(&mut core.s, &items, px);
             let r = aztek_scene::soft_select::state().1;
             let (u, v) = normal.normalize_or_zero().any_orthonormal_pair();
             let at = |k: i32| centre + (u * (k as f64 / 64.0 * std::f64::consts::TAU).cos() + v * (k as f64 / 64.0 * std::f64::consts::TAU).sin()) * r;
@@ -2062,22 +2059,15 @@ impl View {
                     self.vp.brush = self.vp.brush_hit(&core.s, &items, px).map(|x| (x.1, x.2));
                     return was || self.vp.brush.is_some();
                 }
-                if self.sculpt.is_some() {
-                    if let Some((_, wp, n)) = self.vp.brush_hit(&core.s, &items, px) {
+                if let Some(stroke) = &self.sculpt {
+                    let hit = if core.s.sculpt_ctx.tool == "grab" && !stroke.smooth {
+                        stroke.last.and_then(|anchor| self.vp.grab_hit(px, anchor))
+                    } else {
+                        self.vp.brush_hit(&core.s, &items, px).map(|(_, p, n)| (p, n))
+                    };
+                    if let Some((wp, n)) = hit {
                         self.sculpt_dab(core, wp, n);
                         self.vp.brush = Some((wp, n));
-                    } else if core.s.sculpt_ctx.tool == "grab" {
-                        // Grab keeps following off the surface, on the plane through the stroke's last point.
-                        if let (Some(l), Some((_, n))) = (self.sculpt.as_ref().and_then(|s| s.last), self.vp.brush) {
-                            let (o, d) = self.vp.cam.ray(px, self.vp.size());
-                            let den = d.dot(n);
-                            if den.abs() > 1e-6 {
-                                let t = (l - o).dot(n) / den;
-                                let wp = o + d * t;
-                                self.sculpt_dab(core, wp, n);
-                                self.vp.brush = Some((wp, n));
-                            }
-                        }
                     }
                     return true;
                 }
@@ -2950,8 +2940,7 @@ pub fn place_joint(core: &mut Core, at: DVec3) {
     let _ = core.exec_quiet("joint", json!({"args": [j], "edit": true, "orientJoint": "none"}), aztek_ops::CallSource::Script);
 }
 
-/// Enter in the joint tool ends the chain: an IK handle down it when the tool makes one, else the selection cleared so
-/// the next click starts a new chain. Nothing when no chain is being drawn.
+/// Enter selects the first joint placed in this chain unless the tool creates an IK handle.
 pub fn finish_joint_chain(core: &mut Core) {
     let chain = JOINT_CHAIN.with(|c| std::mem::take(&mut *c.borrow_mut()));
     if chain.is_empty() {
@@ -2966,7 +2955,7 @@ pub fn finish_joint_chain(core: &mut Core) {
             return;
         }
     }
-    let _ = core.exec("select", json!({"clear": true}));
+    let _ = core.exec("select", json!({"args": [chain[0]]}));
 }
 
 /// Component names with their mirror images, on meshes whose symmetry is on.

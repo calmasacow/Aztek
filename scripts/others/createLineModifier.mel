@@ -1,0 +1,36 @@
+// createLineModifier: makes a line modifier at the centre of the selected paint-effects geometry and connects it to
+// each shape. Paint effects are out of scope here, so without pfx geometry the request is recorded.
+
+global proc createLineModifier()
+{
+	string $geometry[] = `ls -selection -dag -type "pfxGeometry"`;
+	if (size($geometry) == 0) {
+		optionVar -intValue createLineModifierRequest 1;
+		warning "Select paint-effects geometry to modify.";
+		return;
+	}
+	float $box[] = `exactWorldBoundingBox`;
+	string $modifier = "";
+	catchQuiet($modifier = `createNode "lineModifier"`);
+	if ($modifier == "") {
+		optionVar -intValue createLineModifierRequest 1;
+		return;
+	}
+	catchQuiet(`move (($box[0] + $box[3]) * 0.5) (($box[1] + $box[4]) * 0.5) (($box[2] + $box[5]) * 0.5) $modifier`);
+	for ($shape in $geometry) {
+		int $count = 0;
+		catchQuiet($count = `getAttr -size ($shape + ".lineModifier")`);
+		int $i;
+		for ($i = 0; $i <= $count; $i++) {
+			string $input = $shape + ".lineModifier[" + $i + "]";
+			if ($i < $count) {
+				string $source = "";
+				catchQuiet($source = `connectionInfo -sourceFromDestination $input`);
+				if ($source != "")
+					continue;
+			}
+			catchQuiet(`connectAttr ($modifier + ".outLineModifier") $input`);
+			break;
+		}
+	}
+}

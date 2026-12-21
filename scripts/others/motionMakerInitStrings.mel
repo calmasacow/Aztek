@@ -1,0 +1,7 @@
+// motionMakerInitStrings: registers the motion maker plug-in's localized strings.
+
+global proc motionMakerInitStrings()
+{
+	if (`exists loadPluginLanguageResources`)
+		catchQuiet(`loadPluginLanguageResources("motionMaker", "motionMaker.pres.mel")`);
+}

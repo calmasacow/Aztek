@@ -1,0 +1,49 @@
+// runupTessellation: walks the frames, converts the tessellation for the camera and keeps the smallest chord
+// height on each surface.
+
+proc float min(float $a, float $b)
+{
+	return $a < $b ? $a : $b;
+}
+
+global proc runupTessellation(string $camera, float $start, float $end, float $by, string $surfaces[])
+{
+	global string $gMainProgressBar;
+	float $heights[];
+	int $ready = 0;
+	int $frames = (int)(($end - $start + 1) / $by);
+	if (`exists progressBar` && $gMainProgressBar != "")
+		catchQuiet(`progressBar -edit -beginProgress -isInterruptable true
+			-status "Evaluating Tessellation ..." -maxValue $frames $gMainProgressBar`);
+	for ($time = $start; $time <= $end; $time += $by) {
+		if ($gMainProgressBar != "" && `progressBar -query -isCancelled $gMainProgressBar`)
+			break;
+		if ($gMainProgressBar != "")
+			catchQuiet(`progressBar -edit -step 1 $gMainProgressBar`);
+		catchQuiet(`currentTime -edit $time`);
+		if (`exists convertTessellation`) {
+			if ($camera == "-allCameras")
+				catchQuiet(`convertTessellation -allCameras $surfaces`);
+			else
+				catchQuiet(`convertTessellation -camera $camera $surfaces`);
+		}
+		if ($ready) {
+			for ($i = 0; $i < size($surfaces); $i++) {
+				float $height = 0.0;
+				catchQuiet($height = `getAttr ($surfaces[$i] + ".chordHeight")`);
+				$heights[$i] = min($height, $heights[$i]);
+			}
+		} else {
+			for ($i = 0; $i < size($surfaces); $i++) {
+				$heights[$i] = 0.0;
+				catchQuiet($heights[$i] = `getAttr ($surfaces[$i] + ".chordHeight")`);
+			}
+			$ready = 1;
+		}
+	}
+	if (`exists progressBar` && $gMainProgressBar != "")
+		catchQuiet(`progressBar -edit -endProgress $gMainProgressBar`);
+	if ($ready)
+		for ($i = 0; $i < size($surfaces); $i++)
+			catchQuiet(`setAttr ($surfaces[$i] + ".chordHeight") $heights[$i]`);
+}

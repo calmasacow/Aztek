@@ -1,0 +1,19 @@
+// polyMergeEdgeValues: drive the merge edge page from the tool context.
+global proc polyMergeEdgeValues(string $toolName)
+{
+    if (`exists "toolPropertySetCommon"`)
+        catchQuiet(`toolPropertySetCommon($toolName, "polyMergeEdge.png", "MergeEdgeTool")`);
+    string $parent = `toolPropertyWindow -q -location`;
+    if (`formLayout -exists polyMergeEdge`) {
+        setParent ($parent + "|polyMergeEdge");
+        int $mode = 1;
+        catchQuiet($mode = `polyMergeEdgeCtx -q -mm $toolName`);
+        int $sel = ($mode == 1) ? 1 : (($mode == 0) ? 2 : 3);
+        if (`radioButtonGrp -exists mergeModeRadio`)
+            radioButtonGrp -e -select $sel
+                -on1 ("polyMergeEdgeCtx -e -mm 1 " + $toolName)
+                -on2 ("polyMergeEdgeCtx -e -mm 0 " + $toolName)
+                -on3 ("polyMergeEdgeCtx -e -mm 2 " + $toolName) mergeModeRadio;
+    }
+    if (`exists "toolPropertySelect"`) catchQuiet(`toolPropertySelect("polyMergeEdge")`);
+}

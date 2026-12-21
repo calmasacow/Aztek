@@ -1,0 +1,18 @@
+// regionSelectKeyValues: the region key selection tool property values: its icon and common page.
+
+global proc regionSelectKeyValues(string $toolName)
+{
+	string $parent = "";
+	catchQuiet($parent = `toolPropertyWindow -query -location`);
+	if ($parent != "")
+		setParent $parent;
+	string $tool = "";
+	catchQuiet($tool = `currentCtx`);
+	string $icon = "";
+	if ($tool != "" && `contextInfo -exists $tool`)
+		catchQuiet($icon = `contextInfo -query -image1 $tool`);
+	if (`exists toolPropertySetCommon`)
+		toolPropertySetCommon($toolName, $icon, "");
+	if (`exists toolPropertySelect`)
+		toolPropertySelect("regionSelectKey");
+}

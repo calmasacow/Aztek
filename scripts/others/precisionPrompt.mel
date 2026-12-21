@@ -1,0 +1,23 @@
+// precisionPrompt: asks for the decimal precision, between one and the maximum, and answers 0 when the
+// dialog is cancelled or the value is not a whole number in range.
+
+global proc int precisionPrompt(string $parent, int $oldPrecision, int $max)
+{
+	string $result = "";
+	if ($parent == "")
+		catchQuiet($result = `promptDialog -title "Change Precision" -message "Decimal places:"
+			-text $oldPrecision -button "OK" -button "Cancel" -defaultButton "OK"`);
+	else
+		catchQuiet($result = `promptDialog -title "Change Precision" -message "Decimal places:"
+			-text $oldPrecision -button "OK" -button "Cancel" -defaultButton "OK" -parent $parent`);
+	if ($result != "OK")
+		return 0;
+	string $typed = "";
+	catchQuiet($typed = `promptDialog -query -text`);
+	int $precision = (int)$typed;
+	if ($typed != (string)$precision || $precision < 1 || $precision > $max) {
+		warning ("The precision must be a whole number from 1 to " + $max + ".");
+		return 0;
+	}
+	return $precision;
+}

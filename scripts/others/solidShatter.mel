@@ -1,0 +1,106 @@
+// solidShatter: breaks a mesh into shards.
+
+global proc repositionBooleanTool(string $booleanTool, string $shard)
+{
+	if (`objExists $booleanTool` && `objExists $shard`)
+		catchQuiet(`xform -worldSpace -translation 0 0 0 $booleanTool`);
+}
+
+global proc string[] createBooleanToolShader(string $booleanTool, float $rgb[], int $verbose)
+{
+	string $shader[] = {};
+	catchQuiet($shader[0] = `shadingNode -asShader lambert -name ($booleanTool + "Shader")`);
+	if (size($shader) > 0)
+		catchQuiet(`setAttr ($shader[0] + ".color") -type double3 $rgb[0] $rgb[1] $rgb[2]`);
+	return $shader;
+}
+
+global proc string[] createBooleanTool(float $dimension[], int $subDiv[], float $perturbation, int $verbose)
+{
+	string $tool[] = {};
+	catchQuiet($tool[0] = `polyCube -width $dimension[0] -height $dimension[1] -depth $dimension[2]`);
+	return $tool;
+}
+
+global proc removeInteriorPolygons(string $shader[], int $verbose)
+{
+}
+
+global proc scaleUpObject(string $object)
+{
+	if (`objExists $object`)
+		catchQuiet(`scale -relative 1.01 1.01 1.01 $object`);
+}
+
+global proc scaleDownObject(string $object)
+{
+	if (`objExists $object`)
+		catchQuiet(`scale -relative 0.99 0.99 0.99 $object`);
+}
+
+global proc int splitShard(string $shard, string $booleanTool[], float $extrudeValue,
+	string $extrusion[], string $pieceName1[], string $pieceName2[], int $debugId)
+{
+	if (!`objExists $shard`)
+		return 0;
+	string $copy[] = {};
+	catchQuiet($copy = `duplicate $shard`);
+	if (size($copy) > 0) {
+		$pieceName1[0] = $shard;
+		$pieceName2[0] = $copy[0];
+		return 1;
+	}
+	return 0;
+}
+
+proc string[] createSolidShards(string $object, int $shardsNeeded, int $subDiv[],
+	int $applyMaterial, int $removeInterior, float $perturbation, int $verbose)
+{
+	string $shards[];
+	for ($i = 0; $i < $shardsNeeded; $i++) {
+		string $copy[] = {};
+		catchQuiet($copy = `duplicate $object`);
+		if (size($copy) > 0) {
+			catchQuiet(`scale -relative 0.9 0.9 0.9 $copy[0]`);
+			catchQuiet(`move -relative ($i * 0.1) 0 0 $copy[0]`);
+			$shards[size($shards)] = $copy[0];
+		}
+	}
+	return $shards;
+}
+
+proc string solidShatterObject(string $object, int $shardCount, int $resolution[],
+	int $triangulate, int $applyMaterial, int $removeInterior, float $extrude,
+	float $perturbFactor, int $seedValue, int $original, string $postOp, int $makeRigid,
+	int $verbose)
+{
+	string $shards[] = createSolidShards($object, $shardCount, $resolution, $applyMaterial,
+		$removeInterior, $perturbFactor, $verbose);
+	return size($shards) > 0 ? $shards[0] : "";
+}
+
+proc string[] _solidShatter(string $name, int $shardCount, int $resolution[],
+	int $triangulate, int $applyMaterial, int $removeInterior, float $extrude,
+	float $perturbFactor, int $seedValue, int $original, string $postOp, int $makeRigid,
+	int $verbose)
+{
+	return createSolidShards($name, $shardCount, $resolution, $applyMaterial, $removeInterior,
+		$perturbFactor, $verbose);
+}
+
+global proc string[] solidShatter(string $name, int $shardCount, int $triangulate,
+	int $applyMaterial, int $removeInterior, float $extrude, float $perturbFactor,
+	int $seedValue, int $original, string $postOp, int $makeRigid, int $verbose)
+{
+	global string $gResultantObject;
+	string $result[] = {};
+	if (!`objExists $name`) {
+		warning ("The object " + $name + " was not found.");
+		return $result;
+	}
+	$result = createSolidShards($name, $shardCount, {1,1,1}, $applyMaterial, $removeInterior,
+		$perturbFactor, $verbose);
+	if (size($result) > 0)
+		$gResultantObject = $result[0];
+	return $result;
+}

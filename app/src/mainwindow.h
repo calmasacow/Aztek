@@ -151,7 +151,7 @@ private:
 
     // State.
     void refresh_state();
-    void set_tool(const QString& tool);
+    void set_tool(QString tool);
     void set_mode(const QString& mode);
     void marking_menu(QPoint global, int mods);
     void repeat_last();
@@ -237,6 +237,7 @@ private:
     void save_preferences();
     void show_tool_settings();
     void show_dope_sheet();
+    void show_trax_editor();
     void show_node_editor();
     void show_hypershade();
     // Assigning materials, to the object under the marking menu or the selection when hit is empty.
@@ -264,6 +265,7 @@ private:
     QWidget* graph_window_ = nullptr;
     QWidget* uv_window_ = nullptr;
     QWidget* dope_window_ = nullptr;
+    QWidget* trax_window_ = nullptr;
     QWidget* node_window_ = nullptr;
     QWidget* hypershade_window_ = nullptr;
     CommandLine* command_line_ = nullptr;
@@ -309,6 +311,8 @@ private:
     QHash<QString, RuntimeCommand> runtime_;
     QList<HotkeyBinding> hotkeys_;
     QHash<int, QString> held_;
+    // True while routing a key to a panel, so its synthetic event is delivered there without re-entering key routing.
+    bool routing_key_ = false;
     // A key held for a drag in the view: move, rotate, scale, select (marking menu), scrub, nudgeKeys.
     QString view_hold_;
     // H held: whether a click opened the menu sets, so its release doesn't also show or hide (#175).

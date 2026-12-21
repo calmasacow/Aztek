@@ -1,0 +1,5 @@
+// AEabstractBaseCreateTemplate: the Attribute Editor page of the AEabstractBaseCreateTemplate node, built from the shared page helper.
+global proc AEabstractBaseCreateTemplate(string $nodeName)
+{
+	AEtCall("AEdependNodeTemplate", $nodeName);
+}

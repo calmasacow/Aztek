@@ -94,7 +94,7 @@ pub(crate) fn members(g: &mut Graph, n: NodeId) -> Vec<Member> {
     for x in deform::group(g, n) {
         let Some(mesh) = deform::mesh_fed_by(g, x) else { continue };
         let ids: Vec<u32> = crate::modifiers::cage(g, mesh).map(|m| (0..m.point_capacity()).filter(|&p| m.point_valid(p)).collect()).unwrap_or_default();
-        out.push(Member { node: mesh, kind: ComponentMode::Vertex, ids });
+        out.push(Member { node: mesh, kind: ComponentMode::Vertex, ids, plug: None });
     }
     out
 }
@@ -114,7 +114,7 @@ pub(crate) fn selected_components(g: &mut Graph, n: NodeId) -> Value {
         ids.sort_unstable();
         ids.dedup();
         if !ids.is_empty() {
-            out.push(Member { node: m.node, kind: ComponentMode::Vertex, ids });
+            out.push(Member { node: m.node, kind: ComponentMode::Vertex, ids, plug: None });
         }
     }
     json!(crate::object_sets::format(g, &out))

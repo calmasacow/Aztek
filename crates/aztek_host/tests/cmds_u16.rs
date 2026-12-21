@@ -87,7 +87,7 @@ fn mel_info_and_options() {
     ok(&mut c, "global proc u16First() {} global proc u16Second() {}");
     let procs = list(&ok(&mut c, "melInfo;"));
     assert!(procs.contains(&"u16First".to_string()) && procs.contains(&"u16Second".to_string()));
-    assert_eq!(ok(&mut c, "whatIs u16First;"), json!("Mel procedure entered interactively."));
+    assert_eq!(ok(&mut c, "whatIs u16First;"), json!("Procedure entered interactively."));
 
     let d = dir("mel");
     let file = format!("{d}/dups.mel");

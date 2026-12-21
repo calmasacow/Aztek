@@ -1,0 +1,5 @@
+// polyMergeEdgeProperties: the merge edge tool's settings page.
+global proc polyMergeEdgeProperties()
+{
+    if (`exists "polyMergeProperties"`) polyMergeProperties("polyMergeEdge", "polyMergeEdgeCtx");
+}

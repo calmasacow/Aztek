@@ -1,0 +1,52 @@
+// performCreateImagePlane: the Create Image Plane option box, its callbacks and its action.
+
+proc createImagePlaneSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Create Image Plane" -intValue createImagePlaneAllSelected 1;
+}
+
+proc string createImagePlaneOptions()
+{
+	return " -allSelected " + (`optionVar -query createImagePlaneAllSelected`);
+}
+
+proc string createImagePlaneHelp()
+{
+	return "Create Image Plane";
+}
+
+proc string createImagePlaneAssembleCmd()
+{
+	return "imagePlane" + createImagePlaneOptions();
+}
+
+global proc createImagePlaneSetup(string $parent, int $forceFactorySettings)
+{
+	createImagePlaneSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true createImagePlaneLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query createImagePlaneAllSelected` createImagePlaneAllCB;
+	setParent ..;
+}
+
+global proc createImagePlaneCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists createImagePlaneAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 createImagePlaneAllCB`);
+		optionVar -intValue createImagePlaneAllSelected $all;
+	}
+}
+
+global proc string performCreateImagePlane(int $action)
+{
+	createImagePlaneSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = createImagePlaneAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return createImagePlaneOptions();
+}

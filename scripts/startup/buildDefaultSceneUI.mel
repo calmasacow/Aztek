@@ -1,0 +1,13 @@
+// Create the menus and shelves of a new scene.
+
+global proc buildDefaultSceneUI()
+{
+    if (`exists buildNewSceneUI`)
+        buildNewSceneUI();
+    if (`exists buildSelectMenu`)
+        buildSelectMenu "mainMenuBar";
+    if (`exists buildPreferenceMenu`)
+        buildPreferenceMenu "mainMenuBar";
+    if (`exists rebuildShelf`)
+        catch(`rebuildShelf`);
+}

@@ -1,0 +1,51 @@
+// AEdirectionalLightTemplate: the directional light page, whose ray-traced shadow rows follow the shadow
+// switch.
+
+global proc checkUseRayTraceShadows2(string $nodeName)
+{
+	if (!`objExists $nodeName`)
+		return;
+	int $on = `getAttr ($nodeName + ".useRayTraceShadows")`;
+	for ($attr in {"lightAngle", "shadowRays", "rayDepthLimit"})
+		editorTemplate -dimControl $nodeName $attr ($on != 1);
+}
+
+global proc AEdirectionalLightTemplate(string $nodeName)
+{
+	if (!`objExists $nodeName`) {
+		editorTemplate -beginScrollLayout;
+		editorTemplate -addExtraControls;
+		editorTemplate -endScrollLayout;
+		return;
+	}
+	if (`exists AEswatchDisplay`)
+		AEswatchDisplay($nodeName);
+	editorTemplate -beginScrollLayout;
+	editorTemplate -beginLayout "Directional Light Attributes" -collapse 0;
+	if (`exists AElightCommon`)
+		AElightCommon($nodeName);
+	if (`exists AEnonAmbientLightShapeNodeDecay`)
+		AEnonAmbientLightShapeNodeDecay($nodeName);
+	editorTemplate -endLayout;
+
+	editorTemplate -beginLayout "Shadows";
+	editorTemplate -addControl "shadowColor";
+	if (`exists AEnonExtendedLightShapeDepthMapAttr`)
+		AEnonExtendedLightShapeDepthMapAttr($nodeName);
+	editorTemplate -beginLayout "Raytrace Shadow Attributes" -collapse 0;
+	editorTemplate -addControl "useRayTraceShadows" "checkUseRayTraceShadows2";
+	editorTemplate -addControl "lightAngle";
+	if (`exists AElightCommonShadow2`)
+		AElightCommonShadow2($nodeName);
+	editorTemplate -endLayout;
+	editorTemplate -endLayout;
+
+	if (`exists AEshapeTemplate`)
+		AEshapeTemplate($nodeName);
+
+	for ($attr in {"pointWorld", "objectType", "farPointWorld", "lightRadius", "castSoftShadows", "receiveShadows"})
+		editorTemplate -suppress $attr;
+
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

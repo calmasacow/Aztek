@@ -1,0 +1,36 @@
+// openFlightCreateUI: the OpenFlight creation menu, built next to the main window's other menus. The items create light
+// points and light points on a curve and open the light point colour and normal editors; a command the host does not
+// have keeps its item and reports itself when picked.
+
+global proc createOpenFlightMenu()
+{
+	global string $gMainWindow;
+	global string $gMainOpenFlightMenu = "OpenFlightMenu";
+
+	if (`menu -exists $gMainOpenFlightMenu`)
+		return;
+
+	menu -label "OpenFlight" -parent $gMainWindow -tearOff true -allowOptionBoxes true $gMainOpenFlightMenu;
+
+	menuItem -label "Create Light Points" -annotation "Create light points on the object named or selected."
+		-command "catchQuiet(`performLightPoints 0`)" createLightPoints;
+	menuItem -optionBox true -annotation "Open the Light Points options."
+		-command "catchQuiet(`performLightPoints 1`)" lightPointsOptions;
+
+	menuItem -label "Create Lights On Curve" -annotation "Place light points along the curve named or selected."
+		-command "catchQuiet(`performLightsOnCurve 0`)" createLightsOnCurve;
+	menuItem -optionBox true -annotation "Open the Lights On Curve options."
+		-command "catchQuiet(`performLightsOnCurve 1`)" lightsOnCurveOptions;
+
+	menuItem -divider true;
+
+	menuItem -label "Edit Light Point Colors" -command "catchQuiet(`fltLightPointColorEditor`)"
+		editLightPointColors;
+	menuItem -label "Edit Light Point Normals" -command "catchQuiet(`fltLightPointNormalEditor`)"
+		editLightPointNormals;
+}
+
+global proc openFlightCreateUI()
+{
+	createOpenFlightMenu();
+}

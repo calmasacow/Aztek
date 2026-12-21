@@ -1,0 +1,11 @@
+global proc dynExecuteFieldCommands(int $isCreate, string $fieldCmd)
+{
+    optionVar -intValue "dynExecuteFieldCommands_built" 1;
+    optionVar -intValue "dynExecuteFieldCommands_isCreate" $isCreate;
+    optionVar -stringValue "dynExecuteFieldCommands_fieldCmd" $fieldCmd;
+    if ($fieldCmd == "")
+        return;
+    if (!`exists performDynamics_executeField`)
+        source performDynamics;
+    performDynamics_executeField($isCreate, $fieldCmd);
+}

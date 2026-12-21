@@ -1,0 +1,23 @@
+// getLockReferenceExcludedNodeTypes: node types that stay editable on a locked reference.
+
+global proc string[] getLockReferenceExcludedNodeTypes()
+{
+	string $types[] = { "camera", "light", "imagePlane", "locator" };
+	return $types;
+}
+
+global proc int wantContextualLockReferencedNode()
+{
+	int $want = 0;
+	catchQuiet($want = `optionVar -query lockReferenceExcludedNodeTypes`);
+	return $want;
+}
+
+global proc int shouldLockReferencedNode(string $node)
+{
+	if (!`objExists $node`)
+		return 0;
+	string $type = `nodeType $node`;
+	int $excluded = `stringArrayContains $type (getLockReferenceExcludedNodeTypes())`;
+	return !$excluded;
+}

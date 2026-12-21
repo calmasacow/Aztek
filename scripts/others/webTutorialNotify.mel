@@ -1,0 +1,29 @@
+// webTutorialNotify: shows a window with a tutorial link, notes and extra text.
+
+global proc webTutorialNotify(string $tutorialUrl, string $notesNode, string $extraInfo)
+{
+	int $width = 420;
+	int $height = 80;
+	if ($tutorialUrl == "" && $notesNode == "" && $extraInfo == "")
+		$width = 280;
+	if ($tutorialUrl != "")
+		$height += 50;
+	if ($notesNode != "")
+		$height += 50;
+	if ($extraInfo != "")
+		$height += 40;
+	string $window = `window -title "Tutorial Information"`;
+	columnLayout -columnOffset "left" 20 -columnWidth 800;
+	if ($tutorialUrl != "") {
+		text -width ($width - 20) -align "left" -label "\n\nOpen the web tutorial:";
+		button -width 200 -label "Web Tutorial" -command ("showHelp -absolute \"" + $tutorialUrl + "\"");
+	}
+	if ($notesNode != "") {
+		text -width ($width - 20) -align "left" -label ("\n\nSee the notes on " + $notesNode + ".");
+		button -width 200 -label "Attribute Editor Notes" -command ("showEditorExact " + $notesNode);
+	}
+	if ($extraInfo != "")
+		text -width ($width - 20) -align "left" -label ("\n\n" + $extraInfo);
+	catchQuiet(`window -edit -widthHeight $width $height $window`);
+	showWindow $window;
+}

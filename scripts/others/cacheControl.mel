@@ -1,0 +1,35 @@
+// Turn the cache of the selected particles and rigid bodies on or off.
+
+proc int dynSettingsInList(string $list[], string $name)
+{
+    for ($item in $list)
+        if ($item == $name)
+            return 1;
+    return 0;
+}
+
+global proc cacheControl(int $flag)
+{
+    string $particles[] = `ls -selection -type particle`;
+    string $bodies[] = `ls -selection -type rigidBody`;
+    string $transforms[] = `ls -selection -transforms`;
+    for ($transform in $transforms)
+    {
+        string $shapes[] = `listRelatives -shapes $transform`;
+        string $kids[] = `ls -type particle $shapes`;
+        for ($kid in $kids)
+            if (!dynSettingsInList($particles, $kid))
+                $particles[size($particles)] = $kid;
+    }
+    for ($particle in $particles)
+    {
+        if (`attributeQuery -exists -node $particle cacheWidth`)
+        {
+            setAttr ($particle + ".cacheWidth") $flag;
+            catch(`dynCache -edit -state $flag $particle`);
+        }
+    }
+    for ($body in $bodies)
+        if (`attributeQuery -exists -node $body cache`)
+            setAttr ($body + ".cache") $flag;
+}

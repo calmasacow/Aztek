@@ -361,7 +361,7 @@ const TYPES: &[(&str, &str)] = &[
     ("filterKeyReducerCtx", "apply:a:b precision:pre:a precisionMode:pm:a preserveKeyTangent:pkt:m keySync:ks:b selectedKeys:sk:b startTime:s:a endTime::a"),
     ("texMoveContext", "snap:s:b snapValue:sv:a snapComponentsRelative:scr:b position:p:b editPivotMode:epm:b editPivotPosition:epp:a tweakMode:twk:b"),
     ("texRotateContext", "snap:s:b snapValue:sv:a snapComponentsRelative:scr:b position:p:b editPivotMode:epm:b editPivotPosition:epp:a tweakMode:twk:b"),
-    ("texScaleContext", "snap:s:b snapValue:sv:a snapComponentsRelative:scr:b position:p:b editPivotMode:epm:b editPivotPosition:epp:a tweakMode:twk:b"),
+    ("texScaleContext", "snap:s:b snapValue:sv:a snapComponentsRelative:scr:b position:p:b editPivotMode:epm:b editPivotPosition:epp:a tweakMode:twk:b preventNegativeScale:pns:b"),
     ("texSelectContext", ""),
     ("texMoveUVShellContext", "iterations:it:a mask:m:a position:p:b shellBorder:sb:a tolerance:to:a"),
     ("texCutContext", "adjustSize:as:b displayShellBorders:dsb:b edgeSelectSensitive:ess:a mode:m:a moveRatio:mr:a showTextureBorders:stb:b size:sz:a steadyStroke:ss:b steadyStrokeDistance:ssd:a touchToSew:tts:b"),
@@ -503,7 +503,11 @@ fn apply_to_views(s: &mut Session, kind: &str, flags: &Map<String, Value>) {
         set_active(kind, h);
     }
     if let Some(m) = flags.get("mode").and_then(Value::as_i64) {
-        view_all("axisOrientation", json!(axis_name(kind, m)));
+        // Tool Settings restores all three contexts. Only the active tool owns the view's axes.
+        let active = with_ctx(|c| c.all.get(&c.current).and_then(|x| tool_of(&x.kind)));
+        if !matches!(active, Some("move" | "rotate" | "scale")) || active == tool_of(kind) {
+            view_all("axisOrientation", json!(axis_name(kind, m)));
+        }
     }
     let on_off = |key: &str| flags.get(key).map(|v| v.as_bool().unwrap_or(v.as_i64().is_some_and(|i| i != 0)));
     if let Some(v) = on_off("snapRelative") {
@@ -586,6 +590,12 @@ fn default_prop(kind: &str, key: &str) -> Value {
         ("manipMoveContext", "snapValue") => json!(1.0),
         ("manipRotateContext", "snapValue") => json!(15.0),
         ("manipScaleContext", "snapValue") => json!(1.0),
+        ("texMoveContext" | "texRotateContext" | "texScaleContext", "snap") => json!(false),
+        ("texMoveContext", "snapValue") => json!(0.10),
+        ("texRotateContext", "snapValue") => json!(15.0),
+        ("texScaleContext", "snapValue") => json!(1.0),
+        ("texMoveContext", "snapComponentsRelative") => json!(true),
+        ("texScaleContext", "preventNegativeScale") => json!(true),
         ("draggerContext", "anchorPoint" | "dragPoint") => json!([0.0, 0.0, 0.0]),
         ("draggerContext", "button") => json!(1),
         ("draggerContext", "modifier") => json!("none"),

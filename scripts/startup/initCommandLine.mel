@@ -1,0 +1,50 @@
+// initCommandLine: the procedures the command line's own setup and its option menu use: the label and width of the
+// source type button, switching between MEL and Python input, and the visibility hook.
+
+global proc string labelFromCommandSourceType(string $type)
+{
+    string $lower = `tolower $type`;
+    if ($lower == "mel")
+        return "MEL";
+    if ($lower == "python")
+        return "Python";
+    return $lower;
+}
+
+global proc int buttonWidthFromCommandSourceType(string $type)
+{
+    string $lower = `tolower $type`;
+    return ($lower == "mel") ? 34 : 46;
+}
+
+global proc toggleCommandLineInputSourceType()
+{
+    global string $gCommandLine;
+    global string $gCommandLineSourceButton;
+
+    if (!`exists python`)
+        return;
+
+    string $current = "mel";
+    if ($gCommandLine != "" && `commandLine -exists $gCommandLine`)
+        $current = `tolower `commandLine -query -sourceType $gCommandLine``;
+
+    string $next = ($current == "mel") ? "python" : "mel";
+    string $annotation = ($next == "python") ? "Command line input is Python" : "Command line input is MEL";
+    if ($gCommandLine != "" && `commandLine -exists $gCommandLine`)
+        commandLine -edit -sourceType $next -inputAnnotation $annotation $gCommandLine;
+    if ($gCommandLineSourceButton != "" && `iconTextButton -exists $gCommandLineSourceButton`)
+        iconTextButton -edit -label (`labelFromCommandSourceType $next`)
+            -width (`buttonWidthFromCommandSourceType $next`) $gCommandLineSourceButton;
+    optionVar -stringValue commandLineSourceType $next;
+    if ($gCommandLine != "" && `commandLine -exists $gCommandLine`)
+        setFocus $gCommandLine;
+}
+
+global proc commandLineVisibilityStateChange(int $newState, string $layout)
+{
+    // The change is allowed; the window's panels are put back once the switch has happened.
+    if (`exists evalDeferred`)
+        evalDeferred "if (`exists restoreLastPanelWithFocus`) restoreLastPanelWithFocus(); if (`exists updatePrefsMenu`) updatePrefsMenu();";
+    return 1;
+}

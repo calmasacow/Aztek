@@ -1,0 +1,9 @@
+// spBirailProperties: retired; the Birail tool sheet is gone.
+
+global proc spBirailProperties()
+{
+	if (`exists obsoleteProc`)
+		obsoleteProc("spBirailProperties", "spBirailProperties.mel");
+	else
+		warning "spBirailProperties is obsolete.";
+}

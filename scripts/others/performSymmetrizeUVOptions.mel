@@ -1,0 +1,52 @@
+// performSymmetrizeUVOptions: the Symmetrize UV option box, its callbacks and its action.
+
+proc SymmetrizeUVToolSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Symmetrize UV" -intValue SymmetrizeUVToolAllSelected 1;
+}
+
+proc string SymmetrizeUVToolOptions()
+{
+	return " -allSelected " + (`optionVar -query SymmetrizeUVToolAllSelected`);
+}
+
+proc string SymmetrizeUVToolHelp()
+{
+	return "Symmetrize UV";
+}
+
+proc string SymmetrizeUVToolAssembleCmd()
+{
+	return "SymmetrizeUVTool" + SymmetrizeUVToolOptions();
+}
+
+global proc SymmetrizeUVToolSetup(string $parent, int $forceFactorySettings)
+{
+	SymmetrizeUVToolSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true SymmetrizeUVToolLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query SymmetrizeUVToolAllSelected` SymmetrizeUVToolAllCB;
+	setParent ..;
+}
+
+global proc SymmetrizeUVToolCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists SymmetrizeUVToolAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 SymmetrizeUVToolAllCB`);
+		optionVar -intValue SymmetrizeUVToolAllSelected $all;
+	}
+}
+
+global proc string performSymmetrizeUVOptions(int $action)
+{
+	SymmetrizeUVToolSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = SymmetrizeUVToolAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return SymmetrizeUVToolOptions();
+}

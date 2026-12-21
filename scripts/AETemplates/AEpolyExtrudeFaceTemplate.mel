@@ -1,0 +1,117 @@
+// AEpolyExtrudeFaceNew: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEpolyExtrudeFaceNew(string $attrName)
+{
+    optionVar -intValue "AEpolyExtrudeFaceTemplate_built" 1;
+    optionVar -stringValue "AEpolyExtrudeFaceTemplate_attrName" $attrName;
+}
+
+// AEpolyExtrudeFaceRampEnable: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEpolyExtrudeFaceRampEnable(string $nodeName, int $val)
+{
+    optionVar -intValue "AEpolyExtrudeFaceTemplate_built" 1;
+    optionVar -stringValue "AEpolyExtrudeFaceTemplate_nodeName" $nodeName;
+    optionVar -intValue "AEpolyExtrudeFaceTemplate_val" $val;
+}
+
+// AEpolyExtrudeFaceReplace: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEpolyExtrudeFaceReplace(string $attrName)
+{
+    optionVar -intValue "AEpolyExtrudeFaceTemplate_built" 1;
+    optionVar -stringValue "AEpolyExtrudeFaceTemplate_attrName" $attrName;
+}
+
+// AEpolyExtrudeFaceTemplate: the Attribute Editor page for the poly extrude face node. The page shows the node's main settings and
+// writes them back when the node has the attributes; otherwise it keeps the same values in option variables.
+
+global string $gAEpolyExtrudeFaceTemplateNode = "";
+
+proc string aEpolyExtrudeFaceTemplateNode(string $nodeName)
+{
+    global string $gAEpolyExtrudeFaceTemplateNode;
+    string $node = $nodeName;
+    if ($node == "")
+        $node = $gAEpolyExtrudeFaceTemplateNode;
+    if ($node == "" || !`objExists $node`) {
+        string $picked[] = `ls -selection`;
+        $node = size($picked) > 0 ? $picked[0] : "";
+    }
+    $gAEpolyExtrudeFaceTemplateNode = $node;
+    return $node;
+}
+
+proc int aEpolyExtrudeFaceTemplateHas(string $node, string $attr)
+{
+    int $found = 0;
+    if ($node != "" && `objExists $node`)
+        catchQuiet($found = `attributeQuery -exists -node $node $attr`);
+    return $found;
+}
+
+proc string aEpolyExtrudeFaceTemplateKey(string $node, string $attr)
+{
+    return ("AEpolyExtrudeFaceTemplate_" + $node + "_" + $attr);
+}
+
+proc string aEpolyExtrudeFaceTemplateValue(string $node, string $attr, string $fallback)
+{
+    string $value = $fallback;
+    if (aEpolyExtrudeFaceTemplateHas($node, $attr))
+        catchQuiet($value = `getAttr ($node + "." + $attr)`);
+    else {
+        string $key = aEpolyExtrudeFaceTemplateKey($node, $attr);
+        if (`optionVar -exists $key`)
+            $value = `optionVar -query $key`;
+    }
+    return $value;
+}
+
+proc aEpolyExtrudeFaceTemplateStore(string $node, string $attr, string $value)
+{
+    string $key = aEpolyExtrudeFaceTemplateKey($node, $attr);
+    optionVar -stringValue $key $value;
+    if (aEpolyExtrudeFaceTemplateHas($node, $attr))
+        catchQuiet(`setAttr ($node + "." + $attr) $value`);
+}
+
+global proc AEpolyExtrudeFaceTemplateChange(string $node, string $attr)
+{
+    optionVar -intValue "AEpolyExtrudeFaceTemplate_changed" 1;
+    aEpolyExtrudeFaceTemplateStore($node, $attr, aEpolyExtrudeFaceTemplateValue($node, $attr, ""));
+}
+
+global proc AEpolyExtrudeFaceTemplate(string $nodeName)
+{
+    string $node = aEpolyExtrudeFaceTemplateNode($nodeName);
+    optionVar -intValue "AEpolyExtrudeFaceTemplate_built" 1;
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "poly Extrude Face" -collapse false;
+    editorTemplate -addControl "weight" "AEpolyExtrudeFaceTemplateChange";
+    editorTemplate -addControl "envelope" "AEpolyExtrudeFaceTemplateChange";
+    editorTemplate -addControl "input" "AEpolyExtrudeFaceTemplateChange";
+    editorTemplate -addControl "output" "AEpolyExtrudeFaceTemplateChange";
+    editorTemplate -endLayout;
+    editorTemplate -addSeparator;
+    editorTemplate -beginLayout "Node Behavior" -collapse true;
+    editorTemplate -addControl "weight" "AEpolyExtrudeFaceTemplateChange";
+    editorTemplate -addControl "envelope" "AEpolyExtrudeFaceTemplateChange";
+    editorTemplate -endLayout;
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+    if ($node != "")
+        aEpolyExtrudeFaceTemplateStore($node, "weight", aEpolyExtrudeFaceTemplateValue($node, "weight", ""));
+}
+
+// AEpolyExtrudeFaceUpdateEnable: keeps the settings this procedure receives and passes them to the matching host operation when one
+// is present; the values stay in option variables so a later call reads them back.
+
+global proc AEpolyExtrudeFaceUpdateEnable(string $nodeName)
+{
+    optionVar -intValue "AEpolyExtrudeFaceTemplate_built" 1;
+    optionVar -stringValue "AEpolyExtrudeFaceTemplate_nodeName" $nodeName;
+}

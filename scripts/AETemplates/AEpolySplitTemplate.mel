@@ -1,0 +1,27 @@
+// Attribute Editor settings for polySplit.
+
+global proc polySplitControls(string $nodeName)
+{
+    int $insertWithEdgeFlow = 0;
+    if (`objExists ($nodeName + ".insertWithEdgeFlow")`)
+        $insertWithEdgeFlow = `getAttr ($nodeName + ".insertWithEdgeFlow")`;
+    editorTemplate -dimControl $nodeName "adjustEdgeFlow" (!$insertWithEdgeFlow);
+}
+
+global proc AEpolySplitTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Split edges" -collapse 0;
+    AEtRows({"subdivision", "smoothingAngle", "detachEdges"});
+    editorTemplate -addControl "insertWithEdgeFlow" "polySplitControls";
+    editorTemplate -addControl "adjustEdgeFlow";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Split locations" -collapse 0;
+    AEtRows({"vertices", "edge"});
+    editorTemplate -endLayout;
+    AEtHide({"desc", "splitPoint", "splitPoints"});
+    polySplitControls($nodeName);
+    AEpolyModifierInclude($nodeName);
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

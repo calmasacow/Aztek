@@ -1,0 +1,16 @@
+// performFileReferenceAction: reference a file with the operation mode set for the file action.
+global proc int performFileReferenceAction(string $theFile)
+{
+    global string $gOperationMode;
+    string $saved = $gOperationMode;
+    $gOperationMode = "Reference";
+    int $result = 0;
+    if (`exists "performFileAction"`) {
+        catchQuiet($result = `performFileAction $theFile 1 ""`);
+    } else {
+        catchQuiet(`file -reference $theFile`);
+        $result = 1;
+    }
+    $gOperationMode = $saved;
+    return $result;
+}

@@ -1,0 +1,21 @@
+// artAttrCacheCallback: refreshes the brush, common, stroke, pressure, attribute-map and display rows of the cache
+// weights tool.
+global proc artAttrCacheCallback(string $artCommand)
+{
+    string $context = "";
+    catchQuiet($context = `currentCtx`);
+    string $tool = "";
+    catchQuiet($tool = `contextInfo -c $context`);
+    if (`exists artisanBrushCallback`)
+        catchQuiet(`artisanBrushCallback $artCommand $tool`);
+    if (`exists artAttrCommonCallback`)
+        catchQuiet(`artAttrCommonCallback $artCommand $tool`);
+    if (`exists artisanStrokeCallback`)
+        catchQuiet(`artisanStrokeCallback $artCommand $tool`);
+    if (`exists artisanPressureCallback`)
+        catchQuiet(`artisanPressureCallback $artCommand $tool`);
+    if (`exists artisanAttrMapCallback`)
+        catchQuiet(`artisanAttrMapCallback $artCommand $tool`);
+    if (`exists artisanDisplayCallback`)
+        catchQuiet(`artisanDisplayCallback $artCommand $tool`);
+}

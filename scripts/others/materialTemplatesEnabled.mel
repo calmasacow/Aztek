@@ -1,0 +1,8 @@
+// materialTemplatesEnabled: whether the material template assignment pass is switched on in the
+// environment.
+
+global proc int materialTemplatesEnabled()
+{
+	string $value = `getenv MAYA_MTL_ASSIGN_ENABLE`;
+	return $value != "" && $value != "0";
+}

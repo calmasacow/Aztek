@@ -1,0 +1,8 @@
+// performDisplacementToPoly: convert the selected displacement to a polygon mesh.
+global proc string performDisplacementToPoly()
+{
+    string $cmd = "displacementToPoly";
+    catchQuiet(`evalEcho($cmd)`);
+    if (`exists "setupNewMesh"`) catchQuiet(`setupNewMesh`);
+    return $cmd;
+}

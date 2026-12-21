@@ -1,0 +1,8 @@
+// AElightListTemplate: the Attribute Editor page of the AElightListTemplate node, built from the shared page helper.
+global proc AElightListTemplate(string $nodeName)
+{
+	AEtCall("AEswatchDisplay", $nodeName);
+	AEtBeginPage();
+	AEtCall("AEdependNodeTemplate", $nodeName);
+	AEtEndPage();
+}

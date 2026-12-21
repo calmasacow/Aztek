@@ -1,0 +1,34 @@
+// artAttrNClothToolScript: the nCloth paint tool. It makes the per-vertex cloth and collider attributes paintable, makes
+// the context, and puts the tool up on the named attribute.
+global proc string artAttrNClothToolScript(int $setToTool, string $attr)
+{
+    global string $gArtAttrNClothCurrentAttr;
+    $gArtAttrNClothCurrentAttr = $attr;
+
+    string $perVertex[] = {"thicknessPerVertex", "bouncePerVertex", "frictionPerVertex", "stickinessPerVertex",
+                           "collideStrengthPerVertex", "fieldMagnitudePerVertex", "massPerVertex", "stretchPerVertex",
+                           "compressionPerVertex", "bendPerVertex", "bendAngleDropoffPerVertex",
+                           "restitutionAnglePerVertex"};
+    for ($i = 0; $i < size($perVertex); $i++) {
+        catchQuiet(`makePaintable -attrType "doubleArray" "nCloth" $perVertex[$i]`);
+        catchQuiet(`makePaintable -attrType "doubleArray" "nRigid" $perVertex[$i]`);
+    }
+    string $tool = "artAttrNClothContext";
+    int $there = 0;
+    catchQuiet($there = `artAttrCtx -exists $tool`);
+    if (!$there) {
+        string $current = "";
+        catchQuiet($current = `currentCtx`);
+        if ($current != "")
+            catchQuiet(`rememberCtxSettings $current`);
+        catchQuiet(`artAttrCtx -image1 "attrPaint.png" -whichTool "nClothPaint" $tool`);
+    }
+    catchQuiet(`setToolTo $tool`);
+    if ($attr != "")
+        catchQuiet(`artAttrCtx -edit -attrSelected ("nCloth." + $attr) $tool`);
+    if ($setToTool == 3)
+        catchQuiet(`toolPropertyWindow`);
+    else if ($setToTool != 4)
+        warning "artAttrNClothToolScript: the argument must be 3 (show the property window) or 4 (just select the tool).";
+    return $tool;
+}

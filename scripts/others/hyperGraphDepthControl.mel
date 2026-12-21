@@ -1,0 +1,31 @@
+// hyperGraphDepthControl: changes the hypergraph traversal depth.
+
+global proc increaseTraversalDepth(string $editor)
+{
+	int $depth = 1;
+	catchQuiet($depth = `optionVar -query hyperGraphDepth`);
+	optionVar -intValue hyperGraphDepth ($depth + 1);
+	if (`exists hyperGraph`)
+		catchQuiet(`hyperGraph -edit -depth ($depth + 1) $editor`);
+}
+
+global proc decreaseTraversalDepth(string $editor)
+{
+	int $depth = 1;
+	catchQuiet($depth = `optionVar -query hyperGraphDepth`);
+	if ($depth > 1) {
+		optionVar -intValue hyperGraphDepth ($depth - 1);
+		if (`exists hyperGraph`)
+			catchQuiet(`hyperGraph -edit -depth ($depth - 1) $editor`);
+	}
+}
+
+global proc hyperGraphDepthControl(int $direction)
+{
+	string $editor = "";
+	catchQuiet($editor = `getPanel -withFocus`);
+	if ($direction > 0)
+		increaseTraversalDepth($editor);
+	else
+		decreaseTraversalDepth($editor);
+}

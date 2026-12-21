@@ -1,0 +1,52 @@
+// performWireParentBase: the Wire Parent Base option box, its callbacks and its action.
+
+proc wireParentBaseSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Wire Parent Base" -intValue wireParentBaseAllSelected 1;
+}
+
+proc string wireParentBaseOptions()
+{
+	return " -allSelected " + (`optionVar -query wireParentBaseAllSelected`);
+}
+
+proc string wireParentBaseHelp()
+{
+	return "Wire Parent Base";
+}
+
+proc string wireParentBaseAssembleCmd()
+{
+	return "wireParentBase" + wireParentBaseOptions();
+}
+
+global proc wireParentBaseSetup(string $parent, int $forceFactorySettings)
+{
+	wireParentBaseSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true wireParentBaseLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query wireParentBaseAllSelected` wireParentBaseAllCB;
+	setParent ..;
+}
+
+global proc wireParentBaseCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists wireParentBaseAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 wireParentBaseAllCB`);
+		optionVar -intValue wireParentBaseAllSelected $all;
+	}
+}
+
+global proc string performWireParentBase(int $action)
+{
+	wireParentBaseSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = wireParentBaseAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return wireParentBaseOptions();
+}

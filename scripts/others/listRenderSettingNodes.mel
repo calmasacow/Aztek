@@ -1,0 +1,14 @@
+// The render-globals nodes of every available renderer.
+
+global proc string[] listRenderSettingNodes()
+{
+    string $result[] = {};
+    string $renderers[] = `renderer -q -namesOfAvailableRenderers`;
+    for ($renderer in $renderers)
+    {
+        string $nodes[] = `renderer -q -globalsNodes $renderer`;
+        for ($node in $nodes)
+            $result[size($result)] = $node;
+    }
+    return $result;
+}

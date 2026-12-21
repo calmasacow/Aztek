@@ -282,6 +282,11 @@ fn ls(s: &mut Session, a: &aztek_ops::Args) -> CmdResult {
         ids.retain(|i| sel.contains(i));
         comps.clear();
     }
+    // The Graph Editor's internal clip curves are not scene nodes you list; naming one directly still finds it.
+    if ids.iter().any(|&id| crate::characters::is_clip_curve(g, id)) {
+        let explicit: Vec<NodeId> = names.iter().filter(|n| !n.contains('*') && !n.contains('?') && !n.contains('.')).filter_map(|n| g.find(n).ok().flatten()).collect();
+        ids.retain(|&id| !crate::characters::is_clip_curve(g, id) || explicit.contains(&id));
+    }
     // -dag with names or the selection lists the DAG nodes below them too (`ls -sl -dag -type mesh`: the selection's
     // shapes), as -dagObjects does.
     if a.bool("dagObjects") || (a.bool("dag") && (a.bool("selection") || a.bool("orderedSelection") || !names.is_empty())) {

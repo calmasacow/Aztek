@@ -1,0 +1,157 @@
+// applySpriteWizard: attaches a sprite sheet to a particle shape, adds the attributes the sprite expressions read, and
+// writes a creation and a runtime expression that pick the sprite each particle shows.
+
+proc int spriteAttribute(string $node, string $attr)
+{
+    int $there = 0;
+    catchQuiet($there = `attributeQuery -exists -node $node $attr`);
+    return $there;
+}
+
+proc spriteAddAttr(string $node, string $attr, string $type, string $extra)
+{
+    if (`spriteAttribute $node $attr`)
+        return;
+    string $cmd = "addAttr -keyable true -longName " + $attr + " " + $type + " " + $extra + " " + $node;
+    catchQuiet(`eval $cmd`);
+}
+
+global proc addAttributesForExpressions(string $particleShape)
+{
+    spriteAddAttr $particleShape "spriteTwist" "-attributeType \"float\"" "-minValue -180 -maxValue 180 -defaultValue 0";
+    spriteAddAttr $particleShape "spriteScaleX" "-attributeType \"float\"" "-defaultValue 1";
+    spriteAddAttr $particleShape "spriteScaleY" "-attributeType \"float\"" "-defaultValue 1";
+    spriteAddAttr $particleShape "spriteNum" "-attributeType \"long\"" "-defaultValue 1";
+    spriteAddAttr $particleShape "useLighting" "-attributeType \"bool\"" "-defaultValue false";
+    if (!`spriteAttribute $particleShape "__ApplySprite__"`)
+        catchQuiet(`addAttr -longName "__ApplySprite__" -attributeType "message" $particleShape`);
+
+    spriteAddAttr $particleShape "SpriteAnimation" "-attributeType \"enum\"" "-enumName \"off:on\" -defaultValue 0";
+    spriteAddAttr $particleShape "SpriteStartOption" "-attributeType \"enum\"" "-enumName \"first:particleId:random:custom:ramp\" -defaultValue 0";
+    spriteAddAttr $particleShape "SpriteCyclePattern" "-attributeType \"enum\"" "-enumName \"linearUp:easeUp:linearUpDown:easeUpDown:custom:ramp\" -defaultValue 0";
+    spriteAddAttr $particleShape "SpriteCycleLength" "-attributeType \"double\"" "-minValue 0 -defaultValue 0";
+    spriteAddAttr $particleShape "SpriteInvertCycle" "-attributeType \"bool\"" "-defaultValue false";
+    spriteAddAttr $particleShape "ageNormalized" "-dataType \"doubleArray\"" "";
+    spriteAddAttr $particleShape "ageNormalized0" "-dataType \"doubleArray\"" "";
+    spriteAddAttr $particleShape "spriteNumPP" "-dataType \"doubleArray\"" "";
+    spriteAddAttr $particleShape "spriteNumPP0" "-dataType \"doubleArray\"" "";
+    spriteAddAttr $particleShape "startIndexPP" "-dataType \"doubleArray\"" "";
+    spriteAddAttr $particleShape "startIndexPP0" "-dataType \"doubleArray\"" "";
+    spriteAddAttr $particleShape "spriteNumRamp" "-dataType \"doubleArray\"" "";
+    spriteAddAttr $particleShape "spriteNumRamp0" "-dataType \"doubleArray\"" "";
+    spriteAddAttr $particleShape "spriteNumRampU" "-dataType \"doubleArray\"" "";
+    spriteAddAttr $particleShape "spriteNumRampU0" "-dataType \"doubleArray\"" "";
+}
+
+global proc addSpriteHelpScriptNode()
+{
+    string $nodes[] = `ls -type "script"`;
+    for ($node in $nodes) {
+        if (`spriteAttribute $node "__spriteHelpNode__"`)
+            return;
+    }
+    string $body = "string $particles[] = `ls -type particle`;\n";
+    int $scriptNodeId = `scriptNode -beforeScript $body -scriptType 1 -name "SpriteHelpScript"`;
+    catchQuiet(`addAttr -attributeType "message" -longName "__spriteHelpNode__" $scriptNodeId`);
+}
+
+global proc string[] createSpriteExpressions(string $particleShape, string $fileTexture)
+{
+    string $creation = "";
+    $creation += "// __ApplySprite_Start_Tag__\n";
+    $creation += "int $firstImage = `getAttr " + $fileTexture + ".startCycleExtension`;\n";
+    $creation += "int $lastImage = `getAttr " + $fileTexture + ".endCycleExtension`;\n";
+    $creation += "int $imageCount = $lastImage - $firstImage + 1;\n";
+    $creation += "if (SpriteStartOption == 1) spriteNumPP = 1 + (particleId % $imageCount);\n";
+    $creation += "else if (SpriteStartOption == 2) spriteNumPP = 1 + int(rand($imageCount));\n";
+    $creation += "else spriteNumPP = 1;\n";
+    $creation += "startIndexPP = spriteNumPP;\n";
+    $creation += "// __ApplySprite_End_Tag__\n";
+
+    string $runtime = "";
+    $runtime += "// __ApplySprite_Start_Tag__\n";
+    $runtime += "int $firstImage = `getAttr " + $fileTexture + ".startCycleExtension`;\n";
+    $runtime += "int $lastImage = `getAttr " + $fileTexture + ".endCycleExtension`;\n";
+    $runtime += "int $imageCount = $lastImage - $firstImage + 1;\n";
+    $runtime += "if (SpriteAnimation == 1) {\n";
+    $runtime += "    float $phase = ageNormalized;\n";
+    $runtime += "    if (SpriteCycleLength > 0) $phase = ((age * 24.0) / SpriteCycleLength) % 1.0;\n";
+    $runtime += "    if (SpriteInvertCycle == 1) $phase = 1.0 - $phase;\n";
+    $runtime += "    if (SpriteCyclePattern == 2 || SpriteCyclePattern == 3) $phase = 1.0 - abs(1.0 - $phase * 2.0);\n";
+    $runtime += "    spriteNumPP = 1 + int($phase * ($imageCount - 0.01));\n";
+    $runtime += "}\n";
+    $runtime += "// __ApplySprite_End_Tag__\n";
+    return {$runtime, $creation};
+}
+
+// The shape's sprite file texture, or empty when it has none.
+proc string particleSpriteFileTexture(string $shape)
+{
+    string $materials[] = `listConnections -destination false -source true -type "file" $shape`;
+    if (size($materials))
+        return $materials[0];
+    return "";
+}
+
+global proc int applySpriteWizard(string $particleShape, string $imageName, int $startImage, int $endImage,
+    int $animationOption, int $imageSelection, int $cycle, float $cycleLength, int $invert)
+{
+    if (!`objExists $particleShape`)
+        error ("applySpriteWizard: " + $particleShape + " does not exist.");
+    if ($startImage > $endImage)
+        error "applySpriteWizard: the first image is after the last.";
+
+    select -r $particleShape;
+    catchQuiet(`setAttr ($particleShape + ".particleRenderType") 5`);
+    catchQuiet(`setAttr ($particleShape + ".depthSort") 1`);
+
+    string $fileTex = `particleSpriteFileTexture $particleShape`;
+    if ($fileTex == "") {
+        string $lambert = `shadingNode -asShader lambert`;
+        string $group = $lambert + "SG";
+        catchQuiet(`sets -renderable true -noSurfaceShader true -empty -name $group`);
+        catchQuiet(`connectAttr -force ($lambert + ".outColor") ($group + ".surfaceShader")`);
+        $fileTex = `shadingNode -asTexture file`;
+        string $place = `shadingNode -asUtility place2dTexture`;
+        catchQuiet(`connectAttr -force ($place + ".outUV") ($fileTex + ".uv")`);
+        catchQuiet(`connectAttr -force ($place + ".outUvFilterSize") ($fileTex + ".uvFilterSize")`);
+        catchQuiet(`connectAttr -force ($fileTex + ".outColor") ($lambert + ".color")`);
+        catchQuiet(`connectAttr -force ($fileTex + ".outTransparency") ($lambert + ".transparency")`);
+        catchQuiet(`sets -edit -forceElement $group $particleShape`);
+    }
+
+    catchQuiet(`setAttr -type "string" ($fileTex + ".fileTextureName") $imageName`);
+    if (`spriteAttribute $fileTex "useFrameExtension"`)
+        catchQuiet(`setAttr ($fileTex + ".useFrameExtension") 1`);
+    if (`spriteAttribute $fileTex "useHardwareTextureCycling"`)
+        catchQuiet(`setAttr ($fileTex + ".useHardwareTextureCycling") 1`);
+    if (`spriteAttribute $fileTex "startCycleExtension"`)
+        catchQuiet(`setAttr ($fileTex + ".startCycleExtension") $startImage`);
+    if (`spriteAttribute $fileTex "endCycleExtension"`)
+        catchQuiet(`setAttr ($fileTex + ".endCycleExtension") $endImage`);
+    if ($startImage == $endImage) {
+        catchQuiet(`setAttr ($fileTex + ".useFrameExtension") 0`);
+        catchQuiet(`setAttr ($fileTex + ".useHardwareTextureCycling") 0`);
+    }
+
+    addAttributesForExpressions($particleShape);
+    catchQuiet(`setAttr ($particleShape + ".SpriteAnimation") $animationOption`);
+    int $life = 0;
+    catchQuiet($life = `getAttr ($particleShape + ".lifespanMode")`);
+    if ($life == 0)
+        catchQuiet(`setAttr ($particleShape + ".lifespanMode") 1`);
+    catchQuiet(`setAttr ($particleShape + ".SpriteStartOption") $imageSelection`);
+    catchQuiet(`setAttr ($particleShape + ".SpriteCyclePattern") $cycle`);
+    catchQuiet(`setAttr ($particleShape + ".SpriteCycleLength") $cycleLength`);
+    catchQuiet(`setAttr ($particleShape + ".SpriteInvertCycle") $invert`);
+
+    string $expressions[] = `createSpriteExpressions $particleShape $fileTex`;
+    catchQuiet(`dynExpression -r -string $expressions[0] $particleShape`);
+    catchQuiet(`dynExpression -c -string $expressions[1] $particleShape`);
+
+    print ("Sprite setup on " + $particleShape + "\n");
+    print ("Image " + $imageName + "\n");
+    print ("Sprite frames " + $startImage + " to " + $endImage + "\n");
+    select `listRelatives -parent $particleShape`;
+    return 0;
+}

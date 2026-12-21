@@ -1,0 +1,32 @@
+// performCameraAim: create the two-node camera arrangement (camera and aim).
+proc string performCameraBuild(int $count, int $action)
+{
+    string $targets[] = `ls -sl -type transform`;
+    string $made[];
+    for ($t in $targets) {
+        string $cam[] = `camera -name ($t + "_cam")`;
+        string $shape = $cam[0];
+        string $camTransform[] = `listRelatives -parent $shape`;
+        string $group = (size($camTransform) > 0) ? $camTransform[0] : $shape;
+        $made[size($made)] = $group;
+        if ($count > 1) {
+            string $aim[] = `createNode "transform" -n ($t + "_aim")`;
+            catchQuiet(`pointConstraint -w1 1 $aim[0] $group`);
+            $made[size($made)] = $aim[0];
+        }
+        if ($count > 2) {
+            string $up[] = `createNode "transform" -n ($t + "_up")`;
+            catchQuiet(`orientConstraint -w1 1 $up[0] $group`);
+            $made[size($made)] = $up[0];
+        }
+    }
+    if (size($made) > 0) select -r $made;
+    if ($action == 1 && `exists "toolPropertyWindow"`) catchQuiet(`toolPropertyWindow`);
+    return "camera";
+}
+
+global proc string performCameraAim(int $action)
+{
+    optionVar -intValue cameraNodeCount 2;
+    return `performCameraBuild(2, $action)`;
+}

@@ -1,0 +1,65 @@
+// doCreateCharacterArgList: makes a character from the selection, with the channels the option box excludes, the
+// hierarchy and channel-box options, and an animation offset when the character is redirectable.
+global proc doCreateCharacterArgList(string $version, string $args[])
+{
+    if (size($args) < 1) {
+        error "doCreateCharacterArgList takes a name first.";
+        return;
+    }
+    string $name = $args[0];
+    int $excludeTranslate = 0;
+    int $excludeRotate = 0;
+    int $excludeScale = 0;
+    int $excludeVisibility = 0;
+    int $excludeDynamic = 0;
+    int $useChannelBox = 0;
+    int $useHierarchy = 0;
+    int $makeRedirectable = 0;
+    int $redirectionMode = 0;
+    if ($version > 1 && size($args) > 6) {
+        $excludeTranslate = $args[1];
+        $excludeRotate = $args[2];
+        $excludeScale = $args[3];
+        $excludeVisibility = $args[4];
+        $excludeDynamic = $args[5];
+        $useChannelBox = $args[6];
+    }
+    if ($version > 2 && size($args) > 7)
+        $useHierarchy = $args[7];
+    if ($version > 3 && size($args) > 9) {
+        $makeRedirectable = $args[8];
+        $redirectionMode = $args[9];
+    }
+    string $selection[] = `ls -selection`;
+    if ($useHierarchy) {
+        string $hierarchy[] = `ls -selection -dag -transforms`;
+        for ($one in $hierarchy) {
+            string $kind = "";
+            catchQuiet($kind = `nodeType $one`);
+            if ($kind != "ikEffector")
+                catchQuiet(`select -add $one`);
+        }
+    }
+    if ($useChannelBox) {
+        string $attrs[] = `selectedChannelBoxPlugs`;
+        if (size($attrs) > 0)
+            catchQuiet(`select -replace $attrs`);
+    }
+    string $command = "character -name \"" + $name + "\"";
+    if ($excludeVisibility) $command += " -excludeVisibility";
+    if ($excludeScale) $command += " -excludeScale";
+    if ($excludeTranslate) $command += " -excludeTranslate";
+    if ($excludeRotate) $command += " -excludeRotate";
+    if ($excludeDynamic) $command += " -excludeDynamic";
+    string $character = "";
+    catchQuiet($character = `evalEcho $command`);
+    if ($makeRedirectable && $character != "" && size($selection) > 0) {
+        string $offset = doAddAnimationOffsetArgList("1", {$selection[0], "" + $redirectionMode});
+        if ($offset != "")
+            catchQuiet(`connectAttr ($offset + ".message") ($character + ".offsetNode")`);
+    }
+    if ($character != "" && `exists setCurrentCharacters`)
+        catchQuiet(`setCurrentCharacters {$character}`);
+    if (size($selection) > 0)
+        catchQuiet(`select -replace $selection`);
+}

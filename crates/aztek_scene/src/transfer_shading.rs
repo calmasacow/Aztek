@@ -212,7 +212,7 @@ fn transfer(s: &mut Session, a: &Args) -> CmdResult {
             let member = if used.len() == 1 && by_group[k].len() == count {
                 Member::object(target)
             } else {
-                Member { node: target, kind: ComponentMode::Face, ids: std::mem::take(&mut by_group[k]) }
+                Member { node: target, kind: ComponentMode::Face, ids: std::mem::take(&mut by_group[k]), plug: None }
             };
             crate::shading::assign(g, sg, &[member])?;
         }

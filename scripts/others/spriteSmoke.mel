@@ -1,0 +1,60 @@
+// spriteSmoke: a sprite smoke particle effect.
+
+proc string[] spriteSmokeCreate(string $particleName, string $emitterName, string $turbulenceName,
+	string $imageName, int $startImage, int $endImage, int $cycleEnabled, float $minLifespan,
+	float $maxLifespan, float $smokeThreshold, float $smokeOpacity, int $useTurbulence)
+{
+	string $result[] = {};
+	if (`exists particle`) {
+		string $particle[] = {};
+		catchQuiet($particle = `particle -name $particleName`);
+		if (size($particle) > 0)
+			$result[size($result)] = $particle[0];
+	}
+	if (`exists emitter`) {
+		string $emitter[] = {};
+		catchQuiet($emitter = `emitter -name $emitterName -type omni`);
+		for ($node in $emitter)
+			$result[size($result)] = $node;
+	}
+	if ($turbulenceName != "" && `exists turbulence`) {
+		string $turbulence[] = {};
+		catchQuiet($turbulence = `turbulence -name $turbulenceName`);
+		for ($node in $turbulence)
+			$result[size($result)] = $node;
+	}
+	return $result;
+}
+
+global proc string[] spriteSmoke(string $particleName, string $emitterName, string $turbulenceName,
+	string $imageName, int $startImage, int $endImage, int $cycleEnabled, float $minLifespan,
+	float $maxLifespan, float $smokeThreshold, float $smokeOpacity, int $useTurbulence)
+{
+	return spriteSmokeCreate($particleName, $emitterName, $turbulenceName, $imageName, $startImage,
+		$endImage, $cycleEnabled, $minLifespan, $maxLifespan, $smokeThreshold, $smokeOpacity,
+		$useTurbulence);
+}
+
+global proc spriteSmokeSetEmissionAttributes(string $emitterName, float $rate, float $spread,
+	float $speed, float $directionX, float $directionY, float $directionZ)
+{
+	if (`objExists ($emitterName + ".rate")`)
+		catchQuiet(`setAttr ($emitterName + ".rate") $rate`);
+	if (`objExists ($emitterName + ".spread")`)
+		catchQuiet(`setAttr ($emitterName + ".spread") $spread`);
+}
+
+global proc spriteSmokeSetTurbulenceAttributes(string $turbulenceName, float $magnitude,
+	float $frequency, float $attenuation)
+{
+	if (`objExists ($turbulenceName + ".magnitude")`)
+		catchQuiet(`setAttr ($turbulenceName + ".magnitude") $magnitude`);
+	if (`objExists ($turbulenceName + ".frequency")`)
+		catchQuiet(`setAttr ($turbulenceName + ".frequency") $frequency`);
+}
+
+global proc defaultSpriteSmoke()
+{
+	spriteSmoke("spriteSmokeParticles", "spriteSmokeEmitter", "spriteSmokeTurbulence",
+		"smokeTexture", 1, 10, 1, 1.0, 2.0, 0.5, 0.8, 1);
+}

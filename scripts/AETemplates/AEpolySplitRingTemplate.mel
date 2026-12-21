@@ -1,0 +1,43 @@
+// Attribute Editor settings for polySplitRing.
+
+global proc AEupdatePolySplitRingTemplateValues(string $nodeName)
+{
+    int $splitType = 0;
+    if (`objExists ($nodeName + ".splitType")`)
+        $splitType = `getAttr ($nodeName + ".splitType")`;
+    int $enableProfileCurve = 0;
+    if (`objExists ($nodeName + ".enableProfileCurve")`)
+        $enableProfileCurve = `getAttr ($nodeName + ".enableProfileCurve")`;
+    int $insertWithEdgeFlow = 0;
+    if (`objExists ($nodeName + ".insertWithEdgeFlow")`)
+        $insertWithEdgeFlow = `getAttr ($nodeName + ".insertWithEdgeFlow")`;
+    editorTemplate -dimControl $nodeName "direction" ($splitType != 0);
+    editorTemplate -dimControl $nodeName "divisions" ($splitType != 2);
+    for ($field in {"profileCurve", "useEqualMultiplier", "useFaceNormalsAtEnds"})
+        editorTemplate -dimControl $nodeName $field (!$enableProfileCurve);
+    editorTemplate -dimControl $nodeName "insertWithEdgeFlow" ($splitType == 2);
+    editorTemplate -dimControl $nodeName "adjustEdgeFlow" ($splitType == 2 || !$insertWithEdgeFlow);
+}
+
+global proc AEpolySplitRingTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Edge ring" -collapse 0;
+    editorTemplate -addControl "splitType" "AEupdatePolySplitRingTemplateValues";
+    AEtRows({"divisions", "weight", "direction", "smoothingAngle", "worldSpace", "fixQuads"});
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Edge flow" -collapse 0;
+    editorTemplate -addControl "insertWithEdgeFlow" "AEupdatePolySplitRingTemplateValues";
+    editorTemplate -addControl "adjustEdgeFlow";
+    editorTemplate -endLayout;
+    editorTemplate -beginLayout "Ring profile" -collapse 0;
+    editorTemplate -addControl "enableProfileCurve" "AEupdatePolySplitRingTemplateValues";
+    AEtRows({"useEqualMultiplier", "useFaceNormalsAtEnds"});
+    AEaddRampControl($nodeName + ".profileCurve");
+    editorTemplate -endLayout;
+    AEtHide({"inputComponents", "edge", "subdivision", "rootEdge", "absoluteWeight", "profileCurveInputOffset"});
+    AEupdatePolySplitRingTemplateValues($nodeName);
+    AEpolyModifierInclude($nodeName);
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

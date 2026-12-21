@@ -42,3 +42,93 @@ fn tool_orientation_and_snapping() {
     ok(&mut c, "manipPivot -snapPos false;");
     assert_eq!(ok(&mut c, "manipPivot -q -snapPos;"), json!(false));
 }
+
+#[test]
+fn move_orientation_survives_restoring_other_tool_settings() {
+    use aztek_host::camera::CamKind;
+    use aztek_host::viewport::{Tool, Viewport};
+    use glam::DVec3;
+
+    let mut c = Core::new();
+    let mut vp = Viewport::new(CamKind::Persp);
+    vp.tool = Tool::Move;
+    aztek_host::ctx_cmds::shell_tool_changed("move");
+    ok(&mut c, "polyCube -n box; rotate 0 0 90 box; select -r box;");
+    // Tool Settings restores Move, Rotate and Scale in that order.
+    for (tool, mode) in [("Move", 0), ("Rotate", 0), ("Scale", 2)] {
+        c.exec_silent(&format!("manip{tool}Context"), json!({"edit": true, "args": [tool], "mode": mode})).unwrap();
+    }
+    let sync = |vp: &mut Viewport, c: &mut Core| {
+        for request in aztek_host::take_ui_requests_for_tests().as_array().unwrap() {
+            if let Some(body) = request.as_str().unwrap().strip_prefix("viewAll|") {
+                let setting: serde_json::Value = serde_json::from_str(body).unwrap();
+                if setting["key"] == "axisOrientation" {
+                    vp.axis_mode = setting["value"].as_str().unwrap().into();
+                }
+            }
+        }
+        vp.update_frame(&mut c.s);
+        vp.frame.x_axis
+    };
+    assert!((sync(&mut vp, &mut c) - DVec3::Y).length() < 1e-6);
+    ok(&mut c, "select -cl; joint -n root; joint -n tip -p 2 0 0; setAttr tip.jointOrientZ 90; select -r tip;");
+    assert!((sync(&mut vp, &mut c) - DVec3::Y).length() < 1e-6);
+    ok(&mut c, "manipMoveContext -e -m 2 Move;");
+    assert!((sync(&mut vp, &mut c) - DVec3::X).length() < 1e-6);
+    ok(&mut c, "manipMoveContext -e -m 0 Move;");
+    assert!((sync(&mut vp, &mut c) - DVec3::Y).length() < 1e-6);
+    vp.tool = Tool::Scale;
+    aztek_host::ctx_cmds::shell_tool_changed("scale");
+    assert!((sync(&mut vp, &mut c) - DVec3::X).length() < 1e-6);
+    vp.tool = Tool::Move;
+    aztek_host::ctx_cmds::shell_tool_changed("move");
+    assert!((sync(&mut vp, &mut c) - DVec3::Y).length() < 1e-6);
+}
+
+#[test]
+fn switching_transform_tools_notifies_the_shell_to_drain_axis_requests() {
+    use aztek_host::{aztek_free, aztek_query, aztek_version};
+
+    for tool in [c"rotate", c"move", c"scale"] {
+        let before = aztek_version();
+        aztek_free(aztek_query(c"uiToolChanged".as_ptr(), tool.as_ptr()));
+        assert_ne!(aztek_version(), before, "{tool:?}");
+        assert!(aztek_host::take_ui_requests_for_tests().to_string().contains("axisOrientation"));
+    }
+}
+
+#[test]
+fn channel_manipulator_ends_on_tool_activation_or_deselection() {
+    use aztek_host::{aztek_free, aztek_query, camera::CamKind, viewport::{Tool, Viewport}};
+    use glam::DVec3;
+    let query = |key: &std::ffi::CStr, value: &std::ffi::CStr| {
+        aztek_free(aztek_query(key.as_ptr(), value.as_ptr()));
+    };
+    let mut c = Core::new();
+    ok(&mut c, "group -em -n p; rotate 0 0 90 p; polyCube -n box; parent -r box p; select -r box;");
+    let mut vp = Viewport::new(CamKind::Persp);
+    vp.axis_mode = "world".into();
+    let picks = "channelBox -q -selectedMainAttributes mainChannelBox;";
+    for (attr, tool, name, short) in [
+        (c"translateX", Tool::Move, c"move", "tx"),
+        (c"rotateY", Tool::Rotate, c"rotate", "ry"),
+        (c"scaleZ", Tool::Scale, c"scale", "sz"),
+    ] {
+        vp.tool = Tool::Select;
+        aztek_host::channel_box::shell_picks(&json!({"attrs": [attr.to_str().unwrap()]}).to_string());
+        query(c"uiChannelSpace", attr);
+        vp.update_frame(&mut c.s);
+        assert_eq!(vp.eff_tool(), tool);
+        assert!((vp.frame.x_axis - DVec3::Y).length() < 1e-6);
+        vp.tool = tool;
+        query(c"uiToolChanged", name);
+        vp.update_frame(&mut c.s);
+        assert_eq!(vp.frame.x_axis, DVec3::X);
+        assert_eq!(ok(&mut c, picks), json!([short]));
+    }
+    vp.tool = Tool::Select;
+    query(c"uiChannelSpace", c"tx");
+    ok(&mut c, "select -cl; select -r box;");
+    assert_eq!(vp.eff_tool(), Tool::Select);
+    assert_eq!(ok(&mut c, picks), json!([]));
+}

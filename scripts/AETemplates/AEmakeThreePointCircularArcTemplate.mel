@@ -1,0 +1,11 @@
+// AEmakeThreePointCircularArcTemplate: the Attribute Editor page of the AEmakeThreePointCircularArcTemplate node, built from the shared page helper.
+global proc AEmakeThreePointCircularArcTemplate(string $nodeName)
+{
+	AEtBeginPage();
+	AEtPanelOpen("Three Point Circular Arc", 0);
+	AEtRows({"point1", "point2", "point3"});
+	AEtCall("AEcircularArcCommon", $nodeName);
+	AEtPanelClose();
+	AEtCall("AEabstractBaseCreateTemplate", $nodeName);
+	AEtEndPage();
+}

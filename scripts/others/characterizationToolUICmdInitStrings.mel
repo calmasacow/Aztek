@@ -1,0 +1,8 @@
+// Register the characterisation-tool strings.
+
+global proc characterizationToolUICmdInitStrings()
+{
+    if (`exists loadPluginLanguageResources`)
+        loadPluginLanguageResources("characterizationToolUICmd",
+            "characterizationToolUICmd.pres.mel");
+}

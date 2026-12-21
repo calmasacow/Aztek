@@ -1,0 +1,29 @@
+// groupObjectsByName: groups a list of component names by the object before the given token, one
+// space-separated string per object.
+
+proc int groupNameIndex(string $name, string $names[])
+{
+	for ($i = 0; $i < size($names); $i++)
+		if ($names[$i] == $name)
+			return $i;
+	return -1;
+}
+
+global proc string[] groupObjectsByName(string $objectList[], string $token)
+{
+	string $objects[];
+	string $groups[];
+	for ($item in $objectList) {
+		string $parts[];
+		if (`tokenize $item $token $parts` == 0)
+			continue;
+		int $index = groupNameIndex($parts[0], $objects);
+		if ($index >= 0)
+			$groups[$index] += " " + $item;
+		else {
+			$objects[size($objects)] = $parts[0];
+			$groups[size($groups)] = $item;
+		}
+	}
+	return $groups;
+}

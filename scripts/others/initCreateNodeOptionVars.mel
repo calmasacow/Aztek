@@ -1,0 +1,44 @@
+// initCreateNodeOptionVars: the Hypergraph's create render node settings: whether a texture comes with its placement node
+// and which kind of 2D texture is made, and whether a material comes with a shading group. refreshCreateNodeUI puts the
+// settings back on the windows and menus that show them.
+
+global proc initCreateNodeOptionVars()
+{
+	optionVar -init false -category "Hypershade"
+		-intValue createTexturesWithPlacement true
+		-stringValue create2dTextureType "normal"
+		-intValue createMaterialsWithShadingGroup true;
+}
+
+global proc refreshCreateNodeUI()
+{
+	// The create render node window, when it is open.
+	if (`window -exists createRenderNodeWindow`) {
+		catchQuiet(`setParent createRenderNodeWindow`);
+		int $placement = `optionVar -query createTexturesWithPlacement`;
+		if (`menuItem -exists placementCheckBox`)
+			catchQuiet(`menuItem -edit -checkBox $placement placementCheckBox`);
+		int $groups = `optionVar -query createMaterialsWithShadingGroup`;
+		if (`menuItem -exists shadingGroupCheckBox`)
+			catchQuiet(`menuItem -edit -checkBox $groups shadingGroupCheckBox`);
+	}
+
+	// The shading panel's create menu.
+	if (`panel -exists hyperShadePanel1`) {
+		string $control = "";
+		catchQuiet($control = `panel -query -control hyperShadePanel1`);
+		if ($control != "" && `exists hyperShadePanelRefreshMenu`)
+			catchQuiet(`hyperShadePanelRefreshMenu("hyperShadePanel1", "Create")`);
+	}
+
+	// The Visor's file menus.
+	if (`panel -exists visorPanel1`) {
+		string $control = "";
+		catchQuiet($control = `panel -query -control visorPanel1`);
+		int $placement = `optionVar -query createTexturesWithPlacement`;
+		if ($control != "" && `menuItem -exists includePlacementItem`)
+			catchQuiet(`menuItem -edit -checkBox $placement includePlacementItem`);
+		if (`menu -exists "visorPopupMenuFileMenu"` && `menuItem -exists includePlacementItem`)
+			catchQuiet(`menuItem -edit -checkBox $placement includePlacementItem`);
+	}
+}

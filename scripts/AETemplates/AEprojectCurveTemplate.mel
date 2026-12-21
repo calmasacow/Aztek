@@ -1,0 +1,22 @@
+// Attribute Editor settings for projectCurve.
+
+global proc AEcheckUseNormal(string $nodeName)
+{
+    int $useNormal = 0;
+    if (`objExists ($nodeName + ".useNormal")`)
+        $useNormal = `getAttr ($nodeName + ".useNormal")`;
+    editorTemplate -dimControl $nodeName "direction" ($useNormal);
+}
+
+global proc AEprojectCurveTemplate(string $nodeName)
+{
+    editorTemplate -beginScrollLayout;
+    editorTemplate -beginLayout "Curve projection" -collapse 0;
+    AEtRows({"direction", "tolerance"});
+    editorTemplate -addControl "useNormal" "AEcheckUseNormal";
+    editorTemplate -endLayout;
+    AEcheckUseNormal($nodeName);
+    AEabstractBaseCreateTemplate($nodeName);
+    editorTemplate -addExtraControls;
+    editorTemplate -endScrollLayout;
+}

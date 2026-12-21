@@ -1,0 +1,29 @@
+// addFrameRenderCallback: keeps the command strings a renderer runs before and after each frame. The lists are global
+// so a render job can read them, and removing a string takes out its first match only.
+global string $gBeforeFrameRenderCallbacks[];
+global string $gAfterFrameRenderCallbacks[];
+
+global proc addFrameRenderCallback(string $beforeOrAfter, string $commandString)
+{
+	global string $gBeforeFrameRenderCallbacks[];
+	global string $gAfterFrameRenderCallbacks[];
+	if ($beforeOrAfter == "before")
+		$gBeforeFrameRenderCallbacks[size($gBeforeFrameRenderCallbacks)] = $commandString;
+	else
+		$gAfterFrameRenderCallbacks[size($gAfterFrameRenderCallbacks)] = $commandString;
+}
+
+global proc removeFrameRenderCallback(string $beforeOrAfter, string $commandString)
+{
+	global string $gBeforeFrameRenderCallbacks[];
+	global string $gAfterFrameRenderCallbacks[];
+	if ($beforeOrAfter == "before") {
+		int $index = stringArrayFind($commandString, 0, $gBeforeFrameRenderCallbacks);
+		if ($index != -1)
+			stringArrayRemoveAtIndex($index, $gBeforeFrameRenderCallbacks);
+	} else {
+		int $index = stringArrayFind($commandString, 0, $gAfterFrameRenderCallbacks);
+		if ($index != -1)
+			stringArrayRemoveAtIndex($index, $gAfterFrameRenderCallbacks);
+	}
+}

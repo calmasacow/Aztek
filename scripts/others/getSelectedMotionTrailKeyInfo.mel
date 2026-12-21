@@ -1,0 +1,31 @@
+// getSelectedMotionTrailKeyInfo: the object, time, breakdown and lock state of one selected motion trail
+// key. Answers 0 when the selection is not a single key of the given trail.
+
+global proc int getSelectedMotionTrailKeyInfo(string $transform, string $shape, string $info[])
+{
+	string $selected[] = `ls -selection -flatten`;
+	if (size($selected) != 1)
+		return 0;
+	string $match = `match ($transform + ".point\\[[0-9]*\\]") $selected[0]`;
+	if ($match == "")
+		return 0;
+	string $indexText = `match "\\[[0-9]*\\]" $selected[0]`;
+	int $index = int(`substring $indexText 2 (size($indexText) - 1)`);
+	if (!`objExists ($transform + ".keyframeTimes")`)
+		return 0;
+	float $times[] = `getAttr ($transform + ".keyframeTimes")`;
+	if ($index >= size($times))
+		return 0;
+	float $time = $times[$index];
+	string $objects[] = `listConnections -source true -destination false ($transform + ".transformToMove")`;
+	if (size($objects) == 0)
+		return 0;
+
+	$info[size($info)] = $objects[0];
+	$info[size($info)] = $time;
+	float $breakdown[] = `keyframe -attribute tx -attribute ty -attribute tz -time $time -query -breakdown $objects[0]`;
+	$info[size($info)] = size($breakdown) > 0 ? 1 : 0;
+	int $locked[] = `keyTangent -attribute tx -attribute ty -attribute tz -time $time -query -lock $objects[0]`;
+	$info[size($info)] = size($locked) > 0 && $locked[0] ? 1 : 0;
+	return 1;
+}

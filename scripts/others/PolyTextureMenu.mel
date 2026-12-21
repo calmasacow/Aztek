@@ -1,0 +1,66 @@
+// PolyTextureMenu: the Polygon UV menu and the UV set name prompt.
+
+global proc PolyRequestUVSetName(string $title, string $command, string $version, string $args[])
+{
+	string $response = "";
+	catchQuiet($response = `promptDialog -title $title -message "UV set name:" -text "uvSet"
+		-button "OK" -button "Cancel" -defaultButton "OK" -cancelButton "Cancel" -dismissString "Cancel"`);
+	if ($response != "OK")
+		return;
+	string $name = "";
+	catchQuiet($name = `promptDialog -query -text`);
+	string $execute = $command + " \"" + $version + "\" {";
+	string $comma = "";
+	for ($argument in $args) {
+		$execute += $comma + "\"" + $argument + "\"";
+		$comma = ", ";
+	}
+	$execute += "} \"" + $name + "\"";
+	catchQuiet(`eval($execute)`);
+}
+
+global proc string polygonUVsMenuItemToShelf(string $item)
+{
+	return $item;
+}
+
+global proc PolygonUVsMenu(string $parent)
+{
+	if (`exists isTrue` && !`isTrue "PolygonsExists"`)
+		return;
+	PolyTextureMenu($parent, 0, "ls -sl");
+}
+
+global proc PolyTextureMenu(string $parent, int $creator, string $selectCommand)
+{
+	setParent -menu $parent;
+	if (`menu -query -numberOfItems $parent` != 0)
+		return;
+	menuItem -label "Planar Mapping" -command "performPolyProjection Planar 0";
+	menuItem -optionBox true -command "performPolyProjection Planar 1";
+	menuItem -label "Cylindrical Mapping" -command "performPolyProjection Cylindrical 0";
+	menuItem -optionBox true -command "performPolyProjection Cylindrical 1";
+	menuItem -label "Spherical Mapping" -command "performPolyProjection Spherical 0";
+	menuItem -optionBox true -command "performPolyProjection Spherical 1";
+	menuItem -label "Automatic Mapping" -command "performPolyAutoProj 0";
+	menuItem -optionBox true -command "performPolyAutoProj 1";
+	menuItem -divider true;
+	menuItem -label "Create Empty UV Set" -command "performCreateUVSet 0";
+	menuItem -label "Copy Current UV Set" -command "performCopyCurrentUVSet 0";
+	menuItem -label "Set Current UV Set" -command "SetCurrentUVSet";
+	menuItem -label "Rename Current UV Set" -command "RenameCurrentUVSet";
+	menuItem -label "Delete Current UV Set" -command "DeleteCurrentUVSet";
+	menuItem -divider true;
+	menuItem -label "Create UVs Based on Camera" -command "performPolyForceUV camera 0";
+	menuItem -label "Normalize UVs" -command "NormalizeUVs";
+	menuItem -label "Unitize UVs" -command "performPolyForceUV unitize 0";
+	menuItem -label "Flip UVs" -command "FlipUVs";
+	menuItem -label "Rotate UVs" -command "RotateUVs";
+	menuItem -label "Unfold UVs" -command "performUnfold 0";
+	menuItem -label "Layout UVs" -command "performPolyLayoutUV 0";
+	menuItem -divider true;
+	menuItem -label "Cut UVs" -command "CutUVs";
+	menuItem -label "Sew UVs" -command "SewUVs";
+	menuItem -label "Merge UVs" -command "MergeUV";
+	menuItem -label "Delete UVs" -command "DeleteUVs";
+}

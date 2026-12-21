@@ -1,0 +1,25 @@
+// updatePrefsMenu: brings the main options menu's visibility check boxes in line with the interface.
+
+global proc updatePrefsMenu()
+{
+	global string $gMainOptionsMenu;
+	if ($gMainOptionsMenu == "" || !`menu -exists $gMainOptionsMenu`)
+		return;
+	if (`menu -query -numberOfItems $gMainOptionsMenu` == 0)
+		return;
+	setParent -menu $gMainOptionsMenu;
+	string $names[] = { "Shelf", "Status Line", "Time Slider", "Range Slider", "Command Line", "Help Line", "Tool Box" };
+	string $items[] = { "shelfItem", "statusLineItem", "timelineItem", "playbackRangeItem", "commandLineItem", "helpLineItem", "toolboxItem" };
+	for ($i = 0; $i < size($names); $i++) {
+		int $visible = 1;
+		if (`exists isUIComponentVisible`)
+			catchQuiet($visible = isUIComponentVisible($names[$i]));
+		if (`menuItem -exists $items[$i]`)
+			catchQuiet(`menuItem -edit -checkBox $visible $items[$i]`);
+	}
+	int $cutView = 0;
+	if (`exists isUIComponentVisible`)
+		catchQuiet($cutView = isUIComponentVisible("Cut View"));
+	if (`menuItem -exists cutViewItem`)
+		catchQuiet(`menuItem -edit -checkBox $cutView cutViewItem`);
+}

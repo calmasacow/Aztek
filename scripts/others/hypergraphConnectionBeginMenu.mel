@@ -1,0 +1,80 @@
+// hypergraphConnectionBeginMenu: starts a connection from the hypergraph by filling the menu with the
+// node's inputs or outputs, grouped by attribute kind when there are many.
+
+// The attribute names of a node, each followed by "Connected" when that side carries a connection.
+global proc string[] hypergraphAttrPairs(string $node, int $inputs, string $kind)
+{
+	string $attrs[];
+	if ($kind == "multi")
+		$attrs = `listAttr -multi $node`;
+	else if ($kind == "all")
+		$attrs = stringArrayCatenate(`listAttr -scalar $node`, `listAttr -multi $node`);
+	else
+		$attrs = `listAttr -scalar $node`;
+
+	string $pairs[];
+	for ($attr in $attrs) {
+		string $plug = $node + "." + $attr;
+		int $connected = 0;
+		if ($inputs)
+			catchQuiet($connected = `connectionInfo -isDestination $plug`);
+		else
+			catchQuiet($connected = `connectionInfo -isSource $plug`);
+		$pairs[size($pairs)] = $attr;
+		$pairs[size($pairs)] = $connected ? "Connected" : "";
+	}
+	return $pairs;
+}
+
+proc int connectionsSubMenu(string $editor, string $menu, string $node, int $inputs,
+	string $cmd, string $title, string $kind)
+{
+	string $attrs[] = hypergraphAttrPairs($node, $inputs, $kind);
+	int $length = size($attrs);
+	if ($length == 0)
+		return 0;
+	if ($kind != "all")
+		menuItem -label $title -subMenu true;
+	else if ($length > 8)
+		return $length;
+
+	if ($kind != "multi") {
+		for ($i = 0; $i + 1 < $length; $i += 2) {
+			int $connected = $attrs[$i + 1] == "Connected";
+			menuItem -label $attrs[$i] -italicized $connected -boldFont $connected
+				-command ($cmd + "." + $attrs[$i] + " " + $editor);
+		}
+	} else {
+		for ($i = 0; $i + 1 < $length; $i += 2) {
+			menuItem -label $attrs[$i] -subMenu true;
+			int $connected = $attrs[$i + 1] == "Connected";
+			for ($j = 0; $j < 3; $j++)
+				menuItem -label ($attrs[$i] + "[" + $j + "]") -italicized $connected
+					-boldFont $connected -command ($cmd + "." + $attrs[$i] + " " + $editor);
+			setParent ..;
+		}
+		setParent -menu $menu;
+	}
+	return $length;
+}
+
+global proc hypergraphConnectionBeginMenu(string $editor, string $menu, string $node, string $inputs)
+{
+	setParent -menu $menu;
+	popupMenu -edit -deleteAllItems $menu;
+	menuItem -label $inputs;
+	menuItem -divider true;
+
+	int $wantsInputs = ($inputs == "Inputs");
+	string $cmd = $wantsInputs ? ("hyperGraph -edit -newInputConnection " + $node)
+		: ("hyperGraph -edit -newOutputConnection " + $node);
+	int $subMenu = 1;
+	if (!$wantsInputs && connectionsSubMenu($editor, $menu, $node, 0, $cmd, "All", "all") <= 8)
+		$subMenu = 0;
+	if ($subMenu) {
+		string $pairs[] = { "Single", "single", "Double", "double", "Triple", "triple", "Data", "data",
+			"Array", "multi" };
+		for ($i = 0; $i + 1 < size($pairs); $i += 2)
+			connectionsSubMenu($editor, $menu, $node, $wantsInputs, $cmd, $pairs[$i], $pairs[$i + 1]);
+	}
+}

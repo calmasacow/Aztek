@@ -1,0 +1,16 @@
+// renderLayerUnparent: takes one render layer out of another's children.
+
+global proc int renderLayerUnparent(string $parent, string $child)
+{
+	int $status = 1;
+	string $current = "";
+	if (`exists editRenderLayerGlobals`) {
+		catchQuiet($current = `editRenderLayerGlobals -query -currentRenderLayer`);
+		catch(`editRenderLayerGlobals -currentRenderLayer "defaultRenderLayer"`);
+	}
+	if (catch(`disconnectAttr ($child + ".renderLayerParent") ($parent + ".renderLayerChildren")`))
+		$status = 0;
+	if ($current != "" && `exists editRenderLayerGlobals`)
+		catch(`editRenderLayerGlobals -currentRenderLayer $current`);
+	return $status;
+}

@@ -1,0 +1,52 @@
+// performWireAdd: the Wire Add option box, its callbacks and its action.
+
+proc wireAddSetOptionVars(int $forceFactorySettings)
+{
+	optionVar -init $forceFactorySettings -category "Actions.Wire Add" -intValue wireAddAllSelected 1;
+}
+
+proc string wireAddOptions()
+{
+	return " -allSelected " + (`optionVar -query wireAddAllSelected`);
+}
+
+proc string wireAddHelp()
+{
+	return "Wire Add";
+}
+
+proc string wireAddAssembleCmd()
+{
+	return "wireAdd" + wireAddOptions();
+}
+
+global proc wireAddSetup(string $parent, int $forceFactorySettings)
+{
+	wireAddSetOptionVars($forceFactorySettings);
+	if ($parent != "")
+		setParent $parent;
+	columnLayout -adjustableColumn true wireAddLayout;
+		checkBoxGrp -numberOfCheckBoxes 1 -label1 "All selected"
+			-value1 `optionVar -query wireAddAllSelected` wireAddAllCB;
+	setParent ..;
+}
+
+global proc wireAddCallback(string $parent, int $doIt)
+{
+	if ($doIt) {
+		int $all = 0;
+		if (`checkBoxGrp -exists wireAddAllCB`)
+			catchQuiet($all = `checkBoxGrp -query -value1 wireAddAllCB`);
+		optionVar -intValue wireAddAllSelected $all;
+	}
+}
+
+global proc string performWireAdd(int $action)
+{
+	wireAddSetOptionVars(0);
+	if ($action == 3 || $action == 4) {
+		string $command = wireAddAssembleCmd();
+		catchQuiet(`eval($command)`);
+	}
+	return wireAddOptions();
+}

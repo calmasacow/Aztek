@@ -1,0 +1,47 @@
+// blendShapeCreateTargetGroup: creates a target directory under a blend shape and files the targets in it.
+
+global proc string unusedTargetDirectoryName(string $blendShape, string $parentIndex)
+{
+	int $index = 0;
+	while (1) {
+		string $name = $blendShape + "TargetDirectory" + $index;
+		if (!`objExists $name`)
+			return $name;
+		$index++;
+	}
+	return "";
+}
+
+global proc setTargetDirectoryChildren(string $blendShape, string $directoryIndex, string $children[])
+{
+	string $plug = $blendShape + ".targetDirectory[" + $directoryIndex + "].targetDirectoryChildren";
+	for ($child in $children)
+		catchQuiet(`connectAttr -nextAvailable ($child + ".message") $plug`);
+}
+
+global proc int blendShapeCreateTargetGroup(string $targetsAndGroups[])
+{
+	if (size($targetsAndGroups) == 0)
+		return 0;
+	string $blendShape = "";
+	string $selection[] = `ls -selection -type "blendShape"`;
+	if (size($selection) > 0)
+		$blendShape = $selection[0];
+	if ($blendShape == "") {
+		string $histories[] = {};
+		catchQuiet($histories = `listHistory -pruneDagObjects true`);
+		for ($node in $histories)
+			if (`nodeType $node` == "blendShape") {
+				$blendShape = $node;
+				break;
+			}
+	}
+	if ($blendShape == "")
+		return 0;
+	int $index = 0;
+	catchQuiet($index = `getAttr -size ($blendShape + ".targetDirectory")`);
+	string $name = unusedTargetDirectoryName($blendShape, "");
+	catchQuiet(`setAttr -type "string" ($blendShape + ".targetDirectory[" + $index + "].targetDirectoryName") $name`);
+	setTargetDirectoryChildren($blendShape, $index, $targetsAndGroups);
+	return 1;
+}
