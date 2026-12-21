@@ -1964,7 +1964,8 @@ ViewportWidget* MainWindow::active_view() const {
     return panels_->active();
 }
 
-void MainWindow::set_tool(const QString& tool) {
+// Last Tool passes last_tool_, which changes as soon as we switch. Keep the requested name by value.
+void MainWindow::set_tool(QString tool) {
     // Choosing a tool leaves Edit Pivot, as the reference does: W in pivot mode is the Move tool again, on the object.
     if (pivot_mode_) set_pivot_mode(false);
     if (tool != tool_) last_tool_ = tool_;
