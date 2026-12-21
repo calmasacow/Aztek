@@ -1368,3 +1368,64 @@ fn a_node_connected_to_itself_does_not_hang() {
     run(&mut s, "setAttr", json!({"args": ["a.translateX", 3.0]}));
     assert_eq!(get(&mut s, "a.foo"), vec![3.0]);
 }
+
+#[test]
+fn three_point_arc_drives_a_rig_curve_after_reload() {
+    let text = r#"
+createNode transform -n "driver";
+    setAttr ".t" -type "double3" 0 6 0;
+createNode transform -n "spine";
+createNode nurbsCurve -n "spineShape" -p "spine";
+createNode makeThreePointCircularArc -n "arc";
+    setAttr ".pt1" -type "double3" -1 5 0;
+    setAttr ".pt3" -type "double3" 1 5 0;
+createNode nearestPointOnCurve -n "nearest";
+    setAttr ".ip" -type "double3" 0 8 0;
+connectAttr "driver.t" "arc.pt2";
+connectAttr "arc.oc" "spineShape.cr";
+connectAttr "spineShape.ws[0]" "nearest.ic";
+"#;
+    let mut s = Session::new();
+    let warnings = read_text(&mut s, text, false);
+    assert!(warnings.is_empty(), "{warnings:?}");
+    let y = get(&mut s, "nearest.position")[1];
+    assert!((y - 6.0).abs() < 0.05, "{y}");
+    let (saved, _) = write_text(&mut s, "arc.ma", None);
+    let mut s = Session::new();
+    let warnings = read_text(&mut s, &saved, false);
+    assert!(warnings.is_empty(), "{warnings:?}");
+    run(&mut s, "setAttr", json!({"args": ["driver.ty", 5.5]}));
+    let moved = get(&mut s, "nearest.position")[1];
+    assert!((moved - 5.5).abs() < 0.05, "{moved}");
+}
+
+#[test]
+fn two_point_arc_radius_drives_a_rig_curve_after_reload() {
+    let text = r#"
+createNode transform -n "spine";
+createNode nurbsCurve -n "spineShape" -p "spine";
+createNode makeTwoPointCircularArc -n "arc";
+    setAttr ".pt1" -type "double3" -1 5 0;
+    setAttr ".pt2" -type "double3" 1 5 0;
+    setAttr ".r" 1.25;
+createNode nearestPointOnCurve -n "nearest";
+    setAttr ".ip" -type "double3" 0 8 0;
+connectAttr "arc.oc" "spineShape.cr";
+connectAttr "spineShape.ws[0]" "nearest.ic";
+"#;
+    let mut s = Session::new();
+    let warnings = read_text(&mut s, text, false);
+    assert!(warnings.is_empty(), "{warnings:?}");
+    let y = get(&mut s, "nearest.position")[1];
+    assert!((y - 5.5).abs() < 0.05, "{y}");
+
+    let (saved, _) = write_text(&mut s, "arc.ma", None);
+    let mut s = Session::new();
+    let warnings = read_text(&mut s, &saved, false);
+    assert!(warnings.is_empty(), "{warnings:?}");
+    let y = get(&mut s, "nearest.position")[1];
+    assert!((y - 5.5).abs() < 0.05, "{y}");
+    run(&mut s, "setAttr", json!({"args": ["arc.radius", 1.0]}));
+    let moved = get(&mut s, "nearest.position")[1];
+    assert!((moved - 6.0).abs() < 0.05, "{moved}");
+}
