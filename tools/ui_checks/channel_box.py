@@ -179,6 +179,20 @@ try:
     xdo("key", "Return")
     time.sleep(0.5)
     check("a drag down the values picks a run", translates(state()), [7] * 6)
+    # Slide one channel on both cubes. A single undo must restore both values.
+    click(LABEL_X, ROW["tx"])
+    move(600, 500)
+    time.sleep(0.2)
+    xdo("mousedown", 2)
+    for x in (610, 620, 630):
+        move(x, 500)
+        time.sleep(0.1)
+    xdo("mouseup", 2)
+    time.sleep(0.5)
+    check("middle drag changes both Translate X values", translates(state()), [10, 7, 7, 10, 7, 7])
+    xdo("key", "z")
+    time.sleep(0.5)
+    check("one undo restores both slides", translates(state()), [7] * 6)
 finally:
     app.terminate()
     try:

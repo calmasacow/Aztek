@@ -5,17 +5,27 @@
 #include "host.h"
 #include "viewport.h"
 #include <QJsonDocument>
-#include <cassert>
+#include <source_location>
 #include <cmath>
 
+static void require(bool ok, std::source_location at = std::source_location::current()) {
+    if (!ok) qFatal("Channel slide check failed at line %u", unsigned(at.line()));
+}
+
 namespace az {
+
+static int errors = 0;
 
 static QJsonValue command(const QString& name, const QJsonObject& call, bool quiet) {
     auto run = quiet ? aztek_exec_quiet : aztek_exec;
     char* text = run(name.toUtf8().constData(), QJsonDocument(call).toJson().constData());
     const auto reply = QJsonDocument::fromJson(text).object();
     aztek_free(text);
-    assert(reply.contains("ok"));
+    if (reply.contains("error")) {
+        ++errors;
+        return QJsonValue::Undefined;
+    }
+    require(reply.contains("ok"));
     return reply["ok"];
 }
 
@@ -30,7 +40,7 @@ int main() {
     auto check = [&](double delta) {
         for (const auto& [plug, start] : plugs) {
             const auto v = az::exec_quiet("getAttr", {{"args", QJsonArray{plug}}});
-            assert(v.isDouble() && std::abs(v.toDouble() - start - delta) < 1e-6);
+            require(v.isDouble() && std::abs(v.toDouble() - start - delta) < 1e-6);
         }
     };
     check(0);
@@ -43,15 +53,37 @@ int main() {
     // Visibility is already on. Its successful no-op must not cost another retract.
     const QList<QPair<QString, double>> mixed{{"a.visibility", 1}, {"b.rz", 25}};
     previews = az::apply_channel_slide(mixed, 5, false);
-    assert(previews == 1);
+    require(previews == 1);
     while (previews-- > 0) aztek_retract();
     check(15);
-    assert(az::apply_channel_slide({{"a.visibility", 1}}, 5, false) == 0);
+    require(az::apply_channel_slide({{"a.visibility", 1}}, 5, false) == 0);
     // Even a stray retract cannot consume the committed slide.
     aztek_retract();
     check(15);
     aztek_undo();
     check(0);
     aztek_redo();
+    check(15);
+
+    const auto committed = aztek_newest_undo_id();
+    az::apply_channel_slide({{"a.rz", 15}, {"b.rz", 25}}, 0, true);
+    require(aztek_newest_undo_id() == committed);
+    check(15);
+
+    az::apply_channel_slide({{"a.rz", 15}}, 2, true);
+    auto rotation = [](const QString& plug) {
+        return az::exec_quiet("getAttr", {{"args", QJsonArray{plug}}}).toDouble();
+    };
+    require(std::abs(rotation("a.rz") - 17) < 1e-6);
+    require(std::abs(rotation("b.rz") - 25) < 1e-6);
+    aztek_undo();
+    check(15);
+    require(az::errors == 0);
+
+    // A failed edit between two valid ones must leave one undoable step.
+    az::apply_channel_slide({{"a.rz", 15}, {"missing.rz", 0}, {"b.rz", 25}}, 3, true);
+    require(az::errors == 1);
+    check(18);
+    aztek_undo();
     check(15);
 }
