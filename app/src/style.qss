@@ -10,6 +10,7 @@ QMenuBar#panelMenus::item { padding: 1px 6px; }
 QToolBar#panelBar { background: @chrome; }
 QMenu { background: @menu; border: 1px solid @border; }
 QMenu::item { padding: 3px 24px 3px 26px; }
+QLabel#menuOptionLabel { padding-left: 26px; }
 QMenu::item:selected { background: @hi; }
 QMenu::item:disabled { color: @disabled; }
 QMenu::separator { height: 1px; background: @chrome; margin: 3px 6px; }

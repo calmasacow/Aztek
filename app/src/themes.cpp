@@ -936,6 +936,7 @@ QString skin(const Theme& t, const QString& a) {
     s += "QTreeView::branch:open:has-children:!has-siblings, QTreeView::branch:open:has-children:has-siblings { border-image: none; image: " + url + "down.png); }\n";
 
     // Menus.
+    s += "QLabel#menuOptionLabel { padding-left: 22px; }\n";
     if (bevel) {
         s += "QMenu { " + raised("raised-menu") + " padding: 1px; }\n";
         s += "QMenu::item { padding: 3px 22px 3px 22px; }\n";

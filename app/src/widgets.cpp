@@ -455,9 +455,11 @@ public:
         setMouseTracking(true);
         setAttribute(Qt::WA_Hover);
         auto* h = new QHBoxLayout(this);
-        h->setContentsMargins(46, 2, 4, 2);
+        h->setContentsMargins(0, 2, 4, 2);
         h->setSpacing(6);
         auto* l = new QLabel(label, this);
+        l->setObjectName("menuOptionLabel");
+        l->setIndent(0);
         h->addWidget(l, 1);
         if (!shortcut.isEmpty()) {
             auto* s = new QLabel(shortcut, this);
@@ -492,11 +494,11 @@ protected:
         QPainter p(this);
         if (over_box_) {
             const QRect r = box_zone();
-            p.fillRect(r, QColor(82, 133, 166));
+            p.fillRect(r, palette().highlight());
             p.setPen(QColor(150, 190, 215));
             p.drawRect(r.adjusted(0, 0, -1, -1));
         } else {
-            p.fillRect(rect().adjusted(0, 0, -box_zone().width() - 2, 0), QColor(82, 133, 166));
+            p.fillRect(rect().adjusted(0, 0, -box_zone().width() - 2, 0), palette().highlight());
         }
     }
     void mouseMoveEvent(QMouseEvent* e) override {
@@ -507,6 +509,8 @@ protected:
         }
     }
     void enterEvent(QEnterEvent* e) override {
+        if (auto* menu = qobject_cast<QMenu*>(parentWidget()))
+            menu->setActiveAction(property("rowAction").value<QAction*>());
         over_box_ = box_zone().contains(e->position().toPoint());
         update();
     }

@@ -1533,6 +1533,8 @@ Restoring Tool Settings keeps the active transform tool's axis orientation. Swit
 orientation. Channel Box translate, rotate and scale picks temporarily show parent, gimbal and object axes respectively.
 Activating a tool ends that override without clearing the picks. Deselecting clears both (20/12/2026, #2058).
 
+A Channel Box middle drag across selected objects commits all the edited channels as one undo step (20/12/2026, #2062).
+
 Picked translate channels in the Channel Box turn the Move manipulator to the parent's axes, whatever orientation it is
 set to, as those channels are values in the parent's space; letting them go turns it back. With nothing selected the
 Channel Box lets its picked channels go, so clicking empty space ends it, as in the reference.
@@ -1881,6 +1883,9 @@ turned each. As in the reference, rotate and scale now go to every selected obje
 too, so a chain curls with each joint turned by the same amount, by the manipulator, the Channel Box or rotate and
 scale in scripts. About a point, only the tops of the selection travel round it. Move still moves the tops only, so a
 child doesn't go twice as far.
+
+In Object mode a Rotate axis drag turns each selected joint about its own axis, including across chains with different
+orientations (20/12/2026, #2059).
 
 ### Viewport marking menus (23/11/2026, #183)
 

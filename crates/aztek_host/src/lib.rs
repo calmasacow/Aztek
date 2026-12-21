@@ -765,6 +765,11 @@ pub extern "C" fn aztek_undo() {
     })
 }
 
+#[no_mangle]
+pub extern "C" fn aztek_newest_undo_id() -> u64 {
+    with(|h| h.core.s.graph.undo_stack().newest_id())
+}
+
 /// Takes back a preview step (a drag's last change) without a history line.
 #[no_mangle]
 pub extern "C" fn aztek_retract() {
