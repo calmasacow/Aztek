@@ -174,6 +174,18 @@ fn pin_selection_converts_every_component_mode_and_keeps_the_selection() {
 }
 
 #[test]
+fn replacing_uvs_moves_pinned_corners_without_unpinning_them() {
+    let mut s = Session::new();
+    run(&mut s, "polyPlane", json!({"name": "p", "subdivisionsX": 1, "subdivisionsY": 1}));
+    run(&mut s, "polyPinUV", json!({"args": ["p.map[0]"], "value": 1.0}));
+    run(&mut s, "setMeshUVs", json!({"args": ["p"], "u": [0.25, 0.5, 0.75, 1.0], "v": [0.25, 0.5, 0.75, 1.0]}));
+    let held = uv(&mut s, "p.map[0]");
+    assert_eq!(held, (0.25, 0.25));
+    run(&mut s, "polyEditUV", json!({"args": ["p"], "u": 0.25}));
+    assert_eq!(uv(&mut s, "p.map[0]"), held);
+}
+
+#[test]
 fn pinned_uvs_hold_through_uv_edits_and_brushes() {
     let mut s = Session::new();
     run(&mut s, "polyPlane", json!({"name": "p", "subdivisionsX": 2, "subdivisionsY": 2}));
