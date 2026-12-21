@@ -410,3 +410,75 @@ fn the_active_handle_is_per_tool_and_a_snapped_axis_drag_keeps_to_it() {
     let by: Vec<f64> = args["by"].as_array().or(args["args"].as_array()).unwrap().iter().filter_map(Value::as_f64).collect();
     assert!((by[0] - 2.5).abs() < 1e-6 && by[1].abs() < 1e-9 && by[2].abs() < 1e-9, "{args}");
 }
+
+#[test]
+fn object_axis_drag_bends_each_joint_in_its_own_frame() {
+    let mut c = Core::new();
+    c.mel_checked("joint -n a; joint -n aTip -p 2 0 0; select -cl;
+        joint -n b; joint -n bTip -p 2 0 0; setAttr b.jointOrientZ 60;
+        select -r a aTip b bTip;").unwrap();
+    let mut vp = view(Tool::Rotate);
+    vp.axis_mode = "object".into();
+    vp.update_frame(&mut c.s);
+    let joints = ["a", "aTip", "b", "bTip"];
+    let mut d = drag(Handle::Axis(1), false, DVec3::ZERO, &joints);
+    d.start = DVec2::new(600.0, 400.0);
+    let (cmd, call) = vp.drag_call(&d, DVec2::new(600.0, 350.0), 1.0).unwrap();
+    aztek_ops::units::stored(|| c.exec_silent(&cmd, call)).unwrap();
+    let angle = c.mel_checked("getAttr bTip.ry;").unwrap().as_f64().unwrap();
+    assert!((angle.abs() - 0.5_f64.atan().to_degrees()).abs() < 1e-6, "{angle}");
+    for joint in joints {
+        for (axis, expected) in [("rx", 0.0), ("ry", angle), ("rz", 0.0)] {
+            let actual = c.mel_checked(&format!("getAttr {joint}.{axis};")).unwrap().as_f64().unwrap();
+            assert!((actual - expected).abs() < 1e-6, "{joint}.{axis}: {actual}, expected {expected}");
+        }
+    }
+}
+
+#[test]
+fn multiple_meshes_follow_the_displayed_pivot_ring() {
+    let mut c = Core::new();
+    c.mel_checked("polyCube -n a; polyCube -n b; setAttr b.pivotOrientZ 60; select -r a b;").unwrap();
+    let mut vp = view(Tool::Rotate);
+    vp.axis_mode = "object".into();
+    vp.update_frame(&mut c.s);
+    assert!(vp.frame.y_axis.x.abs() > 0.8);
+    let sweep = |targets: &[&str]| {
+        let mut d = drag(Handle::Axis(1), false, DVec3::ZERO, targets);
+        d.start = DVec2::new(600.0, 400.0);
+        vp.drag_call(&d, DVec2::new(600.0, 350.0), 1.0).unwrap().1
+    };
+    let single = sweep(&["b"]);
+    let multi = sweep(&["a", "b"]);
+    assert_eq!(multi["space"], single["space"]);
+    assert_eq!(multi["by"], single["by"]);
+}
+
+#[test]
+fn joint_axis_drag_respects_child_and_shared_pivot_options() {
+    let mut c = Core::new();
+    c.mel_checked("joint -n a; joint -n tip -p 2 0 0; setAttr a.rotateOrder 5; setAttr a.ry 15;
+        select -cl; joint -n b; setAttr b.jointOrientZ 60; select -r a b;").unwrap();
+    let before = c.mel_checked("xform -q -ws -t tip;").unwrap();
+    let mut vp = view(Tool::Rotate);
+    vp.axis_mode = "object".into();
+    vp.preserve_children = true;
+    vp.update_frame(&mut c.s);
+    let mut d = drag(Handle::Axis(1), false, DVec3::ZERO, &["a", "b"]);
+    d.start = DVec2::new(600.0, 400.0);
+    let end = DVec2::new(600.0, 350.0);
+    vp.use_manip_pivot = true;
+    let (_, shared) = vp.drag_call(&d, end, 1.0).unwrap();
+    assert!(shared.get("space").is_none());
+    assert_eq!(shared["pivot"], json!([0.0, 0.0, 0.0]));
+    vp.use_manip_pivot = false;
+    let (cmd, call) = vp.drag_call(&d, end, 1.0).unwrap();
+    aztek_ops::units::stored(|| c.exec_silent(&cmd, call)).unwrap();
+    let angle = c.mel_checked("getAttr b.ry;").unwrap().as_f64().unwrap();
+    let y = c.mel_checked("getAttr a.ry;").unwrap().as_f64().unwrap();
+    assert!(angle.abs() > 1.0 && (y - 15.0 - angle).abs() < 1e-6, "{y}, {angle}");
+    let after = c.mel_checked("xform -q -ws -t tip;").unwrap();
+    for i in 0..3 {
+        assert!((before[i].as_f64().unwrap() - after[i].as_f64().unwrap()).abs() < 1e-6, "{before} {after}");
+    }
+}
