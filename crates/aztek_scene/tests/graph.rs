@@ -793,3 +793,24 @@ fn listeners_hear_changes_and_batches_collapse_to_reset() {
         [aztek_scene::Change::Reset]
     );
 }
+
+#[test]
+fn joint_parenting_preserves_rotate_channels_and_world_pose() {
+    let mut g = new_scene();
+    aztek_scene::rig::register_types();
+    make(&mut g, "joint", "root", None);
+    make(&mut g, "joint", "bone", None);
+    set(&mut g, "root.rotateY", 37.0).unwrap();
+    set(&mut g, "bone.rotateX", 12.0).unwrap();
+    set(&mut g, "bone.jointOrientZ", 18.0).unwrap();
+    set(&mut g, "bone.translateX", 3.0).unwrap();
+    let pose = world(&mut g, "bone");
+    let bone = id(&g, "bone");
+    for target in [id(&g, "root"), NO_NODE] {
+        g.chunk("parent", |g| g.set_parent(bone, target, true, usize::MAX)).unwrap();
+        assert!(world(&mut g, "bone").abs_diff_eq(pose, 1e-9));
+        for (channel, expected) in [("rotateX", 12.0), ("rotateY", 0.0), ("rotateZ", 0.0)] {
+            assert!(matches!(get(&mut g, &format!("bone.{channel}")), PlugValue::Float(v) if v == expected), "{channel}");
+        }
+    }
+}
