@@ -423,6 +423,12 @@ fn object_axis_drag_bends_each_joint_in_its_own_frame() {
     let joints = ["a", "aTip", "b", "bTip"];
     let mut d = drag(Handle::Axis(1), false, DVec3::ZERO, &joints);
     d.start = DVec2::new(600.0, 400.0);
+    aztek_host::viewport::set_channel_tool("rotateY");
+    vp.update_frame(&mut c.s);
+    let (_, channel) = vp.drag_call(&d, DVec2::new(600.0, 350.0), 1.0).unwrap();
+    aztek_host::viewport::set_channel_tool("");
+    assert!(channel.get("space").is_none());
+    vp.update_frame(&mut c.s);
     let (cmd, call) = vp.drag_call(&d, DVec2::new(600.0, 350.0), 1.0).unwrap();
     aztek_ops::units::stored(|| c.exec_silent(&cmd, call)).unwrap();
     let angle = c.mel_checked("getAttr bTip.ry;").unwrap().as_f64().unwrap();

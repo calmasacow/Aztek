@@ -570,14 +570,19 @@ pub extern "C" fn aztek_query(what: *const c_char, arg: *const c_char) -> *mut c
             }
             // No version bump: that rebuilds the Channel Box, which asks this on every restyle, so a field being typed
             // in lost the keyboard and a drag down the names lost its label. The shell redraws the views on a change.
-            "uiChannelSpace" => json!(crate::viewport::set_channel_space(!arg.is_empty())),
+            "uiChannelSpace" => json!(crate::viewport::set_channel_tool(&arg)),
             "uiShowManipAttr" => {
                 c.node_manip.active_attr = if arg.is_empty() { None } else { Some(arg.clone()) };
                 c.version += 1;
                 Value::Null
             }
             "uiToolChanged" => {
+                crate::viewport::set_channel_tool("");
                 ctx_cmds::shell_tool_changed(&arg);
+                // The shell drains the queued axis orientation when the version changes.
+                if matches!(arg.as_str(), "move" | "rotate" | "scale") {
+                    c.version += 1;
+                }
                 c.multi_cut = (arg == "multiCut").then(|| {
                     let g = &mut c.s.graph;
                     let targets = aztek_scene::components::hilited_meshes(g);

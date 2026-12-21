@@ -1529,6 +1529,10 @@ are marked, and issue numbers link to the issues.
 
 ### Picked channels and the manipulator (17/11/2026, #136, #138)
 
+Restoring Tool Settings keeps the active transform tool's axis orientation. Switching tools restores each tool's own
+orientation. Channel Box translate, rotate and scale picks temporarily show parent, gimbal and object axes respectively.
+Activating a tool ends that override without clearing the picks. Deselecting clears both (20/12/2026, #2058).
+
 A Channel Box middle drag across selected objects commits all the edited channels as one undo step (20/12/2026, #2062).
 
 Picked translate channels in the Channel Box turn the Move manipulator to the parent's axes, whatever orientation it is

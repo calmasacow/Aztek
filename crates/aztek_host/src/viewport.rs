@@ -471,9 +471,10 @@ pub enum Tool {
 /// Radius of the Edit Pivot rings, in handle lengths: outside the arrows.
 const PIVOT_RING: f32 = 1.22;
 
-/// Translate channels picked in the channel box: the Move manipulator takes the parent's axes, whatever orientation it
-/// is set to, as in the reference, until they are let go (#136).
-static CHANNEL_SPACE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+thread_local! {
+    // Independent of highlighted channels and the regular tool's saved settings.
+    static CHANNEL_TOOL: std::cell::Cell<Option<Tool>> = const { std::cell::Cell::new(None) };
+}
 
 /// The Live Constraint Options: the wire drawn over a mesh built on the live surface and its colour, the mesh's own colour
 /// and how see-through it is, how far off the surface new points sit, and whether points land on back faces.
@@ -515,13 +516,18 @@ impl LiveOpts {
     }
 }
 
-/// Whether it changed.
 pub fn set_channel_space(on: bool) -> bool {
-    CHANNEL_SPACE.swap(on, std::sync::atomic::Ordering::Relaxed) != on
+    set_channel_tool(if on { "parent" } else { "" })
 }
 
-pub fn channel_space() -> bool {
-    CHANNEL_SPACE.load(std::sync::atomic::Ordering::Relaxed)
+pub fn set_channel_tool(attr: &str) -> bool {
+    let tool = match attr {
+        "parent" | "translateX" | "translateY" | "translateZ" | "tx" | "ty" | "tz" => Some(Tool::Move),
+        "rotateX" | "rotateY" | "rotateZ" | "rx" | "ry" | "rz" => Some(Tool::Rotate),
+        "scaleX" | "scaleY" | "scaleZ" | "sx" | "sy" | "sz" => Some(Tool::Scale),
+        _ => None,
+    };
+    CHANNEL_TOOL.replace(tool) != tool
 }
 
 /// The handle each transform tool has active (Move, Rotate, Scale): the last one clicked, or the one its context's -ah
@@ -2211,7 +2217,7 @@ impl Viewport {
 
     /// Whether the tool has a manipulator.
     fn manipulates(&self) -> bool {
-        self.disp.manipulators && matches!(self.tool, Tool::Move | Tool::Rotate | Tool::Scale)
+        self.disp.manipulators && matches!(CHANNEL_TOOL.get().unwrap_or(self.tool), Tool::Move | Tool::Rotate | Tool::Scale)
     }
 
     /// Display > Polygons: border, hard and crease edges, face and vertex normals, as lines over the mesh.
@@ -3659,8 +3665,7 @@ impl Viewport {
                 return;
             }
         }
-        let channel_parent = channel_space() && self.eff_tool() == Tool::Move && components::mode(g) == ComponentMode::Object;
-        let axis_mode = if channel_parent { "parent".to_string() } else { self.axis_mode.clone() };
+        let axis_mode = self.effective_axis_mode().to_owned();
         if axis_mode == "world" {
             return;
         }
@@ -4154,7 +4159,16 @@ impl Viewport {
         if self.pivot_mode && self.manipulates() {
             Tool::Move
         } else {
-            self.tool
+            CHANNEL_TOOL.get().unwrap_or(self.tool)
+        }
+    }
+
+    fn effective_axis_mode(&self) -> &str {
+        match CHANNEL_TOOL.get() {
+            Some(Tool::Move) => "parent",
+            Some(Tool::Rotate) => "gimbal",
+            Some(Tool::Scale) => "object",
+            _ => &self.axis_mode,
         }
     }
 
@@ -4281,9 +4295,9 @@ impl Viewport {
                 };
                 // Absolute step snap in Gimbal: the channel turned lands on a whole step, not the angle swept. Gimbal's
                 // axes are the channels' own, so the handle turns that channel alone.
-                let absolute = !self.snap_relative && step > 0.0 && self.axis_mode == "gimbal" && d.targets.len() == 1 && !comps;
+                let absolute = !self.snap_relative && step > 0.0 && self.effective_axis_mode() == "gimbal" && d.targets.len() == 1 && !comps;
                 // Measure the sweep on the lead object's ring, then turn each target around its own axis.
-                let per_object = self.joint_selection && self.axis_mode == "object" && d.targets.len() > 1 && matches!(d.handle, Handle::Axis(_)) && !comps && !self.use_manip_pivot;
+                let per_object = self.joint_selection && self.effective_axis_mode() == "object" && d.targets.len() > 1 && matches!(d.handle, Handle::Axis(_)) && !comps && !self.use_manip_pivot;
                 let by: [f64; 3] = match d.handle {
                     Handle::Axis(i) => {
                         let ax = self.frame.col(i);
