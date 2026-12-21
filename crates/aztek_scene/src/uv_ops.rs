@@ -1812,14 +1812,20 @@ fn plug(n: NodeId, a: usize) -> PlugRef {
 
 /// Runs a UV edit on a mesh: as a history node named node_type when history records, else into the mesh itself.
 pub fn edit_mesh(g: &mut Graph, mesh: NodeId, node_type: &str, f: impl FnOnce(&mut Mesh)) -> CmdResult<Option<NodeId>> {
+    write_uv_edit(g, mesh, node_type, |m| {
+        let pins = pin_snapshot(m);
+        f(m);
+        restore_pins(m, &pins);
+    })
+}
+
+// Explicit corner assignments replace coordinates even on pinned UVs. Pins constrain transforms.
+fn write_uv_edit(g: &mut Graph, mesh: NodeId, node_type: &str, f: impl FnOnce(&mut Mesh)) -> CmdResult<Option<NodeId>> {
     g.evaluate();
     let Some(cage) = crate::modifiers::cage(g, mesh) else { fail!("{}: not a mesh", g.path(mesh)) };
     let before = (*cage).clone();
     let mut after = before.clone();
     f(&mut after);
-    // Pinned UVs stay where they were through any UV edit.
-    let pins = pin_snapshot(&before);
-    restore_pins(&mut after, &pins);
     let edit = UvEdit::diff(&before, &after);
     // A projection makes its node even where the UVs come out as they were, so its settings can change them.
     if edit.uvs.is_empty() && edit.seams.is_empty() && !matches!(node_type, "polyPlanarProj" | "polyCylProj" | "polySphProj" | "polyAutoProj") {
@@ -2230,7 +2236,7 @@ pub fn register(c: &mut Commands<Session>) {
                     fail!("setMeshUVs: {} u values and {} v values", us.len(), vs.len());
                 }
                 let mut bad = None;
-                edit_mesh(g, mesh, "polyTweakUV", |m| {
+                write_uv_edit(g, mesh, "polyTweakUV", |m| {
                     let corners: Vec<Index> = all_faces(m).into_iter().flat_map(|f| m.face_corners(f)).collect();
                     if corners.len() != us.len() {
                         bad = Some(corners.len());
