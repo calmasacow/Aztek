@@ -1165,3 +1165,19 @@ fn lambert_family_draws_in_the_viewport_as_harold_renders_it() {
         assert!(!p.base_in_color, "{name}: the colour is weighted by the Realtime renderer");
     }
 }
+
+#[test]
+fn imported_glass_scene_ray_depths_and_samples() {
+    let path = std::env::temp_dir().join(format!("glass_options_{}.ma", std::process::id()));
+    std::fs::write(&path, r#"createNode aiOptions -s -n "defaultArnoldRenderOptions";
+    setAttr ".GI_diffuse_samples" 0;
+    setAttr ".GI_specular_depth" 6;
+    setAttr ".GI_total_depth" 15;
+"#).unwrap();
+    let mut s = scene();
+    aztek_scene::ma_file::open_scene(&mut s, path.to_str().unwrap()).unwrap();
+    std::fs::remove_file(path).unwrap();
+    for (name, expected) in [("GISpecularDepth", 6), ("GITotalDepth", 15), ("GIDiffuseSamples", 0)] {
+        assert_eq!(run(&mut s, "getAttr", json!({"args": [format!("defaultHaroldRenderOptions.{name}")]})), json!(expected), "{name}");
+    }
+}
