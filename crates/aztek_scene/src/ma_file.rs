@@ -2161,6 +2161,9 @@ impl Build<'_> {
         match n.ty.as_str() {
             "transform" | "joint" | "locator" | "nurbsCurve" | "nurbsSurface" | "camera" => true,
             crate::core_nodes::UNKNOWN_DAG | crate::core_nodes::UNKNOWN_TRANSFORM => true,
+            // An unbound handle can still be a constraint target. Build it with the DAG
+            // so its parent, children and channels survive without creating a solver.
+            "ikHandle" => self.doc.input(i, &["hsj", "startJoint", "hee", "endEffector", "hsv", "ikSolver"]).is_none(),
             // A deformer's handle shape.
             ty if crate::deform::handle_shape_kind(ty).is_some() => true,
             ty if PLAIN_SHAPES.contains(&ty) || crate::lights::is_light_type(ty) => true,
@@ -3974,7 +3977,7 @@ fn build(s: &mut Session, doc: &Doc, import: bool) -> Vec<String> {
     // Generators can be animated too; their channels were set as they were made.
 
     for i in 0..count {
-        if doc.nodes[i].ty == "ikHandle" {
+        if doc.nodes[i].ty == "ikHandle" && b.ids[i].is_none() {
             b.create_ik(i);
         }
     }
