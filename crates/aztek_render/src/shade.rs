@@ -127,6 +127,11 @@ fn bent_normal(scene: &Scene, m: &NormalMod, ctx: &ShadeCtx, n: Vec3) -> Vec3 {
     }
 }
 
+pub(crate) fn surface_tangent(n: Vec3, dpdu: Vec3) -> Vec3 {
+    let tangent = (dpdu - n * n.dot(dpdu)).normalize_or_zero();
+    if tangent.length_squared() < 0.5 { crate::math::Frame::from_n(n).t } else { tangent }
+}
+
 /// The standard surface's parameters at a point.
 pub fn params(scene: &Scene, s: &Standard, ctx: &ShadeCtx, ao: f32) -> Params {
     let net = &scene.network;
@@ -142,7 +147,11 @@ pub fn params(scene: &Scene, s: &Standard, ctx: &ShadeCtx, ao: f32) -> Params {
         }
         None
     };
-    let v = |i: Input| traced(i).unwrap_or_else(|| net.eval(i, &c, tex));
+    let last = std::cell::Cell::new(None);
+    let v = |i: Input| match i {
+        Input::Const(x) => x,
+        _ => traced(i).unwrap_or_else(|| net.eval_shared(i, &c, tex, &last)),
+    };
     let f = |i: Input| match i {
         Input::Const(x) => x.x,
         _ => v(i).x,
@@ -150,7 +159,6 @@ pub fn params(scene: &Scene, s: &Standard, ctx: &ShadeCtx, ao: f32) -> Params {
     let n = bent_normal(scene, &s.normal, ctx, ctx.n);
     let coat = f(s.coat);
     let coat_n = if coat > 0.0 { bent_normal(scene, &s.coat_normal, ctx, ctx.n) } else { n };
-    let tangent = (ctx.dpdu - n * n.dot(ctx.dpdu)).normalize_or_zero();
     Params {
         base: f(s.base),
         base_color: v(s.base_color).max(Vec3::ZERO),
@@ -195,7 +203,7 @@ pub fn params(scene: &Scene, s: &Standard, ctx: &ShadeCtx, ao: f32) -> Params {
         thin_walled: s.thin_walled,
         n,
         coat_n,
-        tangent: if tangent.length_squared() < 0.5 { crate::math::Frame::from_n(n).t } else { tangent },
+        tangent: surface_tangent(n, ctx.dpdu),
     }
 }
 
@@ -232,11 +240,98 @@ pub fn opacity(scene: &Scene, mat: &Resolved, ctx: &ShadeCtx) -> Vec3 {
     }
 }
 
+/// One immutable render job owns this table. Rebuild it from the final materials for every
+/// render, including interactive restarts, without changing the public scene or its file format.
+pub(crate) type Constants = [Option<Box<Constant>>];
+
+pub(crate) struct Constant {
+    pub p: Params,
+    pub lobes: crate::bsdf::StaticLobes,
+}
+
+pub(crate) fn constant(scene: &Scene, material: &Material) -> Option<Box<Constant>> {
+    let Material::Standard(s) = material else { return None };
+    if s.hair.is_some() || !matches!(s.normal, NormalMod::None) || !matches!(s.coat_normal, NormalMod::None) {
+        return None;
+    }
+    if ![
+        s.base, s.base_color, s.diffuse_roughness, s.metalness, s.specular,
+        s.specular_color, s.specular_roughness, s.specular_ior, s.specular_anisotropy, s.specular_rotation,
+        s.transmission, s.transmission_color, s.transmission_depth, s.transmission_scatter, s.transmission_scatter_anisotropy,
+        s.transmission_extra_roughness, s.subsurface, s.subsurface_color, s.subsurface_radius, s.subsurface_scale,
+        s.subsurface_anisotropy, s.sheen, s.sheen_color, s.sheen_roughness, s.coat,
+        s.coat_color, s.coat_roughness, s.coat_anisotropy, s.coat_rotation, s.coat_ior,
+        s.coat_affect_color, s.coat_affect_roughness, s.thin_film_thickness, s.thin_film_ior, s.emission,
+        s.emission_color, s.ambient, s.opacity,
+    ].iter().all(|i| matches!(i, Input::Const(_))) {
+        return None;
+    }
+    let ctx = ShadeCtx::default();
+    let p = params(scene, s, &ctx, 1.0);
+    Some(Box::new(Constant { p, lobes: crate::bsdf::StaticLobes::new(&p) }))
+}
+
+#[inline]
+pub(crate) fn surface<'a>(scene: &'a Scene, constants: &Constants, sp: &SurfacePoint, wo: Vec3, footprint: f32, time: f32, rng: &mut Pcg) -> (ShadeCtx, Resolved<'a>, f32, Vec3) {
+    // No network reads object space or the instance ID on the constant path.
+    if constants.get(sp.shader as usize).is_some_and(Option::is_some) {
+        if let Material::Standard(s) = &scene.materials[sp.shader as usize] {
+            if let Input::Const(opacity) = s.opacity {
+                let ctx = ShadeCtx { n: sp.n, ng: sp.ng, dpdu: sp.dpdu, dpdv: sp.dpdv, p: sp.p, p_obj: Vec3::ZERO, uv: sp.uv, tangent: sp.tangent, footprint, wo, front: sp.front, object_id: 0 };
+                return (ctx, Resolved::Standard(s), 1.0, opacity);
+            }
+        }
+    }
+    let ctx = ctx_of(scene, sp, wo, footprint, time);
+    let (mat, mw) = resolve(scene, sp.shader, &ctx, rng);
+    let alpha = opacity(scene, &mat, &ctx);
+    (ctx, mat, mw, alpha)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::scene::Options;
     use crate::shader::Material;
+
+    #[test]
+    fn linked_channels_share_a_value_only_at_the_same_point() {
+        use crate::shader::{Node, Out};
+
+        let mut scene = Scene::new(Options::default());
+        let node = scene.network.add(Node::Checker {
+            c1: Input::rgb(0.25, 0.5, 0.75), c2: Input::rgb(0.75, 0.25, 0.5),
+            contrast: 1.0, place: Default::default(), uv: None,
+        });
+        let material = Standard {
+            base_color: Input::Link(node, Out::Rgb),
+            specular_roughness: Input::Link(node, Out::G),
+            ..Default::default()
+        };
+        for u in [0.1, 0.4] {
+            let ctx = ShadeCtx { uv: Vec2::new(u, 0.1), ..Default::default() };
+            let p = params(&scene, &material, &ctx, 1.0);
+            let color = scene.network.eval(material.base_color, &ctx, &scene.textures);
+            assert_eq!(p.base_color, color);
+            assert_eq!(p.specular_roughness, color.y);
+        }
+    }
+
+    #[test]
+    fn constant_surface_requires_only_literal_inputs_and_unmodified_normals() {
+        use crate::shader::Out;
+
+        let scene = Scene::new(Options::default());
+        let eligible = |s| constant(&scene, &Material::Standard(Box::new(s))).is_some();
+        assert!(eligible(Standard::default()));
+        let link = Input::Link(0, Out::Rgb);
+        assert!(!eligible(Standard { opacity: link, ..Default::default() }));
+        assert!(!eligible(Standard { coat_affect_roughness: link, ..Default::default() }));
+        let bump = NormalMod::Bump { height: Input::c(0.5), depth: 1.0 };
+        assert!(!eligible(Standard { normal: bump, ..Default::default() }));
+        assert!(!eligible(Standard { coat_normal: bump, ..Default::default() }));
+        assert!(constant(&scene, &Material::Mix { a: 0, b: 0, mix: Input::c(0.5), add: false }).is_none());
+    }
 
     #[test]
     fn mix_opacity_uses_the_resolved_side_and_one_draw() {

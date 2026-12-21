@@ -102,6 +102,31 @@ fn sphere_scene(m: Material, aa: u32) -> Scene {
 }
 
 #[test]
+fn preparing_after_a_material_edit_updates_the_next_render() {
+    let mut scene = sphere_scene(white(0.5), 2);
+    scene.prepare();
+    let scene = Arc::new(scene);
+    let (before, _) = aztek_render::render::render(scene.clone(), 2);
+    let mut scene = Arc::try_unwrap(scene).ok().unwrap();
+    let material = Material::Standard(Box::new(Standard {
+        base_color: Input::rgb(0.7, 0.1, 0.2),
+        coat: Input::c(0.3),
+        coat_affect_color: Input::c(0.5),
+        coat_affect_roughness: Input::c(0.3),
+        specular_anisotropy: Input::c(0.6),
+        ..Default::default()
+    }));
+    scene.materials[1] = material.clone();
+    scene.prepare();
+    let (after, _) = aztek_render::render::render(Arc::new(scene), 2);
+    let mut fresh = sphere_scene(material, 2);
+    fresh.prepare();
+    let (expected, _) = aztek_render::render::render(Arc::new(fresh), 2);
+    assert_ne!(before.sums, after.sums);
+    assert_eq!(after.sums, expected.sums);
+}
+
+#[test]
 fn progressive_output_is_independent_of_preview() {
     use aztek_render::render::{render, JobOptions, Render};
 

@@ -369,7 +369,13 @@ impl<'a, const GROUPS: bool> Tracer<'a, GROUPS> {
     }
 
     /// A bsdf for a resolved material at a point, with what the path needs to know beside it.
+    #[inline(always)]
     pub fn bsdf_at(&self, sp: &SurfacePoint, mat: &Resolved, ctx: &crate::shader::ShadeCtx, ao: f32) -> Option<(Bsdf, crate::shader::Params)> {
+        self.bsdf_at_cached(&[], sp, mat, ctx, ao)
+    }
+
+    #[inline(always)]
+    pub(crate) fn bsdf_at_cached(&self, constants: &crate::shade::Constants, sp: &SurfacePoint, mat: &Resolved, ctx: &crate::shader::ShadeCtx, ao: f32) -> Option<(Bsdf, crate::shader::Params)> {
         let Resolved::Standard(s) = mat else { return None };
         if let Some(hi) = &s.hair {
             let (hp, emission) = shade::hair_params(self.s, hi, ctx);
@@ -378,12 +384,23 @@ impl<'a, const GROUPS: bool> Tracer<'a, GROUPS> {
             let b = Bsdf::hair(&hp, sp.n, sp.dpdu, sp.ng, sp.curve_h.unwrap_or(0.0), emission, hi.extra_depth);
             return Some((b, p));
         }
-        let mut p = shade::params(self.s, s, ctx, ao);
+        let cached = constants.get(sp.shader as usize).and_then(Option::as_deref);
+        let mut p = if let Some(c) = cached {
+            let n = ctx.n;
+            let tangent = shade::surface_tangent(n, ctx.dpdu);
+            crate::shader::Params { n, coat_n: n, tangent, ..c.p }
+        } else {
+            shade::params(self.s, s, ctx, ao)
+        };
         // Bent normals stay on the side of the geometric normal the ray came from.
         if p.n.dot(sp.ng) < 0.0 {
             p.n = (p.n - sp.ng * (p.n.dot(sp.ng) - 1e-3)).normalize();
         }
-        let b = Bsdf::standard(&p, ctx.wo, sp.ng, sp.front || p.thin_walled);
+        let entering = sp.front || p.thin_walled;
+        let b = match cached {
+            Some(c) => Bsdf::prepared(&p, ctx.wo, sp.ng, entering, Some(&c.lobes)),
+            None => Bsdf::standard(&p, ctx.wo, sp.ng, entering),
+        };
         Some((b, p))
     }
 

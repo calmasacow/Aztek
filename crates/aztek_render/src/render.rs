@@ -35,6 +35,7 @@ pub struct Status {
 }
 
 struct Shared {
+    constants: Vec<Option<Box<crate::shade::Constant>>>,
     scene: Arc<Scene>,
     film: Mutex<Film>,
     /// The coarse image shown before the first full pass: beauty only.
@@ -169,7 +170,7 @@ impl Shared {
         let (dx, sx) = filter.sample(u.x);
         let (dy, sy) = filter.sample(u.y);
         let ndc = Vec2::new((x as f32 + 0.5 + dx) / o.width as f32, (y as f32 + 0.5 + dy) / o.height as f32);
-        let out = tr.camera_sample(ndc, &mut sampler);
+        let out = tr.camera_sample_cached(&self.constants, ndc, &mut sampler);
         (out, sx * sy, (dx * dx + dy * dy).sqrt())
     }
 
@@ -337,7 +338,8 @@ impl Render {
     fn start_job(scene: Arc<Scene>, job: JobOptions, progressive: bool) -> Render {
         let (w, h) = (scene.options.width, scene.options.height);
         let film = Film::new(w, h, &scene.options.aovs, &scene.options.light_groups);
-        let shared = Arc::new(Shared { scene, film: Mutex::new(film), preview: Mutex::new(None), cancel: AtomicBool::new(false), rays: AtomicU64::new(0), samples: AtomicU64::new(0), status: Mutex::new(Status::default()), started: Instant::now() });
+        let constants = scene.materials.iter().map(|m| crate::shade::constant(&scene, m)).collect();
+        let shared = Arc::new(Shared { constants, scene, film: Mutex::new(film), preview: Mutex::new(None), cancel: AtomicBool::new(false), rays: AtomicU64::new(0), samples: AtomicU64::new(0), status: Mutex::new(Status::default()), started: Instant::now() });
         let threads = if job.threads > 0 { job.threads } else { std::thread::available_parallelism().map_or(2, |n| n.get()).saturating_sub(1).max(1) };
         let sh = shared.clone();
         let thread = std::thread::Builder::new()

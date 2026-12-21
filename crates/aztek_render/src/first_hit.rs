@@ -62,6 +62,10 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
 
     /// A camera sample through image point `ndc` (0 to 1 from the top left).
     pub fn camera_sample(&self, ndc: Vec2, sampler: &mut Sampler) -> SampleOut {
+        self.camera_sample_cached(&[], ndc, sampler)
+    }
+
+    pub(crate) fn camera_sample_cached(&self, constants: &crate::shade::Constants, ndc: Vec2, sampler: &mut Sampler) -> SampleOut {
         let s = self.s;
         let o = &s.options;
         let lens = sampler.next_2d();
@@ -115,7 +119,7 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
             let sp = s.geo.surface(&ray, &h);
             let wo = -ray.d;
             let footprint = (pixel_angle * h.t + cam.pixel_width(o.width)) * sp.uv_density / wo.dot(sp.n).abs().max(0.2);
-            match self.shade_surface(&sp, wo, ray.o, time, footprint, h.t, throughput, sampler, &mut out, Transparency::Camera) {
+            match self.shade_surface_cached(constants, &sp, wo, ray.o, time, footprint, h.t, throughput, sampler, &mut out, Transparency::Camera) {
                 Some((next, next_throughput)) => {
                     ray = next;
                     throughput = next_throughput;
@@ -147,6 +151,24 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
         time: f32,
         footprint: f32,
         z: f32,
+        throughput: Vec3,
+        sampler: &mut Sampler,
+        out: &mut SampleOut,
+        transparency: Transparency,
+    ) -> Option<(Ray, Vec3)> {
+        self.shade_surface_cached(&[], sp, wo, ray_origin, time, footprint, z, throughput, sampler, out, transparency)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn shade_surface_cached(
+        &self,
+        constants: &crate::shade::Constants,
+        sp: &crate::geom::SurfacePoint,
+        wo: Vec3,
+        ray_origin: Vec3,
+        time: f32,
+        footprint: f32,
+        z: f32,
         mut throughput: Vec3,
         sampler: &mut Sampler,
         out: &mut SampleOut,
@@ -166,9 +188,7 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
             out.alpha = 0.0;
             return None;
         }
-        let ctx = shade::ctx_of(s, sp, wo, footprint, time);
-        let (mat, mw) = shade::resolve(s, sp.shader, &ctx, sampler.rng());
-        let opacity = shade::opacity(s, &mat, &ctx);
+        let (ctx, mat, mw, opacity) = shade::surface(s, constants, sp, wo, footprint, time, sampler.rng());
         match transparency {
             Transparency::Camera => {
                 if opacity.min_element() < 1.0 {
@@ -217,8 +237,8 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
                 if let Some(tr) = s.traced.get(sp.shader as usize).copied().flatten() {
                     ao = self.occlusion(sp, tr.samples, tr.distance, time, sampler);
                 }
-                if let Some((bsdf, params)) = self.bsdf_at(sp, &mat, &ctx, ao) {
-                    self.shade_first(sp, &bsdf, &params, wo, time, throughput, sampler, out);
+                if let Some((bsdf, params)) = self.bsdf_at_cached(constants, sp, &mat, &ctx, ao) {
+                    self.shade_first(constants, sp, &bsdf, &params, wo, time, throughput, sampler, out);
                 }
             }
         }
@@ -281,7 +301,7 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
 
     /// The first hit's lighting, split by category.
     #[allow(clippy::too_many_arguments)]
-    fn shade_first(&self, sp: &crate::geom::SurfacePoint, bsdf: &crate::bsdf::Bsdf, params: &crate::shader::Params, wo: Vec3, time: f32, throughput: Vec3, sampler: &mut Sampler, out: &mut SampleOut) {
+    fn shade_first(&self, constants: &crate::shade::Constants, sp: &crate::geom::SurfacePoint, bsdf: &crate::bsdf::Bsdf, params: &crate::shader::Params, wo: Vec3, time: f32, throughput: Vec3, sampler: &mut Sampler, out: &mut SampleOut) {
         let s = self.s;
         let o = &s.options;
         out.slots[ALBEDO] += bsdf.albedo;
@@ -395,7 +415,7 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
                     continue;
                 }
                 // The rest of the path, without the lights already counted on its first segment.
-                let l = self.li_after(ray, hit, depth, prev, medium, mask_vis, &mut sub, &mut g2);
+                let l = self.li_after(constants, ray, hit, depth, prev, medium, mask_vis, &mut sub, &mut g2);
                 let raw = w * l;
                 let v = clamp_max(raw, o.indirect_clamp);
                 let scale = if raw.max_element() > 0.0 { v.max_element() / raw.max_element() } else { 1.0 };
@@ -412,7 +432,7 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
 
     /// The rest of a path whose first segment's lights were counted already: those are skipped, the rest traced.
     #[allow(clippy::too_many_arguments)]
-    fn li_after(&self, ray: Ray, _hit: Option<crate::geom::Hit>, depth: Depth, prev: Prev, medium: Option<crate::integrator::Medium>, mask_vis: u8, sampler: &mut Sampler, groups: &mut Groups) -> Vec3 {
-        self.li(ray, depth, Prev { silent: true, ..prev }, Vec3::ONE, medium, mask_vis, sampler, groups)
+    fn li_after(&self, constants: &crate::shade::Constants, ray: Ray, _hit: Option<crate::geom::Hit>, depth: Depth, prev: Prev, medium: Option<crate::integrator::Medium>, mask_vis: u8, sampler: &mut Sampler, groups: &mut Groups) -> Vec3 {
+        self.li_cached(constants, ray, depth, Prev { silent: true, ..prev }, Vec3::ONE, medium, mask_vis, sampler, groups)
     }
 }

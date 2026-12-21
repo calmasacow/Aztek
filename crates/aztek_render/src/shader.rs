@@ -456,6 +456,24 @@ impl Network {
         }
     }
 
+    /// Several surface inputs may read different channels of the same output.
+    /// The caller keeps this value for just one shading point.
+    pub(crate) fn eval_shared(&self, i: Input, ctx: &ShadeCtx, tex: &TextureCache, last: &std::cell::Cell<Option<(u32, Vec4)>>) -> Vec3 {
+        match i {
+            Input::Const(v) => v,
+            Input::Link(n, out) => {
+                if let Some((id, value)) = last.get() {
+                    if id == n {
+                        return pick(value, out);
+                    }
+                }
+                let value = self.eval_node(n, ctx, tex, 0);
+                last.set(Some((n, value)));
+                pick(value, out)
+            }
+        }
+    }
+
     pub fn eval_f(&self, i: Input, ctx: &ShadeCtx, tex: &TextureCache) -> f32 {
         match i {
             Input::Const(v) => v.x,
