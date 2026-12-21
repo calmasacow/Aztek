@@ -1529,6 +1529,8 @@ are marked, and issue numbers link to the issues.
 
 ### Picked channels and the manipulator (17/11/2026, #136, #138)
 
+A Channel Box middle drag across selected objects commits all the edited channels as one undo step (20/12/2026, #2062).
+
 Picked translate channels in the Channel Box turn the Move manipulator to the parent's axes, whatever orientation it is
 set to, as those channels are values in the parent's space; letting them go turns it back. With nothing selected the
 Channel Box lets its picked channels go, so clicking empty space ends it, as in the reference.

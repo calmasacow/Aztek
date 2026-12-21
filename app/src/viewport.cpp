@@ -423,6 +423,18 @@ void ViewportWidget::mousePressEvent(QMouseEvent* e) {
     mouse(0, e);
 }
 
+int apply_channel_slide(const QList<QPair<QString, double>>& plugs, double delta, bool final) {
+    // A preview owns at most one undo entry, even for more plugs than the preview history holds.
+    const auto before = aztek_newest_undo_id();
+    const bool group = plugs.size() > 1;
+    auto run = final ? exec : exec_quiet;
+    if (group) run("undoInfo", QJsonObject{{"openChunk", true}, {"chunkName", "Channel Box Slider"}});
+    for (const auto& [plug, start] : plugs)
+        run("setAttr", QJsonObject{{"args", QJsonArray{plug, start + delta}}});
+    if (group) run("undoInfo", QJsonObject{{"closeChunk", true}});
+    return !final && aztek_newest_undo_id() != before ? 1 : 0;
+}
+
 void ViewportWidget::slide_to(double dx, bool final) {
     for (int i = 0; i < slide_applied_; ++i) aztek_retract();
     slide_applied_ = 0;
@@ -438,11 +450,7 @@ void ViewportWidget::slide_to(double dx, bool final) {
         Host::get()->poke();
         return;
     }
-    for (auto& [plug, start] : slide_plugs_) {
-        QJsonObject call{{"args", QJsonArray{plug, start + dx * step}}};
-        QJsonValue r = final ? exec("setAttr", call) : exec_quiet("setAttr", call);
-        if (!final && !r.isUndefined()) ++slide_applied_;
-    }
+    slide_applied_ = apply_channel_slide(slide_plugs_, dx * step, final);
     Host::get()->poke();
     update();
 }
