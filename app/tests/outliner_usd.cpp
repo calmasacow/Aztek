@@ -17,7 +17,11 @@ QIcon icon(const QString&, int) { return {}; }
 void usd_prim_menu(QMenu*, const QString&, QWidget*) {}
 void usd_node_menu(QMenu*, const QString&) {}
 QJsonValue mel(const QString&) { return {}; }
-QJsonValue exec(const QString&, const QJsonObject&) { return {}; }
+int renames = 0;
+QJsonValue exec(const QString& name, const QJsonObject&) {
+    if (name == "rename") ++renames;
+    return QJsonValue::Undefined;
+}
 QJsonValue query(const char* what, const QString&) {
     if (QString(what) != "outliner") return {};
     return QJsonArray{QJsonObject{{"name", "proxy"}, {"path", "|proxy"}, {"uuid", "proxy-id"},
@@ -42,6 +46,8 @@ int main(int argc, char** argv) {
     panel.refresh();
     auto* tree = panel.findChild<QTreeWidget*>("outliner");
     auto proxy = [&] { return tree->topLevelItem(0); };
+    proxy()->setText(0, "rejected");
+    if (proxy()->text(0) != "proxy" || az::renames != 1) return 3;
     proxy()->setExpanded(true);
     app.processEvents();
     if (!proxy()->isExpanded() || !proxy()->childCount() || proxy()->child(0)->text(0) != "Root") return 1;

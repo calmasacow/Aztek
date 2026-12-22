@@ -1,6 +1,7 @@
 // The Outliner: the DAG with an icon per type, Display and Show menus, search, drag to parent, middle-drag to reorder.
 #include <QPainter>
 #include "panels.h"
+#include <QSignalBlocker>
 #include <functional>
 #include "host.h"
 #include "usdui.h"
@@ -299,7 +300,14 @@ Outliner::Outliner(QWidget* parent) : Panel(parent) {
         if (updating_) return;
         QString path = it->data(0, Qt::UserRole).toString();
         QString name = it->text(0).trimmed();
-        if (!name.isEmpty() && !path.endsWith("|" + name) && !path.endsWith("/" + name) && path != name) exec("rename", args(QJsonArray{path, name}));
+        if (name.isEmpty() || path.endsWith("|" + name) || path.endsWith("/" + name) || path == name) return;
+        // A rejected rename leaves the scene unchanged, so no refresh restores the label.
+        const QPersistentModelIndex index(tree_->indexFromItem(it));
+        const QVariant label = it->data(0, Qt::UserRole + 4);
+        if (exec("rename", args(QJsonArray{path, name})).isUndefined() && index.isValid() && label.isValid()) {
+            const QSignalBlocker blocker(tree_);
+            tree_->model()->setData(index, label, Qt::DisplayRole);
+        }
     });
     tree_->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(tree_, &QWidget::customContextMenuRequested, this, [this](const QPoint& p) {
@@ -684,6 +692,7 @@ void Outliner::add(QTreeWidgetItem* parent, const QJsonObject& node) {
     // Show Namespace off: the name without its namespaces.
     if (!namespaces_ && shown_name.contains(':')) shown_name = shown_name.section(':', -1);
     it->setText(0, shown_name);
+    it->setData(0, Qt::UserRole + 4, shown_name);
     it->setData(0, Qt::UserRole, path);
     it->setData(0, Qt::UserRole + 1, ic);
     it->setData(0, Qt::UserRole + 2, node["type"].toString());
@@ -829,6 +838,7 @@ void Outliner::add_prims(QTreeWidgetItem* parent, const QString& stage, const QS
         auto* it = new QTreeWidgetItem(parent);
         const QString type = o["type"].toString();
         it->setText(0, o["name"].toString());
+        it->setData(0, Qt::UserRole + 4, it->text(0));
         it->setData(0, Qt::UserRole, full);
         it->setToolTip(0, type.isEmpty() ? path : QString("%1 (%2)").arg(path, type));
         it->setFlags(it->flags() | Qt::ItemIsEditable);
