@@ -296,7 +296,7 @@ QWidget* ToolSettings::build_transform_page() {
     preserve_uvs_ = check(form, "Preserve UVs", "preserveUV", checks_);
     keep_spacing_ = check(form, "Keep Spacing", "snapComponentsRelative", checks_);
     update_triad_ = check(form, "Update Triad", "interactiveUpdate", checks_);
-    // What a Shift drag on a handle makes: kept as preferences, the same ones the Ctrl+Shift marking menu ticks.
+    // What a Shift drag on a handle makes: kept as preferences, the same ones the Ctrl+Shift transform marking menu ticks.
     auto shift_pref = [this, w, form](const QString& label, const QString& pref) {
         auto* b = new QCheckBox(label, w);
         connect(b, &QCheckBox::toggled, this, [this, pref](bool on) {

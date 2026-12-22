@@ -512,13 +512,15 @@ As of 11/11/2026:
 - Ctrl+Shift + right-click, laid out from screenshots of the reference's Move tool and Select tool menus. With
   something selected and Move, Rotate or Scale active: Symmetry, Object, Component, World, Snap, Axis, Keep Spacing
   (Move) and Select round the compass; Selection Constraints, Transform Constraints, Shift Extrude, Shift Duplicate,
-  Preserve UVs, Preserve Children, Tweak Mode, Update Triad (Move) and the tool's Options below. Otherwise: Symmetry,
-  Paint Select, Lasso, Select, and the two constraint menus. The items set the same context flags as Tool Settings,
-  which shows them (Shift Extrude, Shift Duplicate and Update Triad are new there). It replaces a primitives menu
-  that was on these keys. Not checked against the reference: what the submenus hold (Symmetry, Select, Snap, Axis and
-  both constraint menus are filled from Aztek's own settings), and the Rotate and Scale menus, built on the Move
-  tool's layout. Selection Constraints holds Off and the Use Constraints window, not the reference's list. Update
-  Triad and the transform constraint are stored but the tools do not act on them yet.
+  Preserve UVs, Preserve Children, Tweak Mode, Update Triad (Move), Prevent Negative Scale (Scale) and the tool's
+  Options below. The Axis submenu and orientation flags differ by tool (Move adds Parent, Normal, Along Rotation Axis,
+  Along Live Object Axis and Custom; Rotate adds Gimbal and Custom; Scale adds Parent, Normal and Custom). Otherwise:
+  Symmetry, Paint Select, Lasso, Select, and the two constraint menus. The items set the same context flags as Tool
+  Settings, which shows them (Shift Extrude, Shift Duplicate and Update Triad are new there). It replaces a primitives
+  menu that was on these keys. Not checked against the reference: what the submenus hold (Symmetry, Select, Snap, Axis
+  and both constraint menus are filled from Aztek's own settings). Selection Constraints holds Off and the Use
+  Constraints window, not the reference's list. Update Triad and the transform constraint are stored but the tools do
+  not act on them yet. Restored in #2100 after #183/#266 left only the reduced selection menu on these keys.
 - The UV Editor's Checker also shows on the selected meshes in the views (shaded, not wireframe), as well as behind
   the UVs. One checker, eight squares to a UV tile; `checkerColor1`, `checkerColor2` and `checkerDensity` are accepted
   and not applied.
@@ -1892,8 +1894,12 @@ orientations (20/12/2026, #2059).
 
 ### Viewport marking menus (23/11/2026, #183)
 
-Ctrl+right-click opens the selection conversion menu. Ctrl+Shift+right-click opens Symmetry, Lasso, Select and Paint
-Select around the compass, with Selection Constraints and Transform Constraints below.
+Ctrl+right-click opens the selection conversion menu. Ctrl+Shift+right-click with Move, Rotate or Scale active and a
+selection opens that tool's options menu: Symmetry, Object, Component, World, Snap, Axis, Keep Spacing (Move) and
+Select round the compass, with Selection Constraints, Transform Constraints, Shift Extrude, Shift Duplicate, Preserve
+UVs, Preserve Children, Tweak Mode, Update Triad (Move), Prevent Negative Scale (Scale) and the tool's Options below
+(#2100). With no selection or another tool active it opens Symmetry, Lasso, Select and Paint Select around the compass,
+with Selection Constraints and Transform Constraints below.
 With nothing selected, Shift+right-click opens the polygon creation compass and the full list below it, with icons,
 option boxes, Interactive Creation and Polygon Display All.
 Shift+right-click in object, vertex, edge and face mode gives the reference's menus item for
