@@ -822,11 +822,11 @@ QMenu* MainWindow::skin_menu() {
     cmd(m, "Mirror Skin Weights", "copySkinWeights", {}, QString(), true);
     cmd(m, "Copy Vertex Weights", "artAttrSkinWeightCopy");
     cmd(m, "Paste Vertex Weights", "artAttrSkinWeightPaste");
-    m->addAction("Copy Skin Weights", [] {
-        QJsonArray sel = state()["selection"].toArray();
-        if (sel.size() < 2) { log("// Warning: select the source mesh, then the destination //", 4); return; }
-        exec("copySkinWeights", QJsonObject{{"args", QJsonArray{sel.at(0), sel.at(sel.size() - 1)}}, {"noMirror", true}, {"influenceAssociation", QJsonArray{"closestJoint", "oneToOne"}}});
-    });
+    auto* copyWeights = new OptionRow("Copy Skin Weights", QString(),
+        [this] { run_repeatable("Copy Skin Weights", [] { mel("performCopySkinWeights 0;"); }); },
+        [] { mel("performCopySkinWeights 1;"); }, m);
+    copyWeights->setProperty("melCommand", "performCopySkinWeights 0;");
+    m->addAction(copyWeights);
     auto on_selected = [](const QString& what, std::function<QJsonObject()> call, const QString& command) {
         return [what, call, command] {
             QString obj = state()["selection"].toArray().at(0).toString().section('.', 0, 0);
