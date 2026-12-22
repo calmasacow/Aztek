@@ -252,6 +252,23 @@ else()
   target_link_options(aztek PRIVATE "LINKER:--as-needed")
 endif()
 
+# Opt in to a standalone dialog test. Use the shell's normal moc and link settings,
+# replacing the entry point and browser launcher so the test never opens a URL.
+option(AZTEK_TEST_FEEDBACK "Build the feedback dialog test" OFF)
+if(AZTEK_TEST_FEEDBACK)
+  enable_testing()
+  find_package(Qt6 REQUIRED COMPONENTS Test)
+  get_target_property(feedback_sources aztek SOURCES)
+  list(REMOVE_ITEM feedback_sources app/src/main.cpp app/src/external.cpp)
+  add_executable(feedback_test app/tests/feedback.cpp ${feedback_sources})
+  add_dependencies(feedback_test aztek_host_build)
+  target_include_directories(feedback_test PRIVATE app/src)
+  target_compile_definitions(feedback_test PRIVATE $<TARGET_PROPERTY:aztek,COMPILE_DEFINITIONS>)
+  get_target_property(feedback_libs aztek LINK_LIBRARIES)
+  target_link_libraries(feedback_test PRIVATE Qt6::Test ${feedback_libs})
+  add_test(NAME feedback_dialog COMMAND feedback_test)
+endif()
+
 # Install: the binary, and on Linux its desktop entry and icon (cmake --install build --prefix ~/.local).
 install(TARGETS aztek RUNTIME DESTINATION bin BUNDLE DESTINATION .)
 if(NOT APPLE)
