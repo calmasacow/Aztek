@@ -5,6 +5,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
+#include <QDir>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
@@ -248,8 +249,19 @@ void file_options_window(QWidget* parent, FileAction action, std::function<void(
     d->raise();
 }
 
-void browse_file(bool save, const QString& title, const QString& start, const QString& filters, const QString& selected,
+QString save_dialog_start(const QString& suggestion) {
+    const QString folder = QSettings().value("files/lastSaveFolder").toString();
+    if (folder.isEmpty() || !QDir(folder).exists() || suggestion.isEmpty() || QFileInfo(suggestion).isDir()) return suggestion;
+    return QDir(folder).filePath(QFileInfo(suggestion).fileName());
+}
+
+void remember_save_folder(const QString& file) {
+    if (!file.isEmpty()) QSettings().setValue("files/lastSaveFolder", QFileInfo(file).absolutePath());
+}
+
+void browse_file(bool save, const QString& title, const QString& suggestion, const QString& filters, const QString& selected,
                  std::function<void(const QString&)> done) {
+    const QString start = save ? save_dialog_start(suggestion) : suggestion;
     // Qt's own dialog: a system one blocks the window it belongs to while it is open.
     auto* d = new QFileDialog(main_window_widget(), title, start, filters);
     d->setOption(QFileDialog::DontUseNativeDialog, true);
@@ -259,7 +271,8 @@ void browse_file(bool save, const QString& title, const QString& start, const QS
     if (save && !start.isEmpty() && !QFileInfo(start).isDir()) d->selectFile(start);
     d->setAttribute(Qt::WA_DeleteOnClose);
     d->setWindowModality(Qt::NonModal);
-    QObject::connect(d, &QFileDialog::fileSelected, d, [done](const QString& f) {
+    QObject::connect(d, &QFileDialog::fileSelected, d, [save, done](const QString& f) {
+        if (save) remember_save_folder(f);
         if (!f.isEmpty()) done(f);
     });
     d->show();
@@ -309,8 +322,9 @@ OptionsPanel panel_for_filter(FileAction action, const QString& filter, QWidget*
 
 } // namespace
 
-void browse_file_with_options(bool save, FileAction action, const QString& title, const QString& start, const QString& filters,
+void browse_file_with_options(bool save, FileAction action, const QString& title, const QString& suggestion, const QString& filters,
                               const QString& selected, std::function<void(const QString& file)> done) {
+    const QString start = save ? save_dialog_start(suggestion) : suggestion;
     auto* d = new QDialog(main_window_widget());
     d->setWindowTitle(title);
     d->resize(1100, 620);
@@ -364,6 +378,7 @@ void browse_file_with_options(bool save, FileAction action, const QString& title
             else if (at >= 0) f += "." + filter.mid(at + 2).section(QRegularExpression("[ )]"), 0, 0);
         }
         d->accept();
+        if (save) remember_save_folder(f);
         if (!f.isEmpty()) done(f);
     });
     QObject::connect(fd, &QFileDialog::rejected, d, &QDialog::reject);
