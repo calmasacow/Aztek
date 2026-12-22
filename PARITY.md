@@ -910,9 +910,9 @@ Shallower than the reference:
 - The Wireframe Color window's Index row sets drawing overrides on what is selected: unverified whether that is what the reference's does.
 - A wheel over a combo box in the Attribute Editor changes it, which is how Qt behaves and predates this.
 
-### Default cameras (07/11/2026)
+### Default cameras (22/12/2026)
 
-`persp`, `top`, `front` and `side` with `perspShape` and the rest, in every new scene from start-up, with the positions, centres of interest, `.rnd`, image names and home commands a new scene saved by the reference holds (checked against the reference-written files in `tests/data/ref_files`). The camera shape has the node reference's stored attributes by long and short name, read and written in `.ma`; those past the view's own are kept and don't yet change a view. They can't be deleted until `camera -e -startupCamera false`.
+`persp`, `top`, `front` and `side` with `perspShape` and the rest, in every new scene from start-up, with the positions, centres of interest, `.rnd`, image names and home commands a new scene saved by the reference holds (checked against the reference-written files in `tests/data/ref_files`). The camera shape has the node reference's stored attributes by long and short name, read and written in `.ma`; those past the view's own are kept and don't yet change a view. They can't be deleted until `camera -e -startupCamera false`. Duplicates are ordinary cameras and can be renamed and deleted.
 
 ### C++ camera view and lens (02/12/2026)
 

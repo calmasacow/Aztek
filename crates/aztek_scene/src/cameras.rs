@@ -148,7 +148,7 @@ pub fn register_types() {
                 stored(float_attr_short("stereoHorizontalImageTranslate", "hit", 0.0, "Stereo image translate across.", None, None)),
                 short_bool("stereoHorizontalImageTranslateEnabled", "hte", false),
                 // Not an attribute of the reference's: its startup flag is internal. Hidden, cleared by camera -e -sc off.
-                crate::plug::AttrDef { flags: flags::INPUT | flags::HIDDEN, ..short_bool("aztekStartupCamera", "azsc", false) },
+                crate::plug::AttrDef { flags: flags::INPUT | flags::HIDDEN | flags::UNIQUE, ..short_bool("aztekStartupCamera", "azsc", false) },
                 // The image planes attached to it: each one's message.
                 crate::plug::AttrDef {
                     name: "imagePlane".into(),
