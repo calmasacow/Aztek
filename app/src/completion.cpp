@@ -4,6 +4,7 @@
 #include "completion.h"
 
 #include "host.h"
+#include "themes.h"
 
 #include <QApplication>
 #include <QFontMetrics>
@@ -18,6 +19,7 @@
 #include <QTextCursor>
 #include <QWheelEvent>
 #include <algorithm>
+#include <cmath>
 
 namespace az {
 
@@ -35,19 +37,56 @@ QFont mono_font(qreal size = 9.0) {
     return f;
 }
 
+QColor blend(const QColor& a, const QColor& b, double t) {
+    return QColor(int(a.red() + (b.red() - a.red()) * t), int(a.green() + (b.green() - a.green()) * t),
+                  int(a.blue() + (b.blue() - a.blue()) * t));
+}
+
+QColor readable_on(const QColor& fg, const QColor& bg) {
+    QColor c = fg;
+    const double lb = bg.lightnessF();
+    for (int i = 0; i < 10 && std::abs(c.lightnessF() - lb) < 0.32; ++i)
+        c = lb < 0.5 ? c.lighter(125) : c.darker(125);
+    return c;
+}
+
+QColor completion_bg() { return classic_theme() ? QColor(43, 43, 43) : theme_color("menu"); }
+
 QColor colour_for(CompletionEntry::Kind k) {
-    switch (k) {
-    case CompletionEntry::Module: return QColor(0x9f, 0xd0, 0xff);
-    case CompletionEntry::Class: return QColor(0xd2, 0xa8, 0xff);
-    case CompletionEntry::Function: return QColor(0xb5, 0xe0, 0x8a);
-    case CompletionEntry::Method: return QColor(0x7f, 0xd4, 0xc9);
-    case CompletionEntry::Flag: return QColor(0xc8, 0xd4, 0x8a);
-    case CompletionEntry::Property: return QColor(0xe0, 0xc0, 0x80);
-    case CompletionEntry::Constant: return QColor(0xb8, 0xb8, 0xb8);
-    case CompletionEntry::Command: return QColor(0xb5, 0xe0, 0x8a);
-    case CompletionEntry::Procedure: return QColor(0xe0, 0xb0, 0x80);
+    if (classic_theme()) {
+        switch (k) {
+        case CompletionEntry::Module: return QColor(0x9f, 0xd0, 0xff);
+        case CompletionEntry::Class: return QColor(0xd2, 0xa8, 0xff);
+        case CompletionEntry::Function: return QColor(0xb5, 0xe0, 0x8a);
+        case CompletionEntry::Method: return QColor(0x7f, 0xd4, 0xc9);
+        case CompletionEntry::Flag: return QColor(0xc8, 0xd4, 0x8a);
+        case CompletionEntry::Property: return QColor(0xe0, 0xc0, 0x80);
+        case CompletionEntry::Constant: return QColor(0xb8, 0xb8, 0xb8);
+        case CompletionEntry::Command: return QColor(0xb5, 0xe0, 0x8a);
+        case CompletionEntry::Procedure: return QColor(0xe0, 0xb0, 0x80);
+        }
+        return QColor(0xd2, 0xd2, 0xd2);
     }
-    return QColor(0xd2, 0xd2, 0xd2);
+    const Theme& t = active_theme();
+    const QColor bg = completion_bg(), hi = theme_color("hi"), text = theme_color("text"), bright = theme_color("bright");
+    const QColor accent = readable_on(t.dark() ? hi.lighter(135) : hi.darker(130), bg);
+    const QColor green = readable_on(t.dark() ? QColor(0xb5, 0xe0, 0x8a) : QColor(40, 120, 40), bg);
+    const QColor violet = readable_on(t.dark() ? QColor(0xd2, 0xa8, 0xff) : QColor(120, 60, 170), bg);
+    const QColor cyan = readable_on(t.dark() ? QColor(0x7f, 0xd4, 0xc9) : QColor(0, 110, 120), bg);
+    const QColor gold = readable_on(t.dark() ? QColor(0xe0, 0xc0, 0x80) : QColor(130, 85, 0), bg);
+    switch (k) {
+    case CompletionEntry::Module: return blend(accent, violet, 0.25);
+    case CompletionEntry::Class: return violet;
+    case CompletionEntry::Function: return green;
+    case CompletionEntry::Method: return cyan;
+    case CompletionEntry::Flag: return readable_on(blend(gold, green, 0.4), bg);
+    case CompletionEntry::Property: return gold;
+    case CompletionEntry::Constant: return readable_on(bright, bg);
+    case CompletionEntry::Command: return green;
+    case CompletionEntry::Procedure: return blend(gold, accent, 0.25);
+    }
+    (void)text;
+    return readable_on(text, bg);
 }
 
 QString glyph_for(CompletionEntry::Kind k) {
@@ -1052,8 +1091,11 @@ void ScriptCompletion::accept() {
 void ScriptCompletion::paintEvent(QPaintEvent*) {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing, false);
-    p.fillRect(rect(), QColor(43, 43, 43));
-    p.setPen(QColor(90, 90, 90));
+    const bool classic = classic_theme();
+    const QColor bg = completion_bg();
+    const QColor border = classic ? QColor(90, 90, 90) : theme_color("border");
+    p.fillRect(rect(), bg);
+    p.setPen(border);
     p.drawRect(rect().adjusted(0, 0, -1, -1));
     int y = 1;
     if (hint_) {
@@ -1071,17 +1113,17 @@ void ScriptCompletion::paintEvent(QPaintEvent*) {
     }
     const int list_bottom = list_top + visible_rows_ * kRowHeight;
     if (!entries_.isEmpty()) {
-        p.setPen(QColor(64, 64, 64));
+        p.setPen(classic ? QColor(64, 64, 64) : theme_color("border"));
         p.drawLine(1, list_bottom, width() - 2, list_bottom);
         const QRect detail(1, list_bottom + 1, width() - 2, qMax(0, height() - list_bottom - 2));
         const CompletionEntry& e = entries_[qBound(0, selected_, entries_.size() - 1)];
         QFont sig = mono_font(9.0);
         p.setFont(sig);
-        p.setPen(QColor(0xdc, 0xdc, 0xdc));
+        p.setPen(classic ? QColor(0xdc, 0xdc, 0xdc) : theme_color("bright"));
         const QString signature = QFontMetrics(sig).elidedText(e.detail, Qt::ElideRight, detail.width() - 16);
         p.drawText(detail.adjusted(8, 3, -8, 0), Qt::AlignLeft | Qt::AlignTop, signature);
         p.setFont(mono_font(8.5));
-        p.setPen(QColor(0xa8, 0xa8, 0xa8));
+        p.setPen(classic ? QColor(0xa8, 0xa8, 0xa8) : theme_color("dim"));
         const QString doc = QFontMetrics(mono_font(8.5)).elidedText(e.doc, Qt::ElideRight, detail.width() - 16);
         p.drawText(detail.adjusted(8, 16, -8, 0), Qt::AlignLeft | Qt::AlignTop, doc);
     }
@@ -1092,13 +1134,14 @@ void ScriptCompletion::paintEvent(QPaintEvent*) {
         const int thumb_h = qMax(12, track_h * visible_rows_ / entries_.size());
         const int max_scroll = qMax(1, static_cast<int>(entries_.size()) - visible_rows_);
         const int thumb_y = track_top + (track_h - thumb_h) * scroll_ / max_scroll;
-        p.fillRect(QRect(width() - 6, track_top, 4, track_h), QColor(50, 50, 50));
-        p.fillRect(QRect(width() - 6, thumb_y, 4, thumb_h), QColor(94, 94, 94));
+        p.fillRect(QRect(width() - 6, track_top, 4, track_h), classic ? QColor(50, 50, 50) : theme_color("base"));
+        p.fillRect(QRect(width() - 6, thumb_y, 4, thumb_h), classic ? QColor(94, 94, 94) : theme_color("handle"));
     }
 }
 
 void ScriptCompletion::paint_entry(QPainter& p, const QRect& r, const CompletionEntry& e, bool selected) const {
-    if (selected) p.fillRect(r, QColor(74, 109, 140));
+    const bool classic = classic_theme();
+    if (selected) p.fillRect(r, classic ? QColor(74, 109, 140) : theme_color("hi"));
     paint_icon(p, QRect(r.left() + 4, r.top() + 2, 14, 14), e.kind, e.enabled, selected);
     const QFont f = mono_font(9.5);
     p.setFont(f);
@@ -1106,15 +1149,17 @@ void ScriptCompletion::paint_entry(QPainter& p, const QRect& r, const Completion
     const int cat_w = fm.horizontalAdvance(e.category);
     const int label_x = r.left() + 24;
     const int label_w = qMax(0, r.width() - 28 - cat_w - 8);
-    p.setPen(selected ? QColor(0xff, 0xff, 0xff) : (e.enabled ? QColor(0xd2, 0xd2, 0xd2) : QColor(0x78, 0x78, 0x78)));
+    p.setPen(selected ? (classic ? QColor(0xff, 0xff, 0xff) : theme_color("hitext"))
+                      : (e.enabled ? (classic ? QColor(0xd2, 0xd2, 0xd2) : palette().color(QPalette::Text))
+                                   : (classic ? QColor(0x78, 0x78, 0x78) : theme_color("disabled"))));
     p.drawText(QRect(label_x, r.top(), label_w, r.height()), Qt::AlignLeft | Qt::AlignVCenter, fm.elidedText(e.label, Qt::ElideRight, label_w));
-    p.setPen(selected ? QColor(0xcf, 0xe2, 0xf0) : QColor(0x8f, 0x8f, 0x8f));
+    p.setPen(selected ? (classic ? QColor(0xcf, 0xe2, 0xf0) : theme_color("hitext")) : (classic ? QColor(0x8f, 0x8f, 0x8f) : theme_color("dim")));
     p.drawText(QRect(r.right() - cat_w - 6, r.top(), cat_w, r.height()), Qt::AlignRight | Qt::AlignVCenter, e.category);
 }
 
 void ScriptCompletion::paint_icon(QPainter& p, const QRect& r, CompletionEntry::Kind kind, bool enabled, bool selected) const {
     QColor c = colour_for(kind);
-    if (!enabled) c = QColor(0x70, 0x70, 0x70);
+    if (!enabled) c = classic_theme() ? QColor(0x70, 0x70, 0x70) : theme_color("disabled");
     QColor bg = c;
     bg.setAlpha(selected ? 70 : 38);
     p.setPen(Qt::NoPen);
@@ -1142,14 +1187,18 @@ void ScriptCompletion::paint_hint(QPainter& p, const QRect& r) const {
         p.drawText(x, y, text);
         x += QFontMetrics(f).horizontalAdvance(text);
     };
-    draw(hint_name_ + "(", QColor(0x9a, 0x9a, 0x9a), false);
+    const bool classic = classic_theme();
+    const QColor punct = classic ? QColor(0x9a, 0x9a, 0x9a) : theme_color("dim");
+    const QColor currentInk = classic ? QColor(0xff, 0xff, 0xff) : theme_color("bright");
+    const QColor otherInk = classic ? QColor(0x8a, 0x8a, 0x8a) : theme_color("dim");
+    draw(hint_name_ + "(", punct, false);
     for (int i = 0; i < hint_params_.size(); ++i) {
-        if (i) draw(QStringLiteral(", "), QColor(0x9a, 0x9a, 0x9a), false);
+        if (i) draw(QStringLiteral(", "), punct, false);
         const bool current = i == hint_current_;
-        draw(hint_params_[i], current ? QColor(0xff, 0xff, 0xff) : QColor(0x8a, 0x8a, 0x8a), current);
+        draw(hint_params_[i], current ? currentInk : otherInk, current);
     }
-    draw(QStringLiteral(")"), QColor(0x9a, 0x9a, 0x9a), false);
-    p.setPen(QColor(82, 82, 82));
+    draw(QStringLiteral(")"), punct, false);
+    p.setPen(classic ? QColor(82, 82, 82) : theme_color("border"));
     p.drawLine(r.left() + 1, r.bottom(), r.right() - 1, r.bottom());
     p.restore();
 }

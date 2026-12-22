@@ -7,6 +7,7 @@
 #include "nodeeditor.h"
 #include "panels.h"
 #include "rendernodes.h"
+#include "themes.h"
 
 #include <QApplication>
 #include <QDockWidget>
@@ -104,7 +105,8 @@ Look look_of(const QString& name, const QString& type) {
 // A lit ball wearing the material: one key light from the upper left, a dim fill, on a dark ground.
 QImage ball(const Look& l, int size) {
     QImage img(size, size, QImage::Format_ARGB32);
-    img.fill(QColor(20, 20, 20));
+    const QColor backdrop = classic_theme() ? QColor(20, 20, 20) : theme_color("base");
+    img.fill(backdrop);
     const double r = size * 0.46, c = size * 0.5;
     const V3 key{-0.45, 0.6, 0.66}, fill{0.7, -0.2, 0.3};
     auto enc = [](double x) { return qBound(0, int(std::pow(qBound(0.0, x, 1.0), 1.0 / 2.2) * 255.0 + 0.5), 255); };
@@ -136,7 +138,7 @@ QImage ball(const Look& l, int size) {
             const double a = cover / 4.0;
             const V3 px = sum * (1.0 / cover);
             auto mix = [a](int fg, int bg) { return int(fg * a + bg * (1.0 - a)); };
-            img.setPixel(x, y, qRgb(mix(enc(px.x), 20), mix(enc(px.y), 20), mix(enc(px.z), 20)));
+            img.setPixel(x, y, qRgb(mix(enc(px.x), backdrop.red()), mix(enc(px.y), backdrop.green()), mix(enc(px.z), backdrop.blue())));
         }
     }
     return img;
@@ -179,7 +181,7 @@ QImage harold_swatch(const QString& name, int size) {
 // The Material Viewer: the selected material on a ball, redrawn when it changes.
 class MaterialViewer : public QWidget {
 public:
-    explicit MaterialViewer(QWidget* parent) : QWidget(parent) { setMinimumSize(160, 160); }
+    explicit MaterialViewer(QWidget* parent) : QWidget(parent) { setObjectName("materialViewer"); setMinimumSize(160, 160); }
     void show_material(const QString& name, const QString& type) {
         name_ = name;
         type_ = type;
@@ -189,9 +191,9 @@ public:
 protected:
     void paintEvent(QPaintEvent*) override {
         QPainter p(this);
-        p.fillRect(rect(), QColor(20, 20, 20));
+        p.fillRect(rect(), classic_theme() ? QColor(20, 20, 20) : theme_color("base"));
         if (name_.isEmpty()) {
-            p.setPen(QColor(150, 150, 150));
+            p.setPen(classic_theme() ? QColor(150, 150, 150) : theme_color("dim"));
             p.drawText(rect(), Qt::AlignCenter, "Select a material to view it");
             return;
         }

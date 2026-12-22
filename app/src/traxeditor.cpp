@@ -1,5 +1,7 @@
 #include "traxeditor.h"
 #include "host.h"
+#include "themes.h"
+#include "icons.h"
 #include <QJsonDocument>
 
 #include <QAction>
@@ -40,6 +42,12 @@
 namespace az {
 
 namespace {
+QColor trax_blend(const QColor& a, const QColor& b, double t) {
+    return QColor(int(a.red() + (b.red() - a.red()) * t), int(a.green() + (b.green() - a.green()) * t),
+                  int(a.blue() + (b.blue() - a.blue()) * t));
+}
+QColor trax_ink(const QColor& bg) { return bg.lightness() > 128 ? QColor(24, 24, 24) : QColor(244, 244, 244); }
+
 // What the Trax Editor's clip browser asks: the file, its format and, for an export, the two ways to write the clip.
 struct ClipFile {
     QString path;
@@ -112,7 +120,7 @@ bool ask_clip_file(QWidget* parent, const QString& title, bool save, ClipFile& o
 } // namespace
 
 // The toolbar's icons: drawn here in the reference's visual language, not copied from it.
-static QIcon trax_icon(const QString& kind, bool dim) {
+static QPixmap trax_icon_pixmap(const QString& kind, bool dim) {
     QPixmap pm(24, 24);
     pm.fill(Qt::transparent);
     QPainter p(&pm);
@@ -291,7 +299,14 @@ static QIcon trax_icon(const QString& kind, bool dim) {
         p.drawLine(QPointF(12, 12), QPointF(16, 14));
     }
     p.end();
-    return QIcon(pm);
+    return pm;
+}
+
+static QIcon trax_icon(const QString& kind, bool dim) {
+    return themed_icon([kind, dim](const QSize& size) {
+        QPixmap pm = trax_icon_pixmap(kind, dim);
+        return pm.size() == size ? pm : pm.scaled(size, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    });
 }
 
 TraxCanvas::TraxCanvas(QWidget* parent) : QWidget(parent) {
@@ -844,7 +859,24 @@ void TraxCanvas::set_data(const QVector<TraxCharacter>& chars, const QVector<Tra
 
 void TraxCanvas::paintEvent(QPaintEvent*) {
     QPainter p(this);
-    p.fillRect(rect(), QColor(58, 58, 58));
+    const bool classic = classic_theme();
+    const QColor canvasBg = classic ? QColor(58, 58, 58) : theme_color("base");
+    const QColor frameLine = classic ? QColor(72, 72, 72) : trax_blend(theme_color("base"), theme_color("text"), 0.18);
+    const QColor headerBg = theme_color("section"), headerText = theme_color("sectiontext");
+    const QColor headerCurBg = theme_color("hi"), headerCurText = theme_color("hitext");
+    const QColor headerLeft = theme_color("button"), headerCurLeft = theme_color("hi").darker(115);
+    const QColor trackBg = theme_color("alt"), trackLeft = theme_color("chrome");
+    const QColor trackInactive = trax_blend(theme_color("base"), theme_color("disabled"), 0.35);
+    const QColor controlLine = classic ? QColor(110, 110, 110) : theme_color("dim");
+    const QColor controlOff = classic ? QColor(110, 110, 110) : theme_color("dim");
+    const QColor arrowInk = classic ? QColor(205, 205, 205) : theme_color("text");
+    const QColor rowLine = classic ? QColor(80, 80, 80) : theme_color("border");
+    const QColor clipNormal = classic ? QColor(112, 160, 200) : trax_blend(theme_color("hi"), theme_color("base"), 0.40);
+    const QColor clipSelected = classic ? QColor(250, 240, 112) : theme_color("hi");
+    const QColor clipDisabled = classic ? QColor(112, 112, 112) : theme_color("disabled");
+    const QColor marqueeInk = theme_color("hi");
+    const QColor selectionInk = classic ? QColor(255, 255, 255) : palette().color(QPalette::BrightText);
+    p.fillRect(rect(), canvasBg);
     QFont f = p.font();
     f.setPointSizeF(7.0);
     p.setFont(f);
@@ -859,7 +891,7 @@ void TraxCanvas::paintEvent(QPaintEvent*) {
     int first = int(std::floor(t0_ / step)) * step;
     for (int fr = first; x_of(fr) < width(); fr += step) {
         double x = x_of(fr);
-        p.setPen(QColor(72, 72, 72));
+        p.setPen(frameLine);
         p.drawLine(QPointF(x, 0), QPointF(x, height()));
     }
 
@@ -867,12 +899,12 @@ void TraxCanvas::paintEvent(QPaintEvent*) {
     for (int ci = 0; ci < chars_.size(); ++ci) {
         const TraxCharacter& c = chars_[ci];
         int hy = header_top(ci);
-        p.fillRect(QRectF(0, hy, width(), header_h_), c.current ? QColor(72, 126, 178) : QColor(60, 105, 150));
-        p.fillRect(QRectF(0, hy, left_w_, header_h_), c.current ? QColor(82, 140, 196) : QColor(68, 115, 162));
-        p.setPen(Qt::white);
+        p.fillRect(QRectF(0, hy, width(), header_h_), classic ? (c.current ? QColor(72, 126, 178) : QColor(60, 105, 150)) : (c.current ? headerCurBg : headerBg));
+        p.fillRect(QRectF(0, hy, left_w_, header_h_), classic ? (c.current ? QColor(82, 140, 196) : QColor(68, 115, 162)) : (c.current ? headerCurLeft : headerLeft));
+        p.setPen(classic ? QColor(Qt::white) : (c.current ? headerCurText : headerText));
         p.drawText(QRectF(16, hy, left_w_ - 20, header_h_), Qt::AlignVCenter | Qt::AlignLeft, c.name);
         p.setPen(Qt::NoPen);
-        p.setBrush(QColor(20, 40, 60));
+        p.setBrush(classic ? QColor(20, 40, 60) : (c.current ? headerCurText : headerText));
         QPolygonF tri;
         if (collapsed(ci))
             tri << QPointF(3, hy + 5) << QPointF(3, hy + header_h_ - 5) << QPointF(10, hy + header_h_ / 2);
@@ -892,33 +924,34 @@ void TraxCanvas::paintEvent(QPaintEvent*) {
                     mute |= k.mute;
                 }
             bool inactive = mute || (any_solo && !solo);
-            p.fillRect(QRectF(0, ty, width(), row_h_), inactive ? QColor(46, 46, 46) : (t % 2 ? QColor(63, 63, 63) : QColor(59, 59, 59)));
-            p.fillRect(QRectF(0, ty, left_w_, row_h_), inactive ? QColor(42, 42, 42) : QColor(52, 52, 52));
+            p.fillRect(QRectF(0, ty, width(), row_h_), classic ? (inactive ? QColor(46, 46, 46) : (t % 2 ? QColor(63, 63, 63) : QColor(59, 59, 59)))
+                                                                : (inactive ? trackInactive : (t % 2 ? trackBg : canvasBg)));
+            p.fillRect(QRectF(0, ty, left_w_, row_h_), classic ? (inactive ? QColor(42, 42, 42) : QColor(52, 52, 52)) : (inactive ? trax_blend(trackLeft, theme_color("base"), 0.4) : trackLeft));
             const int cx[5] = {4, 24, 44, 62, 78};
             for (int i = 0; i < 5; ++i) {
-                p.setPen(QColor(110, 110, 110));
+                p.setPen(controlLine);
                 p.setBrush(Qt::NoBrush);
                 p.drawRect(QRectF(cx[i], ty + 4, 16, row_h_ - 9));
             }
             p.setPen(Qt::NoPen);
-            p.setBrush(lock ? QColor(235, 205, 60) : QColor(110, 110, 110));
+            p.setBrush(lock ? QColor(235, 205, 60) : controlOff);
             p.drawRect(QRectF(cx[0] + 4, ty + 9, 8, 7));
             p.drawRect(QRectF(cx[0] + 5, ty + 6, 6, 5));
-            p.setBrush(solo ? QColor(240, 225, 70) : QColor(110, 110, 110));
+            p.setBrush(solo ? QColor(240, 225, 70) : controlOff);
             p.drawRect(QRectF(cx[1] + 3, ty + 9, 10, 5));
             p.setBrush(Qt::NoBrush);
-            p.setPen(QPen(mute ? QColor(225, 60, 60) : QColor(110, 110, 110), 1.2));
+            p.setPen(QPen(mute ? QColor(225, 60, 60) : controlOff, 1.2));
             p.drawEllipse(QRectF(cx[2] + 4, ty + 8, 8, 8));
             p.drawLine(QPointF(cx[2] + 5, ty + 9), QPointF(cx[2] + 11, ty + 15));
             p.setPen(Qt::NoPen);
-            p.setBrush(QColor(205, 205, 205));
+            p.setBrush(arrowInk);
             QPolygonF up;
             up << QPointF(cx[3] + 8, ty + 8) << QPointF(cx[3] + 4, ty + 14) << QPointF(cx[3] + 12, ty + 14);
             p.drawPolygon(up);
             QPolygonF down;
             down << QPointF(cx[4] + 8, ty + 16) << QPointF(cx[4] + 4, ty + 10) << QPointF(cx[4] + 12, ty + 10);
             p.drawPolygon(down);
-            p.setPen(QColor(80, 80, 80));
+            p.setPen(rowLine);
             p.setBrush(Qt::NoBrush);
             p.drawLine(0, ty + row_h_ - 1, width(), ty + row_h_ - 1);
         };
@@ -926,12 +959,12 @@ void TraxCanvas::paintEvent(QPaintEvent*) {
             for (int t = 0; t < tracks_of(ci); ++t) draw_track(track_top(ci, t), t, QString());
             for (const TraxGroup& g : groups_of(ci)) {
                 int gy = group_header_top(ci, g.name);
-                p.fillRect(QRectF(0, gy, width(), header_h_), QColor(60, 105, 150));
-                p.fillRect(QRectF(0, gy, left_w_, header_h_), QColor(68, 115, 162));
-                p.setPen(Qt::white);
+                p.fillRect(QRectF(0, gy, width(), header_h_), classic ? QColor(60, 105, 150) : headerBg);
+                p.fillRect(QRectF(0, gy, left_w_, header_h_), classic ? QColor(68, 115, 162) : headerLeft);
+                p.setPen(classic ? QColor(Qt::white) : headerText);
                 p.drawText(QRectF(16, gy, left_w_ - 20, header_h_), Qt::AlignVCenter | Qt::AlignLeft, g.name);
                 p.setPen(Qt::NoPen);
-                p.setBrush(QColor(20, 40, 60));
+                p.setBrush(classic ? QColor(20, 40, 60) : headerText);
                 QPolygonF tri;
                 if (group_collapsed(ci, g.name))
                     tri << QPointF(3, gy + 5) << QPointF(3, gy + header_h_ - 5) << QPointF(10, gy + header_h_ / 2);
@@ -947,17 +980,19 @@ void TraxCanvas::paintEvent(QPaintEvent*) {
 
     // The Soundtrack, a single track under every character.
     int sy = soundtrack_top();
-    p.fillRect(QRectF(0, sy, width(), row_h_), QColor(44, 92, 44));
-    p.fillRect(QRectF(0, sy, left_w_, row_h_), QColor(38, 78, 38));
-    p.setPen(QColor(212, 232, 212));
+    const QColor soundBg = classic ? QColor(44, 92, 44) : trax_blend(theme_color("base"), QColor(44, 120, 52), 0.55);
+    p.fillRect(QRectF(0, sy, width(), row_h_), soundBg);
+    p.fillRect(QRectF(0, sy, left_w_, row_h_), soundBg.darker(115));
+    p.setPen(trax_ink(soundBg));
     p.drawText(QRectF(6, sy, left_w_ - 10, row_h_), Qt::AlignVCenter | Qt::AlignLeft, "Soundtrack");
     for (const TraxSound& s : sounds_) {
         double x0 = x_of(s.start), x1 = x_of(s.end);
         QRectF r(x0, sy + 1, qMax(2.0, x1 - x0), row_h_ - 3);
-        p.fillRect(r, s.mute ? QColor(90, 115, 90) : QColor(96, 172, 96));
+        const QColor soundClip = s.mute ? QColor(90, 115, 90) : QColor(96, 172, 96);
+        p.fillRect(r, soundClip);
         p.setPen(QColor(30, 55, 30));
         p.drawRect(r);
-        p.setPen(Qt::black);
+        p.setPen(trax_ink(soundClip));
         p.drawText(r.adjusted(3, 0, -3, 0), Qt::AlignVCenter | Qt::AlignLeft, s.name);
     }
 
@@ -985,9 +1020,10 @@ void TraxCanvas::paintEvent(QPaintEvent*) {
                     track_mute |= x.mute;
                 }
             bool inactive = track_mute || (any_solo && !track_solo);
-            QColor fill = !k.enabled ? QColor(112, 112, 112) : selected ? QColor(250, 240, 112) : QColor(112, 160, 200);
+            QColor fill = !k.enabled ? clipDisabled : selected ? clipSelected : clipNormal;
             if (inactive) fill = fill.darker(165);
             p.fillRect(r, fill);
+            const QColor clipInk = trax_ink(fill);
             // The overlap of two blended clips is the blend: that part of each clip turns green. The schedule stores
             // the blend on one of the pair, so look at both clips' lists.
             for (int oi = 0; oi < chars_[ci].clips.size(); ++oi) {
@@ -1005,11 +1041,11 @@ void TraxCanvas::paintEvent(QPaintEvent*) {
                     p.fillRect(QRectF(x0, r.top(), qMax(1.0, x1 - x0), r.height()), inactive ? QColor(60, 120, 70) : QColor(90, 200, 110));
                 }
             }
-            p.setPen(selected ? QColor(245, 245, 245) : QColor(45, 75, 105));
+            p.setPen(classic ? (selected ? QColor(245, 245, 245) : QColor(45, 75, 105)) : (selected ? theme_color("hi").darker(120) : theme_color("border")));
             p.drawRect(r);
             p.save();
             p.setClipRect(r.adjusted(1, 0, -1, 0), Qt::IntersectClip);
-            p.setPen(inactive ? QColor(90, 90, 90) : Qt::black);
+            p.setPen(classic ? (inactive ? QColor(90, 90, 90) : Qt::black) : (inactive ? trax_ink(fill).darker(160) : clipInk));
             p.drawText(QRectF(r.left() + 2, r.top(), r.width() / 2 - 2, 9), Qt::AlignLeft | Qt::AlignTop, QString::number(qRound(k.sourceStart)));
             p.drawText(QRectF(r.left() + r.width() / 2, r.top(), r.width() / 2 - 2, 9), Qt::AlignRight | Qt::AlignTop, QString::number(qRound(k.sourceEnd)));
             p.drawText(QRectF(r.left() + 2, r.top() + 7, r.width() - 4, 10), Qt::AlignCenter, k.name);
@@ -1071,8 +1107,12 @@ void TraxCanvas::paintEvent(QPaintEvent*) {
 
     // The marquee: a faint rectangle while dragging from empty space.
     if (mode_ == Mode::Marquee && !marquee_.isEmpty()) {
-        p.setPen(QPen(QColor(255, 255, 255, 120), 1));
-        p.setBrush(QColor(255, 255, 255, 22));
+        QColor mq = classic ? QColor(255, 255, 255) : marqueeInk;
+        mq.setAlpha(120);
+        QColor mqf = classic ? QColor(255, 255, 255) : marqueeInk;
+        mqf.setAlpha(22);
+        p.setPen(QPen(mq, 1));
+        p.setBrush(mqf);
         p.drawRect(marquee_);
         p.setBrush(Qt::NoBrush);
     }
@@ -1081,11 +1121,11 @@ void TraxCanvas::paintEvent(QPaintEvent*) {
     QRectF box;
     if (selection_box(box)) {
         QPointF c = box.center();
-        p.setPen(QPen(Qt::white, 1.2));
+        p.setPen(QPen(selectionInk, 1.2));
         p.setBrush(Qt::NoBrush);
         p.drawRect(box);
         p.setPen(Qt::NoPen);
-        p.setBrush(Qt::white);
+        p.setBrush(selectionInk);
         QPolygonF left, right;
         left << QPointF(box.left(), c.y()) << QPointF(box.left() - 9, c.y() - 7) << QPointF(box.left() - 9, c.y() + 7);
         right << QPointF(box.right(), c.y()) << QPointF(box.right() + 9, c.y() - 7) << QPointF(box.right() + 9, c.y() + 7);
@@ -1402,8 +1442,13 @@ QSize TraxRuler::sizeHint() const { return QSize(900, 22); }
 
 void TraxRuler::paintEvent(QPaintEvent*) {
     QPainter p(this);
-    p.fillRect(rect(), QColor(34, 34, 34));
-    p.setPen(QColor(18, 18, 18));
+    const bool classic = classic_theme();
+    const QColor rulerBg = classic ? QColor(34, 34, 34) : theme_color("chrome");
+    const QColor rulerLine = classic ? QColor(18, 18, 18) : theme_color("border");
+    const QColor rulerGrid = classic ? QColor(70, 70, 70) : trax_blend(theme_color("chrome"), theme_color("text"), 0.22);
+    const QColor rulerText = classic ? QColor(200, 200, 200) : palette().color(QPalette::WindowText);
+    p.fillRect(rect(), rulerBg);
+    p.setPen(rulerLine);
     p.drawLine(0, 0, width(), 0);
     QFont f = p.font();
     f.setPointSizeF(7.0);
@@ -1419,9 +1464,9 @@ void TraxRuler::paintEvent(QPaintEvent*) {
     int first = int(std::floor(t0 / step)) * step;
     for (int fr = first; left + (fr - t0) * tpp < width(); fr += step) {
         double x = left + (fr - t0) * tpp;
-        p.setPen(QColor(70, 70, 70));
+        p.setPen(rulerGrid);
         p.drawLine(QPointF(x, 0), QPointF(x, height()));
-        p.setPen(QColor(200, 200, 200));
+        p.setPen(rulerText);
         p.drawText(QPointF(x + 2, 14), QString::number(fr));
     }
     double px = left + (canvas_->time() - t0) * tpp;

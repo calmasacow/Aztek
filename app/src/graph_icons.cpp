@@ -1,5 +1,6 @@
 // Graph Editor toolbar icons, drawn from scratch with QPainter in the reference's visual language.
 #include <QFont>
+#include "icons.h"
 #include <QIcon>
 #include <QPainter>
 #include <QPainterPath>
@@ -40,7 +41,7 @@ void letterGlyph(QPainter& p, const QRectF& r, const QString& text, const QColor
 
 } // namespace
 
-QIcon graph_icon(const QString& kind, bool dim) {
+QPixmap graph_icon_pixmap(const QString& kind, bool dim) {
     QPixmap pm(24, 24);
     pm.fill(Qt::transparent);
     QPainter p(&pm);
@@ -342,8 +343,14 @@ QIcon graph_icon(const QString& kind, bool dim) {
         key(4, 18); key(21, 5);
     }
     p.end();
-    QIcon ic(pm);
-    return ic;
+    return pm;
+}
+
+QIcon graph_icon(const QString& kind, bool dim) {
+    return themed_icon([kind, dim](const QSize& size) {
+        QPixmap pm = graph_icon_pixmap(kind, dim);
+        return pm.size() == size ? pm : pm.scaled(size, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    });
 }
 
 } // namespace az

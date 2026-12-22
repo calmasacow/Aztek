@@ -1,5 +1,6 @@
 // Dope Sheet toolbar and menu icons, drawn from scratch with QPainter in the reference's visual language.
 #include "dopesheet.h"
+#include "icons.h"
 
 #include <QPainter>
 #include <QPainterPath>
@@ -36,7 +37,7 @@ QPolygonF arrowCursor(double x, double y, double s) {
 }
 } // namespace
 
-QIcon dope_icon(const QString& kind, bool dim) {
+QPixmap dope_icon_pixmap(const QString& kind, bool dim) {
     QPixmap pm(24, 24);
     pm.fill(Qt::transparent);
     QPainter p(&pm);
@@ -202,7 +203,14 @@ QIcon dope_icon(const QString& kind, bool dim) {
         p.drawRect(QRectF(4, 4, 16, 16));
     }
     p.end();
-    return QIcon(pm);
+    return pm;
+}
+
+QIcon dope_icon(const QString& kind, bool dim) {
+    return themed_icon([kind, dim](const QSize& size) {
+        QPixmap pm = dope_icon_pixmap(kind, dim);
+        return pm.size() == size ? pm : pm.scaled(size, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    });
 }
 
 } // namespace az

@@ -7,6 +7,7 @@ extern "C" {
 #include <algorithm>
 #include <cmath>
 #include "icons.h"
+#include "themes.h"
 #include "nodeeditor.h"
 #include "viewport.h"
 
@@ -259,6 +260,7 @@ QWidget* connection_editor(QWidget* parent) {
 class HierarchyGraph : public QWidget {
 public:
     explicit HierarchyGraph(QWidget* parent) : QWidget(parent) {
+        setObjectName("hierarchyGraph");
         setMinimumSize(400, 300);
         rebuild();
     }
@@ -291,21 +293,29 @@ public:
 protected:
     void paintEvent(QPaintEvent*) override {
         QPainter p(this);
-        p.fillRect(rect(), QColor(58, 58, 58));
+        const bool classic = classic_theme();
+        const QColor bg = classic ? QColor(58, 58, 58) : theme_color("base");
+        const QColor link = classic ? QColor(170, 170, 170) : theme_color("dim");
+        const QColor border = classic ? QColor(30, 30, 30) : palette().color(QPalette::WindowText);
+        const QColor nodeFill = classic ? QColor(110, 130, 150) : theme_color("button");
+        const QColor selectedFill = classic ? QColor(95, 170, 120) : theme_color("hi");
+        p.fillRect(rect(), bg);
         p.setRenderHint(QPainter::Antialiasing);
         QHash<QString, QRect> at;
         for (const Node& n : nodes_) at[n.path] = n.rect;
-        p.setPen(QPen(QColor(170, 170, 170), 1));
+        p.setPen(QPen(link, 1));
         for (const Node& n : nodes_)
             if (at.contains(n.parent)) {
                 QRect a = at[n.parent];
                 p.drawLine(QPoint(a.right(), a.center().y()), QPoint(n.rect.left(), n.rect.center().y()));
             }
         for (const Node& n : nodes_) {
-            p.setPen(QColor(30, 30, 30));
-            p.setBrush(n.selected ? QColor(95, 170, 120) : QColor(110, 130, 150));
+            p.setPen(classic ? QColor(30, 30, 30) : border);
+            p.setBrush(n.selected ? selectedFill : nodeFill);
             p.drawRoundedRect(n.rect, 3, 3);
-            p.setPen(Qt::white);
+            const QColor ink = classic ? QColor(255, 255, 255)
+                                      : (n.selected ? theme_color("hitext") : palette().color(QPalette::WindowText));
+            p.setPen(ink);
             p.drawText(n.rect.adjusted(5, 0, -5, 0), Qt::AlignVCenter | Qt::AlignLeft, fontMetrics().elidedText(n.name, Qt::ElideRight, n.rect.width() - 10));
         }
     }
@@ -830,13 +840,13 @@ QWidget* grid_options(QWidget* parent) {
         auto* b = new QPushButton(win);
         b->setFixedSize(60, 20);
         b->setProperty("color", c);
-        b->setStyleSheet(QString("background:%1; border:1px solid #222;").arg(c.name()));
+        b->setStyleSheet(QString("background:%1; border:1px solid palette(mid);").arg(c.name()));
         QObject::connect(b, &QPushButton::clicked, b, [b] {
             // On the window, not the button: the button's swatch style sheet would colour the whole picker (#217).
             const QColor c = QColorDialog::getColor(b->property("color").value<QColor>(), b->window(), "Color");
             if (!c.isValid()) return;
             b->setProperty("color", c);
-            b->setStyleSheet(QString("background:%1; border:1px solid #222;").arg(c.name()));
+            b->setStyleSheet(QString("background:%1; border:1px solid palette(mid);").arg(c.name()));
         });
         return b;
     };
@@ -922,7 +932,7 @@ QWidget* grid_options(QWidget* parent) {
         ortho->setCurrentIndex(ortho->findData(d.ortho));
         for (auto [b, c] : {std::pair{axis_c, d.axis_color}, std::pair{line_c, d.line_color}, std::pair{sub_c, d.sub_color}}) {
             b->setProperty("color", c);
-            b->setStyleSheet(QString("background:%1; border:1px solid #222;").arg(c.name()));
+            b->setStyleSheet(QString("background:%1; border:1px solid palette(mid);").arg(c.name()));
         }
         send_grid_prefs(d);
     });

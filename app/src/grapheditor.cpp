@@ -2,6 +2,7 @@
 #include "aztek.h"
 #include "host.h"
 #include "icons.h"
+#include "themes.h"
 
 #include <QAction>
 #include <QActionGroup>
@@ -135,33 +136,47 @@ CurveCanvas::CurveCanvas(QWidget* parent) : QWidget(parent) {
 }
 
 QColor CurveCanvas::bg_color() const {
-    if (theme_ == 1) return QColor(238, 238, 238);
-    if (theme_ == 2) return QColor(54, 54, 54);
-    if (theme_ == 3) return QColor(58, 58, 58);
-    if (theme_ == 4) return QColor(57, 57, 57);
-    return QColor(64, 64, 64);
+    if (classic_theme()) {
+        if (theme_ == 1) return QColor(238, 238, 238);
+        if (theme_ == 2) return QColor(54, 54, 54);
+        if (theme_ == 3) return QColor(58, 58, 58);
+        if (theme_ == 4) return QColor(57, 57, 57);
+        return QColor(64, 64, 64);
+    }
+    return palette().color(QPalette::Base);
 }
 
 QColor CurveCanvas::ruler_color() const {
-    if (theme_ == 1) return QColor(214, 214, 214);
-    if (theme_ == 2) return QColor(43, 43, 43);
-    if (theme_ == 3) return QColor(47, 47, 47);
-    if (theme_ == 4) return QColor(48, 48, 48);
-    return QColor(50, 50, 50);
+    if (classic_theme()) {
+        if (theme_ == 1) return QColor(214, 214, 214);
+        if (theme_ == 2) return QColor(43, 43, 43);
+        if (theme_ == 3) return QColor(47, 47, 47);
+        if (theme_ == 4) return QColor(48, 48, 48);
+        return QColor(50, 50, 50);
+    }
+    return theme_color("chrome");
 }
 
 QColor CurveCanvas::grid_color() const {
-    if (theme_ == 1) return QColor(206, 206, 206);
-    if (theme_ == 2) return QColor(67, 67, 67);
-    if (theme_ == 3) return QColor(74, 74, 74);
-    if (theme_ == 4) return QColor(68, 68, 68);
-    return QColor(74, 74, 74);
+    if (classic_theme()) {
+        if (theme_ == 1) return QColor(206, 206, 206);
+        if (theme_ == 2) return QColor(67, 67, 67);
+        if (theme_ == 3) return QColor(74, 74, 74);
+        if (theme_ == 4) return QColor(68, 68, 68);
+        return QColor(74, 74, 74);
+    }
+    QColor c = theme_color("handle");
+    c.setAlpha(150);
+    return c;
 }
 
 QColor CurveCanvas::text_color() const {
-    if (theme_ == 1) return QColor(66, 66, 66);
-    if (theme_ == 4) return QColor(166, 166, 166);
-    return QColor(188, 188, 188);
+    if (classic_theme()) {
+        if (theme_ == 1) return QColor(66, 66, 66);
+        if (theme_ == 4) return QColor(166, 166, 166);
+        return QColor(188, 188, 188);
+    }
+    return palette().color(QPalette::WindowText);
 }
 
 QColor CurveCanvas::curve_color_for(const CurveView& c) const {
@@ -178,6 +193,8 @@ QColor CurveCanvas::curve_color_for(const CurveView& c) const {
         if (base_channel(c.channel) == "visibility") return QColor(240, 228, 66);
     } else if (theme_ == 1) {
         return base.darker(130);
+    } else if (!classic_theme() && !active_theme().dark()) {
+        return base.darker(125);
     }
     return base;
 }
@@ -562,11 +579,25 @@ void CurveCanvas::paintEvent(QPaintEvent*) {
     p.fillRect(rect(), bg_color());
     const QRectF plot(0, plot_top(), width(), qMax(1.0, plot_bottom() - plot_top()));
     const QColor grid = grid_color(), txt = text_color();
+    const bool classic = classic_theme();
+    const QColor playhead = classic ? QColor(244, 228, 60)
+                          : (active_theme().dark() ? QColor(244, 228, 60) : QColor(176, 108, 0));
+    const QColor zero_line = classic ? (theme_ == 1 ? QColor(150, 150, 150) : QColor(44, 44, 44))
+                            : (active_theme().dark() ? theme_color("handle") : theme_color("dim"));
+    const QColor edge_line = classic ? (theme_ == 1 ? QColor(160, 160, 160) : QColor(32, 32, 32))
+                             : theme_color("border");
+    const QColor tick_line = classic ? (theme_ == 1 ? QColor(160, 160, 160) : QColor(120, 120, 120))
+                             : theme_color("handle");
+    const QColor selected_key_fill = classic ? QColor(248, 248, 248) : palette().color(QPalette::BrightText);
+    const QColor selected_key_pen = classic ? QColor(255, 240, 130) : theme_color("hi");
+    const QColor key_pen = classic ? QColor(28, 28, 28) : theme_color("border");
+    const QColor hover_ring = classic ? QColor(255, 255, 255) : palette().color(QPalette::BrightText);
 
     // Play range shades.
     if (show_play_shades_ && play_max_ > play_min_) {
         double x0 = to_screen(play_min_, 0).x(), x1 = to_screen(play_max_, 0).x();
-        QColor shade = theme_ == 1 ? QColor(0, 0, 0, 18) : QColor(0, 0, 0, 32);
+        QColor shade = classic ? (theme_ == 1 ? QColor(0, 0, 0, 18) : QColor(0, 0, 0, 32))
+                               : QColor(0, 0, 0, active_theme().dark() ? 32 : 18);
         p.save();
         p.setClipRect(plot);
         p.fillRect(QRectF(0, plot.top(), qBound(0.0, x0, plot.right()), plot.height()), shade);
@@ -593,7 +624,7 @@ void CurveCanvas::paintEvent(QPaintEvent*) {
     for (double v = std::floor(g0.y() / vs) * vs; v <= g1.y() + vs * 0.5; v += vs) {
         double y = to_screen(0, v).y();
         QColor gc = grid;
-        if (std::abs(v) < vs * 1e-6) gc = theme_ == 1 ? QColor(150, 150, 150) : QColor(44, 44, 44);
+        if (std::abs(v) < vs * 1e-6) gc = zero_line;
         p.setPen(gc);
         p.drawLine(QPointF(0, y), QPointF(width(), y));
         p.setPen(txt);
@@ -602,7 +633,7 @@ void CurveCanvas::paintEvent(QPaintEvent*) {
 
     // Current frame line.
     double tx = to_screen(time_, 0).x();
-    p.setPen(QPen(QColor(244, 228, 60), 1.5));
+    p.setPen(QPen(playhead, 1.5));
     p.drawLine(QPointF(tx, plot.top()), QPointF(tx, plot.bottom()));
 
     QVector<int> selCount(curves_.size(), 0);
@@ -623,7 +654,7 @@ void CurveCanvas::paintEvent(QPaintEvent*) {
                 QPointF q = curve_point(ci, s.x(), s.y());
                 if (!started) { held.moveTo(q); started = true; } else held.lineTo(q);
             }
-            p.setPen(QPen(QColor(125, 125, 125), 1));
+            p.setPen(QPen(classic ? QColor(125, 125, 125) : theme_color("disabled"), 1));
             p.setBrush(Qt::NoBrush);
             p.drawPath(held);
         }
@@ -704,9 +735,10 @@ void CurveCanvas::paintEvent(QPaintEvent*) {
                 auto& k = c.keys[ki];
                 QPointF at = curve_point(ci, k[0], k[1]);
                 bool s = sel_.contains({ci, ki});
-                QColor fill = s ? QColor(248, 248, 248) : (c.muted ? col.darker(170) : QColor(242, 154, 42));
+                QColor fill = s ? selected_key_fill : (c.muted ? col.darker(170) : QColor(242, 154, 42));
                 if (theme_ == 1 && !s) fill = col.darker(120);
-                p.setPen(QPen(s ? QColor(255, 240, 130) : QColor(28, 28, 28), 1));
+                else if (!classic && !s && !active_theme().dark()) fill = col.darker(115);
+                p.setPen(QPen(s ? selected_key_pen : key_pen, 1));
                 p.setBrush(fill);
                 if (simple_key_view_) {
                     p.drawEllipse(at, 2.5, 2.5);
@@ -718,7 +750,7 @@ void CurveCanvas::paintEvent(QPaintEvent*) {
                     p.drawRect(QRectF(at.x() - 3, at.y() - 3, 6, 6));
                 }
                 if (pre_select_ && hover_key_ == qMakePair(ci, ki)) {
-                    p.setPen(QPen(QColor(255, 255, 255), 1.4));
+                    p.setPen(QPen(hover_ring, 1.4));
                     p.setBrush(Qt::NoBrush);
                     p.drawEllipse(at, 5.5, 5.5);
                 }
@@ -727,7 +759,8 @@ void CurveCanvas::paintEvent(QPaintEvent*) {
     }
     if (mode_ == Mode::Marquee) {
         QRectF r = QRectF(press_, last_).normalized();
-        QColor mc = theme_ == 1 ? QColor(40, 40, 40) : QColor(230, 230, 230);
+        QColor mc = classic ? (theme_ == 1 ? QColor(40, 40, 40) : QColor(230, 230, 230))
+                            : palette().color(QPalette::WindowText);
         p.setPen(QPen(mc, 1, Qt::DashLine));
         p.setBrush(Qt::NoBrush);
         p.drawRect(r);
@@ -741,7 +774,7 @@ void CurveCanvas::paintEvent(QPaintEvent*) {
     // Time ruler on top or at the bottom, with tick labels and the playhead handle.
     QRectF ruler(0, ruler_top_ ? 0 : height() - 20, width(), 20);
     p.fillRect(ruler, ruler_color());
-    p.setPen(QPen(theme_ == 1 ? QColor(160, 160, 160) : QColor(32, 32, 32), 1));
+    p.setPen(QPen(edge_line, 1));
     double edgeY = ruler_top_ ? ruler.bottom() : ruler.top();
     p.drawLine(QPointF(0, edgeY), QPointF(width(), edgeY));
     p.setPen(txt);
@@ -751,7 +784,7 @@ void CurveCanvas::paintEvent(QPaintEvent*) {
     for (double t = std::floor(rg0.x() / labelStep) * labelStep; t <= rg1.x() + labelStep * 0.5; t += labelStep) {
         double x = to_screen(t, 0).x();
         if (x < -10 || x > width() + 10) continue;
-        p.setPen(QPen(theme_ == 1 ? QColor(160, 160, 160) : QColor(120, 120, 120), 1));
+        p.setPen(QPen(tick_line, 1));
         if (ruler_top_) p.drawLine(QPointF(x, ruler.bottom() - 5), QPointF(x, ruler.bottom()));
         else p.drawLine(QPointF(x, ruler.top()), QPointF(x, ruler.top() + 5));
         p.setPen(txt);
@@ -759,7 +792,7 @@ void CurveCanvas::paintEvent(QPaintEvent*) {
     }
     // Playhead.
     double hx = to_screen(time_, 0).x();
-    QColor ph(244, 228, 60);
+    const QColor& ph = playhead;
     p.setPen(QPen(ph, 1.4));
     p.drawLine(QPointF(hx, ruler.top()), QPointF(hx, ruler.bottom()));
     QPolygonF tri;
@@ -1458,7 +1491,7 @@ public:
         edit_ = new QLineEdit(this);
         edit_->setMinimumWidth(0);
         edit_->setPlaceholderText("Search...");
-        edit_->setStyleSheet("QLineEdit { background: #2b2b2b; border: none; color: #d6d6d6; padding: 1px 4px; selection-background-color: #5285a6; }");
+        edit_->setObjectName("graphSearchEdit");
         QFont f = edit_->font();
         f.setPointSizeF(qMax(8.0, f.pointSizeF()));
         edit_->setFont(f);
@@ -1487,9 +1520,10 @@ protected:
     void paintEvent(QPaintEvent*) override {
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing, true);
-        p.fillRect(rect(), QColor(55, 55, 55));
+        const bool classic = classic_theme();
+        p.fillRect(rect(), classic ? QColor(55, 55, 55) : theme_color("chrome"));
         // The filter icon at the left of the field.
-        QColor c(126, 126, 126);
+        QColor c = classic ? QColor(126, 126, 126) : theme_color("dim");
         p.setPen(QPen(c, 1.1));
         p.setBrush(Qt::NoBrush);
         QRectF r(7, height() / 2.0 - 8, 16, 16);
@@ -1502,7 +1536,7 @@ protected:
         tri(QPointF(cx, cy + 7), QPointF(cx - 3, cy + 4), QPointF(cx + 3, cy + 4));
         // The search-history arrow at the right.
         double ax = width() - 16, ay = height() / 2.0;
-        p.setBrush(QColor(196, 196, 196));
+        p.setBrush(classic ? QColor(196, 196, 196) : theme_color("text"));
         p.setPen(Qt::NoPen);
         p.drawPolygon(QPolygonF({QPointF(ax - 5, ay - 2.5), QPointF(ax + 5, ay - 2.5), QPointF(ax, ay + 3.5)}));
     }
@@ -1545,11 +1579,7 @@ public:
         setMinimumWidth(0);
         vbar_ = new QScrollBar(Qt::Vertical, this);
         vbar_->setFixedWidth(12);
-        vbar_->setStyleSheet(
-            "QScrollBar:vertical { background: #373737; width: 12px; margin: 0; }"
-            "QScrollBar::handle:vertical { background: #6b6b6b; min-height: 24px; border-radius: 3px; }"
-            "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }"
-            "QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: transparent; }");
+        vbar_->setObjectName("graphScroll");
         vbar_->setSingleStep(kRowH);
         connect(vbar_, &QScrollBar::valueChanged, this, [this](int v) {
             scroll_ = v;
@@ -1769,17 +1799,22 @@ protected:
     void paintEvent(QPaintEvent*) override {
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing, true);
-        // The reference's light theme lightens the outliner with the canvas; the other themes keep the dark panel.
-        const bool light = theme_ == 1;
-        const QColor bg = light ? QColor(232, 232, 232) : QColor(55, 55, 55);
-        const QColor objBg = light ? QColor(204, 214, 226) : QColor(65, 77, 90);
-        const QColor objHover = light ? QColor(180, 199, 219) : QColor(72, 88, 103);
-        const QColor rowHover = light ? QColor(218, 224, 232) : QColor(43, 43, 43);
-        const QColor nameColor = light ? QColor(28, 32, 37) : QColor(226, 229, 232);
-        const QColor iconColor = light ? QColor(58, 62, 68) : QColor(214, 214, 214);
-        const QColor treeColor = light ? QColor(118, 122, 126) : QColor(150, 150, 150);
-        const QColor shapeColor = light ? QColor(48, 52, 58) : QColor(212, 214, 216);
-        const QColor edgeColor = light ? QColor(198, 202, 208) : QColor(34, 34, 34);
+        // Classic keeps its reference dark/light presets; other Aztek themes take the outliner colours from the theme.
+        const bool classic = classic_theme();
+        const bool light = classic ? theme_ == 1 : !active_theme().dark();
+        const QColor bg = classic ? (light ? QColor(232, 232, 232) : QColor(55, 55, 55)) : palette().color(QPalette::Base);
+        const QColor objBg = classic ? (light ? QColor(204, 214, 226) : QColor(65, 77, 90)) : theme_color("alt");
+        const QColor objHover = classic ? (light ? QColor(180, 199, 219) : QColor(72, 88, 103)) : theme_color("hover");
+        const QColor rowHover = classic ? (light ? QColor(218, 224, 232) : QColor(43, 43, 43)) : theme_color("hover");
+        const QColor nameColor = classic ? (light ? QColor(28, 32, 37) : QColor(226, 229, 232)) : palette().color(QPalette::WindowText);
+        const QColor iconColor = classic ? (light ? QColor(58, 62, 68) : QColor(214, 214, 214)) : theme_color("text");
+        const QColor treeColor = classic ? (light ? QColor(118, 122, 126) : QColor(150, 150, 150)) : theme_color("dim");
+        const QColor shapeColor = classic ? (light ? QColor(48, 52, 58) : QColor(212, 214, 216)) : theme_color("text");
+        const QColor edgeColor = classic ? (light ? QColor(198, 202, 208) : QColor(34, 34, 34)) : theme_color("border");
+        const QColor selBg = classic ? QColor(82, 133, 166) : palette().color(QPalette::Highlight);
+        const QColor selFg = classic ? QColor(235, 244, 250) : palette().color(QPalette::HighlightedText);
+        const QColor iconDim = classic ? (light ? QColor(70, 74, 80) : QColor(198, 200, 202)) : theme_color("text");
+        const QColor lockOff = classic ? (light ? QColor(150, 154, 160) : QColor(165, 165, 165)) : theme_color("disabled");
         p.fillRect(rect(), bg);
         int cw = content_width();
         QFont base = font();
@@ -1803,12 +1838,12 @@ protected:
                 QPointF c1(14, y + kRowH / 2.0), c2(29, y + kRowH / 2.0);
                 bool attrsExpanded = !collapsedAttrs_.contains(o.path);
                 bool childrenExpanded = expandedChildren_.contains(o.path);
-                p.setPen(QPen(light ? QColor(112, 118, 126) : QColor(175, 180, 184), 1.1));
-                p.setBrush(light ? QColor(226, 230, 235) : QColor(48, 54, 60));
+                p.setPen(QPen(classic ? (light ? QColor(112, 118, 126) : QColor(175, 180, 184)) : theme_color("dim"), 1.1));
+                p.setBrush(classic ? (light ? QColor(226, 230, 235) : QColor(48, 54, 60)) : theme_color("alt"));
                 p.drawEllipse(c1, 5.2, 5.2);
                 p.drawLine(QPointF(c1.x() - 2.6, c1.y()), QPointF(c1.x() + 2.6, c1.y()));
                 if (!attrsExpanded) p.drawLine(QPointF(c1.x(), c1.y() - 2.6), QPointF(c1.x(), c1.y() + 2.6));
-                p.setBrush(light ? QColor(218, 222, 228) : QColor(78, 88, 98));
+                p.setBrush(classic ? (light ? QColor(218, 222, 228) : QColor(78, 88, 98)) : theme_color("hover"));
                 p.drawRect(QRectF(c2.x() - 5, c2.y() - 5, 10, 10));
                 p.drawLine(QPointF(c2.x() - 2.6, c2.y()), QPointF(c2.x() + 2.6, c2.y()));
                 if (!childrenExpanded) p.drawLine(QPointF(c2.x(), c2.y() - 2.6), QPointF(c2.x(), c2.y() + 2.6));
@@ -1832,17 +1867,17 @@ protected:
                 bool showLock = anyLocked || hov;
                 bool showMute = anyMuted || hov;
                 auto draw_lock = [&](double cx, double cy, bool on) {
-                    QColor c = on ? nameColor : (light ? QColor(105, 110, 116) : QColor(200, 200, 200));
+                    QColor c = on ? nameColor : (classic ? (light ? QColor(105, 110, 116) : QColor(200, 200, 200)) : theme_color("dim"));
                     p.setPen(QPen(c, 1.2));
                     p.setBrush(Qt::NoBrush);
                     p.drawArc(QRectF(cx - 3.5, cy - 6, 7, 8), 0, 180 * 16);
-                    p.setBrush(on ? nameColor : (light ? QColor(145, 150, 156) : QColor(160, 160, 160)));
+                    p.setBrush(on ? nameColor : (classic ? (light ? QColor(145, 150, 156) : QColor(160, 160, 160)) : theme_color("disabled")));
                     p.drawRoundedRect(QRectF(cx - 4.5, cy - 2, 9, 7), 1.2, 1.2);
                     p.setPen(QPen(bg, 1.1));
                     p.drawLine(QPointF(cx, cy + 0.2), QPointF(cx, cy + 2.8));
                 };
                 auto draw_mute = [&](double cx, double cy, bool on) {
-                    QColor c = on ? nameColor : (light ? QColor(105, 110, 116) : QColor(200, 200, 200));
+                    QColor c = on ? nameColor : (classic ? (light ? QColor(105, 110, 116) : QColor(200, 200, 200)) : theme_color("dim"));
                     p.setPen(QPen(c, 1.3));
                     p.setBrush(Qt::NoBrush);
                     p.drawEllipse(QPointF(cx, cy), 5.2, 5.2);
@@ -1854,9 +1889,9 @@ protected:
                 const GraphChannel& c = o.channels[r.ci];
                 bool selected = selected_.contains(c.curve);
                 bool hov = idx == hover_row_;
-                if (selected) p.fillRect(rowRect, QColor(82, 133, 166));
+                if (selected) p.fillRect(rowRect, selBg);
                 else if (hov) p.fillRect(rowRect, rowHover);
-                QColor fg = selected ? QColor(235, 244, 250) : (light ? c.color.darker(150) : c.color);
+                QColor fg = selected ? selFg : (light ? c.color.darker(150) : c.color);
                 p.setFont(italic);
                 p.setPen(fg);
                 const int label_w = qMax(10, cw - 88 - 48);
@@ -1865,13 +1900,13 @@ protected:
                 if (key_curves_.contains(c.curve)) {
                     // A dot between the pin and the name marks a curve with a selected keyframe.
                     const QPointF dot(76, y + kRowH / 2.0);
-                    p.setPen(QPen(selected ? QColor(36, 56, 70) : QColor(38, 38, 38), 1));
-                    p.setBrush(QColor(244, 247, 250));
+                    p.setPen(QPen(selected ? (classic ? QColor(36, 56, 70) : selBg) : (classic ? QColor(38, 38, 38) : theme_color("border")), 1));
+                    p.setBrush(selected ? (classic ? QColor(244, 247, 250) : selFg) : (classic ? QColor(244, 247, 250) : theme_color("bright")));
                     p.drawEllipse(dot, 3.0, 3.0);
                 }
                 // The curve / pin icon.
                 double cx = 39, cy = y + kRowH / 2.0;
-                QColor ic = selected ? QColor(225, 235, 242) : (light ? QColor(70, 74, 80) : QColor(198, 200, 202));
+                QColor ic = selected ? (classic ? QColor(225, 235, 242) : selFg) : iconDim;
                 bool isPinned = pinned_.contains(c.curve);
                 if (isPinned && show_pins_) {
                     p.setPen(Qt::NoPen);
@@ -1895,17 +1930,17 @@ protected:
                     p.drawLine(QPointF(cx + 3, cy), QPointF(cx + 8, cy));
                 }
                 auto draw_lock = [&](double lx, double ly, bool locked) {
-                    QColor lc = selected ? QColor(235, 243, 250) : (light ? QColor(70, 74, 80) : QColor(202, 202, 202));
+                    QColor lc = selected ? (classic ? QColor(235, 243, 250) : selFg) : iconDim;
                     p.setPen(QPen(lc, 1.2));
                     p.setBrush(Qt::NoBrush);
                     p.drawArc(QRectF(lx - 3.5, ly - 6, 7, 8), 0, 180 * 16);
-                    p.setBrush(locked ? lc : (light ? QColor(150, 154, 160) : QColor(165, 165, 165)));
+                    p.setBrush(locked ? lc : lockOff);
                     p.drawRoundedRect(QRectF(lx - 4.5, ly - 2, 9, 7), 1.2, 1.2);
-                    p.setPen(QPen(selected ? QColor(82, 133, 166) : bg, 1.1));
+                    p.setPen(QPen(selected ? selBg : bg, 1.1));
                     p.drawLine(QPointF(lx, ly + 0.2), QPointF(lx, ly + 2.8));
                 };
                 auto draw_mute = [&](double lx, double ly, bool muted) {
-                    QColor lc = selected ? QColor(235, 243, 250) : (light ? QColor(70, 74, 80) : QColor(202, 202, 202));
+                    QColor lc = selected ? (classic ? QColor(235, 243, 250) : selFg) : iconDim;
                     p.setPen(QPen(lc, 1.3));
                     p.setBrush(Qt::NoBrush);
                     p.drawEllipse(QPointF(lx, ly), 5.2, 5.2);
@@ -1922,7 +1957,7 @@ protected:
                 p.drawLine(QPointF(x, y), QPointF(x, y + kRowH / 2.0));
                 p.drawLine(QPointF(x, y + kRowH / 2.0), QPointF(x + 8, y + kRowH / 2.0));
                 QPointF cc(x + 22, y + kRowH / 2.0);
-                p.setBrush(light ? QColor(70, 74, 80) : QColor(198, 200, 202));
+                p.setBrush(classic ? (light ? QColor(70, 74, 80) : QColor(198, 200, 202)) : theme_color("text"));
                 p.setPen(Qt::NoPen);
                 for (double dx : {-3.5, 3.5})
                     for (double dy : {-3.5, 3.5})
@@ -2239,12 +2274,11 @@ public:
     explicit ChannelPanel(QWidget* parent = nullptr) : QWidget(parent) {
         setObjectName("graphChannelPanel");
         setMinimumWidth(0);
-        setStyleSheet("QWidget#graphChannelPanel { background: #373737; }");
         auto* v = new QVBoxLayout(this);
         v->setContentsMargins(0, 0, 0, 0);
         v->setSpacing(0);
         auto* top = new QWidget(this);
-        top->setStyleSheet("background: #373737;");
+        top->setObjectName("graphChannelTop");
         auto* tl = new QVBoxLayout(top);
         tl->setContentsMargins(4, 7, 4, 4);
         auto* row = new QHBoxLayout();
@@ -2478,25 +2512,31 @@ void GraphHandle::leaveEvent(QEvent*) { hover_ = false; update(); }
 void GraphHandle::paintEvent(QPaintEvent*) {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing, true);
+    const bool classic = classic_theme();
+    const QColor hi = classic ? QColor(82, 133, 166) : theme_color("hi");
     if (owner_->isCollapsed()) {
-        p.fillRect(rect(), hover_ ? QColor(67, 92, 108) : QColor(53, 72, 84));
-        p.setPen(QPen(QColor(82, 133, 166), 2));
+        p.fillRect(rect(), classic ? (hover_ ? QColor(67, 92, 108) : QColor(53, 72, 84))
+                                   : (hover_ ? theme_color("hover") : theme_color("chrome")));
+        p.setPen(QPen(hi, 2));
         p.drawLine(QPointF(1, 0), QPointF(1, height()));
-        p.setPen(QPen(QColor(30, 38, 44), 1));
+        p.setPen(QPen(classic ? QColor(30, 38, 44) : theme_color("border"), 1));
         p.drawLine(QPointF(width() - 1, 0), QPointF(width() - 1, height()));
         // A right-pointing hint that the outliner can be dragged back out.
         p.setPen(Qt::NoPen);
-        p.setBrush(hover_ ? QColor(230, 236, 242) : QColor(198, 208, 216));
+        p.setBrush(classic ? (hover_ ? QColor(230, 236, 242) : QColor(198, 208, 216))
+                           : palette().color(QPalette::WindowText));
         const double cy = height() / 2.0, cx = width() / 2.0 + 1.0;
         p.drawPolygon(QPolygonF({QPointF(cx - 2.5, cy - 5), QPointF(cx + 2.5, cy), QPointF(cx - 2.5, cy + 5)}));
         return;
     }
-    p.fillRect(rect(), hover_ ? QColor(55, 65, 73) : QColor(41, 41, 41));
-    p.setPen(QPen(QColor(28, 28, 28), 1));
+    p.fillRect(rect(), classic ? (hover_ ? QColor(55, 65, 73) : QColor(41, 41, 41))
+                               : (hover_ ? theme_color("hover") : theme_color("chrome")));
+    p.setPen(QPen(classic ? QColor(28, 28, 28) : theme_color("border"), 1));
     p.drawLine(QPointF(0, 0), QPointF(0, height()));
     p.drawLine(QPointF(width() - 1, 0), QPointF(width() - 1, height()));
     // Visible grip along the separator, centered vertically so it is easy to find and drag.
-    p.setPen(QPen(hover_ ? QColor(220, 226, 232) : QColor(132, 138, 144), 1.2, Qt::SolidLine, Qt::RoundCap));
+    p.setPen(QPen(classic ? (hover_ ? QColor(220, 226, 232) : QColor(132, 138, 144))
+                          : (hover_ ? palette().color(QPalette::WindowText) : theme_color("dim")), 1.2, Qt::SolidLine, Qt::RoundCap));
     const double cx = width() / 2.0, cy = height() / 2.0;
     for (int i = -3; i <= 3; ++i) p.drawLine(QPointF(cx - 2.5, cy + i * 4.0), QPointF(cx + 2.5, cy + i * 4.0));
 }
@@ -2638,15 +2678,6 @@ void GraphEditor::build_toolbar(QVBoxLayout* v) {
     tool_bar_->setMovable(false);
     tool_bar_->setFloatable(false);
     tool_bar_->setFixedHeight(32);
-    tool_bar_->setStyleSheet(
-        "QToolBar#graphToolbar { background: #3b3b3b; border: none; border-bottom: 1px solid #252525; spacing: 1px; padding: 2px 5px; }"
-        "QToolBar#graphToolbar::separator { width: 1px; margin: 4px 3px; background: #292929; }"
-        "QToolBar#graphToolbar QToolButton { background: transparent; border: none; border-radius: 2px; padding: 1px; margin: 0; min-width: 22px; max-width: 22px; min-height: 22px; max-height: 22px; }"
-        "QToolBar#graphToolbar QToolButton:hover { background: #505050; }"
-        "QToolBar#graphToolbar QToolButton:checked { background: #4c83a7; }"
-        "QToolBar#graphToolbar QToolButton:pressed { background: #416f8d; }"
-        "QToolBar#graphToolbar QToolButton:disabled { background: transparent; }"
-        "QLineEdit#graphStat { background: #262626; color: #d8d8d8; border: 1px solid #1d1d1d; border-radius: 2px; padding: 1px 3px; font-size: 11px; }");
 
     auto add_icon = [this](const QString& kind, const QString& tip, const QString& name, std::function<void()> fn, bool checkable = false) {
         QAction* a = tool_bar_->addAction(graph_icon(kind), "");
@@ -2903,7 +2934,7 @@ void GraphEditor::build_toolbar(QVBoxLayout* v) {
 
 void GraphEditor::build_menus(QVBoxLayout* v) {
     auto* menus = new QMenuBar(this);
-    menus->setStyleSheet("QMenuBar { background: #3b3b3b; color: #d8d8d8; border: none; } QMenuBar::item { background: transparent; padding: 3px 7px; } QMenuBar::item:selected { background: #4c83a7; }");
+    menus->setObjectName("graphMenuBar");
     v->addWidget(menus);
 
     auto menu = [this, menus](const QString& title) {
@@ -3813,6 +3844,9 @@ void GraphEditor::update_visibility() {
     canvas_->update();
 }
 
+// The View > Theme presets keep their reference look under Aztek Classic, where they pick the Canvas and
+// Channel Panel palette. In every other Aztek theme the base chrome, canvas and outliner follow that theme, while
+// the presets still choose the curve/key semantic colours and key shape.
 void GraphEditor::apply_theme(int theme) {
     theme_ = theme;
     if (canvas_) canvas_->set_theme(theme);

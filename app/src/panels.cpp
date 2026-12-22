@@ -4,6 +4,7 @@
 #include <QStyle>
 #include <QMouseEvent>
 #include "host.h"
+#include "themes.h"
 #include "icons.h"
 #include "viewport.h"
 #include "widgets.h"
@@ -1538,8 +1539,7 @@ void LayerEditor::refresh() {
             b->setChecked(on);
             b->setFixedSize(18, 18);
             b->setToolTip(tip);
-            b->setStyleSheet("QToolButton { border: 1px solid #5a5a5a; background: #2a2a2a; color: #777777; font-size: 9px; padding: 0; }"
-                             "QToolButton:checked { background: #333333; color: #dddddd; }");
+            b->setProperty("layerToggle", true);
             return b;
         };
         auto* vbox = boxed("V", vis, "Visible");
@@ -1558,7 +1558,7 @@ void LayerEditor::refresh() {
         tbox->setText(type == 1 ? "T" : type == 2 ? "R" : "");
         tbox->setFixedSize(18, 18);
         tbox->setToolTip(type == 1 ? "Template" : type == 2 ? "Reference" : "Normal");
-        tbox->setStyleSheet("QToolButton { border: 1px solid #5a5a5a; background: #333333; color: #dddddd; font-size: 9px; padding: 0; }");
+        tbox->setProperty("layerTypeButton", true);
         connect(tbox, &QToolButton::clicked, this, [layer, type] {
             exec("setAttr", args(QJsonArray{layer + ".displayType", (type + 1) % 3}));
             Host::get()->poke();
@@ -1571,12 +1571,12 @@ void LayerEditor::refresh() {
         colour_button->setFixedSize(18, 18);
         colour_button->setIconSize(QSize(14, 14));
         colour_button->setToolTip("Layer color. Click to choose.");
-        colour_button->setStyleSheet("QToolButton { border: 1px solid #5a5a5a; background: #2a2a2a; padding: 0; }");
+        colour_button->setProperty("layerSwatch", true);
         QPixmap swatch(14, 14);
         swatch.fill(Qt::transparent);
         QPainter sp(&swatch);
         if (colour.isValid()) sp.fillRect(QRectF(1, 1, 12, 12), colour);
-        sp.setPen(QPen(QColor(190, 190, 190), 1));
+        sp.setPen(QPen(classic_theme() ? QColor(190, 190, 190) : theme_color("text"), 1));
         sp.drawRect(QRectF(1, 1, 12, 12));
         if (!colour.isValid()) sp.drawLine(QPointF(2, 12), QPointF(12, 2));
         sp.end();

@@ -3,6 +3,7 @@
 #include "toolsettings.h"
 #include <QPointer>
 #include "host.h"
+#include "themes.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -54,6 +55,7 @@ QWidget* section(QVBoxLayout* page, const QString& title, QFormLayout*& form) {
 class FalloffCurve : public QWidget {
 public:
     explicit FalloffCurve(QWidget* parent, std::function<void()> changed = {}) : QWidget(parent), changed_(std::move(changed)) {
+        setObjectName("falloffCurve");
         setMinimumHeight(90);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     }
@@ -79,8 +81,10 @@ protected:
     void paintEvent(QPaintEvent*) override {
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
-        p.fillRect(rect(), QColor(42, 42, 42));
-        p.setPen(QColor(70, 70, 70));
+        const bool classic = classic_theme();
+        const bool on = isEnabled();
+        p.fillRect(rect(), classic ? QColor(42, 42, 42) : (on ? theme_color("base") : theme_color("chrome")));
+        p.setPen(classic ? QColor(70, 70, 70) : (on ? theme_color("border") : theme_color("disabled")));
         p.drawRect(rect().adjusted(0, 0, -1, -1));
         QPainterPath path;
         for (int i = 0; i < keys_.size(); ++i) {
@@ -100,9 +104,9 @@ protected:
                 path.lineTo(to_px(xp + (x0 - xp) * t, yp + (y0 - yp) * e));
             }
         }
-        p.setPen(QPen(QColor(230, 200, 90), 1.5));
+        p.setPen(QPen(classic ? QColor(230, 200, 90) : (on ? theme_color("hi") : theme_color("disabled")), 1.5));
         p.drawPath(path);
-        p.setBrush(QColor(240, 240, 240));
+        p.setBrush(classic ? QColor(240, 240, 240) : (on ? theme_color("bright") : theme_color("disabled")));
         p.setPen(Qt::NoPen);
         for (const QJsonValue& v : keys_) {
             QJsonArray k = v.toArray();

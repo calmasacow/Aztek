@@ -1,6 +1,7 @@
 #include "markingmenu.h"
 #include "viewport.h"
 #include "widgets.h"
+#include "themes.h"
 
 #include <QApplication>
 #include <QCoreApplication>
@@ -285,32 +286,40 @@ void MarkingMenu::paintEvent(QPaintEvent*) {
     update_menu_overlays(window());
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing, true);
+    const bool classic = classic_theme();
+    const QColor hi = classic ? QColor(82, 133, 166) : theme_color("hi");
+    const QColor listBg = classic ? QColor(82, 82, 82) : theme_color("menu");
+    const QColor ruleInk = classic ? QColor(111, 111, 111) : theme_color("border");
+    const QColor disabledInk = classic ? QColor(125, 125, 125) : theme_color("disabled");
+    const QColor textInk = classic ? QColor(238, 238, 238) : palette().color(QPalette::WindowText);
+    const QColor hotInk = classic ? QColor(255, 255, 255) : palette().color(QPalette::HighlightedText);
     if (hotbox_zone_) {
-        p.setPen(QPen(QColor(215, 215, 215), 1));
+        p.setPen(QPen(classic ? QColor(215, 215, 215) : theme_color("dim"), 1));
         if (has_back_) p.drawLine(back_, center_);
         if (hover_ >= 0 && dragged_) p.drawLine(center_, cursor_);
     }
     // The cursor dot: 11 pixels across, flat grey, as the reference draws it.
     p.setRenderHint(QPainter::Antialiasing, false);
     p.setPen(Qt::NoPen);
-    p.setBrush(hotbox_zone_ ? QColor(112, 112, 112) : QColor(128, 128, 128));
+    p.setBrush(classic ? (hotbox_zone_ ? QColor(112, 112, 112) : QColor(128, 128, 128))
+                       : (hotbox_zone_ ? theme_color("dim") : theme_color("text")));
     p.drawEllipse(center_ - QPoint(5, 5), 10, 10);
     if (!hotbox_zone_ && hover_ >= 0 && items_[hover_].dir >= 0) {
         p.setRenderHint(QPainter::Antialiasing, true);
-        p.setPen(QPen(QColor(230, 230, 230), 1.5));
+        p.setPen(QPen(classic ? QColor(230, 230, 230) : hi, 1.5));
         p.drawLine(center_, rects_[hover_].center());
         p.setRenderHint(QPainter::Antialiasing, false);
     }
     if (has_back_) {
-        p.setPen(QPen(QColor(30, 30, 30), 1.0));
-        p.setBrush(hotbox_zone_ ? QColor(112, 112, 112) : QColor(160, 160, 160));
+        p.setPen(QPen(classic ? QColor(30, 30, 30) : theme_color("border"), 1.0));
+        p.setBrush(classic ? (hotbox_zone_ ? QColor(112, 112, 112) : QColor(160, 160, 160)) : theme_color("button"));
         p.drawEllipse(back_, 4, 4);
     }
     // List background is one continuous panel in the reference; rows are packed with 1 px between and a 5 px rule gap.
     if (!list_bg_.isNull()) {
-        p.fillRect(list_bg_, QColor(82, 82, 82));
+        p.fillRect(list_bg_, listBg);
         for (const QRect& r : rules_) {
-            p.fillRect(QRect(list_bg_.left(), r.top(), list_bg_.width(), 1), QColor(111, 111, 111));
+            p.fillRect(QRect(list_bg_.left(), r.top(), list_bg_.width(), 1), ruleInk);
         }
     }
     for (int i = 0; i < items_.size(); ++i) {
@@ -318,7 +327,7 @@ void MarkingMenu::paintEvent(QPaintEvent*) {
         QRect r = rects_[i];
         bool hot = i == hover_ && !it.section;
         if (it.section) {
-            p.setPen(QColor(150, 150, 150));
+            p.setPen(classic ? QColor(150, 150, 150) : theme_color("dim"));
             QFont sf = font();
             sf.setItalic(true);
             sf.setPixelSize(10);
@@ -328,7 +337,7 @@ void MarkingMenu::paintEvent(QPaintEvent*) {
             p.drawText(QRect(r.left() + 6, r.top(), r.width() - 12, r.height()), Qt::AlignVCenter | Qt::AlignLeft, label);
             const int lx = r.left() + 6 + sfm.horizontalAdvance(label) + 8;
             if (lx < r.right() - 6) {
-                p.setPen(QColor(111, 111, 111));
+                p.setPen(ruleInk);
                 p.drawLine(QPoint(lx, r.center().y()), QPoint(r.right() - 6, r.center().y()));
             }
             p.setFont(font());
@@ -336,27 +345,27 @@ void MarkingMenu::paintEvent(QPaintEvent*) {
         }
         if (it.dir >= 0) {
             p.setPen(Qt::NoPen);
-            p.setBrush(hot ? QColor(82, 133, 166) : QColor(82, 82, 82));
-            if (hotbox_zone_) p.setBrush(hot ? QColor(82, 133, 166) : QColor(78, 78, 78));
+            p.setBrush(hot ? hi : (classic ? QColor(82, 82, 82) : listBg));
+            if (hotbox_zone_) p.setBrush(hot ? hi : (classic ? QColor(78, 78, 78) : listBg));
             p.drawRect(r);
             if (hotbox_zone_) {
-                p.setPen(QPen(QColor(25, 25, 25), 1.0));
+                p.setPen(QPen(classic ? QColor(25, 25, 25) : theme_color("border"), 1.0));
                 p.setBrush(Qt::NoBrush);
                 p.drawRect(r.adjusted(0, 0, -1, -1));
             }
         } else if (hot) {
             p.setPen(Qt::NoPen);
-            p.setBrush(QColor(82, 133, 166));
+            p.setBrush(hi);
             p.drawRect(QRect(r.left(), r.top(), r.width(), kListH));
         }
-        const QColor ink = it.enabled ? (hot ? QColor(Qt::white) : QColor(238, 238, 238)) : QColor(125, 125, 125);
+        const QColor ink = it.enabled ? (hot ? hotInk : textInk) : disabledInk;
         p.setPen(ink);
         QString text = it.label;
         int left = r.left() + 24;
         if (it.checkable) {
             const QRect box(r.left() + 4, r.top() + 4, 11, 11);
-            p.setPen(QPen(QColor(187, 187, 187), 1.0));
-            p.setBrush(QColor(48, 48, 48));
+            p.setPen(QPen(classic ? QColor(187, 187, 187) : theme_color("handle"), 1.0));
+            p.setBrush(classic ? QColor(48, 48, 48) : theme_color("base"));
             p.drawRect(box);
             if (it.checked) {
                 p.setPen(QPen(ink, 1.6));
@@ -383,7 +392,7 @@ void MarkingMenu::paintEvent(QPaintEvent*) {
         if (hasOption) {
             const QRect box = option_box(i);
             const bool optionOn = it.enabled && it.optionEnabled;
-            p.setPen(QPen(optionOn ? QColor(187, 187, 187) : QColor(110, 110, 110), 1.0));
+            p.setPen(QPen(optionOn ? (classic ? QColor(187, 187, 187) : theme_color("handle")) : (classic ? QColor(110, 110, 110) : theme_color("disabled")), 1.0));
             p.setBrush(Qt::NoBrush);
             p.drawRect(box.adjusted(0, 0, -1, -1));
         }

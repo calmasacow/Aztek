@@ -6,6 +6,7 @@
 #include <QMetaObject>
 #include "aztek.h"
 #include "host.h"
+#include "themes.h"
 #include "icons.h"
 #include "panels.h"
 
@@ -56,6 +57,11 @@
 
 namespace az {
 
+QColor blend_colors(const QColor& a, const QColor& b, double t) {
+    return QColor(int(a.red() + (b.red() - a.red()) * t), int(a.green() + (b.green() - a.green()) * t),
+                  int(a.blue() + (b.blue() - a.blue()) * t));
+}
+
 namespace {
 
 QJsonObject one(const QString& a) {
@@ -102,6 +108,7 @@ LastRender& last_render() {
 class ImageView : public QWidget {
 public:
     explicit ImageView(QWidget* parent) : QWidget(parent) {
+        setObjectName("imageView");
         setMinimumSize(320, 200);
         setMouseTracking(true);
         // The pointer over it gives it the keys, as over a view: F frames the image (#158).
@@ -177,10 +184,12 @@ protected:
 
     void paintEvent(QPaintEvent*) override {
         QPainter p(this);
-        p.fillRect(rect(), QColor(38, 38, 38));
+        const bool classic = classic_theme();
+        const QColor backdrop = classic ? QColor(38, 38, 38) : palette().color(QPalette::Base);
+        p.fillRect(rect(), backdrop);
         QSize s = image_size();
         if (s.isEmpty()) {
-            p.setPen(QColor(150, 150, 150));
+            p.setPen(classic ? QColor(150, 150, 150) : theme_color("dim"));
             p.drawText(rect(), Qt::AlignCenter, "Render or start IPR to see the image here.");
             return;
         }
@@ -191,12 +200,14 @@ protected:
             p.save();
             p.setClipRect(t);
             const int c = 8;
+            const QColor checkA = classic ? QColor(70, 70, 70) : blend_colors(backdrop, palette().color(QPalette::Text), 0.10);
+            const QColor checkB = classic ? QColor(100, 100, 100) : blend_colors(backdrop, palette().color(QPalette::Text), 0.22);
             for (int y = 0; y * c < t.height(); ++y)
                 for (int x = 0; x * c < t.width(); ++x)
-                    p.fillRect(QRectF(t.left() + x * c, t.top() + y * c, c, c), (x + y) % 2 ? QColor(70, 70, 70) : QColor(100, 100, 100));
+                    p.fillRect(QRectF(t.left() + x * c, t.top() + y * c, c, c), (x + y) % 2 ? checkA : checkB);
             p.restore();
         } else {
-            p.fillRect(t, Qt::black);
+            p.fillRect(t, classic ? QColor(0, 0, 0) : theme_color("chrome"));
         }
         if (!a.isNull()) p.drawImage(t, shown(a));
         if (wipe && !b.isNull()) {
@@ -205,11 +216,12 @@ protected:
             p.setClipRect(QRectF(x, t.top(), t.right() - x, t.height()));
             p.drawImage(t, shown(b));
             p.restore();
-            p.setPen(QPen(QColor(240, 240, 240), 1.5));
+            const QColor wipeInk = classic ? QColor(240, 240, 240) : theme_color("hi");
+            p.setPen(QPen(wipeInk, 1.5));
             p.drawLine(QPointF(x, t.top()), QPointF(x, t.bottom()));
-            p.setBrush(QColor(240, 240, 240));
+            p.setBrush(wipeInk);
             p.drawEllipse(QPointF(x, t.center().y()), 5, 5);
-            p.setPen(QColor(240, 240, 240));
+            p.setPen(wipeInk);
             p.drawText(QRectF(x - 40, t.top() + 4, 34, 16), Qt::AlignRight, "A");
             p.drawText(QRectF(x + 6, t.top() + 4, 34, 16), Qt::AlignLeft, "B");
         }

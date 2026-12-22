@@ -3,6 +3,7 @@
 #include "markingmenu.h"
 #include "viewport.h"
 #include "widgets.h"
+#include "themes.h"
 
 #include <QDateTime>
 #include <QApplication>
@@ -313,7 +314,9 @@ void Hotbox::paintEvent(QPaintEvent*) {
     p.setRenderHint(QPainter::Antialiasing);
     QRect mid = box_->geometry();
     // Short diagonal guides mark the outer zones without covering the viewport.
-    p.setPen(QPen(QColor(230, 230, 230, 165), 1));
+    QColor guide = classic_theme() ? QColor(230, 230, 230, 165) : theme_color("hi");
+    if (!classic_theme()) guide.setAlpha(165);
+    p.setPen(QPen(guide, 1));
     for (QPoint c : {mid.topLeft(), mid.topRight(), mid.bottomLeft(), mid.bottomRight()}) {
         const QPointF d(c.x() < center_.x() ? -1 : 1, c.y() < center_.y() ? -1 : 1);
         p.drawLine(QPointF(c) + d * 10, QPointF(c) + d * 26);

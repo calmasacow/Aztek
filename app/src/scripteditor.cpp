@@ -6,6 +6,7 @@
 #include "icons.h"
 #include "markingmenu.h"
 #include "shelves.h"
+#include "themes.h"
 
 #include <QAction>
 #include <QActionGroup>
@@ -58,28 +59,58 @@ namespace az {
 
 namespace {
 
-bool light_interface() { return QGuiApplication::palette().color(QPalette::Window).lightnessF() > 0.5; }
+bool light_interface() { return active_theme().dark() == false; }
 
-// History colours by kind (output, result, error, echo, warning), for dark and for light themes (#88).
-const char* history_colour(int kind) {
-    static const char* dark[] = {"#d2d2d2", "#9fd0ff", "#ff8080", "#a0a0a0", "#f0c060"};
-    static const char* light[] = {"#1e1e1e", "#0b5cad", "#b3201b", "#5c5c5c", "#8a5a00"};
-    return (light_interface() ? light : dark)[qBound(0, kind, 4)];
+QColor readable_on(const QColor& fg, const QColor& bg) {
+    QColor c = fg;
+    const double lb = bg.lightnessF();
+    for (int i = 0; i < 10 && std::abs(c.lightnessF() - lb) < 0.32; ++i)
+        c = lb < 0.5 ? c.lighter(125) : c.darker(125);
+    return c;
+}
+
+// History colours by kind (output, result, error, echo, warning), from the active theme (#88, #2104).
+QColor history_colour(int kind) {
+    const Theme& t = active_theme();
+    const bool classic = t.id == QStringLiteral("classic");
+    const bool light = !t.dark();
+    if (classic || !light) {
+        static const QColor dark[] = {QColor("#d2d2d2"), QColor("#9fd0ff"), QColor("#ff8080"), QColor("#a0a0a0"), QColor("#f0c060")};
+        if (classic) return dark[qBound(0, kind, 4)];
+    }
+    const QColor base = theme_color("base"), text = theme_color("text"), dim = theme_color("dim"), hi = theme_color("hi");
+    const QColor result = readable_on(t.dark() ? hi.lighter(135) : hi.darker(125), base);
+    const QColor error = readable_on(light ? QColor(179, 32, 27) : QColor(255, 128, 128), base);
+    const QColor warning = readable_on(light ? QColor(138, 90, 0) : QColor(240, 192, 96), base);
+    const QColor colours[] = {readable_on(text, base), result, error, readable_on(dim, base), warning};
+    return colours[qBound(0, kind, 4)];
 }
 
 class Highlighter : public QSyntaxHighlighter {
 public:
     Highlighter(QTextDocument* d, bool py) : QSyntaxHighlighter(d), python_(py) {
-        const bool l = light_interface();
+        const Theme& t = active_theme();
+        const QColor bg = theme_color("base");
+        const QColor dim = theme_color("dim"), text = theme_color("text"), hi = theme_color("hi"), bright = theme_color("bright");
+        auto tone = [&](const QColor& c) { return readable_on(c, bg); };
+        const QColor cKw = tone(hi);
+        const QColor cStr = tone(t.dark() ? QColor(224, 192, 0) : QColor(138, 90, 0));
+        const QColor cCom = tone(dim);
+        const QColor cNum = tone(t.dark() ? QColor(190, 150, 230) : QColor(120, 40, 160));
+        const QColor cVar = tone(t.dark() ? QColor(120, 215, 215) : QColor(0, 115, 125));
+        const QColor cFlag = tone(t.dark() ? QColor(170, 200, 130) : QColor(80, 110, 20));
+        const QColor cMember = tone(t.dark() ? QColor(0, 229, 229) : QColor(0, 115, 125));
+        Q_UNUSED(bright);
+        Q_UNUSED(text);
         QTextCharFormat kw, str, com, num, var, flag, member;
-        kw.setForeground(l ? QColor(0, 110, 0) : QColor(0, 224, 0));
+        kw.setForeground(cKw);
         kw.setFontWeight(QFont::Bold);
-        str.setForeground(l ? QColor(120, 80, 0) : QColor(224, 192, 0));
-        com.setForeground(l ? QColor(60, 110, 60) : QColor(127, 159, 127));
-        num.setForeground(l ? QColor(120, 40, 160) : QColor(190, 150, 230));
-        var.setForeground(l ? QColor(0, 115, 125) : QColor(120, 215, 215));
-        flag.setForeground(l ? QColor(80, 110, 20) : QColor(170, 200, 130));
-        member.setForeground(l ? QColor(0, 115, 125) : QColor(0, 229, 229));
+        str.setForeground(cStr);
+        com.setForeground(cCom);
+        num.setForeground(cNum);
+        var.setForeground(cVar);
+        flag.setForeground(cFlag);
+        member.setForeground(cMember);
         QString kws = py ? "and|as|assert|break|class|continue|def|del|elif|else|except|finally|for|from|global|if|import|in|is|lambda|None|nonlocal|not|or|pass|raise|return|True|False|try|while|with|yield"
                          : "if|else|for|in|while|do|switch|case|default|break|continue|return|proc|global|int|float|string|vector|matrix|source";
         rules_.append({QRegularExpression("\\b(" + kws + ")\\b"), kw});
@@ -118,23 +149,25 @@ protected:
     void paintEvent(QPaintEvent*) override {
         QPainter p(this);
         const bool v = orientation() == Qt::Vertical;
-        p.fillRect(rect(), QColor(68, 68, 68));
+        const bool classic = classic_theme();
+        p.fillRect(rect(), classic ? QColor(68, 68, 68) : theme_color("chrome"));
         QStyleOptionSlider opt;
         initStyleOption(&opt);
         const int arrow = 8;
         QRect first = v ? QRect(0, 0, width(), arrow) : QRect(0, 0, arrow, height());
         QRect last = v ? QRect(0, height() - arrow, width(), arrow) : QRect(width() - arrow, 0, arrow, height());
-        p.setPen(QColor(111, 111, 111));
+        const QColor line = classic ? QColor(111, 111, 111) : theme_color("dim");
+        p.setPen(line);
         if (v) p.drawLine(0, 0, 0, height());
         else p.drawLine(0, 0, width(), 0);
         const QRect slider = style()->subControlRect(QStyle::CC_ScrollBar, &opt, QStyle::SC_ScrollBarSlider, this);
         if (slider.isValid() && slider.height() > 0 && slider.width() > 0) {
-            p.fillRect(slider, QColor(94, 94, 94));
-            p.setPen(QColor(111, 111, 111));
+            p.fillRect(slider, classic ? QColor(94, 94, 94) : theme_color("handle"));
+            p.setPen(line);
             p.drawRect(slider.adjusted(0, 0, -1, -1));
         }
         p.setPen(Qt::NoPen);
-        p.setBrush(QColor(200, 200, 200));
+        p.setBrush(classic ? QColor(200, 200, 200) : theme_color("text"));
         auto triangle = [&](const QRect& r, int dx, int dy) {
             const QPointF c = QRectF(r).center();
             QPolygonF t;
@@ -235,8 +268,9 @@ void ScriptEdit::paint_gutter(QPaintEvent* e) {
     // The gutter from the reference: a shade off the editor's background, with a hairline at its right and numbers
     // in the editor's muted text colour.
     const QColor base = palette().color(QPalette::Base);
-    p.fillRect(e->rect(), light_interface() ? base.darker(108) : QColor(58, 58, 58));
-    p.setPen(light_interface() ? QColor(150, 150, 150) : QColor(184, 184, 184));
+    const bool classic = classic_theme();
+    p.fillRect(e->rect(), classic ? (light_interface() ? base.darker(108) : QColor(58, 58, 58)) : theme_color("chrome"));
+    p.setPen(classic ? (light_interface() ? QColor(150, 150, 150) : QColor(184, 184, 184)) : theme_color("dim"));
     QTextBlock b = firstVisibleBlock();
     int n = b.blockNumber();
     int top = qRound(blockBoundingGeometry(b).translated(contentOffset()).top());
@@ -246,7 +280,7 @@ void ScriptEdit::paint_gutter(QPaintEvent* e) {
         top += qRound(blockBoundingRect(b).height());
         ++n;
     }
-    p.setPen(light_interface() ? QColor(190, 190, 190) : QColor(74, 74, 74));
+    p.setPen(classic ? (light_interface() ? QColor(190, 190, 190) : QColor(74, 74, 74)) : theme_color("border"));
     p.drawLine(gutter_->width() - 1, e->rect().top(), gutter_->width() - 1, e->rect().bottom());
 }
 
@@ -311,19 +345,20 @@ protected:
         return r;
     }
     void paintEvent(QPaintEvent* e) override {
+        const bool classic = classic_theme();
         {
             QPainter bg(this);
-            bg.fillRect(rect(), QColor(55, 55, 55));
+            bg.fillRect(rect(), classic ? QColor(55, 55, 55) : theme_color("chrome"));
         }
         QTabBar::paintEvent(e);
         QRect r = plus_rect();
         if (!r.isValid()) return;
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
-        p.setPen(QPen(QColor(90, 90, 90), 1));
-        p.setBrush(QColor(63, 63, 63));
+        p.setPen(QPen(classic ? QColor(90, 90, 90) : theme_color("border"), 1));
+        p.setBrush(classic ? QColor(63, 63, 63) : theme_color("button"));
         p.drawRoundedRect(QRectF(r).adjusted(0.5, 0.5, -0.5, -0.5), 2, 2);
-        p.setPen(QPen(QColor(205, 205, 205), 1.6));
+        p.setPen(QPen(classic ? QColor(205, 205, 205) : theme_color("text"), 1.6));
         QPointF c = QRectF(r).center();
         p.drawLine(c - QPointF(5, 0), c + QPointF(5, 0));
         p.drawLine(c - QPointF(0, 5), c + QPointF(0, 5));
@@ -368,14 +403,14 @@ public:
     void separator() {
         auto* f = new QFrame(this);
         f->setFixedSize(1, 23);
-        f->setStyleSheet("background:#5c5c5c; border:none;");
+        f->setObjectName("scriptToolSeparator");
         add(f, true);
     }
 protected:
     void resizeEvent(QResizeEvent*) override { relayout(); }
     void paintEvent(QPaintEvent*) override {
         QPainter p(this);
-        p.fillRect(rect(), QColor(68, 68, 68));
+        p.fillRect(rect(), theme_color("window"));
     }
 private:
     struct Item {
@@ -408,29 +443,33 @@ public:
     ScriptMenuStyle() : QProxyStyle(QApplication::style()) {}
     void drawPrimitive(PrimitiveElement e, const QStyleOption* opt, QPainter* p, const QWidget* w) const override {
         if (e == PE_IndicatorMenuCheckMark || e == PE_IndicatorRadioButton) {
+            const bool classic = classic_theme();
             const auto* mo = static_cast<const QStyleOptionMenuItem*>(opt);
             const bool on = mo && mo->checked;
+            const QColor border = classic ? QColor(120, 120, 120) : theme_color("handle");
+            const QColor fill = classic ? QColor(58, 58, 58) : theme_color("base");
+            const QColor ink = classic ? QColor(240, 240, 240) : theme_color("bright");
             p->save();
             p->setRenderHint(QPainter::Antialiasing, true);
             if (e == PE_IndicatorRadioButton) {
                 const QRectF r(opt->rect);
                 const QPointF c = r.center();
                 const qreal rad = qMin(r.width(), r.height()) / 2.0 - 1.0;
-                p->setPen(QPen(QColor(120, 120, 120), 1));
-                p->setBrush(QColor(58, 58, 58));
+                p->setPen(QPen(border, 1));
+                p->setBrush(fill);
                 p->drawEllipse(c, rad, rad);
                 if (on) {
                     p->setPen(Qt::NoPen);
-                    p->setBrush(QColor(240, 240, 240));
+                    p->setBrush(ink);
                     p->drawEllipse(c, rad - 3, rad - 3);
                 }
             } else {
                 const QRectF r = QRectF(opt->rect).adjusted(1.5, 1.5, -1.5, -1.5);
-                p->setPen(QPen(QColor(120, 120, 120), 1));
-                p->setBrush(QColor(58, 58, 58));
+                p->setPen(QPen(border, 1));
+                p->setBrush(fill);
                 p->drawRect(r);
                 if (on) {
-                    p->setPen(QPen(QColor(240, 240, 240), 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+                    p->setPen(QPen(ink, 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
                     p->drawPolyline(QPolygonF({{r.left() + 2.5, r.top() + 6.0}, {r.left() + 5.0, r.top() + 8.5}, {r.left() + 9.5, r.top() + 3.5}}));
                 }
             }
@@ -441,11 +480,12 @@ public:
     }
     void drawControl(ControlElement e, const QStyleOption* opt, QPainter* p, const QWidget* w) const override {
         if (e == CE_MenuTearoff) {
+            const bool classic = classic_theme();
             const QRect r = opt->rect;
-            p->fillRect(r, QColor(64, 64, 64));
-            p->setPen(QColor(126, 126, 126));
+            p->fillRect(r, classic ? QColor(64, 64, 64) : theme_color("menu"));
+            p->setPen(classic ? QColor(126, 126, 126) : theme_color("dim"));
             for (int x = r.left() + 8; x < r.right() - 8; x += 4) p->drawPoint(x, r.center().y());
-            p->setPen(QColor(47, 47, 47));
+            p->setPen(classic ? QColor(47, 47, 47) : theme_color("border"));
             p->drawLine(r.left(), r.bottom(), r.right(), r.bottom());
             return;
         }
@@ -465,139 +505,6 @@ public:
     }
 };
 
-const char* const kScriptMenuStyleTemplate = R"(
-QMenu#scriptMenu { background:#525252; color:#e6e6e6; border:1px solid #333333; padding:0; }
-QMenu#scriptMenu::item { background:transparent; padding:2px 26px 2px 26px; min-height:17px; }
-QMenu#scriptMenu::item:selected { background:#4a6d8c; color:#ffffff; }
-QMenu#scriptMenu::item:disabled { color:#8a8a8a; }
-QMenu#scriptMenu::separator { height:1px; background:#6f6f6f; margin:0 8px; }
-QMenu#scriptMenu::right-arrow { width:11px; height:11px; }
-QMenu#scriptMenu::indicator { width:13px; height:13px; }
-QMenu#scriptMenu::indicator:non-exclusive:unchecked { image: url(@DIR/check_off.png); }
-QMenu#scriptMenu::indicator:non-exclusive:checked { image: url(@DIR/check_on.png); }
-QMenu#scriptMenu::indicator:exclusive:unchecked { image: url(@DIR/radio_off.png); }
-QMenu#scriptMenu::indicator:exclusive:checked { image: url(@DIR/radio_on.png); }
-)";
-
-// The menu indicator pictures: the reference's outlined square with a check, and the filled radio dot. Written once to the
-// cache directory and named in the menus' style sheet.
-const QString& script_icon_dir() {
-    static const QString dir = [] {
-        const QString path = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + "/scripteditor";
-        QDir().mkpath(path);
-        return path;
-    }();
-    return dir;
-}
-
-QString script_menu_style() {
-    static QString style = [] {
-        const QString dir = script_icon_dir();
-        auto box = [&](const QString& name, bool on) {
-            QPixmap pm(13, 13);
-            pm.fill(Qt::transparent);
-            QPainter p(&pm);
-            p.setRenderHint(QPainter::Antialiasing);
-            p.setPen(QPen(QColor(122, 122, 122), 1));
-            p.setBrush(QColor(58, 58, 58));
-            p.drawRect(QRectF(0.5, 0.5, 12, 12));
-            if (on) {
-                p.setPen(QPen(QColor(240, 240, 240), 1.7, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-                p.drawPolyline(QPolygonF({{3.0, 6.5}, {5.5, 9.0}, {10.0, 4.0}}));
-            }
-            pm.save(dir + "/" + name + ".png");
-        };
-        auto dot = [&](const QString& name, bool on) {
-            QPixmap pm(13, 13);
-            pm.fill(Qt::transparent);
-            QPainter p(&pm);
-            p.setRenderHint(QPainter::Antialiasing);
-            p.setPen(QPen(QColor(122, 122, 122), 1));
-            p.setBrush(QColor(58, 58, 58));
-            p.drawEllipse(QPointF(6.5, 6.5), 6, 6);
-            if (on) {
-                p.setPen(Qt::NoPen);
-                p.setBrush(QColor(240, 240, 240));
-                p.drawEllipse(QPointF(6.5, 6.5), 3, 3);
-            }
-            pm.save(dir + "/" + name + ".png");
-        };
-        box("check_off", false);
-        box("check_on", true);
-        dot("radio_off", false);
-        dot("radio_on", true);
-        QString q = QString::fromUtf8(kScriptMenuStyleTemplate);
-        q.replace("@DIR", dir);
-        return q;
-    }();
-    return style;
-}
-
-const char* const kScriptStyleTemplate = R"(
-QMenuBar#scriptMenuBar { background:#444444; color:#dcdcdc; border-top:1px solid #808080; }
-QMenuBar#scriptMenuBar::item { padding:5px 7px; }
-QMenuBar#scriptMenuBar::item:selected { background:#4a8bbd; color:#ffffff; }
-QToolButton#scriptToolButton, QToolButton#seEchoButton, QToolButton#seLineNumbersButton { border:none; background:transparent; padding:0; }
-QToolButton#scriptToolButton:hover, QToolButton#seEchoButton:hover, QToolButton#seLineNumbersButton:hover { background:#505050; }
-QToolButton#scriptToolButton:checked, QToolButton#seEchoButton:checked, QToolButton#seLineNumbersButton:checked { background:#4a8bbd; }
-QLineEdit#scriptSearchField, QLineEdit#scriptGotoField { background:#232323; border:1px solid #3a3a3a; border-radius:2px; color:#e0e0e0; padding:0 3px; selection-background-color:#4a8bbd; }
-QLineEdit#scriptSearchField:focus, QLineEdit#scriptGotoField:focus { border:1px solid #4a8bbd; }
-QSplitter#scriptSplit { background:#444444; }
-QSplitter#scriptSplit::handle { background:#444444; border:none; }
-QSplitter#scriptSplit::handle:vertical { height:8px; }
-QPlainTextEdit#scriptHistory { background:#2f2f2f; color:#d2d2d2; border:none; selection-background-color:#4a6d8c; }
-QPlainTextEdit#scriptInput { background:#2b2b2b; color:#d2d2d2; border:none; selection-background-color:#4a6d8c; }
-QStackedWidget#scriptStack { background:#2b2b2b; }
-QTabBar#scriptTabBar { background:#373737; border:none; }
-
-QTabBar#scriptTabBar::tab { background:#373737; color:#d0d0d0; border:1px solid #5a5a5a; border-bottom:1px solid #8a8a8a; border-top-left-radius:2px; border-top-right-radius:2px; padding:0 2px 0 5px; margin:0 1px 0 0; }
-QTabBar#scriptTabBar::tab:selected { background:#3f3f3f; }
-QTabBar#scriptTabBar::tab:!selected { color:#c4c4c4; }
-QTabBar#scriptTabBar::tab:hover:!selected { background:#3b3b3b; }
-QTabBar#scriptTabBar::scroller { width:18px; }
-QTabBar#scriptTabBar QToolButton { background:#373737; border:none; }
-QToolButton#scriptTabClose { border:none; background:transparent; padding:0; }
-QToolButton#scriptTabClose:hover { background:#4a4a4a; border-radius:2px; }
-QPlainTextEdit#scriptHistory QScrollBar:vertical, QPlainTextEdit#scriptInput QScrollBar:vertical { background:#444444; width:8px; margin:0; border:none; }
-QPlainTextEdit#scriptHistory QScrollBar::handle:vertical, QPlainTextEdit#scriptInput QScrollBar::handle:vertical { background:#5e5e5e; border:1px solid #6f6f6f; min-height:24px; }
-QPlainTextEdit#scriptHistory QScrollBar:horizontal, QPlainTextEdit#scriptInput QScrollBar:horizontal { background:#444444; height:8px; margin:0; border:none; }
-QPlainTextEdit#scriptHistory QScrollBar::handle:horizontal, QPlainTextEdit#scriptInput QScrollBar::handle:horizontal { background:#5e5e5e; border:1px solid #6f6f6f; min-width:24px; }
-QPlainTextEdit#scriptHistory QScrollBar::add-line, QPlainTextEdit#scriptHistory QScrollBar::sub-line, QPlainTextEdit#scriptInput QScrollBar::add-line, QPlainTextEdit#scriptInput QScrollBar::sub-line { background:#4a4a4a; border:none; width:8px; height:8px; }
-QPlainTextEdit#scriptHistory QScrollBar::add-page, QPlainTextEdit#scriptHistory QScrollBar::sub-page, QPlainTextEdit#scriptInput QScrollBar::add-page, QPlainTextEdit#scriptInput QScrollBar::sub-page { background:#444444; }
-)";
-
-QString script_style() {
-    static QString style = [] {
-        QString q = QString::fromUtf8(kScriptStyleTemplate);
-        q.replace("@DIR", script_icon_dir());
-        return q;
-    }();
-    return style;
-}
-
-const char* const kScriptFindStyleTemplate = R"(
-QDialog#scriptFind { background:#444444; }
-QDialog#scriptFind QLabel { color:#dcdcdc; }
-QDialog#scriptFind QLineEdit { background:#232323; border:1px solid #3a3a3a; color:#e6e6e6; padding:0 4px; }
-QDialog#scriptFind QLineEdit:focus { border:1px solid #4a8bbd; }
-QDialog#scriptFind QPushButton { background:#575757; border:1px solid #6a6a6a; border-radius:3px; color:#e6e6e6; padding:3px 4px; }
-QDialog#scriptFind QPushButton:hover { background:#626262; }
-QDialog#scriptFind QPushButton:pressed { background:#4a4a4a; }
-QDialog#scriptFind QCheckBox { color:#dcdcdc; spacing:6px; }
-QDialog#scriptFind QCheckBox::indicator { width:13px; height:13px; }
-QDialog#scriptFind QCheckBox::indicator:unchecked { image: url(@DIR/check_off.png); }
-QDialog#scriptFind QCheckBox::indicator:checked { image: url(@DIR/check_on.png); }
-)";
-
-QString script_find_style() {
-    static QString style = [] {
-        QString q = QString::fromUtf8(kScriptFindStyleTemplate);
-        q.replace("@DIR", script_icon_dir());
-        return q;
-    }();
-    return style;
-}
-
 QFont script_font() {
     QFont mono("DejaVu Sans Mono");
     mono.setStyleHint(QFont::Monospace);
@@ -609,7 +516,6 @@ QFont script_font() {
 
 ScriptEditor::ScriptEditor(QWidget* parent) : QWidget(parent) {
     setObjectName("scriptEditor");
-    setStyleSheet(script_style());
     completion_ = new ScriptCompletion(this);
     completion_->set_enabled(option("commandCompletion", false));
     auto* lay = new QVBoxLayout(this);
@@ -634,7 +540,6 @@ ScriptEditor::ScriptEditor(QWidget* parent) : QWidget(parent) {
         mf.setPixelSize(11);
         m->setFont(mf);
         m->setObjectName("scriptMenu");
-        m->setStyleSheet(script_menu_style());
         static ScriptMenuStyle style;
         m->setStyle(&style);
         m->setTearOffEnabled(true);
@@ -915,7 +820,6 @@ ScriptEditor::ScriptEditor(QWidget* parent) : QWidget(parent) {
         if (i >= 0) tb->setCurrentIndex(i);
         QMenu m;
         m.setObjectName("scriptMenu");
-        m.setStyleSheet(script_menu_style());
         static ScriptMenuStyle style;
         m.setStyle(&style);
         m.setTearOffEnabled(true);
@@ -931,7 +835,6 @@ ScriptEditor::ScriptEditor(QWidget* parent) : QWidget(parent) {
     connect(tb, &QTabBar::tabBarDoubleClicked, this, [this](int i) { if (i >= 0) rename_tab(i); });
     split_->addWidget(history_);
     split_->addWidget(input_pane_);
-    split_->setStyleSheet("QSplitter::handle { background:#444444; border:none; } QSplitter::handle:vertical { height:8px; }");
     split_->setStretchFactor(0, 1);
     split_->setStretchFactor(1, 1);
     QList<int> sizes{315, 313};
@@ -1161,7 +1064,7 @@ void ScriptEditor::append(const QJsonArray& lines) {
         if ((k == 1 && option("suppressResults", false)) || (k == 4 && option("suppressWarnings", false)) || (k == 2 && option("suppressErrors", false))
             || (k == 0 && text.startsWith("// ") && option("suppressInfo", false)))
             continue;
-        history_->appendHtml(QString("<span style='color:%1; white-space:pre'>%2</span>").arg(history_colour(k), text.toHtmlEscaped()));
+        history_->appendHtml(QString("<span style='color:%1; white-space:pre'>%2</span>").arg(history_colour(k).name(), text.toHtmlEscaped()));
         // The kind kept on the line, so a theme change can colour it again.
         history_->document()->lastBlock().setUserState(k);
     }
@@ -1186,7 +1089,6 @@ void ScriptEditor::open_search_replace() {
         find_dialog_ = new QDialog(this);
         find_dialog_->setObjectName("scriptFind");
         find_dialog_->setWindowTitle("Search and Replace");
-        find_dialog_->setStyleSheet(script_find_style());
         find_dialog_->setModal(false);
         find_dialog_->setFixedSize(440, 160);
         auto* g = new QGridLayout(find_dialog_);
@@ -1303,7 +1205,7 @@ void ScriptEditor::recolour_history() {
         c.setPosition(b.position());
         c.setPosition(b.position() + b.length() - 1, QTextCursor::KeepAnchor);
         QTextCharFormat f;
-        f.setForeground(QColor(history_colour(qMax(0, b.userState()))));
+        f.setForeground(history_colour(qMax(0, b.userState())));
         c.mergeCharFormat(f);
     }
 }

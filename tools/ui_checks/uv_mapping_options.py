@@ -330,6 +330,63 @@ def main():
                   (count_nodes("polyMapCut"), before))
             button(d, "close").click(); QTest.qWait(120)
             check("autoseam Close closes window", not dialogs_visible(kind))
+
+        # Theme Editor preview with Classic saved: the open options' custom controls must follow the preview and
+        # restore when the preview is cancelled.
+        kind = "auto"
+        cmds.select("probeCube.f[*]", replace=True)
+        d = open_option("Create", "Automatic", "auto")
+        if d:
+            def pixel(w, fx, fy):
+                im = w.grab().toImage()
+                x = max(0, min(im.width() - 1, int(im.width() * fx)))
+                y = max(0, min(im.height() - 1, int(im.height() * fy)))
+                c = im.pixelColor(x, y)
+                return (c.red(), c.green(), c.blue())
+
+            def dominant(w):
+                im = w.grab().toImage()
+                counts = {}
+                for y in range(0, im.height(), 4):
+                    for x in range(0, im.width(), 4):
+                        c = im.pixelColor(x, y)
+                        key = (c.red(), c.green(), c.blue())
+                        counts[key] = counts.get(key, 0) + 1
+                return max(counts.items(), key=lambda kv: kv[1])[0]
+
+            chk = check_box(d, "insertBefore")
+            cmb = combo(d, "planes")
+            def option_look():
+                return (pixel(chk, 0.04, 0.5), dominant(cmb))
+            classic_pixels = option_look()
+            theme_box = next(w for w in app.allWidgets()
+                             if isinstance(w, QtWidgets.QComboBox) and w.objectName() == "themeBox")
+            editor_index = theme_box.findData("#editor")
+            theme_box.setCurrentIndex(editor_index)
+            theme_box.activated.emit(editor_index)
+            QTest.qWait(200)
+            editor = next((w for w in app.topLevelWidgets()
+                           if w.isVisible() and w.windowTitle() == "Theme Editor"), None)
+            check("theme editor opens for UV options preview", editor is not None)
+            if editor:
+                themes = editor.findChild(QtWidgets.QListWidget)
+                row = next((i for i in range(themes.count()) if themes.item(i).text().startswith("Macintosh")), -1)
+                check("Macintosh listed in theme editor", row >= 0)
+                if row >= 0:
+                    themes.setCurrentRow(row); QTest.qWait(350)
+                    preview = option_look()
+                    check("UV options controls follow theme preview", preview != classic_pixels, (classic_pixels, preview))
+                    close = next((b for b in editor.findChildren(QtWidgets.QPushButton) if b.text() == "Close"), None)
+                    if close:
+                        QTest.mouseClick(close, QtCore.Qt.LeftButton)
+                    else:
+                        editor.close()
+                    QTest.qWait(350)
+                    check("UV options controls restore after preview cancel", option_look() == classic_pixels,
+                          (classic_pixels, option_look()))
+                    check("Classic saved theme remains after preview cancel", theme_box.currentData() == "classic", theme_box.currentData())
+            button(d, "close").click(); QTest.qWait(120)
+            check("auto Close closes window after theme preview", not dialogs_visible("auto"))
     except Exception:
         log("FAIL exception\n" + traceback.format_exc())
         failures.append("exception")

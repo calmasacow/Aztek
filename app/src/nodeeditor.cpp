@@ -1,6 +1,7 @@
 #include "nodeeditor.h"
 #include "host.h"
 #include "markingmenu.h"
+#include "themes.h"
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -19,6 +20,8 @@ namespace az {
 namespace {
 const int kHeader = 22, kRow = 16, kWidth = 170;
 
+QColor node_ink(const QColor& bg) { return bg.lightness() > 140 ? QColor(20, 20, 20) : QColor(244, 244, 244); }
+
 QColor node_color(const QString& type) {
     if (type == "transform" || type == "joint") return QColor(120, 90, 60);
     if (type == "mesh" || type == "nurbsCurve" || type == "camera" || type == "locator") return QColor(70, 110, 70);
@@ -30,6 +33,7 @@ QColor node_color(const QString& type) {
 } // namespace
 
 NodeEditor::NodeEditor(QWidget* parent) : QWidget(parent) {
+    setObjectName("nodeEditor");
     setFocusPolicy(Qt::StrongFocus);
     setMinimumSize(400, 300);
     connect(Host::get(), &Host::sceneChanged, this, [this] {
@@ -169,7 +173,23 @@ QPointF NodeEditor::port_pos(const NodeBox& n, const QString& attr, bool output)
 void NodeEditor::paintEvent(QPaintEvent*) {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
-    p.fillRect(rect(), QColor(50, 50, 52));
+    const bool classic = classic_theme();
+    const QColor canvasBg = classic ? QColor(50, 50, 52) : palette().color(QPalette::Base);
+    const QColor edgeSel = classic ? QColor(255, 220, 90) : theme_color("hi");
+    const QColor edgeOn = classic ? QColor(150, 220, 255) : theme_color("hi").lighter(125);
+    const QColor edgeNormal = classic ? QColor(140, 180, 200) : theme_color("dim");
+    const QColor wirePreview = classic ? QColor(255, 255, 160) : theme_color("hi").lighter(150);
+    const QColor nodeFill = classic ? QColor(62, 62, 66) : theme_color("button");
+    const QColor nodeBorder = classic ? QColor(25, 25, 25) : theme_color("border");
+    const QColor nodeSelectedBorder = classic ? QColor(255, 255, 255) : theme_color("hi");
+    const QColor portRing = classic ? QColor(25, 25, 25) : theme_color("border");
+    const QColor portFill = classic ? QColor(200, 200, 200) : palette().color(QPalette::BrightText);
+    const QColor attrOnInk = classic ? QColor(240, 240, 200) : theme_color("bright");
+    const QColor attrOffInk = classic ? QColor(195, 195, 195) : theme_color("text");
+    const QColor portOn = classic ? QColor(240, 200, 90) : theme_color("hi");
+    const QColor portOff = classic ? QColor(150, 150, 150) : theme_color("dim");
+    const QColor emptyInk = classic ? QColor(170, 170, 170) : theme_color("dim");
+    p.fillRect(rect(), canvasBg);
     QHash<QString, const NodeBox*> by;
     for (const NodeBox& n : nodes_) by[n.name] = &n;
     auto wire = [&](QPointF a, QPointF b, QColor c, double w) {
@@ -184,14 +204,14 @@ void NodeEditor::paintEvent(QPaintEvent*) {
         const Edge& e = edges_[i];
         if (!by.contains(e.src) || !by.contains(e.dst)) continue;
         bool on = sel_edges_.contains(i) || sel_.contains(e.src) || sel_.contains(e.dst);
-        wire(port_pos(*by[e.src], e.src_attr, true), port_pos(*by[e.dst], e.dst_attr, false), sel_edges_.contains(i) ? QColor(255, 220, 90) : on ? QColor(150, 220, 255) : QColor(140, 180, 200), sel_edges_.contains(i) ? 2.5 : 1.5);
+        wire(port_pos(*by[e.src], e.src_attr, true), port_pos(*by[e.dst], e.dst_attr, false), sel_edges_.contains(i) ? edgeSel : on ? edgeOn : edgeNormal, sel_edges_.contains(i) ? 2.5 : 1.5);
     }
     if (mode_ == Mode::Wire) {
         const NodeBox* n = by.value(wire_node_);
         if (n) {
             QPointF a = port_pos(*n, wire_attr_, wire_from_output_);
-            if (wire_from_output_) wire(a, wire_to_, QColor(255, 255, 160), 1.5);
-            else wire(wire_to_, a, QColor(255, 255, 160), 1.5);
+            if (wire_from_output_) wire(a, wire_to_, wirePreview, 1.5);
+            else wire(wire_to_, a, wirePreview, 1.5);
         }
     }
     QFont title = font();
@@ -202,32 +222,33 @@ void NodeEditor::paintEvent(QPaintEvent*) {
     for (const NodeBox& n : nodes_) {
         QRectF r = box_rect(n);
         if (!r.intersects(rect())) continue;
-        p.setPen(QPen(sel_.contains(n.name) ? QColor(255, 255, 255) : QColor(25, 25, 25), sel_.contains(n.name) ? 2 : 1));
-        p.setBrush(QColor(62, 62, 66));
+        p.setPen(QPen(sel_.contains(n.name) ? nodeSelectedBorder : nodeBorder, sel_.contains(n.name) ? 2 : 1));
+        p.setBrush(nodeFill);
         p.drawRoundedRect(r, 4, 4);
         QRectF head(r.topLeft(), QSizeF(r.width(), kHeader * zoom_));
         p.setPen(Qt::NoPen);
-        p.setBrush(node_color(n.type));
+        const QColor headColour = node_color(n.type);
+        p.setBrush(headColour);
         p.drawRoundedRect(head, 4, 4);
-        p.setPen(QColor(240, 240, 240));
+        p.setPen(classic ? QColor(240, 240, 240) : node_ink(headColour));
         p.setFont(title);
         p.drawText(head.adjusted(6 * zoom_, 0, -4, 0), Qt::AlignVCenter | Qt::AlignLeft, QFontMetrics(title).elidedText(n.name, Qt::ElideMiddle, int(head.width() - 10 * zoom_)));
         p.setFont(row);
         // The two ports on the title stand for every input and every output: a wire from one asks which.
         for (bool out : {false, true}) {
-            p.setPen(QPen(QColor(25, 25, 25), 1));
-            p.setBrush(QColor(200, 200, 200));
+            p.setPen(QPen(portRing, 1));
+            p.setBrush(portFill);
             p.drawEllipse(port_pos(n, QString(), out), 4.0 * zoom_, 4.0 * zoom_);
         }
         QStringList s = shown_attrs(n);
         for (int i = 0; i < s.size(); ++i) {
             double y = r.top() + (kHeader + i * kRow) * zoom_;
             QRectF rr(r.left() + 8 * zoom_, y, r.width() - 16 * zoom_, kRow * zoom_);
-            p.setPen(n.connected.contains(s[i]) ? QColor(240, 240, 200) : QColor(195, 195, 195));
+            p.setPen(n.connected.contains(s[i]) ? attrOnInk : attrOffInk);
             p.drawText(rr, Qt::AlignVCenter | Qt::AlignLeft, s[i]);
             auto port = [&](QPointF c, bool on) {
-                p.setPen(QPen(QColor(25, 25, 25), 1));
-                p.setBrush(on ? QColor(240, 200, 90) : QColor(150, 150, 150));
+                p.setPen(QPen(portRing, 1));
+                p.setBrush(on ? portOn : portOff);
                 p.drawEllipse(c, 3.5 * zoom_, 3.5 * zoom_);
             };
             double cy = y + kRow * zoom_ * 0.5;
@@ -236,11 +257,11 @@ void NodeEditor::paintEvent(QPaintEvent*) {
         }
     }
     if (mode_ == Mode::Marquee) {
-        p.setPen(QPen(Qt::white, 1, Qt::DashLine));
+        p.setPen(QPen(classic ? QColor(255, 255, 255) : theme_color("hi"), 1, Qt::DashLine));
         p.setBrush(Qt::NoBrush);
         p.drawRect(QRectF(press_, last_));
     }
-    p.setPen(QColor(170, 170, 170));
+    p.setPen(emptyInk);
     p.setFont(font());
     if (nodes_.isEmpty()) p.drawText(rect(), Qt::AlignCenter, "Select nodes, then press the Input and Output Connections button or Tab to create a node.");
 }

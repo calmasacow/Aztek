@@ -1037,10 +1037,50 @@ private:
     QString name_;
 };
 
+class DrawEngine : public QIconEngine {
+public:
+    explicit DrawEngine(std::function<QPixmap(const QSize&)> draw) : draw_(std::move(draw)) {}
+    QIconEngine* clone() const override { return new DrawEngine(draw_); }
+    void paint(QPainter* p, const QRect& rect, QIcon::Mode mode, QIcon::State state) override {
+        const qreal dpr = p->device() ? p->device()->devicePixelRatioF() : 1.0;
+        QPixmap pm = pixmap(rect.size() * dpr, mode, state);
+        pm.setDevicePixelRatio(dpr);
+        p->drawPixmap(rect, pm);
+    }
+    QPixmap pixmap(const QSize& size, QIcon::Mode mode, QIcon::State) override {
+        const QSize s(qMax(1, size.width()), qMax(1, size.height()));
+        const bool light = light_interface();
+        const QString key = QString::number(s.width()) + "x" + QString::number(s.height()) + (light ? "L" : "D") + QString::number(int(mode == QIcon::Disabled));
+        auto it = cache_.find(key);
+        if (it != cache_.end()) return *it;
+        QPixmap pm = draw_(s);
+        if (light) pm = QPixmap::fromImage(for_light(pm));
+        if (mode == QIcon::Disabled) {
+            QPixmap faded(pm.size());
+            faded.fill(Qt::transparent);
+            QPainter fp(&faded);
+            fp.setOpacity(0.35);
+            fp.drawPixmap(0, 0, pm);
+            fp.end();
+            pm = faded;
+        }
+        cache_.insert(key, pm);
+        return pm;
+    }
+    QSize actualSize(const QSize& size, QIcon::Mode, QIcon::State) override { return size; }
+private:
+    QHash<QString, QPixmap> cache_;
+    std::function<QPixmap(const QSize&)> draw_;
+};
+
 } // namespace
 
 QIcon icon(const QString& name, int) {
     return QIcon(new Engine(name));
+}
+
+QIcon themed_icon(const std::function<QPixmap(const QSize&)>& draw) {
+    return QIcon(new DrawEngine(draw));
 }
 
 } // namespace az

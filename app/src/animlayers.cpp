@@ -588,7 +588,7 @@ QWidget* AnimLayerEditor::make_row(const QJsonObject& l) {
     auto* label = new QLabel(name);
     label->setMinimumWidth(40);
     label->setAlignment(Qt::AlignCenter);
-    if (l["selected"].toBool()) label->setStyleSheet("color: #ffffff;");
+    if (l["selected"].toBool()) label->setStyleSheet("color: palette(highlighted-text);");
     QString mode = l["override"].toBool() ? (l["passthrough"].toBool() ? "Override, passthrough" : "Override") : "Additive";
     label->setToolTip(base ? "The base animation" : mode + QString(", %1 channels").arg(l["channels"].toInt()));
     h->addWidget(label, 0, Qt::AlignVCenter);

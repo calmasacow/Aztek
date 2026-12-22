@@ -2,6 +2,7 @@
 #include "aztek.h"
 #include "host.h"
 #include "icons.h"
+#include "themes.h"
 
 #include <QAction>
 #include <QActionGroup>
@@ -67,6 +68,29 @@ const QColor kSetRowBg(41, 46, 52);
 const QColor kSetCanvasBg(53, 59, 64);
 const QColor kActiveRowBg(70, 66, 73);
 const QColor kActiveCanvasBg(81, 77, 84);
+
+QColor set_palette(int i);
+
+QColor blend(const QColor& a, const QColor& b, double t) {
+    return QColor(int(a.red() + (b.red() - a.red()) * t), int(a.green() + (b.green() - a.green()) * t),
+                  int(a.blue() + (b.blue() - a.blue()) * t));
+}
+
+// Classic keeps its reference row tints; other themes derive the rows from the active theme and tint them softly
+// with the row-kind colour.
+QColor dope_base() { return classic_theme() ? kPanelBg : theme_color("base"); }
+QColor dope_alt() { return classic_theme() ? kPanelBg : theme_color("alt"); }
+QColor dope_chrome() { return classic_theme() ? kRulerBg : theme_color("chrome"); }
+QColor dope_border() { return classic_theme() ? kPanelBorder : theme_color("border"); }
+QColor dope_hover() { return classic_theme() ? kActiveRowBg : theme_color("hover"); }
+QColor dope_grid() { return classic_theme() ? kGridLine : blend(theme_color("base"), theme_color("text"), 0.18); }
+QColor dope_summary_row() { return classic_theme() ? kSummaryRowBg : blend(theme_color("base"), kSummaryColor, 0.16); }
+QColor dope_object_row() { return classic_theme() ? kObjectRowBg : blend(theme_color("base"), kObjectColor, 0.14); }
+QColor dope_set_row() { return classic_theme() ? kSetRowBg : blend(theme_color("base"), set_palette(0), 0.14); }
+QColor dope_summary_canvas() { return classic_theme() ? kSummaryCanvasBg : blend(theme_color("base"), kSummaryColor, 0.22); }
+QColor dope_object_canvas() { return classic_theme() ? kObjectCanvasBg : blend(theme_color("base"), kObjectColor, 0.20); }
+QColor dope_set_canvas() { return classic_theme() ? kSetCanvasBg : blend(theme_color("base"), set_palette(0), 0.20); }
+QColor dope_contrasting_text(const QColor& bg) { return bg.lightness() > 128 ? QColor(24, 24, 24) : QColor(244, 244, 244); }
 
 QJsonArray plugs_of_curve(const QString& curve) {
     return ask("listConnections", QJsonObject{{"args", QJsonArray{curve}}, {"plugs", true}, {"destination", true}, {"source", false}}).toArray();
@@ -398,7 +422,6 @@ void DopeOutliner::edit_set_name(const QString& id) {
     if (!edit_) {
         edit_ = new QLineEdit(this);
         edit_->setObjectName("dopeSetEdit");
-        edit_->setStyleSheet("QLineEdit#dopeSetEdit { background: #2b2b2b; color: #f0f0f0; border: 1px solid #5aa8d8; border-radius: 0px; padding: 0px 4px; }");
         edit_->installEventFilter(this);
         connect(edit_, &QLineEdit::editingFinished, this, [this] {
             if (!edit_ || edit_id_.isEmpty()) return;
@@ -429,8 +452,18 @@ void DopeOutliner::edit_set_name(const QString& id) {
 void DopeOutliner::paintEvent(QPaintEvent*) {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing, true);
-    p.fillRect(rect(), kPanelBg);
-    p.fillRect(QRectF(0, 0, 2, height()), kPanelBorder);
+    const bool classic = classic_theme();
+    const QColor panelBg = dope_base(), panelBorder = dope_border(), summaryRow = dope_summary_row(),
+                 objectRow = dope_object_row(), setRow = dope_set_row(), activeRow = dope_hover(),
+                 selBg = classic ? QColor(255, 255, 255) : palette().color(QPalette::Highlight),
+                 selFg = classic ? QColor(26, 26, 26) : palette().color(QPalette::HighlightedText),
+                 fgNormal = classic ? QColor(228, 230, 234) : palette().color(QPalette::WindowText),
+                 dimInk = classic ? QColor(170, 170, 174) : theme_color("dim"),
+                 iconInk = classic ? QColor(142, 146, 152) : theme_color("text"),
+                 iconBright = classic ? QColor(225, 225, 228) : theme_color("bright"),
+                 borderLine = classic ? QColor(24, 24, 24) : theme_color("border");
+    p.fillRect(rect(), panelBg);
+    p.fillRect(QRectF(0, 0, 2, height()), panelBorder);
     QFont base = font();
     base.setPointSizeF(8.6);
     QFont italic = base;
@@ -448,20 +481,21 @@ void DopeOutliner::paintEvent(QPaintEvent*) {
         if (r.kind == DopeRow::Kind::ChannelRow || r.kind == DopeRow::Kind::ChannelSetChannel)
             for (const QString& c : r.curves)
                 if (active_curves_.contains(c)) { active = true; break; }
-        QColor bg = kPanelBg;
-        if (r.kind == DopeRow::Kind::Summary || r.kind == DopeRow::Kind::SceneSummary || r.kind == DopeRow::Kind::SummaryGroup) bg = kSummaryRowBg;
-        else if (r.kind == DopeRow::Kind::ObjectRow || r.kind == DopeRow::Kind::ChannelRow || r.kind == DopeRow::Kind::ShapeRow) bg = kObjectRowBg;
-        else if (r.kind == DopeRow::Kind::ChannelSetRow || r.kind == DopeRow::Kind::ChannelSetObject || r.kind == DopeRow::Kind::ChannelSetChannel) bg = kSetRowBg;
+        QColor bg = panelBg;
+        if (r.kind == DopeRow::Kind::Summary || r.kind == DopeRow::Kind::SceneSummary || r.kind == DopeRow::Kind::SummaryGroup) bg = summaryRow;
+        else if (r.kind == DopeRow::Kind::ObjectRow || r.kind == DopeRow::Kind::ChannelRow || r.kind == DopeRow::Kind::ShapeRow) bg = objectRow;
+        else if (r.kind == DopeRow::Kind::ChannelSetRow || r.kind == DopeRow::Kind::ChannelSetObject || r.kind == DopeRow::Kind::ChannelSetChannel) bg = setRow;
         const bool highlight = (active || hover) && (r.kind == DopeRow::Kind::ChannelRow || r.kind == DopeRow::Kind::ChannelSetChannel ||
                                                      r.kind == DopeRow::Kind::ObjectRow || r.kind == DopeRow::Kind::ChannelSetObject ||
                                                      r.kind == DopeRow::Kind::Summary || r.kind == DopeRow::Kind::SceneSummary ||
                                                      r.kind == DopeRow::Kind::SummaryGroup);
         if (sel) {
-            p.fillRect(QRectF(20, rr.top(), cw - 20, 24), QColor(255, 255, 255));
+            p.fillRect(QRectF(20, rr.top(), cw - 20, 24), selBg);
         } else if (highlight) {
             const bool summaryStyle = r.kind == DopeRow::Kind::Summary || r.kind == DopeRow::Kind::SceneSummary || r.kind == DopeRow::Kind::SummaryGroup;
-            p.fillRect(QRectF(4, rr.top(), cw - 4, 24), summaryStyle ? QColor(63, 53, 48)
-                                                                       : (r.kind == DopeRow::Kind::ChannelRow || r.kind == DopeRow::Kind::ChannelSetChannel ? kActiveRowBg : bg.lighter(115)));
+            p.fillRect(QRectF(4, rr.top(), cw - 4, 24), classic ? (summaryStyle ? QColor(63, 53, 48)
+                                                                                  : (r.kind == DopeRow::Kind::ChannelRow || r.kind == DopeRow::Kind::ChannelSetChannel ? kActiveRowBg : bg.lighter(115)))
+                                                               : blend(activeRow, bg, 0.25));
         } else {
             p.fillRect(QRectF(4, rr.top(), cw - 4, 24), bg);
         }
@@ -475,7 +509,7 @@ void DopeOutliner::paintEvent(QPaintEvent*) {
             if (down) t << QPointF(x - 4, cy - 2.5) << QPointF(x + 4, cy - 2.5) << QPointF(x, cy + 3);
             else t << QPointF(x - 2.5, cy - 4) << QPointF(x + 3.5, cy) << QPointF(x - 2.5, cy + 4);
             p.setPen(Qt::NoPen);
-            p.setBrush(QColor(170, 170, 174));
+            p.setBrush(dimInk);
             p.drawPolygon(t);
         };
         const double cy = rr.top() + 12;
@@ -487,14 +521,14 @@ void DopeOutliner::paintEvent(QPaintEvent*) {
             if (r.hasAttrs) draw_tri(r.textX - 14, cy, r.attrsExpanded);
         } else if (r.kind == DopeRow::Kind::ChannelSetsHeader) {
             draw_tri(20, cy, r.attrsExpanded);
-            p.setPen(QPen(sel ? QColor(30, 30, 30) : QColor(205, 205, 208), 1.6, Qt::SolidLine, Qt::RoundCap));
+            p.setPen(QPen(sel ? selFg : fgNormal, 1.6, Qt::SolidLine, Qt::RoundCap));
             double px = cw - 22;
             p.drawLine(QPointF(px - 5, cy), QPointF(px + 5, cy));
             p.drawLine(QPointF(px, cy - 5), QPointF(px, cy + 5));
         } else if (r.kind == DopeRow::Kind::ObjectSelectionHeader) {
             draw_tri(20, cy, r.attrsExpanded);
         } else if (r.kind == DopeRow::Kind::ObjectRow) {
-            QColor ic = QColor(142, 146, 152);
+            QColor ic = iconInk;
             // Attribute expand/collapse: circle with minus/plus.
             p.setPen(QPen(ic, 1.25));
             p.setBrush(Qt::NoBrush);
@@ -503,14 +537,14 @@ void DopeOutliner::paintEvent(QPaintEvent*) {
             if (!r.attrsExpanded) p.drawLine(QPointF(27, cy - 2.5), QPointF(27, cy + 2.5));
             // Shape expand/collapse: square with plus/minus.
             p.setPen(QPen(ic, 1.15));
-            p.setBrush(QColor(78, 80, 86));
+            p.setBrush(classic ? QColor(78, 80, 86) : dope_alt());
             p.drawRect(QRectF(39.5, cy - 4.5, 9, 9));
-            p.setPen(QPen(QColor(225, 225, 228), 1.15));
+            p.setPen(QPen(iconBright, 1.15));
             p.drawLine(QPointF(41, cy), QPointF(47, cy));
             if (!r.shapesExpanded) p.drawLine(QPointF(44, cy - 3), QPointF(44, cy + 3));
             // Transform glyph: four small diamonds around a dark centre.
             p.setPen(Qt::NoPen);
-            p.setBrush(QColor(175, 177, 182));
+            p.setBrush(fgNormal);
             for (const QPointF& o : {QPointF(0, -3.0), QPointF(0, 3.0), QPointF(-3.0, 0), QPointF(3.0, 0)}) {
                 QPolygonF d;
                 d << QPointF(62 + o.x(), cy + o.y() - 2.3) << QPointF(62 + o.x() + 2.3, cy + o.y())
@@ -528,9 +562,9 @@ void DopeOutliner::paintEvent(QPaintEvent*) {
             r.kind == DopeRow::Kind::ObjectSelectionHeader) p.setFont(bold);
         else if (r.italic) p.setFont(italic);
         else p.setFont(base);
-        QColor fg = dark_text ? QColor(26, 26, 26) : QColor(228, 230, 234);
+        QColor fg = dark_text ? selFg : fgNormal;
         if (r.kind == DopeRow::Kind::ChannelSetObject || r.kind == DopeRow::Kind::ChannelSetChannel)
-            fg = dark_text ? QColor(26, 26, 26) : QColor(214, 227, 237);
+            fg = dark_text ? selFg : (classic ? QColor(214, 227, 237) : palette().color(QPalette::WindowText));
         p.setPen(fg);
         int tx = r.textX > 0 ? r.textX : 105;
         if (r.kind == DopeRow::Kind::ChannelSetsHeader) tx = 34;
@@ -546,14 +580,16 @@ void DopeOutliner::paintEvent(QPaintEvent*) {
         // Selected-key marker before channel names.
         if ((r.kind == DopeRow::Kind::ChannelRow || r.kind == DopeRow::Kind::ChannelSetChannel) && active) {
             p.setPen(Qt::NoPen);
-            p.setBrush(sel ? QColor(28, 28, 28) : QColor(235, 235, 238));
+            p.setBrush(sel ? selFg : (classic ? QColor(235, 235, 238) : theme_color("bright")));
             p.drawRect(QRectF(90, cy - 2.5, 5, 5));
         }
         // Per-row lock / mute icons.
         const bool show_icons = r.kind == DopeRow::Kind::ChannelRow || r.kind == DopeRow::Kind::ChannelSetChannel ||
                                 r.kind == DopeRow::Kind::ObjectRow || r.kind == DopeRow::Kind::ChannelSetObject;
         if (show_icons && (show_mute_info_ || r.locked || r.muted || hover || active || sel)) {
-            QColor ic = sel ? QColor(105, 108, 114) : (r.locked || r.muted ? QColor(228, 228, 232) : QColor(196, 198, 204));
+            QColor ic = sel ? (classic ? QColor(105, 108, 114) : selFg)
+                            : (r.locked || r.muted ? (classic ? QColor(228, 228, 232) : theme_color("bright"))
+                                                   : (classic ? QColor(196, 198, 204) : theme_color("text")));
             const double lx = cw - 40, mx = cw - 17;
             p.setPen(QPen(ic, 1.15));
             p.setBrush(Qt::NoBrush);
@@ -567,7 +603,7 @@ void DopeOutliner::paintEvent(QPaintEvent*) {
         }
         // Row bottom line.
         if (!sel) {
-            p.setPen(QColor(24, 24, 24));
+            p.setPen(borderLine);
             p.drawLine(QPointF(4, rr.top() + 24), QPointF(cw, rr.top() + 24));
         }
     }
@@ -963,7 +999,21 @@ DopeCanvas::KeyHit DopeCanvas::key_at(QPointF pos) const {
 void DopeCanvas::paintEvent(QPaintEvent*) {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing, true);
-    p.fillRect(rect(), kCanvasBg);
+    const bool classic = classic_theme();
+    const QColor canvasBg = classic ? kCanvasBg : theme_color("base");
+    const QColor gridLine = dope_grid();
+    const QColor summaryCanvas = classic ? kSummaryCanvasBg : dope_summary_canvas();
+    const QColor objectCanvas = classic ? kObjectCanvasBg : dope_object_canvas();
+    const QColor setCanvas = classic ? kSetCanvasBg : dope_set_canvas();
+    const QColor activeCanvas = classic ? kActiveCanvasBg : theme_color("hover");
+    const QColor rulerBg = classic ? kRulerBg : theme_color("chrome");
+    const QColor labelInk = classic ? QColor(180, 180, 182) : palette().color(QPalette::WindowText);
+    const QColor playheadLine = classic ? QColor(255, 255, 255) : theme_color("hi");
+    const QColor playheadFill = classic ? QColor(245, 245, 245) : theme_color("hi");
+    const QColor playheadInk = classic ? QColor(35, 35, 35) : palette().color(QPalette::HighlightedText);
+    const QColor selBg = classic ? QColor(255, 255, 255) : palette().color(QPalette::Highlight);
+    const QColor selInk = classic ? QColor(26, 26, 26) : palette().color(QPalette::HighlightedText);
+    p.fillRect(rect(), canvasBg);
 
     const double step = [&] {
         static const double steps[] = {1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000};
@@ -978,24 +1028,24 @@ void DopeCanvas::paintEvent(QPaintEvent*) {
         double y = row_top(i);
         if (y + kRowH < kRulerH || y > height()) continue;
         const DopeRow& r = rows_[i];
-        QColor bg = kCanvasBg;
-        if (r.kind == DopeRow::Kind::Summary || r.kind == DopeRow::Kind::SceneSummary || r.kind == DopeRow::Kind::SummaryGroup) bg = kSummaryCanvasBg;
-        else if (r.kind == DopeRow::Kind::ObjectRow || r.kind == DopeRow::Kind::ChannelRow || r.kind == DopeRow::Kind::ShapeRow) bg = kObjectCanvasBg;
-        else if (r.kind == DopeRow::Kind::ChannelSetRow || r.kind == DopeRow::Kind::ChannelSetObject || r.kind == DopeRow::Kind::ChannelSetChannel) bg = kSetCanvasBg;
+        QColor bg = canvasBg;
+        if (r.kind == DopeRow::Kind::Summary || r.kind == DopeRow::Kind::SceneSummary || r.kind == DopeRow::Kind::SummaryGroup) bg = summaryCanvas;
+        else if (r.kind == DopeRow::Kind::ObjectRow || r.kind == DopeRow::Kind::ChannelRow || r.kind == DopeRow::Kind::ShapeRow) bg = objectCanvas;
+        else if (r.kind == DopeRow::Kind::ChannelSetRow || r.kind == DopeRow::Kind::ChannelSetObject || r.kind == DopeRow::Kind::ChannelSetChannel) bg = setCanvas;
         if (r.kind == DopeRow::Kind::ChannelRow || r.kind == DopeRow::Kind::ChannelSetChannel) {
             bool active = false;
             for (const QString& c : r.curves)
                 for (const auto& s : sel_)
                     if (s.first == c) { active = true; break; }
-            if (active || hover_row_ == i || selected_rows_.contains(r.key)) bg = kActiveCanvasBg;
+            if (active || hover_row_ == i || selected_rows_.contains(r.key)) bg = activeCanvas;
         }
         p.fillRect(QRectF(0, y, width(), 24), bg);
-        p.setPen(kGridLine);
+        p.setPen(gridLine);
         p.drawLine(QPointF(0, y + 24), QPointF(width(), y + 24));
     }
 
     // Time grid through canvas rows.
-    p.setPen(kGridLine);
+    p.setPen(gridLine);
     double first = std::floor(tLeft / step) * step;
     for (double t = first; t <= tRight + step * 0.5; t += step) {
         double x = x_of(t);
@@ -1057,21 +1107,21 @@ void DopeCanvas::paintEvent(QPaintEvent*) {
             QRectF kr(x + 0.5, y + 1.0, qMax(2.0, keyW), 22.5);
             if (kr.right() < 0 || kr.left() > width()) continue;
             if (it->sel && isChannel) {
-                // Selected key on a channel: white halo, dark inner border and white fill.
+                // Selected key on a channel: a halo, inner border and fill.
                 QRectF outer = kr.adjusted(-3, -3, 3, 3);
                 p.setPen(Qt::NoPen);
-                p.setBrush(QColor(255, 255, 255));
+                p.setBrush(classic ? QColor(255, 255, 255) : selBg);
                 p.drawRoundedRect(outer, 2.5, 2.5);
-                p.setPen(QPen(QColor(26, 26, 26), 1.1));
-                p.setBrush(QColor(255, 255, 255));
+                p.setPen(QPen(selInk, 1.1));
+                p.setBrush(classic ? QColor(255, 255, 255) : selBg);
                 p.drawRect(kr);
             } else {
                 p.setPen(Qt::NoPen);
-                p.setBrush(it->sel ? QColor(255, 255, 255) : r.color);
+                p.setBrush(it->sel ? selBg : r.color);
                 p.drawRoundedRect(kr, qMin(4.5, kr.width() * 0.45), qMin(4.5, kr.width() * 0.45));
             }
             if (isChannel && show_key_values_ && kr.width() >= 32) {
-                p.setPen(QColor(28, 28, 30));
+                p.setPen(classic ? QColor(28, 28, 30) : (it->sel ? selInk : dope_contrasting_text(r.color)));
                 QFont f = font();
                 f.setPointSizeF(7.8);
                 p.setFont(f);
@@ -1083,8 +1133,8 @@ void DopeCanvas::paintEvent(QPaintEvent*) {
     }
 
     // Ruler.
-    p.fillRect(QRectF(0, 0, width(), kRulerH), kRulerBg);
-    p.setPen(kGridLine);
+    p.fillRect(QRectF(0, 0, width(), kRulerH), rulerBg);
+    p.setPen(gridLine);
     p.drawLine(QPointF(0, kRulerH - 0.5), QPointF(width(), kRulerH - 0.5));
     QFont rf = font();
     rf.setPointSizeF(8.2);
@@ -1092,12 +1142,12 @@ void DopeCanvas::paintEvent(QPaintEvent*) {
     for (double t = first; t <= tRight + step * 0.5; t += step) {
         double x = x_of(t);
         if (x < -2 || x > width() + 2) continue;
-        p.setPen(QColor(180, 180, 182));
+        p.setPen(labelInk);
         p.drawText(QRectF(x + 5, 1, 80, 22), Qt::AlignVCenter | Qt::AlignLeft, QString::number(qRound64(t)));
     }
     // Playhead.
     double hx = x_of(time_);
-    p.setPen(QPen(QColor(255, 255, 255), 1));
+    p.setPen(QPen(playheadLine, 1));
     p.drawLine(QPointF(hx, 0), QPointF(hx, height()));
     {
         const QString txt = format_number(time_);
@@ -1113,15 +1163,15 @@ void DopeCanvas::paintEvent(QPaintEvent*) {
         QPolygonF pointer;
         pointer << QPointF(hx - 5.0, 18.0) << QPointF(hx + 5.0, 18.0) << QPointF(hx, 25.0);
         p.setPen(Qt::NoPen);
-        p.setBrush(QColor(245, 245, 245));
+        p.setBrush(playheadFill);
         p.drawPath(tag);
         p.drawPolygon(pointer);
-        p.setPen(QColor(35, 35, 35));
+        p.setPen(playheadInk);
         p.drawText(box, Qt::AlignCenter, txt);
     }
 
     if (mode_ == Mode::Marquee) {
-        p.setPen(QPen(QColor(240, 240, 240), 1, Qt::DashLine));
+        p.setPen(QPen(classic ? QColor(240, 240, 240) : theme_color("hi"), 1, Qt::DashLine));
         p.setBrush(Qt::NoBrush);
         p.drawRect(QRectF(press_, last_).normalized());
     }
@@ -1507,8 +1557,6 @@ void DopeCanvas::begin_key_edit(int row, double t) {
         key_edit_ = new QLineEdit(this);
         key_edit_->setObjectName("dopeKeyValueEdit");
         key_edit_->setAlignment(Qt::AlignCenter);
-        key_edit_->setStyleSheet(
-            "QLineEdit#dopeKeyValueEdit { background: #2b2b2b; color: #f0f0f0; border: 1px solid #5aa8d8; border-radius: 2px; padding: 0px 2px; selection-background-color: #4b86ad; }");
         key_edit_->installEventFilter(this);
         connect(key_edit_, &QLineEdit::returnPressed, this, [this] {
             commit_key_edit();
@@ -1740,10 +1788,13 @@ DopeHandle::DopeHandle(DopeSplitContainer* owner) : QWidget(owner), owner_(owner
 
 void DopeHandle::paintEvent(QPaintEvent*) {
     QPainter p(this);
-    p.fillRect(rect(), owner_->isCollapsed() ? QColor(36, 36, 36) : QColor(27, 27, 27));
-    p.fillRect(QRectF(width() - 1, 0, 1, height()), QColor(18, 18, 18));
+    const bool classic = classic_theme();
+    p.fillRect(rect(), classic ? (owner_->isCollapsed() ? QColor(36, 36, 36) : QColor(27, 27, 27))
+                               : (owner_->isCollapsed() ? theme_color("chrome") : theme_color("base")));
+    p.fillRect(QRectF(width() - 1, 0, 1, height()), classic ? QColor(18, 18, 18) : theme_color("border"));
     if (hover_ || dragging_) {
-        QColor grip = dragging_ ? QColor(120, 170, 205) : QColor(92, 92, 96);
+        QColor grip = classic ? (dragging_ ? QColor(120, 170, 205) : QColor(92, 92, 96))
+                              : (dragging_ ? theme_color("hi") : theme_color("handle"));
         p.setPen(Qt::NoPen);
         p.setBrush(grip);
         for (int i = -1; i <= 1; ++i) p.drawEllipse(QPointF(width() * 0.5, height() * 0.5 + i * 6), 1.2, 1.2);
@@ -3596,12 +3647,8 @@ void DopeSheet::build_show_contents(QMenu* show) {
 
 void DopeSheet::build_menus(QVBoxLayout* v) {
     menu_bar_ = new QMenuBar(this);
+    menu_bar_->setObjectName("dopeMenuBar");
     menu_bar_->setFixedHeight(27);
-    menu_bar_->setStyleSheet(
-        "QMenuBar { background: #444444; color: #d8d8d8; border: none; }"
-        "QMenuBar::item { background: transparent; padding: 3px 2px; }"
-        "QMenuBar::item:selected { background: #3f8ec4; }"
-        "QMenuBar::item:pressed { background: #3f8ec4; }");
     v->addWidget(menu_bar_);
     auto menu = [this](const QString& title) {
         auto* m = new DopeMenu(title, this);
@@ -3729,13 +3776,6 @@ void DopeSheet::build_toolbar(QVBoxLayout* v) {
     tool_bar_->setMovable(false);
     tool_bar_->setFloatable(false);
     tool_bar_->setFixedHeight(25);
-    tool_bar_->setStyleSheet(
-        "QToolBar#dopeToolbar { background: #444444; border: none; spacing: 2px; padding: 0px 3px; }"
-        "QToolBar#dopeToolbar::separator { width: 1px; margin: 5px 3px; background: #8a8a8a; }"
-        "QToolBar#dopeToolbar QToolButton { background: transparent; border: none; border-radius: 1px; padding: 1px; margin: 0; min-width: 21px; max-width: 21px; min-height: 21px; max-height: 21px; }"
-        "QToolBar#dopeToolbar QToolButton:hover { background: #555555; }"
-        "QToolBar#dopeToolbar QToolButton:checked { background: #3f8ec4; }"
-        "QToolBar#dopeToolbar QToolButton:disabled { background: transparent; }");
     auto add_icon = [this](const QString& kind, const QString& tip, const QString& name, std::function<void()> fn, bool checkable = false) {
         QAction* a = tool_bar_->addAction(dope_icon(kind), "");
         a->setText(name.isEmpty() ? tip : name);
@@ -3771,6 +3811,8 @@ void DopeSheet::build_toolbar(QVBoxLayout* v) {
 
     frame_field_ = new QLineEdit(tool_bar_);
     value_field_ = new QLineEdit(tool_bar_);
+    frame_field_->setObjectName("dopeFrameField");
+    value_field_->setObjectName("dopeValueField");
     frame_field_->setFixedSize(47, 20);
     value_field_->setFixedSize(53, 20);
     for (QLineEdit* le : {frame_field_, value_field_}) {
@@ -3779,7 +3821,6 @@ void DopeSheet::build_toolbar(QVBoxLayout* v) {
         lf.setPointSizeF(8.2);
         le->setFont(lf);
         le->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-        le->setStyleSheet("QLineEdit { background: #2b2b2b; color: #e4e4e4; border: 1px solid #262626; border-radius: 2px; padding: 0px 4px; selection-background-color: #4b86ad; }");
     }
     frame_field_->setPlaceholderText("Frame");
     value_field_->setPlaceholderText("Value");

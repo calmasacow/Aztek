@@ -5,6 +5,7 @@
 #include "host.h"
 #include "icons.h"
 #include "uv_icons.h"
+#include "themes.h"
 #include "markingmenu.h"
 #include <QMenuBar>
 #include <QPointer>
@@ -113,6 +114,11 @@ static QColor soft_ramp_color(const QString& curve, double weight) {
         return color(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t);
     }
     return color(pts.last().r, pts.last().g, pts.last().b);
+}
+
+static QColor uv_blend(const QColor& a, const QColor& b, double t) {
+    return QColor(int(a.red() + (b.red() - a.red()) * t), int(a.green() + (b.green() - a.green()) * t),
+                  int(a.blue() + (b.blue() - a.blue()) * t));
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -844,15 +850,20 @@ void UvCanvas::set_image(const QString& path, QPointF repeat, QPointF offset) {
 
 void UvCanvas::paintEvent(QPaintEvent*) {
     QPainter p(this);
-    // The reference's light grey canvas, with its grey tenths grid, dark numbers and red/green/blue axes.
-    p.fillRect(rect(), QColor(161, 161, 161));
+    // Classic keeps the reference's light grey canvas, grid, dark numbers and axes; other themes take the canvas
+    // from the active theme and keep the UV overlays semantic with readable contrast.
+    const bool classic = classic_theme();
+    const QColor canvasBg = classic ? QColor(161, 161, 161) : palette().color(QPalette::Base);
+    const QColor checkerOdd = classic ? QColor(165, 165, 165) : uv_blend(canvasBg, palette().color(QPalette::Text), 0.06);
+    const QColor checkerEven = classic ? QColor(128, 128, 128) : uv_blend(canvasBg, palette().color(QPalette::Text), 0.16);
+    p.fillRect(rect(), canvasBg);
     QRectF unit(to_screen(QPointF(0, 1)), to_screen(QPointF(1, 0)));
     if (show_checker) {
         int n = 8;
         for (int i = 0; i < n; ++i)
             for (int j = 0; j < n; ++j) {
                 QRectF c(unit.left() + unit.width() * i / n, unit.top() + unit.height() * j / n, unit.width() / n, unit.height() / n);
-                p.fillRect(c, (i + j) % 2 ? QColor(165, 165, 165) : QColor(128, 128, 128));
+                p.fillRect(c, (i + j) % 2 ? checkerOdd : checkerEven);
             }
     }
     // The image: one tile per repeat over the 0-1 square, as the material maps it.
@@ -984,7 +995,7 @@ void UvCanvas::paintEvent(QPaintEvent*) {
     }
     QPointF lo = to_uv(QPointF(0, height())), hi = to_uv(QPointF(width(), 0));
     const double step = grid_step();
-    const QColor grid_color(83, 83, 83);
+    const QColor grid_color = classic ? QColor(83, 83, 83) : uv_blend(canvasBg, palette().color(QPalette::Text), 0.22);
     p.setPen(QPen(grid_color, 1.0));
     if (show_grid) {
         for (double u = std::floor(lo.x() / step) * step; u <= hi.x() + 1e-9; u += step) {
@@ -1001,22 +1012,29 @@ void UvCanvas::paintEvent(QPaintEvent*) {
     const double mid_u = to_screen(QPointF(0.5, 0)).x();
     const double mid_v = to_screen(QPointF(0, 0.5)).y();
     if (show_grid) {
-        p.setPen(QPen(QColor(0, 0, 217), 1.0));
+        const bool dark = !classic && active_theme().dark();
+        const QColor axisBlue = classic ? QColor(0, 0, 217) : (dark ? QColor(110, 150, 255) : QColor(0, 0, 217));
+        const QColor axisGreen = classic ? QColor(0, 217, 0) : (dark ? QColor(80, 225, 120) : QColor(0, 217, 0));
+        const QColor axisRed = classic ? QColor(245, 0, 0) : (dark ? QColor(255, 100, 100) : QColor(245, 0, 0));
+        p.setPen(QPen(axisBlue, 1.0));
         p.drawLine(QPointF(origin.x(), 0), QPointF(origin.x(), qMin<double>(height(), mid_v)));
         p.drawLine(QPointF(origin.x(), qMax<double>(mid_v, origin.y())), QPointF(origin.x(), height()));
-        p.setPen(QPen(QColor(0, 217, 0), 1.0));
+        p.setPen(QPen(axisGreen, 1.0));
         p.drawLine(QPointF(origin.x(), qBound<double>(0, mid_v, height())), QPointF(origin.x(), qBound<double>(0, origin.y(), height())));
-        p.setPen(QPen(QColor(0, 0, 217), 1.0));
+        p.setPen(QPen(axisBlue, 1.0));
         p.drawLine(QPointF(0, origin.y()), QPointF(qBound<double>(0, origin.x(), width()), origin.y()));
         p.drawLine(QPointF(qBound<double>(0, mid_u, width()), origin.y()), QPointF(width(), origin.y()));
-        p.setPen(QPen(QColor(245, 0, 0), 1.0));
+        p.setPen(QPen(axisRed, 1.0));
         p.drawLine(QPointF(qBound<double>(0, origin.x(), width()), origin.y()), QPointF(qBound<double>(0, mid_u, width()), origin.y()));
     }
     QFont f = font();
     f.setPointSizeF(qMax(6.5, f.pointSizeF() - 1));
+    f.setStyleStrategy(QFont::NoSubpixelAntialias);
     p.setFont(f);
     // Grid numbers along the bottom and left, and each UDIM tile's number at its corner.
-    p.setPen(QColor(51, 51, 51));
+    const QColor numberInk = classic ? QColor(51, 51, 51) : theme_color("dim");
+    const QColor tileInk = classic ? QColor(85, 85, 85) : theme_color("dim");
+    p.setPen(numberInk);
     const QFontMetricsF fm(f);
     const double label_step = scale_ > 400 ? 0.1 : scale_ > 40 ? 1.0 : scale_ > 4 ? 10.0 : 100.0;
     auto num = [](double x) { return std::abs(x - std::round(x)) < 1e-6 ? QString::number(qRound64(x)) : QString::number(x, 'f', 1); };
@@ -1029,7 +1047,7 @@ void UvCanvas::paintEvent(QPaintEvent*) {
         p.drawText(QPointF(origin.x() + 2, y - 2), num(v));
     }
     if (scale_ > 60 && show_grid) {
-        p.setPen(QColor(85, 85, 85));
+        p.setPen(tileInk);
         for (int v = int(std::floor(lo.y())); v <= int(std::ceil(hi.y())); ++v)
             for (int u = int(std::floor(lo.x())); u <= int(std::ceil(hi.x())); ++u) {
                 if (u < 0 || u > 9 || v < 0) continue;
@@ -1088,7 +1106,7 @@ void UvCanvas::paintEvent(QPaintEvent*) {
                 p.setBrush(twice < 0 ? QColor(200, 60, 60, 80) : QColor(60, 105, 180, 70));
                 p.drawPolygon(poly);
             }
-            p.setPen(QPen(QColor(208, 208, 208), 1));
+            p.setPen(QPen(classic ? QColor(208, 208, 208) : theme_color("dim"), 1));
             p.setBrush(Qt::NoBrush);
             p.drawPolygon(poly);
         }
@@ -1227,8 +1245,10 @@ void UvCanvas::paintEvent(QPaintEvent*) {
         QPointF at(o.x() + r * 0.707 + 6, o.y() - r * 0.707 - ls.height() - 4);
         at.setX(std::clamp(at.x(), 4.0, std::max(4.0, width() - ls.width() - 4)));
         at.setY(std::clamp(at.y(), 4.0, std::max(4.0, height() - ls.height() - 4)));
-        p.fillRect(QRectF(at, ls), QColor(30, 30, 30, 210));
-        p.setPen(QColor(255, 255, 80));
+        QColor hudBg = classic ? QColor(30, 30, 30, 210) : theme_color("menu");
+        if (!classic) hudBg.setAlpha(220);
+        p.fillRect(QRectF(at, ls), hudBg);
+        p.setPen(classic ? QColor(255, 255, 80) : palette().color(QPalette::BrightText));
         p.drawText(QRectF(at, ls), Qt::AlignCenter, label);
     }
     if (is_brush() && rect().contains(hover_.toPoint())) {
@@ -1240,7 +1260,7 @@ void UvCanvas::paintEvent(QPaintEvent*) {
         p.drawEllipse(hover_, 1.5, 1.5);
     }
     if (drag_ == Mode::Marquee) {
-        p.setPen(QPen(QColor(230, 230, 230), 1, Qt::DashLine));
+        p.setPen(QPen(classic ? QColor(230, 230, 230) : theme_color("hi"), 1, Qt::DashLine));
         p.setBrush(Qt::NoBrush);
         p.drawRect(QRectF(press_, last_).normalized());
     }
@@ -1256,18 +1276,18 @@ void UvCanvas::paintEvent(QPaintEvent*) {
         }
         const QString line = QString("UV Shells: %1   UVs: %2   Faces: %3   Selected UVs: %4").arg(shells).arg(uvs).arg(faces).arg(picked);
         p.setFont(f);
-        p.setPen(QColor(110, 110, 110));
+        p.setPen(classic ? QColor(110, 110, 110) : theme_color("dim"));
         const int tw = int(QFontMetricsF(f).horizontalAdvance(line));
         p.drawText(QPointF(qMax(6, width() - tw - 8), height() - 8), line);
     }
     if (show_uv_position && rect().contains(hover_.toPoint())) {
         const QPointF uv = to_uv(hover_);
         p.setFont(f);
-        p.setPen(QColor(60, 60, 60));
+        p.setPen(classic ? QColor(60, 60, 60) : palette().color(QPalette::Text));
         p.drawText(QPointF(8, height() - 8), QString("U: %1  V: %2").arg(uv.x(), 0, 'f', 3).arg(uv.y(), 0, 'f', 3));
     }
     if (meshes_.isEmpty()) {
-        p.setPen(QColor(170, 170, 170));
+        p.setPen(classic ? QColor(170, 170, 170) : theme_color("dim"));
         p.drawText(rect(), Qt::AlignCenter, "Select a mesh to see its UVs.");
     }
 }
@@ -2543,13 +2563,6 @@ UvEditor::UvEditor(QWidget* parent) : QWidget(parent) {
         if (g_uv_tool != "move") show_tool(g_uv_tool);
     });
     setWindowTitle("UV Editor");
-    setStyleSheet("QMenu { background: #3c3c3c; color: #d6d6d6; border: 1px solid #555; }"
-                  "QMenu::item { background: transparent; padding: 4px 24px 4px 24px; }"
-                  "QMenu::item:selected { background: #5285a6; }"
-                  "QMenu::item:disabled { color: #8a8a8a; }"
-                  "QMenu::separator { height: 1px; background: #555; margin: 3px 8px; }"
-                  "QMenu::indicator { width: 11px; height: 11px; }"
-                  "QToolTip { background: #303030; color: #e0e0e0; border: 1px solid #5a5a5a; padding: 2px 4px; }");
     auto* v = new QVBoxLayout(this);
     v->setContentsMargins(0, 0, 0, 0);
     v->setSpacing(0);
@@ -2577,16 +2590,6 @@ UvEditor::UvEditor(QWidget* parent) : QWidget(parent) {
     tb->setObjectName("uvTopToolbar");
     tb->setFixedHeight(40);
     tb->setIconSize(QSize(22, 22));
-    tb->setStyleSheet("QToolBar { background: #444444; border: none; spacing: 0; padding: 0; }"
-                      "QToolButton { background: transparent; border: none; padding: 0; margin: 0; }"
-                      "QToolButton:hover { background: #4d4d4d; }"
-                      "QToolButton:checked { background: #5285a6; }"
-                      "QLineEdit { background: #3a3a3a; color: #d8d8d8; border: 1px solid #343434; padding: 2px 4px; }"
-                      "QComboBox { background: #4a4a4a; color: #d8d8d8; border: none; padding: 2px 6px; }"
-                      "QDoubleSpinBox { background: #2b2b2b; color: #d8d8d8; border: none; padding: 1px 3px; }"
-                      "QComboBox:disabled, QDoubleSpinBox:disabled { color: #777777; background: #3a3a3a; }"
-                      "QSlider::groove:horizontal { height: 4px; background: #2b2b2b; border-radius: 2px; }"
-                      "QSlider::handle:horizontal { width: 9px; margin: -4px 0; background: #cfcfcf; border-radius: 2px; }");
     auto* row = new QWidget(tb);
     row->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     auto* rowL = new QHBoxLayout(row);
@@ -2604,7 +2607,7 @@ UvEditor::UvEditor(QWidget* parent) : QWidget(parent) {
         dl->setContentsMargins(4, 1, 4, 1);
         auto* line = new QFrame(d);
         line->setFixedWidth(1);
-        line->setStyleSheet("background: #5a5a5a; border: none;");
+        line->setObjectName("uvDividerLine");
         dl->addWidget(line);
         return d;
     };
@@ -2680,7 +2683,7 @@ UvEditor::UvEditor(QWidget* parent) : QWidget(parent) {
     auto* popup = new QToolButton(right);
     popup->setText(QString::fromUtf8("\u25be"));
     popup->setFixedSize(12, 22);
-    popup->setStyleSheet("QToolButton { color: #9a9a9a; border: none; background: transparent; }");
+    popup->setObjectName("uvTbPopup");
     popup->setToolTip("Textures");
     auto* texField = new QLineEdit(right);
     texField->setObjectName("uvTbTextureField");
@@ -2924,7 +2927,7 @@ void UvEditor::show_pin_tool_settings() {
     f->addRow("Radius (pixels):", radius);
     f->addRow("Strength:", strength);
     auto* hint = new QLabel("Hold Ctrl or Alt while stroking to remove pinning.", &d);
-    hint->setStyleSheet("QLabel { color: #a0a0a0; }");
+    hint->setObjectName("uvHintLabel");
     f->addRow(hint);
     auto* box = new QDialogButtonBox(QDialogButtonBox::Close, &d);
     connect(box, &QDialogButtonBox::rejected, &d, &QDialog::reject);

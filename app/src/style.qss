@@ -51,11 +51,11 @@ QLineEdit#channelLocked { background: #5c6874; color: #e6eaee; border: none; }
 QLineEdit#channelHeader { background: transparent; border: none; font-weight: bold; }
 QLabel#channelName { color: @text; padding-right: 2px; }
 QLabel#channelEmpty { color: @dim; padding: 12px; }
-QLabel#channelName[picked="true"] { background: @hi; color: #ffffff; }
-QLineEdit#channelValue[picked="true"], QLineEdit#channelKeyed[picked="true"], QLineEdit#channelKeyOnFrame[picked="true"], QLineEdit#channelChanged[picked="true"], QLineEdit#channelLayered[picked="true"], QLineEdit#channelMuted[picked="true"], QLineEdit#channelLocked[picked="true"], QLineEdit#channelConnected[picked="true"] { background: @hi; color: #ffffff; border: none; selection-background-color: #ffffff; selection-color: @hi; }
+QLabel#channelName[picked="true"] { background: @hi; color: @hitext; }
+QLineEdit#channelValue[picked="true"], QLineEdit#channelKeyed[picked="true"], QLineEdit#channelKeyOnFrame[picked="true"], QLineEdit#channelChanged[picked="true"], QLineEdit#channelLayered[picked="true"], QLineEdit#channelMuted[picked="true"], QLineEdit#channelLocked[picked="true"], QLineEdit#channelConnected[picked="true"] { background: @hi; color: @hitext; border: none; selection-background-color: @hitext; selection-color: @hi; }
 QLabel#channelSection { color: @dim; font-weight: bold; padding-top: 4px; }
-QLabel#channelNode { color: @bright; background: #3a3a3a; padding: 2px 6px; }
-QPushButton#channelNodeButton { text-align: left; padding: 2px 6px; color: @bright; border: none; background: #3a3a3a; }
+QLabel#channelNode { color: @bright; background: @chrome; padding: 2px 6px; }
+QPushButton#channelNodeButton { text-align: left; padding: 2px 6px; color: @bright; border: none; background: @chrome; }
 QPushButton#channelNodeButton:hover { background: @hover; }
 QLabel#aeSection { background: @button; padding: 3px 6px; font-weight: bold; }
 QLabel#uvOptionSectionHeader { background: @section; color: @sectiontext; font-weight: bold; padding-left: 6px; border: none; }
@@ -163,3 +163,151 @@ QWidget#aeSectionBody { background: @alt; }
 QWidget#aeSectionHead { background: @section; color: @sectiontext; border-top: 1px solid @light; border-bottom: 1px solid @shadow; }
 QWidget#aeSectionHead:hover { border-top-color: @hi; }
 QFrame#aeRowLine { background: @chrome; border: none; }
+
+/* Graph Editor */
+QLineEdit#graphSearchEdit { background: @base; border: none; color: @text; padding: 1px 4px; selection-background-color: @hi; selection-color: @hitext; }
+QScrollBar#graphScroll:vertical { background: @chrome; width: 12px; margin: 0; }
+QScrollBar#graphScroll::handle:vertical { background: @handle; min-height: 24px; border-radius: 3px; }
+QScrollBar#graphScroll::add-line:vertical, QScrollBar#graphScroll::sub-line:vertical { height: 0; }
+QScrollBar#graphScroll::add-page:vertical, QScrollBar#graphScroll::sub-page:vertical { background: transparent; }
+QWidget#graphChannelPanel, QWidget#graphChannelTop { background: @chrome; }
+QToolBar#graphToolbar { background: @chrome; border: none; border-bottom: 1px solid @border; spacing: 1px; padding: 2px 5px; }
+QToolBar#graphToolbar::separator { width: 1px; margin: 4px 3px; background: @border; }
+QToolBar#graphToolbar QToolButton { background: transparent; border: none; border-radius: 2px; padding: 1px; margin: 0; min-width: 22px; max-width: 22px; min-height: 22px; max-height: 22px; }
+QToolBar#graphToolbar QToolButton:hover { background: @hover; }
+QToolBar#graphToolbar QToolButton:checked { background: @hi; }
+QToolBar#graphToolbar QToolButton:pressed { background: @hi; }
+QToolBar#graphToolbar QToolButton:disabled { background: transparent; }
+QLineEdit#graphStat { background: @base; color: @text; border: 1px solid @border; border-radius: 2px; padding: 1px 3px; font-size: 11px; }
+QMenuBar#graphMenuBar { background: @chrome; color: @text; border: none; }
+QMenuBar#graphMenuBar::item { background: transparent; padding: 3px 7px; }
+QMenuBar#graphMenuBar::item:selected { background: @hi; color: @hitext; }
+
+/* Dope Sheet */
+QLineEdit#dopeSetEdit, QLineEdit#dopeKeyValueEdit { background: @base; color: @bright; border: 1px solid @hi; border-radius: 2px; padding: 0px 4px; selection-background-color: @hi; selection-color: @hitext; }
+QLineEdit#dopeFrameField, QLineEdit#dopeValueField { background: @base; color: @text; border: 1px solid @border; border-radius: 2px; padding: 0px 4px; selection-background-color: @hi; selection-color: @hitext; }
+QMenuBar#dopeMenuBar { background: @window; color: @text; border: none; }
+QMenuBar#dopeMenuBar::item { background: transparent; padding: 3px 2px; }
+QMenuBar#dopeMenuBar::item:selected, QMenuBar#dopeMenuBar::item:pressed { background: @hi; color: @hitext; }
+QToolBar#dopeToolbar { background: @window; border: none; spacing: 2px; padding: 0px 3px; }
+QToolBar#dopeToolbar::separator { width: 1px; margin: 5px 3px; background: @dim; }
+QToolBar#dopeToolbar QToolButton { background: transparent; border: none; border-radius: 1px; padding: 1px; margin: 0; min-width: 21px; max-width: 21px; min-height: 21px; max-height: 21px; }
+QToolBar#dopeToolbar QToolButton:hover { background: @hover; }
+QToolBar#dopeToolbar QToolButton:checked { background: @hi; }
+QToolBar#dopeToolbar QToolButton:disabled { background: transparent; }
+
+/* UV Editor and UV Toolkit */
+QFrame#uvDividerLine { background: @handle; border: none; }
+QToolButton#uvTbPopup { color: @dim; border: none; background: transparent; }
+QLabel#uvHintLabel { color: @dim; }
+QToolBar#uvTopToolbar { background: @window; border: none; spacing: 0; padding: 0; }
+QToolBar#uvTopToolbar QToolButton { background: transparent; border: none; padding: 0; margin: 0; }
+QToolBar#uvTopToolbar QToolButton:hover { background: @hover; }
+QToolBar#uvTopToolbar QToolButton:checked { background: @hi; }
+QToolBar#uvTopToolbar QLineEdit { background: @base; color: @text; border: 1px solid @border; padding: 2px 4px; }
+QToolBar#uvTopToolbar QComboBox { background: @button; color: @text; border: none; padding: 2px 6px; }
+QToolBar#uvTopToolbar QDoubleSpinBox { background: @base; color: @text; border: none; padding: 1px 3px; }
+QToolBar#uvTopToolbar QComboBox:disabled, QToolBar#uvTopToolbar QDoubleSpinBox:disabled { color: @disabled; background: @chrome; }
+QToolBar#uvTopToolbar QSlider::groove:horizontal { height: 4px; background: @base; border-radius: 2px; }
+QToolBar#uvTopToolbar QSlider::handle:horizontal { width: 9px; margin: -4px 0; background: @text; border-radius: 2px; border: none; }
+QMenuBar#uvMenuBar { background: @window; color: @text; border: none; }
+QMenuBar#uvMenuBar::item { background: transparent; padding: 2px 7px; }
+QMenuBar#uvMenuBar::item:selected { background: @hi; color: @hitext; }
+QWidget#uvToolkit { background: @chrome; }
+QWidget#uvToolkit QLabel { color: @text; }
+QWidget#uvToolkit QRadioButton, QWidget#uvToolkit QCheckBox { color: @text; spacing: 5px; }
+QToolButton#uvTkSection { background: @section; color: @sectiontext; border: none; border-radius: 2px; text-align: left; padding: 4px 6px; font-weight: bold; }
+QToolButton#uvTkSection:hover { background: @hover; color: @bright; }
+QToolButton#uvTkSection:checked { background: @section; color: @sectiontext; }
+QToolButton#uvTkModeButton { background: @button; border: none; padding: 2px; }
+QToolButton#uvTkModeButton:hover { background: @hover; }
+QToolButton#uvTkModeButton:checked { background: @hi; color: @hitext; }
+QToolButton#uvTkToolButton { background: @button; color: @text; border: none; border-radius: 2px; text-align: left; padding: 1px 3px; }
+QToolButton#uvTkToolButton:hover { background: @hover; }
+QToolButton#uvTkToolButton:checked { background: @hi; color: @hitext; }
+QToolButton#uvTkToolButton:disabled { color: @disabled; }
+QToolButton#uvTkToggle { background: @button; color: @text; border: none; border-radius: 2px; }
+QToolButton#uvTkToggle:hover { background: @hover; }
+QToolButton#uvTkToggle:checked { background: @hi; color: @hitext; }
+QToolButton#uvTkToggle:disabled { color: @disabled; background: @chrome; }
+QWidget#uvTkSub { background: @alt; }
+QWidget#uvToolkit QComboBox, QWidget#uvToolkit QLineEdit, QWidget#uvToolkit QDoubleSpinBox, QWidget#uvToolkit QSpinBox { background: @base; color: @text; border: 1px solid @border; padding: 2px 4px; }
+QWidget#uvToolkit QComboBox:disabled, QWidget#uvToolkit QLineEdit:disabled, QWidget#uvToolkit QDoubleSpinBox:disabled, QWidget#uvToolkit QSpinBox:disabled { color: @disabled; background: @chrome; }
+QWidget#uvToolkit QScrollArea { background: @chrome; border: none; }
+QWidget#uvTkPage { background: @chrome; }
+QLabel#uvTkTitle { background: @chrome; color: @text; padding: 5px 10px; border-bottom: 1px solid @border; }
+QMenuBar#uvTkMenuBar { background: @chrome; color: @text; border: none; }
+QMenuBar#uvTkMenuBar::item { background: transparent; padding: 2px 8px; }
+QMenuBar#uvTkMenuBar::item:selected { background: @hi; color: @hitext; }
+QFrame#uvTkDividerLine { background: @handle; border: none; }
+QToolButton[uvSnapToggle="true"] { border: none; background: transparent; }
+QToolButton[uvSnapToggle="true"]::menu-indicator { image: none; }
+QLineEdit[uvSnapMode="true"] { background: @alt; color: @text; border: none; border-radius: 1px; padding-left: 3px; }
+QToolButton#uvTkPresetButton { border: none; background: transparent; }
+QToolButton#uvTkPresetButton::menu-indicator { image: none; }
+QPushButton[uvCenter="true"] { text-align: center; }
+QPushButton#uvTkEditPivot, QPushButton#uvTkResetPivot { padding: 0; }
+QDoubleSpinBox#uvTkMoveU, QDoubleSpinBox#uvTkMoveV, QDoubleSpinBox#uvTkMoveFactor { background: @base; color: @text; border: none; border-radius: 2px; padding: 0px 3px; }
+QDoubleSpinBox#uvTkMoveStep, QDoubleSpinBox#uvTkRotateStep, QDoubleSpinBox#uvTkScaleStep { background: @alt; color: @text; border: none; border-radius: 1px; padding: 0px 0px 0px 3px; }
+QDoubleSpinBox#uvTkRotateValue, QDoubleSpinBox#uvTkScaleFactor, QDoubleSpinBox#uvTkDistFactor { background: @base; color: @text; border: none; padding: 1px 3px; }
+QSpinBox#uvTkPivotAreaU0, QSpinBox#uvTkPivotAreaU1, QSpinBox#uvTkPivotAreaV0, QSpinBox#uvTkPivotAreaV1 { background: @alt; color: @text; border: none; padding: 0; }
+QSpinBox#uvTkSnapMinU, QSpinBox#uvTkSnapMaxU, QSpinBox#uvTkSnapMinV, QSpinBox#uvTkSnapMaxV { background: @base; color: @text; border: none; }
+QLineEdit#uvTkMeasureResult { background: @base; color: @text; border: none; padding: 1px 4px; }
+QLabel#uvTkUVSetsTitle { background: @chrome; color: @text; padding-left: 8px; font-weight: bold; }
+QLabel#uvTkObjectHeader, QLabel#uvTkUVSetHeader { background: @section; color: @sectiontext; }
+QListWidget#uvTkObjectList, QListWidget#uvTkUVSetList { background: @base; color: @text; border: none; outline: none; }
+QListWidget#uvTkObjectList::item, QListWidget#uvTkUVSetList::item { padding: 4px 6px; }
+QListWidget#uvTkObjectList::item:selected, QListWidget#uvTkUVSetList::item:selected { background: @hi; color: @hitext; }
+QListWidget#uvTkUVSetList QLineEdit { background: @base; color: @text; border: 1px solid @border; }
+QToolButton#uvTkUVSetAutoLoadBtn:checked { background: @hi; color: @hitext; }
+QSplitter#uvTkSplitter::handle { background: @chrome; border-top: 1px solid @border; border-bottom: 1px solid @border; }
+QSplitter#uvTkSplitter::handle:hover { background: @hi; }
+
+/* Script Editor */
+QMenuBar#scriptMenuBar { background: @window; color: @text; border-top: 1px solid @border; }
+QMenuBar#scriptMenuBar::item { padding: 5px 7px; }
+QMenuBar#scriptMenuBar::item:selected { background: @hi; color: @hitext; }
+QMenu#scriptMenu { padding: 0; }
+QMenu#scriptMenu::item { background: transparent; padding: 2px 26px 2px 26px; min-height: 17px; }
+QMenu#scriptMenu::item:selected { background: @hi; color: @hitext; }
+QMenu#scriptMenu::item:disabled { color: @disabled; }
+QMenu#scriptMenu::separator { height: 1px; background: @handle; margin: 0 8px; }
+QMenu#scriptMenu::right-arrow { width: 11px; height: 11px; }
+QMenu#scriptMenu::indicator { width: 13px; height: 13px; }
+QToolButton#scriptToolButton, QToolButton#seEchoButton, QToolButton#seLineNumbersButton { border: none; background: transparent; padding: 0; }
+QToolButton#scriptToolButton:hover, QToolButton#seEchoButton:hover, QToolButton#seLineNumbersButton:hover { background: @hover; }
+QToolButton#scriptToolButton:checked, QToolButton#seEchoButton:checked, QToolButton#seLineNumbersButton:checked { background: @hi; color: @hitext; }
+QLineEdit#scriptSearchField, QLineEdit#scriptGotoField { background: @base; border: 1px solid @border; border-radius: 2px; color: @text; padding: 0 3px; selection-background-color: @hi; selection-color: @hitext; }
+QLineEdit#scriptSearchField:focus, QLineEdit#scriptGotoField:focus { border: 1px solid @hi; }
+QFrame#scriptToolSeparator { background: @handle; border: none; }
+QSplitter#scriptSplit { background: @window; }
+QSplitter#scriptSplit::handle { background: @window; border: none; }
+QSplitter#scriptSplit::handle:vertical { height: 8px; }
+QPlainTextEdit#scriptHistory { background: @base; color: @text; border: none; selection-background-color: @hi; selection-color: @hitext; }
+QPlainTextEdit#scriptInput { background: @base; color: @text; border: none; selection-background-color: @hi; selection-color: @hitext; }
+QStackedWidget#scriptStack { background: @base; }
+QTabBar#scriptTabBar { background: @chrome; border: none; }
+QTabBar#scriptTabBar::tab { background: @chrome; color: @text; border: 1px solid @border; border-bottom: 1px solid @handle; border-top-left-radius: 2px; border-top-right-radius: 2px; padding: 0 2px 0 5px; margin: 0 1px 0 0; }
+QTabBar#scriptTabBar::tab:selected { background: @button; color: @bright; }
+QTabBar#scriptTabBar::tab:!selected { color: @dim; }
+QTabBar#scriptTabBar::tab:hover:!selected { background: @hover; }
+QTabBar#scriptTabBar::scroller { width: 18px; }
+QTabBar#scriptTabBar QToolButton { background: @chrome; border: none; }
+QToolButton#scriptTabClose { border: none; background: transparent; padding: 0; }
+QToolButton#scriptTabClose:hover { background: @hover; border-radius: 2px; }
+QPlainTextEdit#scriptHistory QScrollBar:vertical, QPlainTextEdit#scriptInput QScrollBar:vertical { background: @chrome; width: 8px; margin: 0; border: none; }
+QPlainTextEdit#scriptHistory QScrollBar::handle:vertical, QPlainTextEdit#scriptInput QScrollBar::handle:vertical { background: @handle; border: 1px solid @dim; min-height: 24px; }
+QPlainTextEdit#scriptHistory QScrollBar:horizontal, QPlainTextEdit#scriptInput QScrollBar:horizontal { background: @chrome; height: 8px; margin: 0; border: none; }
+QPlainTextEdit#scriptHistory QScrollBar::handle:horizontal, QPlainTextEdit#scriptInput QScrollBar::handle:horizontal { background: @handle; border: 1px solid @dim; min-width: 24px; }
+QPlainTextEdit#scriptHistory QScrollBar::add-line, QPlainTextEdit#scriptHistory QScrollBar::sub-line, QPlainTextEdit#scriptInput QScrollBar::add-line, QPlainTextEdit#scriptInput QScrollBar::sub-line { background: @button; border: none; width: 8px; height: 8px; }
+QPlainTextEdit#scriptHistory QScrollBar::add-page, QPlainTextEdit#scriptHistory QScrollBar::sub-page, QPlainTextEdit#scriptInput QScrollBar::add-page, QPlainTextEdit#scriptInput QScrollBar::sub-page { background: @chrome; }
+
+/* Tool Settings, Modeling Toolkit and layer rows */
+QLabel#weightRampSwatch { background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #000000, stop:0.25 #0040ff, stop:0.5 #00d933, stop:0.75 #ffe600, stop:1 #ff1a0d); border: 1px solid @border; }
+QPushButton[mtkGridButton="true"] { text-align: left; padding: 3px 6px; }
+QPushButton[mtkToolButton="true"] { text-align: left; padding: 3px 6px; }
+QPushButton[mtkToolButton="true"]:checked { background: @hi; color: @hitext; }
+QToolButton[layerToggle="true"] { border: 1px solid @border; background: @base; color: @disabled; font-size: 9px; padding: 0; }
+QToolButton[layerToggle="true"]:checked { background: @chrome; color: @bright; }
+QToolButton[layerTypeButton="true"] { border: 1px solid @border; background: @chrome; color: @bright; font-size: 9px; padding: 0; }
+QToolButton[layerSwatch="true"] { border: 1px solid @border; background: @base; padding: 0; }

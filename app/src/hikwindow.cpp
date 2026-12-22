@@ -37,6 +37,7 @@
 #include <functional>
 
 #include "host.h"
+#include "themes.h"
 
 namespace az {
 
@@ -132,6 +133,7 @@ public:
     bool rig = false;
 
     Figure(Mode m, QWidget* parent = nullptr) : QWidget(parent), mode_(m) {
+        setObjectName("hikFigure");
         setMinimumSize(250, 330);
         setMouseTracking(true);
         setContextMenuPolicy(Qt::CustomContextMenu);
@@ -237,8 +239,9 @@ protected:
             }
         }
         p.setBrush(Qt::NoBrush);
+        const QColor glow = classic_theme() ? GLOW : (active_theme().dark() ? GLOW : QColor(30, 120, 220));
         for (int w = 9; w >= 1; w -= 2) {
-            QColor c = GLOW;
+            QColor c = glow;
             c.setAlpha(w == 1 ? 230 : 30);
             p.setPen(QPen(c, w));
             p.drawPath(b);
@@ -247,9 +250,16 @@ protected:
     void paintEvent(QPaintEvent*) override {
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
+        const bool classic = classic_theme();
+        const QColor emptyInk = classic ? EMPTY : theme_color("disabled");
+        const QColor ink = classic ? QColor(200, 200, 200) : palette().color(QPalette::WindowText);
+        const QColor controlInk = classic ? QColor(205, 205, 205) : palette().color(QPalette::Text);
+        const QColor badgeBg = classic ? QColor(30, 30, 30) : theme_color("base");
+        const QColor backInk = classic ? QColor(220, 220, 220) : theme_color("text");
+        const QColor pickedInk = classic ? QColor(200, 200, 200) : theme_color("dim");
         QRadialGradient bg(rect().center(), std::max(width(), height()) * .7);
-        bg.setColorAt(0, QColor(48, 48, 48));
-        bg.setColorAt(1, QColor(14, 14, 14));
+        bg.setColorAt(0, classic ? QColor(48, 48, 48) : theme_color("base"));
+        bg.setColorAt(1, classic ? QColor(14, 14, 14) : theme_color("chrome"));
         p.fillRect(rect(), bg);
         const double u = unit();
         if (mode_ == Definition || !rig) draw_body(p);
@@ -258,7 +268,7 @@ protected:
         for (const Spot& s : list) where[s.slot] = at(s.x, s.y);
         if (mode_ == Controls && rig) {
             // Sticks for the bones, which select their control; circles for the effectors.
-            p.setPen(QPen(QColor(200, 200, 200), .02 * u, Qt::SolidLine, Qt::RoundCap));
+            p.setPen(QPen(ink, .02 * u, Qt::SolidLine, Qt::RoundCap));
             if (view_.isEmpty()) {
                 for (const auto& l : BONES)
                     if (where.contains(l[0]) && where.contains(l[1])) p.drawLine(where[l[0]], where[l[1]]);
@@ -273,8 +283,9 @@ protected:
             if (mode_ == Controls && (!rig || (!view_.isEmpty() && !on))) continue;
             const QPointF c = at(s.x, s.y);
             const bool effector = mode_ == Controls && (s.slot.endsWith("Hand") || s.slot.endsWith("Foot") || s.slot == "Hips");
-            p.setPen(picked == s.slot ? QPen(Qt::white, 2) : QPen(QColor(20, 20, 20), 1));
-            p.setBrush(on ? (effector ? ASSIGNED : (mode_ == Controls ? QColor(205, 205, 205) : ASSIGNED)) : EMPTY);
+            p.setPen(picked == s.slot ? QPen(classic ? QColor(255, 255, 255) : theme_color("hi"), 2)
+                                      : QPen(classic ? QColor(20, 20, 20) : palette().color(QPalette::WindowText), 1));
+            p.setBrush(on ? (effector ? ASSIGNED : (mode_ == Controls ? controlInk : ASSIGNED)) : emptyInk);
             const double r = (view_.isEmpty() ? .028 : .035) * u * (effector ? 1.4 : 1);
             if (mode_ == Definition) {
                 // Diamonds, as the reference's bone markers.
@@ -289,8 +300,8 @@ protected:
             for (const Door& d : body_doors(mode_ == Definition)) {
                 const QPointF c = at(d.x, d.y);
                 const double r = .03 * u;
-                p.setPen(QPen(d.square ? QColor(230, 40, 40) : QColor(200, 200, 200), 1.5));
-                p.setBrush(QColor(30, 30, 30));
+                p.setPen(QPen(d.square ? QColor(230, 40, 40) : ink, 1.5));
+                p.setBrush(badgeBg);
                 if (d.square) p.drawRect(QRectF(c.x() - r, c.y() - r, 2 * r, 2 * r));
                 else {
                     p.drawEllipse(c, r, r);
@@ -300,14 +311,14 @@ protected:
             }
         } else {
             const QPointF c(22, 22);
-            p.setPen(QPen(QColor(220, 220, 220), 2));
+            p.setPen(QPen(backInk, 2));
             p.setBrush(Qt::NoBrush);
             p.drawEllipse(c, 13, 13);
-            p.setBrush(QColor(220, 220, 220));
+            p.setBrush(backInk);
             p.drawPolygon(QPolygonF({c + QPointF(-6, 4), c + QPointF(6, 4), c + QPointF(0, -5)}));
             // The other hand or foot, small, top right: a click there goes to it.
             if (mode_ == Controls && (view_.endsWith("Hand") || view_.endsWith("Foot"))) {
-                p.setPen(QPen(QColor(160, 160, 160), 1.5));
+                p.setPen(QPen(classic ? QColor(160, 160, 160) : theme_color("dim"), 1.5));
                 p.setBrush(Qt::NoBrush);
                 const QRectF m(width() - 46, 8, 38, 38);
                 p.drawRoundedRect(m, 6, 6);
@@ -330,7 +341,7 @@ protected:
             }
         }
         if (!picked.isEmpty()) {
-            p.setPen(QColor(200, 200, 200));
+            p.setPen(pickedInk);
             p.drawText(rect().adjusted(8, 0, -8, -6), Qt::AlignLeft | Qt::AlignBottom, picked);
         }
     }

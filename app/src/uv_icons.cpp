@@ -1,5 +1,6 @@
 // UV Editor toolbar, UV Toolkit and menu icons, drawn from scratch with QPainter in the reference's visual language.
 #include "uv_icons.h"
+#include "icons.h"
 
 #include <QFont>
 #include <QPainter>
@@ -55,7 +56,7 @@ void mountain(QPainter& p, const QColor& c, bool dim, bool frame = true) {
 
 } // namespace
 
-QIcon uv_icon(const QString& kind, int size, bool dim) {
+QPixmap uv_icon_pixmap(const QString& kind, int size, bool dim) {
     QPixmap pm(size, size);
     pm.fill(Qt::transparent);
     QPainter p(&pm);
@@ -961,7 +962,15 @@ QIcon uv_icon(const QString& kind, int size, bool dim) {
         p.drawRect(QRectF(5, 5, 14, 14));
     }
     p.end();
-    return QIcon(pm);
+    return pm;
+}
+
+QIcon uv_icon(const QString& kind, int size, bool dim) {
+    return themed_icon([kind, size, dim](const QSize& requested) {
+        const int side = qMax(1, qMin(requested.width(), requested.height()));
+        QPixmap pm = uv_icon_pixmap(kind, side > 0 ? side : size, dim);
+        return pm;
+    });
 }
 
 } // namespace az

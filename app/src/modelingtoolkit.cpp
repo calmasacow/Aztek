@@ -156,7 +156,7 @@ T* narrow(T* w) {
 QPushButton* color_button(MainWindow* mw, const QString& tool, const QString& key, const QString& now, QWidget* parent) {
     auto* b = new QPushButton(parent);
     b->setFixedSize(36, 16);
-    auto paint = [b](const QString& c) { b->setStyleSheet(QString("QPushButton { background: %1; border: 1px solid #222; }").arg(c)); };
+    auto paint = [b](const QString& c) { b->setStyleSheet(QString("QPushButton { background: %1; border: 1px solid palette(mid); }").arg(c)); };
     paint(now);
     QObject::connect(b, &QPushButton::clicked, b, [mw, tool, key, b, paint] {
         const QColor was(tool_options(tool)[key].toString());
@@ -624,7 +624,7 @@ void MainWindow::show_modeling_toolkit() {
             int i = 0;
             for (auto& [label, ic, fn] : items) {
                 auto* b = new QPushButton(icon(ic), label, body);
-                b->setStyleSheet("QPushButton { text-align: left; padding: 3px 6px; }");
+                b->setProperty("mtkGridButton", true);
                 connect(b, &QPushButton::clicked, this, fn);
                 g->addWidget(b, i / 2, i % 2);
                 ++i;
@@ -657,7 +657,7 @@ void MainWindow::show_modeling_toolkit() {
             int i = 0;
             for (const auto& [label, ic, tool] : tools) {
                 auto* b = new QPushButton(icon(ic), label, body);
-                b->setStyleSheet("QPushButton { text-align: left; padding: 3px 6px; } QPushButton:checked { background: #3d6f99; }");
+                b->setProperty("mtkToolButton", true);
                 if (tool.isEmpty()) {
                     connect(b, &QPushButton::clicked, this, run("polyConnectComponents"));
                 } else {

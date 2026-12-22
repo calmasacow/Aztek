@@ -7,6 +7,7 @@
 #include "icons.h"
 #include "toolsettings.h"
 #include "uv_icons.h"
+#include "themes.h"
 #include "uvoptions.h"
 
 #include <QAbstractScrollArea>
@@ -307,9 +308,12 @@ public:
 protected:
     void paintEvent(QPaintEvent*) override {
         QPainter p(this);
+        const bool classic = classic_theme();
         // Corner brackets: 7x7, 2 px arms, reference grey.
         p.setRenderHint(QPainter::Antialiasing, false);
-        const QColor br(131, 131, 131);
+        const QColor br = classic ? QColor(131, 131, 131) : theme_color("dim");
+        const QColor chevronInk = classic ? QColor(189, 189, 189) : palette().color(QPalette::WindowText);
+        const QColor triInk = classic ? QColor(158, 158, 158) : theme_color("text");
         p.fillRect(82, 11, 7, 2, br);
         p.fillRect(82, 11, 2, 7, br);
         p.fillRect(167, 11, 7, 2, br);
@@ -321,14 +325,14 @@ protected:
         // Cardinal chevrons.
         p.setRenderHint(QPainter::Antialiasing, true);
         p.setBrush(Qt::NoBrush);
-        p.setPen(QPen(QColor(189, 189, 189), 1.9, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p.setPen(QPen(chevronInk, 1.9, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
         p.drawPolyline(QPolygonF({QPointF(121.5, 15.0), QPointF(127.5, 9.0), QPointF(133.5, 15.0)}));
         p.drawPolyline(QPolygonF({QPointF(121.5, 73.0), QPointF(127.5, 79.0), QPointF(133.5, 73.0)}));
         p.drawPolyline(QPolygonF({QPointF(86.0, 38.5), QPointF(80.5, 43.5), QPointF(86.0, 48.5)}));
         p.drawPolyline(QPolygonF({QPointF(171.0, 38.5), QPointF(176.5, 43.5), QPointF(171.0, 48.5)}));
         // Preset dropdown triangle; the Step Snap selector draws its own.
         p.setPen(Qt::NoPen);
-        p.setBrush(QColor(158, 158, 158));
+        p.setBrush(triInk);
         p.drawPolygon(QPolygonF({QPointF(103.0, 41.0), QPointF(110.0, 41.0), QPointF(106.5, 45.2)}));
     }
 };
@@ -337,7 +341,11 @@ class UvCheckBox : public QCheckBox {
 public:
     explicit UvCheckBox(const QString& text, QWidget* parent = nullptr) : QCheckBox(text, parent) {}
 protected:
-    void paintEvent(QPaintEvent*) override {
+    void paintEvent(QPaintEvent* e) override {
+        if (!classic_theme()) {
+            QCheckBox::paintEvent(e);
+            return;
+        }
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing, false);
         const QRect box(0, (height() - 13) / 2, 13, 13);
@@ -364,7 +372,7 @@ protected:
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing, false);
         p.setPen(Qt::NoPen);
-        p.setBrush(QColor(158, 158, 158));
+        p.setBrush(classic_theme() ? QColor(158, 158, 158) : theme_color("text"));
         p.drawPolygon(QPolygonF({QPointF(5.0, 8.0), QPointF(12.0, 8.0), QPointF(8.5, 12.2)}));
     }
 };
@@ -379,7 +387,7 @@ public:
         toggle_->setGeometry(0, 0, 16, 20);
         toggle_->setAutoRaise(true);
         toggle_->setFocusPolicy(Qt::NoFocus);
-        toggle_->setStyleSheet("QToolButton { border: none; background: transparent; } QToolButton::menu-indicator { image: none; }");
+        toggle_->setProperty("uvSnapToggle", true);
         toggle_->setToolTip(tip);
         mode_ = new QLineEdit(this);
         mode_->setObjectName(modeName);
@@ -387,7 +395,7 @@ public:
         mode_->setFocusPolicy(Qt::NoFocus);
         mode_->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
         mode_->setGeometry(20, 1, 58, 18);
-        mode_->setStyleSheet("QLineEdit { background: #404040; color: #d0d0d0; border: none; border-radius: 1px; padding-left: 3px; }");
+        mode_->setProperty("uvSnapMode", true);
         mode_->setText("Off");
     }
     QToolButton* toggle() const { return toggle_; }
@@ -509,7 +517,7 @@ protected:
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing, false);
         p.setPen(Qt::NoPen);
-        p.setBrush(QColor(120, 120, 120));
+        p.setBrush(classic_theme() ? QColor(120, 120, 120) : theme_color("dim"));
         const int y0 = (height() - 70) / 2;
         for (int y = qMax(0, y0); y < qMin(height(), y0 + 70); y += 4)
             p.drawRect(3, y, 1, 1);
@@ -525,7 +533,7 @@ public:
         title_ = new QLabel("UV Sets", this);
         title_->setObjectName("uvTkUVSetsTitle");
         title_->setFixedHeight(26);
-        title_->setStyleSheet("QLabel { background: #3c3c3c; color: #d6d6d6; padding-left: 8px; font-weight: bold; }");
+
         lay->addWidget(title_);
         body_ = new QWidget(this);
         lay->addWidget(body_, 1);
@@ -728,7 +736,7 @@ std::function<void()> uv_menu_option_action(QAction* action) {
 QWidget* UvEditor::build_menu_bar() {
     auto* bar = new QMenuBar(this);
     bar->setNativeMenuBar(false);
-    bar->setStyleSheet("QMenuBar { background: #444444; color: #d6d6d6; border: none; } QMenuBar::item { background: transparent; padding: 2px 7px; } QMenuBar::item:selected { background: #5285a6; }");
+    bar->setObjectName("uvMenuBar");
     menu_bar_ = bar;
     auto menu = [this, bar](const QString& title) {
         auto* m = new UvMenu(title, this);
@@ -1496,38 +1504,15 @@ QWidget* UvEditor::build_toolkit() {
     auto* panel = new QWidget(this);
     panel->setObjectName("uvToolkit");
     panel->setMinimumWidth(270);
-    panel->setStyleSheet(
-        "QWidget#uvToolkit { background: #3a3a3a; }"
-        "QLabel { color: #d0d0d0; }"
-        "QRadioButton, QCheckBox { color: #d0d0d0; spacing: 5px; }"
-        "QToolButton#uvTkSection { background: #3c3c3c; color: #d0d0d0; border: none; border-radius: 2px;"
-        "  text-align: left; padding: 4px 6px; font-weight: bold; }"
-        "QToolButton#uvTkSection:hover { background: #454545; }"
-        "QToolButton#uvTkSection:checked { background: #3c3c3c; }"
-        "QToolButton#uvTkModeButton { background: #3f3f3f; border: none; padding: 2px; }"
-        "QToolButton#uvTkModeButton:hover { background: #4a4a4a; }"
-        "QToolButton#uvTkModeButton:checked { background: #5285a6; }"
-        "QPushButton { background: #4a4a4a; color: #d6d6d6; border: 1px solid #555; padding: 3px 6px; }"
-        "QPushButton:hover { background: #555; }"
-        "QToolButton#uvTkToolButton { background: #4a4a4a; color: #d6d6d6; border: none; border-radius: 2px; text-align: left; padding: 1px 3px; }"
-        "QToolButton#uvTkToolButton:hover { background: #565656; }"
-        "QToolButton#uvTkToggle { background: #4a4a4a; color: #d6d6d6; border: none; border-radius: 2px; }"
-        "QToolButton#uvTkToggle:hover { background: #565656; }"
-        "QToolButton#uvTkToggle:checked { background: #5285a6; color: #f0f0f0; }"
-        "QToolButton#uvTkToggle:disabled { color: #777; background: #3f3f3f; }"
-        "QWidget#uvTkSub { background: #494949; }"
-        "QComboBox, QLineEdit, QDoubleSpinBox, QSpinBox { background: #4a4a4a; color: #d6d6d6; border: 1px solid #555; padding: 2px 4px; }"
-        "QScrollArea { background: #3a3a3a; border: none; }"
-        "QWidget#uvTkPage { background: #3a3a3a; }");
     auto* outer = new QVBoxLayout(panel);
     outer->setContentsMargins(0, 0, 0, 0);
     outer->setSpacing(0);
     auto* title = new QLabel("UV Toolkit", panel);
-    title->setStyleSheet("QLabel { background: #3a3a3a; color: #d0d0d0; padding: 5px 10px; border-bottom: 1px solid #2b2b2b; }");
+    title->setObjectName("uvTkTitle");
     outer->addWidget(title);
     auto* tkMenu = new QMenuBar(panel);
+    tkMenu->setObjectName("uvTkMenuBar");
     tkMenu->setNativeMenuBar(false);
-    tkMenu->setStyleSheet("QMenuBar { background: #3a3a3a; color: #d0d0d0; border: none; } QMenuBar::item { background: transparent; padding: 2px 8px; } QMenuBar::item:selected { background: #5285a6; }");
     QMenu* optMenu = tkMenu->addMenu("Options");
     optMenu->addAction("Reset All UV Toolkit Panel Settings", [this] {
         reset_ui();
@@ -1622,7 +1607,7 @@ QWidget* UvEditor::build_toolkit() {
         l->setContentsMargins(3, 3, 3, 3);
         auto* line = new QFrame(d);
         line->setFixedWidth(1);
-        line->setStyleSheet("background: #555; border: none;");
+        line->setObjectName("uvTkDividerLine");
         l->addWidget(line);
         return d;
     };
@@ -1928,7 +1913,7 @@ QWidget* UvEditor::build_toolkit() {
         soft_curve_reload_ = reload;
         auto* reset = new QPushButton("Reset Curve", body);
         reset->setObjectName("uvTkSoftResetCurve");
-        reset->setStyleSheet("QPushButton { text-align: center; }");
+        reset->setProperty("uvCenter", true);
         connect(reset, &QPushButton::clicked, this, [this, reload] {
             exec_quiet("softSelectCurve", QJsonObject{{"preset", "Smooth"}});
             if (reload) reload();
@@ -1968,7 +1953,7 @@ QWidget* UvEditor::build_toolkit() {
             label->setFixedWidth(60);
             label->setAlignment(top_label ? (Qt::AlignHCenter | Qt::AlignTop) : Qt::AlignCenter);
             if (top_label) label->setContentsMargins(0, 2, 0, 0);
-            label->setStyleSheet("QLabel { background: transparent; color: #d0d0d0; }");
+
             auto* content = new QVBoxLayout();
             content->setSpacing(3);
             row->addWidget(label, 0, top_label ? Qt::AlignTop : Qt::AlignVCenter);
@@ -2016,7 +2001,7 @@ QWidget* UvEditor::build_toolkit() {
             sp->setValue(val);
             sp->setFixedSize(24, 18);
             sp->setButtonSymbols(QAbstractSpinBox::NoButtons);
-            sp->setStyleSheet("QSpinBox { background: #333; color: #cfcfcf; border: none; padding: 0; }");
+
             sp->setToolTip(tip);
             return sp;
         };
@@ -2100,8 +2085,7 @@ QWidget* UvEditor::build_toolkit() {
         });
         for (QPushButton* b : {edit_pivot, reset_pivot}) {
             b->setFixedSize(80, 20);
-            b->setStyleSheet("QPushButton { background: #5d5d5d; color: #eeeeee; border: none; padding: 0; }"
-                             "QPushButton:hover { background: #666666; } QPushButton:checked { background: #5285a6; color: #ffffff; }");
+
         }
         pivot_buttons->setSpacing(2);
         pivot_buttons->addWidget(edit_pivot);
@@ -2129,7 +2113,7 @@ QWidget* UvEditor::build_toolkit() {
             sp->setFixedSize(48, 20);
             sp->setFont(fieldFont);
             sp->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-            sp->setStyleSheet("QDoubleSpinBox { background: #000000; color: #e4e4e4; border: none; border-radius: 2px; padding: 0px 3px; }");
+
         }
         mu->setObjectName("uvTkMoveU");
         mvField->setObjectName("uvTkMoveV");
@@ -2139,7 +2123,7 @@ QWidget* UvEditor::build_toolkit() {
         auto* lv = new QLabel("V", moveBody);
         for (QLabel* l : {lu, lv}) {
             l->setAlignment(Qt::AlignCenter);
-            l->setStyleSheet("QLabel { background: transparent; color: #d0d0d0; }");
+
         }
         lu->setGeometry(0, 2, 16, 20);
         lv->setGeometry(0, 31, 16, 20);
@@ -2156,7 +2140,7 @@ QWidget* UvEditor::build_toolkit() {
         factor->setFixedSize(38, 20);
         factor->setFont(fieldFont);
         factor->setAlignment(Qt::AlignCenter);
-        factor->setStyleSheet("QDoubleSpinBox { background: #2b2b2b; color: #e4e4e4; border: none; border-radius: 2px; padding: 0px 1px; }");
+
         factor->setGeometry(117, 32, 38, 20);
         factor->setToolTip("Move value\nRMB: Save current value as a preset");
         connect(factor, &QDoubleSpinBox::valueChanged, this, [](double v) {
@@ -2256,7 +2240,7 @@ QWidget* UvEditor::build_toolkit() {
             b->setGeometry(pb.rect);
             b->setAutoRaise(true);
             b->setFocusPolicy(Qt::NoFocus);
-            b->setStyleSheet("QToolButton { background: transparent; border: none; } QToolButton:hover { background: rgba(255,255,255,16); }");
+
             b->setToolTip(pb.tip);
             const double dx = pb.dx, dy = pb.dy;
             connect(b, &QToolButton::clicked, this, [do_move, factor, dx, dy] {
@@ -2265,10 +2249,11 @@ QWidget* UvEditor::build_toolkit() {
             });
         }
         auto* factorPopup = new QToolButton(moveBody);
+        factorPopup->setObjectName("uvTkPresetButton");
         factorPopup->setGeometry(98, 30, 17, 22);
         factorPopup->setAutoRaise(true);
         factorPopup->setFocusPolicy(Qt::NoFocus);
-        factorPopup->setStyleSheet("QToolButton { border: none; background: transparent; } QToolButton::menu-indicator { image: none; }");
+
         factorPopup->setToolTip("Load a default or saved preset");
         auto* presets = new QMenu(factorPopup);
         for (double v : {1.0, 0.1, 0.01}) {
@@ -2290,7 +2275,7 @@ QWidget* UvEditor::build_toolkit() {
         auto* stepLabel = new QLabel("Step Snap:", stepRow);
         stepLabel->setGeometry(3, 0, 62, 20);
         stepLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-        stepLabel->setStyleSheet("QLabel { background: transparent; color: #d0d0d0; }");
+
         auto* move_snap_selector = new UvStepSnapSelector(stepRow, "uvTkMoveSnapToggle", "uvTkMoveSnapMode", "Move components in increments (J)");
         move_snap_selector->setGeometry(60, 0, 78, 20);
         auto* move_snap_toggle = move_snap_selector->toggle();
@@ -2300,8 +2285,7 @@ QWidget* UvEditor::build_toolkit() {
         move_step->setDecimals(2);
         move_step->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
         move_step->setGeometry(142, 0, 42, 19);
-        move_step->setStyleSheet("QDoubleSpinBox { background: #404040; color: #d0d0d0; border: none; border-radius: 1px; padding: 0px 0px 0px 3px; }"
-                                 "QDoubleSpinBox:disabled { color: #7c7c7c; }");
+
         const bool moveSnapOn = read_ctx_bool("snap", false);
         const double moveSnapValue = read_ctx_float("snapValue", 0.10);
         body->setProperty("moveSnapOn", moveSnapOn);
@@ -2329,13 +2313,13 @@ QWidget* UvEditor::build_toolkit() {
         distRow->setGeometry(0, 153, 190, 22);
         auto make_toggle = [&](QWidget* parent, const QString& text, const QString& tip, bool checked) {
             auto* b = new QToolButton(parent);
+            b->setObjectName("uvTkToggle");
             b->setText(text);
             b->setCheckable(true);
             b->setChecked(checked);
             b->setFixedSize(30, 22);
             b->setToolTip(tip);
-            b->setStyleSheet("QToolButton { background: #5d5d5d; color: #d0d0d0; border: none; border-radius: 2px; }"
-                             "QToolButton:hover { background: #666666; } QToolButton:checked { background: #5285a6; color: #ffffff; }");
+
             return b;
         };
         auto* distU = make_toggle(distRow, "U", "Distribute selected UVs evenly along U", true);
@@ -2347,8 +2331,7 @@ QWidget* UvEditor::build_toolkit() {
             run("texDistributeUVs", QJsonObject{{"direction", distU->isChecked() ? "u" : "v"}});
             Host::get()->poke();
         });
-        dist_btn->setStyleSheet("QToolButton { background: #5d5d5d; color: #d0d0d0; border: none; border-radius: 2px; text-align: left; padding: 1px 3px; }"
-                                "QToolButton:hover { background: #666666; }");
+
         dist_btn->setToolTip("Distribute selected UVs evenly along either the U or V axis");
         dist_btn->setGeometry(1, 1, 82, 20);
         distU->setGeometry(85, 0, 30, 22);
@@ -2377,6 +2360,7 @@ QWidget* UvEditor::build_toolkit() {
         auto* rotateRow = new QHBoxLayout();
         rotateRow->setSpacing(3);
         auto* rotatePreset = new QToolButton(body);
+        rotatePreset->setObjectName("uvTkPresetButton");
         rotatePreset->setText(QString::fromUtf8("\u25be"));
         rotatePreset->setFixedSize(15, 24);
         rotatePreset->setAutoRaise(true);
@@ -2385,14 +2369,14 @@ QWidget* UvEditor::build_toolkit() {
             rotateMenu->addAction(QString::number(v, 'f', 4));
         rotatePreset->setMenu(rotateMenu);
         rotatePreset->setPopupMode(QToolButton::InstantPopup);
-        rotatePreset->setStyleSheet("QToolButton::menu-indicator { image: none; }");
+
         uv_init_float_opt("polyRotateUVAngle", 90.0);
         const double rotateAngle = uv_float_opt("polyRotateUVAngle", 90.0);
         auto* angle = number(rotateAngle, -360.0, 360.0, body);
         angle->setDecimals(4);
         angle->setFixedWidth(60);
         angle->setFixedHeight(22);
-        angle->setStyleSheet("QDoubleSpinBox { background: #2b2b2b; color: #e4e4e4; border: none; padding: 1px 3px; }");
+
         rotatePreset->setToolTip("Load a default or saved preset");
         angle->setToolTip("Rotate value (RMB to save current value as a preset)");
         connect(angle, &QDoubleSpinBox::valueChanged, this, [](double v) {
@@ -2429,7 +2413,7 @@ QWidget* UvEditor::build_toolkit() {
         auto* rotStepLabel = new QLabel("Step Snap:", body);
         rotStepLabel->setFixedWidth(60);
         rotStepLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-        rotStepLabel->setStyleSheet("QLabel { background: transparent; color: #d0d0d0; }");
+
         rotStepRow->addWidget(rotStepLabel);
         auto* rot_snap_selector = new UvStepSnapSelector(body, "uvTkRotateSnapToggle", "uvTkRotateSnapMode", "Rotate components in increments (J)");
         auto* rot_snap_toggle = rot_snap_selector->toggle();
@@ -2442,8 +2426,7 @@ QWidget* UvEditor::build_toolkit() {
         rot_step->setObjectName("uvTkRotateStep");
         rot_step->setDecimals(2);
         rot_step->setFixedSize(42, 19);
-        rot_step->setStyleSheet("QDoubleSpinBox { background: #404040; color: #d0d0d0; border: none; border-radius: 1px; padding: 0px 0px 0px 3px; }"
-                                "QDoubleSpinBox:disabled { color: #7c7c7c; }");
+
         rot_step->setEnabled(rotSnapOn);
         rotStepRow->addSpacing(4);
         rotStepRow->addWidget(rot_step);
@@ -2484,6 +2467,7 @@ QWidget* UvEditor::build_toolkit() {
         auto* scaleRow = new QHBoxLayout();
         scaleRow->setSpacing(3);
         auto* scalePreset = new QToolButton(body);
+        scalePreset->setObjectName("uvTkPresetButton");
         scalePreset->setText(QString::fromUtf8("\u25be"));
         scalePreset->setFixedSize(15, 24);
         scalePreset->setAutoRaise(true);
@@ -2492,7 +2476,7 @@ QWidget* UvEditor::build_toolkit() {
             scaleMenu->addAction(QString::number(v, 'f', 4));
         scalePreset->setMenu(scaleMenu);
         scalePreset->setPopupMode(QToolButton::InstantPopup);
-        scalePreset->setStyleSheet("QToolButton::menu-indicator { image: none; }");
+
         scalePreset->setToolTip("Load a default or saved preset");
         uv_init_float_opt("polyScaleUVFactor", 2.0);
         const double scaleFactor = uv_float_opt("polyScaleUVFactor", 2.0);
@@ -2501,7 +2485,7 @@ QWidget* UvEditor::build_toolkit() {
         factorField->setDecimals(4);
         factorField->setFixedWidth(60);
         factorField->setFixedHeight(22);
-        factorField->setStyleSheet("QDoubleSpinBox { background: #2b2b2b; color: #e4e4e4; border: none; padding: 1px 3px; }");
+
         factorField->setToolTip("Scale value (RMB to save current value as a preset)");
         connect(factorField, &QDoubleSpinBox::valueChanged, this, [](double v) {
             exec_quiet("optionVar", QJsonObject{{"floatValue", QJsonArray{"polyScaleUVFactor", v}}});
@@ -2539,7 +2523,7 @@ QWidget* UvEditor::build_toolkit() {
         auto* scaleStepLabel = new QLabel("Step Snap:", body);
         scaleStepLabel->setFixedWidth(60);
         scaleStepLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
-        scaleStepLabel->setStyleSheet("QLabel { background: transparent; color: #d0d0d0; }");
+
         scaleStepRow->addWidget(scaleStepLabel);
         auto* scale_snap_selector = new UvStepSnapSelector(body, "uvTkScaleSnapToggle", "uvTkScaleSnapMode", "Scale components in increments (J)");
         auto* scale_snap_toggle = scale_snap_selector->toggle();
@@ -2552,8 +2536,7 @@ QWidget* UvEditor::build_toolkit() {
         scale_step->setObjectName("uvTkScaleStep");
         scale_step->setDecimals(2);
         scale_step->setFixedSize(42, 19);
-        scale_step->setStyleSheet("QDoubleSpinBox { background: #404040; color: #d0d0d0; border: none; border-radius: 1px; padding: 0px 0px 0px 3px; }"
-                                  "QDoubleSpinBox:disabled { color: #7c7c7c; }");
+
         scale_step->setEnabled(scaleSnapOn);
         scaleStepRow->addSpacing(4);
         scaleStepRow->addWidget(scale_step);
@@ -2802,7 +2785,7 @@ QWidget* UvEditor::build_toolkit() {
         auto* alignLabel = new QLabel("Align", body);
         alignLabel->setFixedWidth(60);
         alignLabel->setAlignment(Qt::AlignCenter);
-        alignLabel->setStyleSheet("QLabel { background: transparent; }");
+
         alignRow->addWidget(alignLabel);
         auto* alignBtns = new QHBoxLayout();
         alignBtns->setSpacing(3);
@@ -2844,7 +2827,7 @@ QWidget* UvEditor::build_toolkit() {
         auto* snapLabel = new QLabel("Snap", snapSub);
         snapLabel->setFixedWidth(60);
         snapLabel->setAlignment(Qt::AlignCenter);
-        snapLabel->setStyleSheet("QLabel { background: transparent; }");
+
         snapRow->addWidget(snapLabel);
         auto* snapContent = new QVBoxLayout();
         snapContent->setSpacing(2);
@@ -2872,7 +2855,7 @@ QWidget* UvEditor::build_toolkit() {
             sp->setValue(val);
             sp->setFixedSize(24, 20);
             sp->setButtonSymbols(QAbstractSpinBox::NoButtons);
-            sp->setStyleSheet("QSpinBox { background: #2b2b2b; color: #d0d0d0; border: none; }");
+
             sp->setToolTip(tip);
             connect(sp, QOverload<int>::of(&QSpinBox::valueChanged), this, [key](int v) {
                 exec_quiet("optionVar", QJsonObject{{"intValue", QJsonArray{key, v}}});
@@ -2989,13 +2972,14 @@ QWidget* UvEditor::build_toolkit() {
         auto* distLabel = new QLabel("Distribute", distSub);
         distLabel->setFixedWidth(60);
         distLabel->setAlignment(Qt::AlignCenter);
-        distLabel->setStyleSheet("QLabel { background: transparent; }");
+
         drow->addWidget(distLabel);
         auto* factor = number(0.0, 0.0, 10.0, body);
+        factor->setObjectName("uvTkDistFactor");
         factor->setDecimals(4);
         factor->setFixedWidth(58);
         factor->setFixedHeight(22);
-        factor->setStyleSheet("QDoubleSpinBox { background: #2b2b2b; color: #e4e4e4; border: none; padding: 1px 3px; }");
+
         factor->setToolTip("Shell padding (units)");
         auto* distGrid = new QGridLayout();
         distGrid->setSpacing(2);
@@ -3061,7 +3045,7 @@ QWidget* UvEditor::build_toolkit() {
         mout->setReadOnly(true);
         mout->setText("0");
         mout->setFixedHeight(22);
-        mout->setStyleSheet("QLineEdit { background: #2b2b2b; color: #d0d0d0; border: none; padding: 1px 4px; }");
+
         auto* mbtn = tool_btn(body, "Measure", [this, mkind, mout] {
             QString err;
             const QString out = uv_measure_result(canvas_, mkind->currentIndex(), &err);
@@ -3147,18 +3131,17 @@ QWidget* UvEditor::build_toolkit() {
         auto* leftCol = new QVBoxLayout();
         leftCol->setSpacing(0);
         auto* objHeader = new QLabel("Object", body);
+        objHeader->setObjectName("uvTkObjectHeader");
         objHeader->setAlignment(Qt::AlignCenter);
         objHeader->setFixedHeight(22);
-        objHeader->setStyleSheet("QLabel { background: #5d5d5d; color: #e0e0e0; }");
+
         leftCol->addWidget(objHeader);
         auto* objList = new QListWidget(body);
         objList->setObjectName("uvTkObjectList");
         objList->setSelectionMode(QAbstractItemView::ExtendedSelection);
         objList->setEditTriggers(QAbstractItemView::NoEditTriggers);
         objList->setMinimumHeight(80);
-        objList->setStyleSheet("QListWidget { background: #2b2b2b; color: #cfcfcf; border: none; outline: none; }"
-                               "QListWidget::item { padding: 4px 6px; }"
-                               "QListWidget::item:selected { background: #5285a6; color: #e6e6e6; }");
+
         leftCol->addWidget(objList);
         lists->addLayout(leftCol, 1);
         lists->addWidget(new UvSetHandle(body));
@@ -3168,17 +3151,14 @@ QWidget* UvEditor::build_toolkit() {
         setHeader->setObjectName("uvTkUVSetHeader");
         setHeader->setAlignment(Qt::AlignCenter);
         setHeader->setFixedHeight(22);
-        setHeader->setStyleSheet("QLabel { background: #5d5d5d; color: #e0e0e0; }");
+
         rightCol->addWidget(setHeader);
         auto* setList = new QListWidget(body);
         setList->setObjectName("uvTkUVSetList");
         setList->setSelectionMode(QAbstractItemView::ExtendedSelection);
         setList->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed);
         setList->setMinimumHeight(80);
-        setList->setStyleSheet("QListWidget { background: #2b2b2b; color: #cfcfcf; border: none; outline: none; }"
-                               "QListWidget::item { padding: 4px 6px; }"
-                               "QListWidget::item:selected { background: #5285a6; color: #e6e6e6; }"
-                               "QLineEdit { background: #3a3a3a; color: #e0e0e0; border: 1px solid #555; }");
+
         rightCol->addWidget(setList);
         lists->addLayout(rightCol, 1);
         v->addLayout(lists);
@@ -3190,7 +3170,7 @@ QWidget* UvEditor::build_toolkit() {
         QToolButton* linkBtn = make_tk_button("uvset_link", "Open Relationship Editor in UV-Centric UV Linking mode\nRMB:Open Relationship Editor in Texture-Centric UV Linking mode", "uvTkUVSetLinkEditorBtn");
         QToolButton* autoBtn = make_tk_button("uvset_autoload", "Auto-Load Textures: Automatically load linked textures for selected UV sets", "uvTkUVSetAutoLoadBtn");
         autoBtn->setCheckable(true);
-        autoBtn->setStyleSheet("QToolButton:checked { background: #5285a6; }");
+
         autoBtn->setChecked(ask("optionVar", QJsonObject{{"args", QJsonArray{"textureWindowAutoLoadTextures"}}, {"query", true}}).toInt() != 0);
         QToolButton* snapBtn = make_tk_button("snapshot", "UV Snapshot: Save an image file of the current UV layout to then use as a background reference layer for texture work in an image editor", "uvTkUVSetSnapshotBtn");
         shareBtn->setEnabled(false);
@@ -3443,8 +3423,7 @@ QWidget* UvEditor::build_toolkit() {
     tkSplit->setObjectName("uvTkSplitter");
     tkSplit->setChildrenCollapsible(true);
     tkSplit->setHandleWidth(5);
-    tkSplit->setStyleSheet("QSplitter::handle { background: #333333; border-top: 1px solid #2b2b2b; border-bottom: 1px solid #2b2b2b; }"
-                           "QSplitter::handle:hover { background: #5285a6; }");
+
     tkSplit->addWidget(scroll);
     tkSplit->addWidget(uvSetsBox);
     tkSplit->setStretchFactor(0, 1);

@@ -943,7 +943,7 @@ QWidget* ToolSettings::build_paint_page() {
     // The ramp the weights go through, 0 on the left, 1 on the right.
     auto* swatch = new QLabel(w);
     swatch->setFixedHeight(12);
-    swatch->setStyleSheet("background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #000000, stop:0.25 #0040ff, stop:0.5 #00d933, stop:0.75 #ffe600, stop:1 #ff1a0d); border: 1px solid #222;");
+    swatch->setObjectName("weightRampSwatch");
     form->addRow("Weight Color:", swatch);
     // Numeric: the painted influence's weight beside each point.
     auto* numbers = new QCheckBox("Show Numbers", w);
@@ -956,11 +956,11 @@ QWidget* ToolSettings::build_paint_page() {
     form->addRow("Decimal Places:", decimals);
     auto* number_color = new QPushButton(w);
     number_color->setFixedWidth(60);
-    number_color->setStyleSheet("background: white;");
+    number_color->setStyleSheet("QPushButton { background: white; border: 1px solid palette(mid); }");
     connect(number_color, &QPushButton::clicked, this, [this, number_color] {
         const QColor c = QColorDialog::getColor(Qt::white, this, "Number Color");
         if (!c.isValid()) return;
-        number_color->setStyleSheet(QString("background: %1;").arg(c.name()));
+        number_color->setStyleSheet(QString("QPushButton { background: %1; border: 1px solid palette(mid); }").arg(c.name()));
         exec("artAttrSkinPaintCtx", QJsonObject{{"edit", true}, {"numericDisplayColor", QJsonArray{c.redF(), c.greenF(), c.blueF()}}});
     });
     form->addRow("Number Color:", number_color);

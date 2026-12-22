@@ -38,7 +38,7 @@ constexpr int kLabelColumn = 140;
 
 // Aztek Classic is the reference's one fixed look; every other Aztek theme draws its own widgets through the
 // application style sheet and palette.
-bool classic_look() { return current_theme() == QStringLiteral("classic"); }
+bool classic_look() { return classic_theme(); }
 
 QString optName(const QString& kind, const QString& name) {
     return QStringLiteral("uvOpt_%1_%2").arg(kind, name);

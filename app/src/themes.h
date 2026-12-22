@@ -67,6 +67,11 @@ const QList<QPair<QString, QString>>& colour_keys();
 QList<Theme> themes();
 Theme theme(const QString& id);
 QString current_theme();
+// The theme applied last (preview included), and one of its colours by key, without reading the preferences again.
+const Theme& active_theme();
+QColor theme_color(const QString& key);
+// True while the active theme is Aztek Classic, whose reference look is kept where a tool draws its own chrome.
+bool classic_theme();
 // Applies a theme to the whole application and remembers it.
 void apply_theme(QApplication& app, const QString& id);
 // Applies a theme without remembering it: the editor's preview.

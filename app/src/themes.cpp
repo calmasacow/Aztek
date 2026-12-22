@@ -1189,7 +1189,13 @@ QString fill_tokens(QString qss, const Theme& t) {
     return qss;
 }
 
+Theme& applied_theme() {
+    static Theme t;
+    return t;
+}
+
 void apply(QApplication& app, const Theme& t) {
+    applied_theme() = t;
     app.setStyle(QStyleFactory::create("Fusion"));
     const auto& c = t.c;
     QPalette p;
@@ -1482,6 +1488,20 @@ Theme theme(const QString& id) {
         if (t.id == id) return t;
     return l.front();
 }
+
+const Theme& active_theme() {
+    Theme& t = applied_theme();
+    if (t.id.isEmpty()) t = theme(current_theme());
+    return t;
+}
+
+QColor theme_color(const QString& key) {
+    const auto& c = active_theme().c;
+    auto it = c.find(key);
+    return it == c.end() ? QColor() : *it;
+}
+
+bool classic_theme() { return active_theme().id == QStringLiteral("classic"); }
 
 QString current_theme() {
     // Ids saved by earlier builds.
