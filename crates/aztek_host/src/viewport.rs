@@ -5127,6 +5127,9 @@ fn wireframe_keeps_selected_faces_without_drawing_the_surface() {
     vp.wireframe = true;
     assert_eq!(vp.mesh_passes(true), (false, true));
     assert_eq!(vp.mesh_passes(false), (false, false));
+    vp.planar = Some(DMat4::IDENTITY);
+    assert_eq!(vp.mesh_passes(true), (false, false));
+    vp.planar = None;
     vp.back = true;
     assert_eq!(vp.mesh_passes(true), (false, false));
 }
