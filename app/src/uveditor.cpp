@@ -1,4 +1,5 @@
 #include "uveditor.h"
+#include "uvoptions.h"
 #include <QSplitter>
 #include "aztek.h"
 #include "host.h"
@@ -2008,12 +2009,20 @@ void UvCanvas::mode_menu(QPoint global, Qt::KeyboardModifiers mods) {
         m.icon = icon;
         return m;
     };
-    auto opt = [&](const QString& label, int dir, std::function<void()> fn, bool enabled = true, const QString& tip = {}, const QIcon& icon = {}, bool option_available = false) {
+    auto opt = [&](const QString& label, int dir, std::function<void()> fn, bool enabled = true, const QString& tip = {}, const QIcon& icon = {}, bool option_available = false, std::function<void()> option_fn = {}) {
         MarkItem m = item(label, dir, fn, false, false, enabled, tip, icon);
         m.optionBox = true;
-        m.optionEnabled = enabled && option_available;
-        if (m.optionEnabled) m.option = m.fn;
+        if (option_fn) {
+            m.optionEnabled = enabled;
+            m.option = std::move(option_fn);
+        } else {
+            m.optionEnabled = enabled && option_available;
+            if (m.optionEnabled) m.option = m.fn;
+        }
         return m;
+    };
+    auto mappingOptions = [this](const QString& kind) {
+        return std::function<void()>([this, kind] { open_uv_mapping_options(this, kind); });
     };
     auto sub = [](const QString& label, int dir, const QList<MarkItem>& items, const QString& tip = {}, const QIcon& icon = {}) {
         MarkItem m;
@@ -2117,9 +2126,9 @@ void UvCanvas::mode_menu(QPoint global, Qt::KeyboardModifiers mods) {
         auto planar = run_cmd("polyProjection", QJsonObject{{"type", "planar"}, {"mapDirection", "b"}});
         auto normal = run_cmd("polyProjection", QJsonObject{{"type", "planar"}, {"mapDirection", "n"}});
         auto automatic = run_cmd("polyAutoProjection");
-        return {opt("Planar Mapping", -1, planar, true, "Create UV texture coordinates for the selected object, using a planar projection shape. Best suited for surfaces that are relatively flat or completely visible from a single camera angle", ic_planar),
-                opt("Normal-Based Mapping", -1, normal, true, "Create UV texture coordinates for the current selection by creating a planar projection based on the average vector of its face normals", ic_norm),
-                opt("Automatic Mapping", -1, automatic, true, "Create UV texture coordinates for the selected object or faces by automatically finding the best UV placement using simultaneous projections from multiple planes", ic_auto)};
+        return {opt("Planar Mapping", -1, planar, true, "Create UV texture coordinates for the selected object, using a planar projection shape. Best suited for surfaces that are relatively flat or completely visible from a single camera angle", ic_planar, false, mappingOptions("planar")),
+                opt("Normal-Based Mapping", -1, normal, true, "Create UV texture coordinates for the current selection by creating a planar projection based on the average vector of its face normals", ic_norm, false, mappingOptions("normal")),
+                opt("Automatic Mapping", -1, automatic, true, "Create UV texture coordinates for the selected object or faces by automatically finding the best UV placement using simultaneous projections from multiple planes", ic_auto, false, mappingOptions("auto"))};
     };
     auto unfold_items = [&]() -> QList<MarkItem> {
         return {opt("Unfold", -1, run_cmd("u3dUnfold"), true, "Unwrap the selected objects or shells for better texture space distribution and to remove overlap", ic_unfold),
@@ -2303,7 +2312,7 @@ void UvCanvas::mode_menu(QPoint global, Qt::KeyboardModifiers mods) {
             items += opt("Map Border", -1, map_border(), true, "Map the selected border to the 0 to 1 UV space", uv_icon("tk_rectangle", 16));
             items += opt("Symmetrize", -1, [this] { emit symmetrizeRequested(); }, true, "Mirror the selected UVs across an axis", uv_icon("tk_symmetrize", 16));
             items += opt("Unitize", -1, run_cmd("polyForceUV", QJsonObject{{"unitize", true}}), true, "Place the UVs of the selected faces on the boundary of the 0 to 1 texture space", ic_norm);
-            items += rule(opt("Auto Seams", -1, run_cmd("u3dAutoSeam", QJsonObject{{"splitShells", 0.5}}), true, "Automatically select and cut seams for the selected objects or shells", uv_icon("tk_cut_autoseam", 16)));
+            items += rule(opt("Auto Seams", -1, run_cmd("u3dAutoSeam", QJsonObject{{"splitShells", 0.5}}), true, "Automatically select and cut seams for the selected objects or shells", uv_icon("tk_cut_autoseam", 16), false, mappingOptions("autoseam")));
             items += rule(item("Create UV Shell", -1, run_cmd("texCreateShell"), false, false, true, "Create a UV shell along the selected border", uv_icon("tk_cut_create", 16)));
             items += rule(item("Cut UVs", -1, run_cmd("polyMapCut"), false, false, true, "Cut UVs along the selected edges", uv_icon("tk_cut_cut", 16)));
             items += item("Delete UVs", -1, run_cmd("polyMapDel"), false, false, true, "Delete the selected UVs", uv_icon("tk_delete", 16));
@@ -2363,7 +2372,7 @@ void UvCanvas::mode_menu(QPoint global, Qt::KeyboardModifiers mods) {
             sub("Layout", 5, layout_items()),
             sub("Unfold", 6, unfold_items()),
             item("Flip Along U", 7, run_cmd("polyFlipUV", QJsonObject{{"flipType", 0}, {"local", true}, {"cutUV", 1}}), false, false, true, "Flip the position of the selected components horizontally or vertically")};
-        items += opt("Auto Seams", -1, run_cmd("u3dAutoSeam", QJsonObject{{"splitShells", 0.5}}), true, "Automatically select and cut seams for the selected objects or shells", uv_icon("tk_cut_autoseam", 16));
+        items += opt("Auto Seams", -1, run_cmd("u3dAutoSeam", QJsonObject{{"splitShells", 0.5}}), true, "Automatically select and cut seams for the selected objects or shells", uv_icon("tk_cut_autoseam", 16), false, mappingOptions("autoseam"));
         items += rule(opt("Match Grid", -1, run_cmd("texMatchGrid", QJsonObject{{"gridU", 16.0}, {"gridV", 16.0}}), true, "Move selected components to the nearest grid intersection in texture space", uv_icon("tk_match_grid", 16)));
         items += opt("Match UVs", -1, run_cmd("texMatchUVs", QJsonObject{{"tolerance", 0.01}}), true, "Move selected UVs to their nearest neighbors", uv_icon("tk_match_uvs", 16));
         items += opt("Normalize", -1, run_cmd("polyNormalizeUV", QJsonObject{{"normalizeType", 1}}), true, "Scale selected components to fit within 0-1 texture space", uv_icon("tk_normalize", 16));

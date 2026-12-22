@@ -2107,6 +2107,57 @@ fn projection_meshes(s: &mut Session, a: &Args) -> Vec<String> {
     out
 }
 
+/// Object paths for the meshes a command targets, for switching UV sets around the edit.
+pub(crate) fn target_object_names(s: &mut Session, a: &Args, cmd: &str) -> CmdResult<Vec<String>> {
+    let ids: Vec<NodeId> = targets(s, a, cmd)?.keys().copied().collect();
+    let g = &s.graph;
+    Ok(ids.into_iter().map(|m| crate::components::display_path(g, crate::dag::transform_of(g, m))).collect())
+}
+
+/// Makes the options' uvSetName current on each named mesh, creating it empty with -createNewMap when missing.
+/// Returns what to restore afterwards. No uvSetName: nothing changes.
+pub(crate) fn enter_named_uv_set(s: &mut Session, a: &Args, cmd: &str, names: &[String]) -> CmdResult<Vec<(String, String)>> {
+    let Some(set) = a.get("uvSetName").and_then(Value::as_str).filter(|n| !n.is_empty()).map(str::to_string) else {
+        return Ok(Vec::new());
+    };
+    let create = a.bool("createNewMap");
+    // Check every target before switching any of them, so a missing set cannot leave earlier meshes on a new set.
+    let mut states = Vec::with_capacity(names.len());
+    for name in names {
+        let have = s.run("polyUVSet", json!({"args": [name], "query": true, "queried": ["allUVSets"]})).ok().and_then(|v| v.as_array().cloned()).unwrap_or_default();
+        let has_set = have.iter().any(|h| h.as_str() == Some(set.as_str()));
+        if !has_set && !create {
+            fail!("{cmd}: {name} has no UV set {set}");
+        }
+        let cur = s.run("polyUVSet", json!({"args": [name], "query": true, "queried": ["currentUVSet"]})).ok().and_then(|v| v.as_array().and_then(|x| x.first().cloned())).and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
+        states.push((name.clone(), has_set, cur));
+    }
+    let mut restore = Vec::new();
+    let result = (|| -> CmdResult<()> {
+        for (name, has_set, cur) in states {
+            if !has_set {
+                s.run("polyUVSet", json!({"args": [name], "create": true, "uvSet": set}))?;
+            }
+            if cur != set {
+                s.run("polyUVSet", json!({"args": [name], "currentUVSet": true, "uvSet": set}))?;
+                restore.push((name, cur));
+            }
+        }
+        Ok(())
+    })();
+    if let Err(e) = result {
+        leave_named_uv_set(s, restore);
+        return Err(e);
+    }
+    Ok(restore)
+}
+
+pub(crate) fn leave_named_uv_set(s: &mut Session, restore: Vec<(String, String)>) {
+    for (name, cur) in restore {
+        let _ = s.run("polyUVSet", json!({"args": [name], "currentUVSet": true, "uvSet": cur}));
+    }
+}
+
 fn polyprojection_run(s: &mut Session, a: &Args, ty: Projection) -> CmdResult {
     let md = a.string("mapDirection", "b").to_lowercase();
     if ty == Projection::Planar && (md == "c" || md == "n") {
@@ -2272,28 +2323,10 @@ pub fn register(c: &mut Commands<Session>) {
                 };
                 // -uvSetName: the projection goes into that set, made first with -createNewMap when the mesh lacks it;
                 // the current set is put back afterwards.
-                let uv_set = a.get("uvSetName").and_then(Value::as_str).filter(|n| !n.is_empty()).map(str::to_string);
-                let mut restore: Vec<(String, String)> = Vec::new();
-                if let Some(set) = &uv_set {
-                    for name in projection_meshes(s, a) {
-                        let have = s.run("polyUVSet", json!({"args": [name], "query": true, "queried": ["allUVSets"]})).ok().and_then(|v| v.as_array().cloned()).unwrap_or_default();
-                        let cur = s.run("polyUVSet", json!({"args": [name], "query": true, "queried": ["currentUVSet"]})).ok().and_then(|v| v.as_array().and_then(|x| x.first().cloned())).and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
-                        if !have.iter().any(|h| h.as_str() == Some(set)) {
-                            if !a.bool("createNewMap") {
-                                fail!("polyProjection: {name} has no UV set {set}");
-                            }
-                            s.run("polyUVSet", json!({"args": [name], "create": true, "uvSet": set}))?;
-                        }
-                        if cur != *set {
-                            s.run("polyUVSet", json!({"args": [name], "currentUVSet": true, "uvSet": set}))?;
-                            restore.push((name.clone(), cur));
-                        }
-                    }
-                }
+                let names = projection_meshes(s, a);
+                let restore = enter_named_uv_set(s, a, "polyProjection", &names)?;
                 let result = polyprojection_run(s, a, ty);
-                for (name, cur) in restore {
-                    let _ = s.run("polyUVSet", json!({"args": [name], "currentUVSet": true, "uvSet": cur}));
-                }
+                leave_named_uv_set(s, restore);
                 let made = result?;
                 // The manipulator's place and the UVs' placement, on each node made.
                 for node in made.as_array().into_iter().flatten().filter_map(|v| v.as_str()) {
@@ -2366,25 +2399,34 @@ pub fn register(c: &mut Commands<Session>) {
                 }
                 let mut jobs: Vec<(Vec<Index>, AutoOptions)> = Vec::new();
                 let meshes: Vec<NodeId> = targets(s, a, "polyAutoProjection")?.keys().copied().collect();
-                let mut worlds: BTreeMap<NodeId, glam::DMat4> = BTreeMap::new();
-                for m in meshes {
-                    let tr = crate::dag::transform_of(&s.graph, m);
-                    worlds.insert(m, crate::rig::world(&mut s.graph, tr));
-                }
-                let mut order = worlds.values().copied().collect::<Vec<_>>().into_iter();
-                let made = each(s, a, "polyAutoProjection", "Automatic Projection", "polyAutoProj", |m, t, tp| {
-                    let faces = target_faces(m, t, tp);
-                    let o = auto_options_of(a, order.next().unwrap_or(glam::DMat4::IDENTITY));
-                    auto_project(m, &faces, &o);
-                    jobs.push((faces, o));
-                })?;
-                for (name, (faces, o)) in made.as_array().into_iter().flatten().zip(jobs) {
-                    if let Some(n) = name.as_str().and_then(|n| s.graph.find(n).ok().flatten()) {
-                        set_auto_attrs(&mut s.graph, n, &o, &faces)?;
-                        crate::history_qe::apply_common(&mut s.graph, n, a)?;
+                let names: Vec<String> = {
+                    let g = &s.graph;
+                    meshes.iter().map(|&m| crate::components::display_path(g, crate::dag::transform_of(g, m))).collect()
+                };
+                let restore = enter_named_uv_set(s, a, "polyAutoProjection", &names)?;
+                let result = (|| -> CmdResult<Value> {
+                    let mut worlds: BTreeMap<NodeId, glam::DMat4> = BTreeMap::new();
+                    for &m in &meshes {
+                        let tr = crate::dag::transform_of(&s.graph, m);
+                        worlds.insert(m, crate::rig::world(&mut s.graph, tr));
                     }
-                }
-                Ok(made)
+                    let mut order = worlds.values().copied().collect::<Vec<_>>().into_iter();
+                    let made = each(s, a, "polyAutoProjection", "Automatic Projection", "polyAutoProj", |m, t, tp| {
+                        let faces = target_faces(m, t, tp);
+                        let o = auto_options_of(a, order.next().unwrap_or(glam::DMat4::IDENTITY));
+                        auto_project(m, &faces, &o);
+                        jobs.push((faces, o));
+                    })?;
+                    for (name, (faces, o)) in made.as_array().into_iter().flatten().zip(jobs) {
+                        if let Some(n) = name.as_str().and_then(|n| s.graph.find(n).ok().flatten()) {
+                            set_auto_attrs(&mut s.graph, n, &o, &faces)?;
+                            crate::history_qe::apply_common(&mut s.graph, n, a)?;
+                        }
+                    }
+                    Ok(made)
+                })();
+                leave_named_uv_set(s, restore);
+                result
             },
         )
         .positional("faces or meshes; the polyAutoProj node or the mesh with -q and -e")
@@ -2414,8 +2456,10 @@ pub fn register(c: &mut Commands<Session>) {
         .flag(f("translateY", "ty", ArgType::Float, Value::Null, "Moved in Y."))
         .flag(f("translateZ", "tz", ArgType::Float, Value::Null, "Moved in Z."))
         .flag(f("insertBeforeDeformers", "ibd", ArgType::Any, Value::Null, "Accepted for existing scripts."))
-        .flag(f("createNewMap", "cm", ArgType::Any, Value::Null, "Accepted for existing scripts."))
-        .flag(f("uvSetName", "uvs", ArgType::String, Value::Null, "Accepted for existing scripts."))
+        .flag(f("createNewMap", "cm", ArgType::Any, Value::Null, "Make the -uvs set when the mesh lacks it."))
+        .flag(f("uvSetName", "uvs", ArgType::String, Value::Null, "The UV set projected into."))
+        .flag(f("loadProjection", "lp", ArgType::Bool, Value::Null, "Load a projection object's settings (accepted)."))
+        .flag(f("projectionObject", "po", ArgType::String, Value::Null, "The projection object to load from."))
         .flag(f("constructionHistory", "ch", ArgType::Any, Value::Null, "Keep the polyAutoProj node (on by default)."))
         .flag(f("caching", "cch", ArgType::Bool, Value::Null, "The node's caching."))
         .flag(f("nodeState", "nds", ArgType::Int, Value::Null, "The node's state: 0 normal, 1 has no effect, 2 blocking."))

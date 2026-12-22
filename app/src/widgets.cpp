@@ -1,5 +1,6 @@
 #include "widgets.h"
 #include "aztek.h"
+#include "uvoptions.h"
 #include <algorithm>
 #include <QHelpEvent>
 #include <QToolTip>
@@ -142,6 +143,8 @@ QJsonObject OptionsDialog::saved(const QString& command) {
 }
 
 void OptionsDialog::open(const QString& command, const QString& title, const QJsonObject& fixed, const QPoint& at) {
+    // The eight UV mapping tools have their own replica windows, whichever menu or marking menu opened the box.
+    if (uv_open_mapping_options_for_command(main_window_widget(), command, title, fixed, at)) return;
     auto* d = new OptionsDialog(command, title);
     d->fixed_ = fixed;
     d->setAttribute(Qt::WA_DeleteOnClose);

@@ -58,6 +58,8 @@ QLabel#channelNode { color: @bright; background: #3a3a3a; padding: 2px 6px; }
 QPushButton#channelNodeButton { text-align: left; padding: 2px 6px; color: @bright; border: none; background: #3a3a3a; }
 QPushButton#channelNodeButton:hover { background: @hover; }
 QLabel#aeSection { background: @button; padding: 3px 6px; font-weight: bold; }
+QLabel#uvOptionSectionHeader { background: @section; color: @sectiontext; font-weight: bold; padding-left: 6px; border: none; }
+QFrame#uvOptionSeparator { background: @handle; border: none; }
 QToolButton#aeSectionButton { background: @button; padding: 3px 6px; font-weight: bold; border: none; text-align: left; }
 QFrame#inViewEditor { background: @chrome; border: 1px solid @border; }
 QLineEdit#cmdResult { background: @alt; }

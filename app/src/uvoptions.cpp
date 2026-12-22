@@ -1,0 +1,1083 @@
+// The eight UV mapping options windows, 1:1 with the reference windows: sections, labels, controls, defaults,
+// enabled states, sliders and buttons, wired to the actual UV commands.
+#include "uvoptions.h"
+#include "host.h"
+#include "themes.h"
+
+#include <QAbstractButton>
+#include <QApplication>
+#include <QButtonGroup>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDialog>
+#include <QDoubleSpinBox>
+#include <QFrame>
+#include <QFontMetrics>
+#include <QGridLayout>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QLocale>
+#include <QMenu>
+#include <QMenuBar>
+#include <QMessageBox>
+#include <QPainter>
+#include <QPointer>
+#include <QPushButton>
+#include <QRadioButton>
+#include <QSettings>
+#include <QSlider>
+#include <QVBoxLayout>
+
+#include <algorithm>
+
+namespace az {
+namespace {
+
+constexpr int kLabelColumn = 140;
+
+// Aztek Classic is the reference's one fixed look; every other Aztek theme draws its own widgets through the
+// application style sheet and palette.
+bool classic_look() { return current_theme() == QStringLiteral("classic"); }
+
+QString optName(const QString& kind, const QString& name) {
+    return QStringLiteral("uvOpt_%1_%2").arg(kind, name);
+}
+
+// The reference draws its tick box as a black square with a white tick, not the platform's.
+class OptionCheck : public QCheckBox {
+public:
+    explicit OptionCheck(const QString& text, QWidget* parent = nullptr) : QCheckBox(text, parent) {
+        setAttribute(Qt::WA_Hover, true);
+    }
+    QSize sizeHint() const override {
+        const QFontMetrics fm(font());
+        return QSize(13 + (text().isEmpty() ? 0 : 8 + fm.horizontalAdvance(text())), qMax(19, fm.height() + 4));
+    }
+    QSize minimumSizeHint() const override { return sizeHint(); }
+protected:
+    bool hitButton(const QPoint& p) const override { return rect().contains(p); }
+    void paintEvent(QPaintEvent* e) override {
+        if (!classic_look()) {
+            QCheckBox::paintEvent(e);
+            return;
+        }
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing, false);
+        const int top = (height() - 13) / 2;
+        const QRect box(0, top, 13, 13);
+        p.fillRect(box, isEnabled() ? QColor(0, 0, 0) : QColor(24, 24, 24));
+        p.setPen(QPen(QColor(38, 38, 38), 1));
+        p.drawRect(box.adjusted(0, 0, -1, -1));
+        if (isChecked()) {
+            p.setPen(QPen(isEnabled() ? QColor(240, 240, 240) : QColor(150, 150, 150), 2));
+            p.drawLine(box.left() + 3, top + 6, box.left() + 5, top + 9);
+            p.drawLine(box.left() + 5, top + 9, box.left() + 10, top + 3);
+        }
+        if (!text().isEmpty()) {
+            p.setPen(isEnabled() ? QColor(200, 200, 200) : QColor(133, 133, 133));
+            p.drawText(QRect(box.right() + 8, 0, width() - box.right() - 8, height()), Qt::AlignVCenter | Qt::AlignLeft, text());
+        }
+    }
+};
+
+// A filled white disc when chosen and a dark disc when not, as the reference draws its radio buttons.
+class OptionRadio : public QRadioButton {
+public:
+    explicit OptionRadio(const QString& text, QWidget* parent = nullptr) : QRadioButton(text, parent) {
+        setAttribute(Qt::WA_Hover, true);
+    }
+    QSize sizeHint() const override {
+        const QFontMetrics fm(font());
+        return QSize(11 + (text().isEmpty() ? 0 : 7 + fm.horizontalAdvance(text())), qMax(20, fm.height() + 4));
+    }
+    QSize minimumSizeHint() const override { return sizeHint(); }
+protected:
+    bool hitButton(const QPoint& p) const override { return rect().contains(p); }
+    void paintEvent(QPaintEvent* e) override {
+        if (!classic_look()) {
+            QRadioButton::paintEvent(e);
+            return;
+        }
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing, true);
+        const QRectF disc(0.5, (height() - 10) / 2.0 + 0.5, 9.0, 9.0);
+        if (isChecked()) {
+            p.setPen(Qt::NoPen);
+            p.setBrush(isEnabled() ? QColor(225, 225, 225) : QColor(150, 150, 150));
+        } else {
+            p.setPen(QPen(QColor(45, 45, 45), 1));
+            p.setBrush(isEnabled() ? QColor(38, 38, 38) : QColor(52, 52, 52));
+        }
+        p.drawEllipse(disc);
+        if (!text().isEmpty()) {
+            p.setRenderHint(QPainter::Antialiasing, false);
+            p.setPen(isEnabled() ? QColor(200, 200, 200) : QColor(133, 133, 133));
+            p.drawText(QRect(18, 0, width() - 18, height()), Qt::AlignVCenter | Qt::AlignLeft, text());
+        }
+    }
+};
+
+// A combo box in the reference's flat grey with its small dropdown triangle.
+class OptionCombo : public QComboBox {
+public:
+    explicit OptionCombo(QWidget* parent = nullptr) : QComboBox(parent) { setFixedHeight(20); }
+    QSize sizeHint() const override { return QSize(70, 20); }
+    QSize styledSizeHint() const { return QComboBox::sizeHint() + QSize(4, 0); }
+protected:
+    void paintEvent(QPaintEvent* e) override {
+        if (!classic_look()) {
+            QComboBox::paintEvent(e);
+            return;
+        }
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing, false);
+        const QRect r = rect().adjusted(0, 0, -1, -1);
+        p.fillRect(rect(), QColor(93, 93, 93));
+        p.setPen(QPen(QColor(58, 58, 58), 1));
+        p.drawRect(r);
+        p.setPen(isEnabled() ? QColor(208, 208, 208) : QColor(130, 130, 130));
+        QRect textR(6, 0, width() - 24, height());
+        const QString t = fontMetrics().elidedText(currentText(), Qt::ElideRight, textR.width());
+        p.drawText(textR, Qt::AlignVCenter | Qt::AlignLeft, t);
+        p.setRenderHint(QPainter::Antialiasing, true);
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(190, 190, 190));
+        const qreal cx = width() - 12.0;
+        p.drawPolygon(QPolygonF({QPointF(cx - 4.0, height() / 2.0 - 2.0), QPointF(cx + 4.0, height() / 2.0 - 2.0),
+                                 QPointF(cx, height() / 2.0 + 2.5)}));
+    }
+};
+
+// The Classic look draws its own narrow combo; other themes use their own font and padding, so widen to fit.
+void fitOptionCombo(OptionCombo* combo, int classicWidth) {
+    if (classic_look()) {
+        combo->setFixedWidth(classicWidth);
+        return;
+    }
+    combo->ensurePolished();
+    combo->setFixedWidth(qMax(classicWidth, combo->styledSizeHint().width()));
+}
+
+// A section: the reference's light grey title bar over a darker body, with a two-pixel inset.
+class OptionSection : public QWidget {
+public:
+    explicit OptionSection(const QString& title, QWidget* parent = nullptr) : QWidget(parent) {
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        auto* outer = new QVBoxLayout(this);
+        outer->setContentsMargins(0, 0, 0, 0);
+        outer->setSpacing(3);
+        auto* header = new QLabel(title, this);
+        header->setObjectName(QStringLiteral("uvOptionSectionHeader"));
+        header->setFixedHeight(22);
+        outer->addWidget(header);
+        auto* bodyRow = new QHBoxLayout();
+        bodyRow->setContentsMargins(2, 0, 2, 0);
+        body_ = new QWidget(this);
+        body_->setObjectName(QStringLiteral("uvOptionSectionBody"));
+        bodyRow->addWidget(body_);
+        outer->addLayout(bodyRow);
+        grid_ = new QGridLayout(body_);
+        grid_->setContentsMargins(0, 5, 6, 8);
+        grid_->setHorizontalSpacing(8);
+        grid_->setVerticalSpacing(2);
+        grid_->setColumnMinimumWidth(0, kLabelColumn);
+        grid_->setColumnStretch(1, 1);
+        grid_->setAlignment(Qt::AlignTop);
+    }
+    QGridLayout* grid() const { return grid_; }
+    QWidget* body() const { return body_; }
+private:
+    QWidget* body_ = nullptr;
+    QGridLayout* grid_ = nullptr;
+};
+
+QLabel* rowLabel(QWidget* parent, const QString& text) {
+    auto* label = new QLabel(text, parent);
+    label->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    label->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
+    return label;
+}
+
+void addLabel(QGridLayout* grid, QWidget* parent, int row, const QString& text, QLabel** out = nullptr) {
+    if (text.isEmpty()) return;
+    QLabel* l = rowLabel(parent, text);
+    grid->addWidget(l, row, 0, Qt::AlignRight | Qt::AlignVCenter);
+    if (out) *out = l;
+}
+
+int addRow(QGridLayout* grid, QWidget* parent, const QString& label, QWidget* control, bool stretch = false, QLabel** labelOut = nullptr) {
+    const int row = grid->rowCount();
+    addLabel(grid, parent, row, label, labelOut);
+    if (control) {
+        if (stretch) grid->addWidget(control, row, 1);
+        else grid->addWidget(control, row, 1, Qt::AlignLeft | Qt::AlignVCenter);
+    }
+    return row;
+}
+
+OptionCheck* makeCheck(const QString& text, const QString& name, QWidget* parent, bool checked = false) {
+    auto* c = new OptionCheck(text, parent);
+    c->setObjectName(name);
+    c->setChecked(checked);
+    return c;
+}
+
+OptionRadio* makeRadio(const QString& text, const QString& name, QWidget* parent, QButtonGroup* group = nullptr) {
+    auto* r = new OptionRadio(text, parent);
+    r->setObjectName(name);
+    if (group) group->addButton(r);
+    return r;
+}
+
+QDoubleSpinBox* makeField(const QString& name, QWidget* parent, double value, double lo, double hi, int width = 80) {
+    auto* s = new QDoubleSpinBox(parent);
+    s->setObjectName(name);
+    s->setLocale(QLocale::c());
+    s->setButtonSymbols(QAbstractSpinBox::NoButtons);
+    s->setDecimals(4);
+    s->setRange(lo, hi);
+    s->setSingleStep(0.01);
+    s->setValue(value);
+    s->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    s->setFixedWidth(width);
+    s->setFixedHeight(20);
+    return s;
+}
+
+QLineEdit* makeText(const QString& name, QWidget* parent, const QString& value) {
+    auto* e = new QLineEdit(value, parent);
+    e->setObjectName(name);
+    e->setFixedHeight(20);
+    return e;
+}
+
+QSlider* makeSlider(const QString& name, QWidget* parent, int lo, int hi, int value) {
+    auto* s = new QSlider(Qt::Horizontal, parent);
+    s->setObjectName(name);
+    s->setRange(lo, hi);
+    s->setValue(value);
+    s->setFixedHeight(20);
+    s->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    s->setFocusPolicy(Qt::NoFocus);
+    return s;
+}
+
+QString uvSetNameValue(const QLineEdit* field, const QString& fallback) {
+    const QString text = field ? field->text().trimmed() : QString();
+    return text.isEmpty() ? fallback : text;
+}
+
+class OptionDialog : public QDialog {
+public:
+    OptionDialog(QWidget* parent, const QString& kind, const QString& title,
+                 std::function<void(const QString&, const QJsonObject&)> runner)
+        : QDialog(parent), kind_(kind), title_(title), runner_(std::move(runner)) {
+        setObjectName(optName(kind, QStringLiteral("dialog")));
+        setProperty("uvMappingOptionKind", kind);
+        setWindowTitle(title);
+        setAttribute(Qt::WA_DeleteOnClose);
+
+        auto* outer = new QVBoxLayout(this);
+        outer->setContentsMargins(0, 0, 0, 0);
+        outer->setSpacing(0);
+        menuBar_ = new QMenuBar(this);
+        menuBar_->setNativeMenuBar(false);
+        outer->addWidget(menuBar_);
+        editMenu_ = menuBar_->addMenu("Edit");
+        helpMenu_ = menuBar_->addMenu("Help");
+        auto* content = new QWidget(this);
+        auto* contentLayout = new QVBoxLayout(content);
+        contentLayout->setContentsMargins(0, 8, 0, 0);
+        contentLayout->setSpacing(0);
+        sectionsLayout_ = new QVBoxLayout();
+        sectionsLayout_->setContentsMargins(9, 0, 5, 0);
+        sectionsLayout_->setSpacing(7);
+        contentLayout->addLayout(sectionsLayout_, 1);
+        outer->addWidget(content, 1);
+    }
+
+    QGridLayout* addSection(const QString& title) {
+        auto* section = new OptionSection(title, this);
+        sectionsLayout_->addWidget(section);
+        return section->grid();
+    }
+
+    void addDescription(const QString& text) {
+        auto* desc = new QLabel(text, this);
+        desc->setObjectName(optName(kind_, QStringLiteral("description")));
+        desc->setAlignment(Qt::AlignCenter);
+        desc->setFixedHeight(60);
+        auto* holder = new QHBoxLayout();
+        holder->setContentsMargins(9, 0, 5, 0);
+        holder->addWidget(desc);
+        sectionsLayout_->insertLayout(0, holder);
+    }
+
+    void finish(const QString& primaryLabel, std::function<void()> save, std::function<void()> reset,
+                std::function<void()> apply) {
+        sectionsLayout_->addStretch(1);
+        editMenu_->addAction("Save Settings", this, [save] { if (save) save(); });
+        editMenu_->addAction("Reset Settings", this, [reset] { if (reset) reset(); });
+        helpMenu_->addAction("Help on " + windowTitle(), this, [this] {
+            QMessageBox::information(this, windowTitle(), windowTitle());
+        });
+
+        auto* buttons = new QWidget(this);
+        buttons->setObjectName(QStringLiteral("uvOptionButtons"));
+        auto* row = new QHBoxLayout(buttons);
+        row->setContentsMargins(4, 4, 4, 7);
+        row->setSpacing(3);
+        auto makeButton = [buttons, row](const QString& text, const QString& name) {
+            auto* b = new QPushButton(text, buttons);
+            b->setObjectName(name);
+            b->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+            b->setFixedHeight(24);
+            row->addWidget(b, 1);
+            return b;
+        };
+        auto* primary = makeButton(primaryLabel, optName(kind_, QStringLiteral("primary")));
+        auto* applyButton = makeButton("Apply", optName(kind_, QStringLiteral("apply")));
+        auto* closeButton = makeButton("Close", optName(kind_, QStringLiteral("close")));
+        connect(primary, &QPushButton::clicked, this, [apply, this] {
+            if (apply) apply();
+            close();
+        });
+        connect(applyButton, &QPushButton::clicked, this, [apply] { if (apply) apply(); });
+        connect(closeButton, &QPushButton::clicked, this, &QDialog::close);
+        auto* outer = qobject_cast<QVBoxLayout*>(layout());
+        if (outer) outer->addWidget(buttons);
+    }
+
+    void run(const QString& command, const QJsonObject& call) {
+        if (runner_) runner_(command, call);
+        else {
+            az::exec(command, call);
+            Host::get()->poke();
+        }
+    }
+
+    QMenuBar* menuBar() const { return menuBar_; }
+    QString kind() const { return kind_; }
+
+private:
+    QString kind_, title_;
+    std::function<void(const QString&, const QJsonObject&)> runner_;
+    QMenuBar* menuBar_ = nullptr;
+    QMenu* editMenu_ = nullptr;
+    QMenu* helpMenu_ = nullptr;
+    QVBoxLayout* sectionsLayout_ = nullptr;
+};
+
+void connectUvSet(QCheckBox* create, QLabel* label, QLineEdit* field) {
+    auto sync = [create, label, field] {
+        const bool on = create->isChecked();
+        if (label) label->setEnabled(on);
+        field->setEnabled(on);
+    };
+    sync();
+    QObject::connect(create, &QCheckBox::toggled, field, [sync](bool) { sync(); });
+}
+
+QGridLayout* addUvSetSection(OptionDialog* d, const QString& kind, const QString& checkLabel, const QString& fieldLabel,
+                             QCheckBox*& createOut, QLineEdit*& nameOut, QLabel*& labelOut) {
+    QGridLayout* grid = d->addSection("UV Set");
+    auto* create = makeCheck(checkLabel, optName(kind, "createNew"), d, false);
+    addRow(grid, d, QString(), create);
+    QLabel* l = nullptr;
+    auto* field = makeText(optName(kind, "uvSetName"), d, "uvSet1");
+    field->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    addRow(grid, d, fieldLabel, field, true, &l);
+    connectUvSet(create, l, field);
+    createOut = create;
+    nameOut = field;
+    labelOut = l;
+    return grid;
+}
+
+} // namespace
+
+bool open_uv_mapping_options(QWidget* parent, const QString& kind, const QPoint& at,
+                             std::function<void(const QString&, const QJsonObject&)> runner) {
+    QWidget* owner = parent ? parent->window() : main_window_widget();
+    auto* d = new OptionDialog(owner, kind, QString(), std::move(runner));
+    d->setProperty("uvMappingOptionKind", kind);
+
+    if (kind == "auto") {
+        d->setWindowTitle("Automatic Mapping Options");
+        QGridLayout* grid = d->addSection("Mapping Settings");
+
+        auto* planes = new OptionCombo(d);
+        planes->setObjectName(optName(kind, "planes"));
+        for (int n : {3, 4, 5, 6, 8, 12}) planes->addItem(QString::number(n), n);
+        fitOptionCombo(planes, 60);
+        addRow(grid, d, "Planes:", planes);
+
+        auto* optimizeGroup = new QButtonGroup(d);
+        auto* less = makeRadio("Less distortion", optName(kind, "optimizeLess"), d, optimizeGroup);
+        auto* fewer = makeRadio("Fewer pieces", optName(kind, "optimizeFewer"), d, optimizeGroup);
+        addRow(grid, d, "Optimize for:", less);
+        addRow(grid, d, QString(), fewer);
+
+        auto* insertBefore = makeCheck("Insert projection before deformers", optName(kind, "insertBefore"), d, true);
+        addRow(grid, d, QString(), insertBefore);
+
+        grid = d->addSection("Projection");
+        auto* loadProjection = makeCheck("Load projection", optName(kind, "loadProjection"), d, false);
+        addRow(grid, d, QString(), loadProjection);
+        QLabel* projectionObjectLabel = nullptr;
+        auto* projectionObject = makeText(optName(kind, "projectionObject"), d, QString());
+        projectionObject->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        addRow(grid, d, "Projection object:", projectionObject, true, &projectionObjectLabel);
+        auto* projectBoth = makeCheck("Project both directions", optName(kind, "projectBoth"), d, false);
+        addRow(grid, d, QString(), projectBoth);
+        auto* loadSelected = new QPushButton("Load Selected", d);
+        loadSelected->setObjectName(optName(kind, "loadSelected"));
+        loadSelected->setFixedSize(185, 24);
+        auto* loadRow = new QWidget(d);
+        auto* loadLayout = new QHBoxLayout(loadRow);
+        loadLayout->setContentsMargins(28, 2, 0, 0);
+        loadLayout->addWidget(loadSelected);
+        loadLayout->addStretch(1);
+        addRow(grid, d, QString(), loadRow, true);
+
+        grid = d->addSection("Layout");
+        auto* shellLayout = new OptionCombo(d);
+        shellLayout->setObjectName(optName(kind, "shellLayout"));
+        for (auto [label, value] : {std::pair{"Overlap", 0}, {"Along U", 1}, {"Into square", 2}, {"Tile", 3}})
+            shellLayout->addItem(label, value);
+        fitOptionCombo(shellLayout, 100);
+        addRow(grid, d, "Shell layout:", shellLayout);
+        auto* scaleGroup = new QButtonGroup(d);
+        auto* scaleNone = makeRadio("None", optName(kind, "scaleNone"), d, scaleGroup);
+        auto* scaleUniform = makeRadio("Uniform", optName(kind, "scaleUniform"), d, scaleGroup);
+        auto* scaleStretch = makeRadio("Stretch to square", optName(kind, "scaleStretch"), d, scaleGroup);
+        addRow(grid, d, "Scale mode:", scaleNone);
+        addRow(grid, d, QString(), scaleUniform);
+        addRow(grid, d, QString(), scaleStretch);
+        auto* stackGroup = new QButtonGroup(d);
+        auto* stackBox = makeRadio("Bounding box", optName(kind, "stackBox"), d, stackGroup);
+        auto* stackShape = makeRadio("Shape", optName(kind, "stackShape"), d, stackGroup);
+        addRow(grid, d, "Shell stacking:", stackBox);
+        addRow(grid, d, QString(), stackShape);
+
+        grid = d->addSection("Shell Spacing");
+        auto* spacingPreset = new OptionCombo(d);
+        spacingPreset->setObjectName(optName(kind, "spacingPreset"));
+        for (auto [label, value] : {std::pair{"32 Map", 3.2}, {"64 Map", 1.6}, {"128 Map", 0.8}, {"256 Map", 0.4},
+                                    {"512 Map", 0.2}, {"1024 Map", 0.1}})
+            spacingPreset->addItem(label, value);
+        fitOptionCombo(spacingPreset, 88);
+        addRow(grid, d, "Spacing presets:", spacingPreset);
+        auto* spaceField = makeField(optName(kind, "percentageSpace"), d, 0.2, 0.0, 5.0, 62);
+        auto* spaceSlider = makeSlider(optName(kind, "percentageSlider"), d, 0, 500, 20);
+        auto* spaceRow = new QWidget(d);
+        auto* spaceLayout = new QHBoxLayout(spaceRow);
+        spaceLayout->setContentsMargins(0, 0, 0, 0);
+        spaceLayout->setSpacing(8);
+        spaceLayout->addWidget(spaceField);
+        spaceLayout->addWidget(spaceSlider, 1);
+        addRow(grid, d, "Percentage space:", spaceRow, true);
+
+        QCheckBox* createNew = nullptr;
+        QLineEdit* uvSetName = nullptr;
+        QLabel* uvSetLabel = nullptr;
+        addUvSetSection(d, kind, "Create new UV set", "UV set name:", createNew, uvSetName, uvSetLabel);
+
+        auto defaults = [=] {
+            planes->setCurrentIndex(planes->findData(6));
+            fewer->setChecked(true);
+            insertBefore->setChecked(true);
+            loadProjection->setChecked(false);
+            projectionObject->clear();
+            projectBoth->setChecked(false);
+            shellLayout->setCurrentIndex(shellLayout->findData(2));
+            scaleUniform->setChecked(true);
+            stackBox->setChecked(true);
+            spacingPreset->setCurrentIndex(spacingPreset->findData(0.2));
+            spaceField->setValue(0.2);
+            spaceSlider->setValue(20);
+            createNew->setChecked(false);
+            uvSetName->setText("uvSet1");
+        };
+        auto load = [=](bool saved) {
+            if (!saved) { defaults(); return; }
+            QSettings s;
+            s.beginGroup("uvMappingOptions/auto");
+            const int p = s.value("planes", 6).toInt();
+            int pi = planes->findData(p);
+            if (pi < 0) pi = planes->findData(6);
+            planes->setCurrentIndex(pi);
+            (s.value("optimize", 1).toInt() == 0 ? less : fewer)->setChecked(true);
+            insertBefore->setChecked(s.value("insertBeforeDeformers", true).toBool());
+            loadProjection->setChecked(s.value("loadProjection", false).toBool());
+            projectionObject->setText(s.value("projectionObject", QString()).toString());
+            projectBoth->setChecked(s.value("projectBothDirections", false).toBool());
+            const int l = s.value("layout", 2).toInt();
+            int li = shellLayout->findData(l);
+            shellLayout->setCurrentIndex(li < 0 ? shellLayout->findData(2) : li);
+            const int sm = s.value("scaleMode", 1).toInt();
+            (sm == 0 ? scaleNone : sm == 2 ? scaleStretch : scaleUniform)->setChecked(true);
+            (s.value("layoutMethod", 0).toInt() == 1 ? stackShape : stackBox)->setChecked(true);
+            const double preset = s.value("spacingPreset", 0.2).toDouble();
+            int si = spacingPreset->findData(preset);
+            if (si < 0) si = spacingPreset->findData(0.2);
+            spacingPreset->setCurrentIndex(si);
+            const double ps = s.value("percentageSpace", 0.2).toDouble();
+            spaceField->setValue(ps);
+            spaceSlider->setValue(qRound(ps * 100.0));
+            createNew->setChecked(s.value("createNewMap", false).toBool());
+            uvSetName->setText(s.value("uvSetName", "uvSet1").toString());
+        };
+        auto save = [=] {
+            QSettings s;
+            s.beginGroup("uvMappingOptions/auto");
+            s.setValue("planes", planes->currentData().toInt());
+            s.setValue("optimize", fewer->isChecked() ? 1 : 0);
+            s.setValue("insertBeforeDeformers", insertBefore->isChecked());
+            s.setValue("loadProjection", loadProjection->isChecked());
+            s.setValue("projectionObject", projectionObject->text());
+            s.setValue("projectBothDirections", projectBoth->isChecked());
+            s.setValue("layout", shellLayout->currentData().toInt());
+            s.setValue("scaleMode", scaleNone->isChecked() ? 0 : scaleStretch->isChecked() ? 2 : 1);
+            s.setValue("layoutMethod", stackShape->isChecked() ? 1 : 0);
+            s.setValue("spacingPreset", spacingPreset->currentData().toDouble());
+            s.setValue("percentageSpace", spaceField->value());
+            s.setValue("createNewMap", createNew->isChecked());
+            s.setValue("uvSetName", uvSetName->text());
+        };
+        auto apply = [=] {
+            QJsonObject call;
+            call["planes"] = planes->currentData().toInt();
+            call["optimize"] = fewer->isChecked() ? 1 : 0;
+            call["insertBeforeDeformers"] = insertBefore->isChecked();
+            call["projectBothDirections"] = projectBoth->isEnabled() && projectBoth->isChecked();
+            call["loadProjection"] = loadProjection->isChecked();
+            call["projectionObject"] = projectionObject->text().trimmed();
+            call["layout"] = shellLayout->currentData().toInt();
+            call["layoutMethod"] = stackShape->isChecked() ? 1 : 0;
+            call["scaleMode"] = scaleNone->isChecked() ? 0 : scaleStretch->isChecked() ? 2 : 1;
+            call["percentageSpace"] = spaceField->value();
+            call["createNewMap"] = createNew->isChecked();
+            if (createNew->isChecked()) call["uvSetName"] = uvSetNameValue(uvSetName, "uvSet1");
+            save();
+            d->run("polyAutoProjection", call);
+        };
+
+        auto syncProjection = [=] {
+            const bool on = loadProjection->isChecked();
+            projectionObjectLabel->setEnabled(on);
+            projectionObject->setEnabled(on);
+            projectBoth->setEnabled(on);
+            loadSelected->setEnabled(on);
+        };
+        QObject::connect(loadProjection, &QCheckBox::toggled, d, [syncProjection](bool) { syncProjection(); });
+        QObject::connect(loadSelected, &QPushButton::clicked, d, [projectionObject] {
+            const QJsonArray sel = ask("ls", QJsonObject{{"selection", true}, {"objectsOnly", true}}).toArray();
+            if (!sel.isEmpty()) projectionObject->setText(sel.first().toString());
+        });
+        QObject::connect(spacingPreset, QOverload<int>::of(&QComboBox::activated), d, [=](int) {
+            spaceField->setValue(spacingPreset->currentData().toDouble());
+        });
+        QObject::connect(spaceSlider, &QSlider::valueChanged, d, [=](int v) {
+            const double val = v / 100.0;
+            if (qAbs(spaceField->value() - val) > 0.00005) spaceField->setValue(val);
+        });
+        QObject::connect(spaceField, QOverload<double>::of(&QDoubleSpinBox::valueChanged), d, [=](double v) {
+            const int iv = qRound(v * 100.0);
+            if (spaceSlider->value() != iv) spaceSlider->setValue(iv);
+        });
+
+        load(true);
+        syncProjection();
+        d->finish("Project", save, [=] {
+            QSettings().remove("uvMappingOptions/auto");
+            load(false);
+        }, apply);
+        d->resize(685, 688);
+    } else if (kind == "camera") {
+        d->setWindowTitle("Camera-Based UV Options");
+        QGridLayout* grid = d->addSection("Settings");
+        QCheckBox* createNew = nullptr;
+        QLineEdit* uvSetName = nullptr;
+        QLabel* uvSetLabel = nullptr;
+        createNew = makeCheck("Create new UV Set", optName(kind, "createNew"), d, false);
+        addRow(grid, d, QString(), createNew);
+        uvSetName = makeText(optName(kind, "uvSetName"), d, "uvSet1");
+        uvSetName->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        QLabel* label = nullptr;
+        addRow(grid, d, "UV Set name:", uvSetName, true, &label);
+        connectUvSet(createNew, label, uvSetName);
+        uvSetLabel = label;
+
+        auto defaults = [=] {
+            createNew->setChecked(false);
+            uvSetName->setText("uvSet1");
+        };
+        auto load = [=](bool saved) {
+            if (!saved) { defaults(); return; }
+            QSettings s;
+            s.beginGroup("uvMappingOptions/camera");
+            createNew->setChecked(s.value("createNewMap", false).toBool());
+            uvSetName->setText(s.value("uvSetName", "uvSet1").toString());
+            uvSetLabel->setEnabled(createNew->isChecked());
+            uvSetName->setEnabled(createNew->isChecked());
+        };
+        auto save = [=] {
+            QSettings s;
+            s.beginGroup("uvMappingOptions/camera");
+            s.setValue("createNewMap", createNew->isChecked());
+            s.setValue("uvSetName", uvSetName->text());
+        };
+        auto apply = [=] {
+            QString cam = ask("lookThru").toString();
+            if (cam.isEmpty()) cam = "persp";
+            QJsonObject call{{"type", "planar"}, {"mapDirection", "c"}, {"camera", cam},
+                             {"createNewMap", createNew->isChecked()}};
+            if (createNew->isChecked()) call["uvSetName"] = uvSetNameValue(uvSetName, "uvSet1");
+            save();
+            d->run("polyProjection", call);
+        };
+        load(true);
+        d->finish("Apply and Close", save, [=] {
+            QSettings().remove("uvMappingOptions/camera");
+            load(false);
+        }, apply);
+        d->resize(547, 352);
+    } else if (kind == "contour") {
+        d->setWindowTitle("Contour Stretch Projection Options");
+        QGridLayout* grid = d->addSection("Projection Manipulator");
+        auto* methodGroup = new QButtonGroup(d);
+        auto* walk = makeRadio("Walk Contours", optName(kind, "methodWalk"), d, methodGroup);
+        auto* nurbs = makeRadio("NURBS Projection", optName(kind, "methodNurbs"), d, methodGroup);
+        addRow(grid, d, "Method:", walk);
+        addRow(grid, d, QString(), nurbs);
+        QVector<QDoubleSpinBox*> smooth;
+        QVector<QDoubleSpinBox*> offset;
+        for (int i = 0; i < 4; ++i) {
+            auto* f = makeField(optName(kind, QString("smoothness%1").arg(i)), d, 0.0, -1000.0, 1000.0, 80);
+            addRow(grid, d, QString("Smoothness %1:").arg(i), f);
+            smooth.append(f);
+        }
+        for (int i = 0; i < 4; ++i) {
+            auto* f = makeField(optName(kind, QString("offset%1").arg(i)), d, 0.0, -1000.0, 1000.0, 80);
+            addRow(grid, d, QString("Offset %1:").arg(i), f);
+            offset.append(f);
+        }
+        auto* userCorners = makeCheck("User defined corner vertices", optName(kind, "userCorners"), d, false);
+        addRow(grid, d, QString(), userCorners);
+        auto* insertBefore = makeCheck("Insert projection before deformers", optName(kind, "insertBefore"), d, true);
+        addRow(grid, d, QString(), insertBefore);
+
+        QCheckBox* createNew = nullptr;
+        QLineEdit* uvSetName = nullptr;
+        QLabel* uvSetLabel = nullptr;
+        addUvSetSection(d, kind, "Create new UV Set", "UV Set name:", createNew, uvSetName, uvSetLabel);
+
+        auto defaults = [=] {
+            walk->setChecked(true);
+            for (auto* f : smooth) f->setValue(0.0);
+            for (auto* f : offset) f->setValue(0.0);
+            userCorners->setChecked(false);
+            insertBefore->setChecked(true);
+            createNew->setChecked(false);
+            uvSetName->setText("uvSet1");
+        };
+        auto load = [=](bool saved) {
+            if (!saved) { defaults(); return; }
+            QSettings s;
+            s.beginGroup("uvMappingOptions/contour");
+            (s.value("method", 0).toInt() == 1 ? nurbs : walk)->setChecked(true);
+            for (int i = 0; i < 4; ++i) {
+                smooth[i]->setValue(s.value(QString("smoothness%1").arg(i), 0.0).toDouble());
+                offset[i]->setValue(s.value(QString("offset%1").arg(i), 0.0).toDouble());
+            }
+            userCorners->setChecked(s.value("userDefinedCorners", false).toBool());
+            insertBefore->setChecked(s.value("insertBeforeDeformers", true).toBool());
+            createNew->setChecked(s.value("createNewMap", false).toBool());
+            uvSetName->setText(s.value("uvSetName", "uvSet1").toString());
+            uvSetLabel->setEnabled(createNew->isChecked());
+            uvSetName->setEnabled(createNew->isChecked());
+        };
+        auto save = [=] {
+            QSettings s;
+            s.beginGroup("uvMappingOptions/contour");
+            s.setValue("method", nurbs->isChecked() ? 1 : 0);
+            for (int i = 0; i < 4; ++i) {
+                s.setValue(QString("smoothness%1").arg(i), smooth[i]->value());
+                s.setValue(QString("offset%1").arg(i), offset[i]->value());
+            }
+            s.setValue("userDefinedCorners", userCorners->isChecked());
+            s.setValue("insertBeforeDeformers", insertBefore->isChecked());
+            s.setValue("createNewMap", createNew->isChecked());
+            s.setValue("uvSetName", uvSetName->text());
+        };
+        auto apply = [=] {
+            QJsonObject call;
+            call["method"] = nurbs->isChecked() ? 1 : 0;
+            for (int i = 0; i < 4; ++i) {
+                call[QString("smoothness%1").arg(i)] = smooth[i]->value();
+                call[QString("offset%1").arg(i)] = offset[i]->value();
+            }
+            call["userDefinedCorners"] = userCorners->isChecked();
+            call["insertBeforeDeformers"] = insertBefore->isChecked();
+            call["createNewMap"] = createNew->isChecked();
+            if (createNew->isChecked()) call["uvSetName"] = uvSetNameValue(uvSetName, "uvSet1");
+            save();
+            d->run("polyContourProjection", call);
+        };
+        load(true);
+        d->finish("Project", save, [=] {
+            QSettings().remove("uvMappingOptions/contour");
+            load(false);
+        }, apply);
+        d->resize(624, 464);
+    } else if (kind == "normal") {
+        d->setWindowTitle("Normal-Based Projection Options");
+        d->addDescription("Creates a planar projection based on the average\n"
+                          "vector of the face normals in the active selection.\n"
+                          "Avoid backface selections for best results");
+        QGridLayout* grid = d->addSection("Settings");
+        auto* keepRatio = makeCheck("Keep Ratio", optName(kind, "keepRatio"), d, true);
+        auto* insertBefore = makeCheck("Insert projection before deformers", optName(kind, "insertBefore"), d, true);
+        addRow(grid, d, QString(), keepRatio);
+        addRow(grid, d, QString(), insertBefore);
+
+        QCheckBox* createNew = nullptr;
+        QLineEdit* uvSetName = nullptr;
+        QLabel* uvSetLabel = nullptr;
+        addUvSetSection(d, kind, "Create new UV set", "UV Set name:", createNew, uvSetName, uvSetLabel);
+        uvSetName->setText("uvSet");
+
+        auto defaults = [=] {
+            keepRatio->setChecked(true);
+            insertBefore->setChecked(true);
+            createNew->setChecked(false);
+            uvSetName->setText("uvSet");
+        };
+        auto load = [=](bool saved) {
+            if (!saved) { defaults(); return; }
+            QSettings s;
+            s.beginGroup("uvMappingOptions/normal");
+            keepRatio->setChecked(s.value("keepRatio", true).toBool());
+            insertBefore->setChecked(s.value("insertBeforeDeformers", true).toBool());
+            createNew->setChecked(s.value("createNewMap", false).toBool());
+            uvSetName->setText(s.value("uvSetName", "uvSet").toString());
+            uvSetLabel->setEnabled(createNew->isChecked());
+            uvSetName->setEnabled(createNew->isChecked());
+        };
+        auto save = [=] {
+            QSettings s;
+            s.beginGroup("uvMappingOptions/normal");
+            s.setValue("keepRatio", keepRatio->isChecked());
+            s.setValue("insertBeforeDeformers", insertBefore->isChecked());
+            s.setValue("createNewMap", createNew->isChecked());
+            s.setValue("uvSetName", uvSetName->text());
+        };
+        auto apply = [=] {
+            QJsonObject call{{"type", "planar"}, {"mapDirection", "n"},
+                             {"keepImageRatio", keepRatio->isChecked()},
+                             {"insertBeforeDeformers", insertBefore->isChecked()},
+                             {"createNewMap", createNew->isChecked()}};
+            if (createNew->isChecked()) call["uvSetName"] = uvSetNameValue(uvSetName, "uvSet");
+            save();
+            d->run("polyProjection", call);
+        };
+        load(true);
+        d->finish("Apply and Close", save, [=] {
+            QSettings().remove("uvMappingOptions/normal");
+            load(false);
+        }, apply);
+        d->resize(545, 348);
+    } else if (kind == "cylindrical" || kind == "spherical") {
+        const bool cyl = kind == "cylindrical";
+        d->setWindowTitle(cyl ? "Cylindrical Projection Options" : "Spherical Projection Options");
+        QGridLayout* grid = d->addSection("Projection Manipulator");
+        auto* insertBefore = makeCheck("Insert projection before deformers", optName(kind, "insertBefore"), d, true);
+        addRow(grid, d, QString(), insertBefore);
+        QCheckBox* createNew = nullptr;
+        QLineEdit* uvSetName = nullptr;
+        QLabel* uvSetLabel = nullptr;
+        addUvSetSection(d, kind, "Create new UV Set", "UV Set name:", createNew, uvSetName, uvSetLabel);
+
+        auto defaults = [=] {
+            insertBefore->setChecked(true);
+            createNew->setChecked(false);
+            uvSetName->setText("uvSet1");
+        };
+        auto load = [=](bool saved) {
+            if (!saved) { defaults(); return; }
+            QSettings s;
+            s.beginGroup("uvMappingOptions/" + kind);
+            insertBefore->setChecked(s.value("insertBeforeDeformers", true).toBool());
+            createNew->setChecked(s.value("createNewMap", false).toBool());
+            uvSetName->setText(s.value("uvSetName", "uvSet1").toString());
+            uvSetLabel->setEnabled(createNew->isChecked());
+            uvSetName->setEnabled(createNew->isChecked());
+        };
+        auto save = [=] {
+            QSettings s;
+            s.beginGroup("uvMappingOptions/" + kind);
+            s.setValue("insertBeforeDeformers", insertBefore->isChecked());
+            s.setValue("createNewMap", createNew->isChecked());
+            s.setValue("uvSetName", uvSetName->text());
+        };
+        auto apply = [=] {
+            QJsonObject call{{"type", cyl ? "cylindrical" : "spherical"}, {"smartFit", true},
+                             {"insertBeforeDeformers", insertBefore->isChecked()},
+                             {"createNewMap", createNew->isChecked()}};
+            if (createNew->isChecked()) call["uvSetName"] = uvSetNameValue(uvSetName, "uvSet1");
+            save();
+            d->run("polyProjection", call);
+        };
+        load(true);
+        d->finish("Project", save, [=] {
+            QSettings().remove("uvMappingOptions/" + kind);
+            load(false);
+        }, apply);
+        d->resize(cyl ? 551 : 542, cyl ? 345 : 347);
+    } else if (kind == "planar") {
+        d->setWindowTitle("Planar Projection Options");
+        QGridLayout* grid = d->addSection("Projection Manipulator");
+        auto* fitGroup = new QButtonGroup(d);
+        auto* fitBest = makeRadio("Best plane", optName(kind, "fitBestPlane"), d, fitGroup);
+        auto* fitBox = makeRadio("Bounding box", optName(kind, "fitBoundingBox"), d, fitGroup);
+        addRow(grid, d, "Fit projection to:", fitBest);
+        addRow(grid, d, QString(), fitBox);
+        auto* sep1 = new QFrame(d);
+        sep1->setObjectName(QStringLiteral("uvOptionSeparator"));
+        sep1->setFrameShape(QFrame::HLine);
+        sep1->setFixedHeight(1);
+        addRow(grid, d, QString(), sep1, true);
+        auto* dirGroup = new QButtonGroup(d);
+        auto* dirX = makeRadio("X axis", optName(kind, "dirX"), d, dirGroup);
+        auto* dirY = makeRadio("Y axis", optName(kind, "dirY"), d, dirGroup);
+        auto* dirZ = makeRadio("Z axis", optName(kind, "dirZ"), d, dirGroup);
+        auto* dirCam = makeRadio("Camera", optName(kind, "dirCamera"), d, dirGroup);
+        QLabel* dirLabel = nullptr;
+        addRow(grid, d, "Project from:", dirX, false, &dirLabel);
+        addRow(grid, d, QString(), dirY);
+        addRow(grid, d, QString(), dirZ);
+        addRow(grid, d, QString(), dirCam);
+        auto* sep2 = new QFrame(d);
+        sep2->setObjectName(QStringLiteral("uvOptionSeparator"));
+        sep2->setFrameShape(QFrame::HLine);
+        sep2->setFixedHeight(1);
+        addRow(grid, d, QString(), sep2, true);
+        auto* keepRatio = makeCheck("Keep image width/height ratio", optName(kind, "keepRatio"), d, false);
+        addRow(grid, d, QString(), keepRatio);
+        auto* insertBefore = makeCheck("Insert projection before deformers", optName(kind, "insertBefore"), d, true);
+        addRow(grid, d, QString(), insertBefore);
+
+        QCheckBox* createNew = nullptr;
+        QLineEdit* uvSetName = nullptr;
+        QLabel* uvSetLabel = nullptr;
+        addUvSetSection(d, kind, "Create new UV Set", "UV Set name:", createNew, uvSetName, uvSetLabel);
+
+        auto syncFit = [=] {
+            const bool on = fitBox->isChecked();
+            dirLabel->setEnabled(on);
+            for (QRadioButton* r : {dirX, dirY, dirZ, dirCam}) r->setEnabled(on);
+        };
+        QObject::connect(fitBox, &QRadioButton::toggled, d, [syncFit](bool on) { if (on) syncFit(); });
+        QObject::connect(fitBest, &QRadioButton::toggled, d, [syncFit](bool on) { if (on) syncFit(); });
+
+        auto defaults = [=] {
+            fitBox->setChecked(true);
+            dirX->setChecked(true);
+            keepRatio->setChecked(false);
+            insertBefore->setChecked(true);
+            createNew->setChecked(false);
+            uvSetName->setText("uvSet1");
+        };
+        auto load = [=](bool saved) {
+            if (!saved) { defaults(); return; }
+            QSettings s;
+            s.beginGroup("uvMappingOptions/planar");
+            (s.value("fitTo", 1).toInt() == 0 ? fitBest : fitBox)->setChecked(true);
+            const int dir = s.value("projectFrom", 0).toInt();
+            (dir == 1 ? dirY : dir == 2 ? dirZ : dir == 3 ? dirCam : dirX)->setChecked(true);
+            keepRatio->setChecked(s.value("keepRatio", false).toBool());
+            insertBefore->setChecked(s.value("insertBeforeDeformers", true).toBool());
+            createNew->setChecked(s.value("createNewMap", false).toBool());
+            uvSetName->setText(s.value("uvSetName", "uvSet1").toString());
+            uvSetLabel->setEnabled(createNew->isChecked());
+            uvSetName->setEnabled(createNew->isChecked());
+        };
+        auto save = [=] {
+            QSettings s;
+            s.beginGroup("uvMappingOptions/planar");
+            s.setValue("fitTo", fitBox->isChecked() ? 1 : 0);
+            s.setValue("projectFrom", dirY->isChecked() ? 1 : dirZ->isChecked() ? 2 : dirCam->isChecked() ? 3 : 0);
+            s.setValue("keepRatio", keepRatio->isChecked());
+            s.setValue("insertBeforeDeformers", insertBefore->isChecked());
+            s.setValue("createNewMap", createNew->isChecked());
+            s.setValue("uvSetName", uvSetName->text());
+        };
+        auto apply = [=] {
+            QJsonObject call{{"type", "planar"}, {"keepImageRatio", keepRatio->isChecked()},
+                             {"insertBeforeDeformers", insertBefore->isChecked()},
+                             {"createNewMap", createNew->isChecked()}};
+            if (fitBest->isChecked()) {
+                call["mapDirection"] = "b";
+            } else {
+                const char* md = dirY->isChecked() ? "y" : dirZ->isChecked() ? "z" : dirCam->isChecked() ? "c" : "x";
+                call["mapDirection"] = md;
+                if (QString(md) == "c") {
+                    QString cam = ask("lookThru").toString();
+                    if (cam.isEmpty()) cam = "persp";
+                    call["camera"] = cam;
+                }
+            }
+            if (createNew->isChecked()) call["uvSetName"] = uvSetNameValue(uvSetName, "uvSet1");
+            save();
+            d->run("polyProjection", call);
+        };
+        load(true);
+        syncFit();
+        d->finish("Project", save, [=] {
+            QSettings().remove("uvMappingOptions/planar");
+            load(false);
+            syncFit();
+        }, apply);
+        d->resize(545, 397);
+    } else if (kind == "autoseam") {
+        d->setWindowTitle("Auto Seam Options");
+        QGridLayout* grid = d->addSection("Settings");
+        auto* fixNonManifold = makeCheck("Fix non-manifold geometry", optName(kind, "fixNonManifold"), d, false);
+        addRow(grid, d, QString(), fixNonManifold);
+
+        grid = d->addSection("Auto Seams Settings");
+        auto* seamGroup = new QButtonGroup(d);
+        auto* seamsCut = makeRadio("Cut", optName(kind, "seamsCut"), d, seamGroup);
+        auto* seamsSelect = makeRadio("Select", optName(kind, "seamsSelect"), d, seamGroup);
+        auto* seamRow = new QWidget(d);
+        auto* seamLayout = new QHBoxLayout(seamRow);
+        seamLayout->setContentsMargins(0, 0, 0, 0);
+        seamLayout->setSpacing(26);
+        seamLayout->addWidget(seamsCut);
+        seamLayout->addWidget(seamsSelect);
+        seamLayout->addStretch(1);
+        addRow(grid, d, "Seams:", seamRow);
+        auto* methodGroup = new QButtonGroup(d);
+        auto* methodAuto = makeRadio("Automatic", optName(kind, "methodAutomatic"), d, methodGroup);
+        auto* methodHard = makeRadio("Cut along hard edges", optName(kind, "methodHardEdges"), d, methodGroup);
+        auto* methodRow = new QWidget(d);
+        auto* methodLayout = new QHBoxLayout(methodRow);
+        methodLayout->setContentsMargins(0, 0, 0, 0);
+        methodLayout->setSpacing(26);
+        methodLayout->addWidget(methodAuto);
+        methodLayout->addWidget(methodHard);
+        methodLayout->addStretch(1);
+        addRow(grid, d, "Method:", methodRow);
+        auto* tolerance = makeField(optName(kind, "splitShells"), d, 0.0, 0.0, 1.0, 62);
+        auto* toleranceSlider = makeSlider(optName(kind, "splitShellsSlider"), d, 0, 10000, 0);
+        auto* toleranceRow = new QWidget(d);
+        auto* toleranceLayout = new QHBoxLayout(toleranceRow);
+        toleranceLayout->setContentsMargins(0, 0, 0, 0);
+        toleranceLayout->setSpacing(8);
+        toleranceLayout->addWidget(tolerance);
+        toleranceLayout->addWidget(toleranceSlider, 1);
+        addRow(grid, d, "Shell Splitting Tolerance:", toleranceRow, true);
+        auto* connectHoles = makeCheck(QString(), optName(kind, "connectHoles"), d, true);
+        addRow(grid, d, "Connect Holes:", connectHoles);
+
+        auto defaults = [=] {
+            fixNonManifold->setChecked(false);
+            seamsCut->setChecked(true);
+            methodAuto->setChecked(true);
+            tolerance->setValue(0.0);
+            toleranceSlider->setValue(0);
+            connectHoles->setChecked(true);
+        };
+        auto load = [=](bool saved) {
+            if (!saved) { defaults(); return; }
+            QSettings s;
+            s.beginGroup("uvMappingOptions/autoseam");
+            fixNonManifold->setChecked(s.value("fixNonManifold", false).toBool());
+            (s.value("seams", 0).toInt() == 1 ? seamsSelect : seamsCut)->setChecked(true);
+            (s.value("method", 0).toInt() == 1 ? methodHard : methodAuto)->setChecked(true);
+            const double tol = s.value("splitShells", 0.0).toDouble();
+            tolerance->setValue(tol);
+            toleranceSlider->setValue(qRound(tol * 10000.0));
+            connectHoles->setChecked(s.value("connectHoles", true).toBool());
+        };
+        auto save = [=] {
+            QSettings s;
+            s.beginGroup("uvMappingOptions/autoseam");
+            s.setValue("fixNonManifold", fixNonManifold->isChecked());
+            s.setValue("seams", seamsSelect->isChecked() ? 1 : 0);
+            s.setValue("method", methodHard->isChecked() ? 1 : 0);
+            s.setValue("splitShells", tolerance->value());
+            s.setValue("connectHoles", connectHoles->isChecked());
+        };
+        auto apply = [=] {
+            QJsonObject call;
+            call["fixNonManifold"] = fixNonManifold->isChecked();
+            call["seams"] = seamsSelect->isChecked() ? "select" : "cut";
+            call["method"] = methodHard->isChecked() ? "hardEdges" : "automatic";
+            call["splitShells"] = tolerance->value();
+            call["connectHoles"] = connectHoles->isChecked();
+            call["cutPipes"] = connectHoles->isChecked() ? 1 : 0;
+            save();
+            d->run("u3dAutoSeam", call);
+        };
+        QObject::connect(toleranceSlider, &QSlider::valueChanged, d, [=](int v) {
+            const double val = v / 10000.0;
+            if (qAbs(tolerance->value() - val) > 0.00005) tolerance->setValue(val);
+        });
+        QObject::connect(tolerance, QOverload<double>::of(&QDoubleSpinBox::valueChanged), d, [=](double v) {
+            const int iv = qRound(v * 10000.0);
+            if (toleranceSlider->value() != iv) toleranceSlider->setValue(iv);
+        });
+
+        load(true);
+        d->finish("Auto Seams", save, [=] {
+            QSettings().remove("uvMappingOptions/autoseam");
+            load(false);
+        }, apply);
+        d->resize(547, 346);
+    } else {
+        delete d;
+        return false;
+    }
+
+    if (!at.isNull()) d->move(at);
+    d->show();
+    d->raise();
+    d->activateWindow();
+    return true;
+}
+
+bool uv_open_mapping_options_for_command(QWidget* parent, const QString& command, const QString& title,
+                                         const QJsonObject& fixed, const QPoint& at) {
+    QString kind;
+    if (command == "polyAutoProjection") {
+        kind = "auto";
+    } else if (command == "polyContourProjection") {
+        kind = "contour";
+    } else if (command == "u3dAutoSeam") {
+        kind = "autoseam";
+    } else if (command == "polyPlanarProjection") {
+        kind = "planar";
+    } else if (command == "polyCylindricalProjection") {
+        kind = "cylindrical";
+    } else if (command == "polySphericalProjection") {
+        kind = "spherical";
+    } else if (command == "texNormalProjection") {
+        kind = "normal";
+    } else if (command == "polyProjection") {
+        const QString type = fixed.value("type").toString().toLower();
+        const QString dir = fixed.value("mapDirection").toString().toLower();
+        const QString lowerTitle = title.toLower();
+        if (type == "cylindrical") kind = "cylindrical";
+        else if (type == "spherical") kind = "spherical";
+        else if (dir == "n" || lowerTitle.contains("normal")) kind = "normal";
+        else if (dir == "c" || lowerTitle.contains("camera")) kind = "camera";
+        else kind = "planar";
+    }
+    if (kind.isEmpty()) return false;
+    return open_uv_mapping_options(parent, kind, at);
+}
+
+} // namespace az

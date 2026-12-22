@@ -8,11 +8,13 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use aztek_geo::{Index, Mesh, INVALID};
+use aztek_geo::{names, Index, Mesh, INVALID};
 use aztek_ops::{fail, ArgType, Args, CmdResult, CommandDef, Commands};
 use glam::DVec2;
 use serde_json::{json, Value};
 
+use crate::components::{self, ComponentMode, Op};
+use crate::mesh_edit::ref_poly::component_list;
 use crate::ref_core::{extend, f};
 use crate::plug::NodeId;
 use crate::session::Session;
@@ -435,29 +437,61 @@ pub(crate) fn straighten_uvs(a: &Args, m: &mut Mesh, t: &Target, tp: &UvTopo) {
     }
 }
 
+/// The edges auto seams works on: between faces of the target, picked by sharpness or by their hard flag.
+fn auto_seam_edges(m: &Mesh, t: &Target, tp: &UvTopo, limit: f64, hard_method: bool) -> Vec<Index> {
+    let faces: BTreeSet<Index> = target_faces(m, t, tp).into_iter().collect();
+    let hard = m.edge_attrs().get::<bool>(names::HARD);
+    let mut cuts = Vec::new();
+    for e in 0..m.edge_capacity() {
+        if !m.edge_valid(e) || m.edge_face_count(e) != 2 {
+            continue;
+        }
+        let c = m.edge_corner(e);
+        let (f0, f1) = (m.corner_face(c), m.corner_face(m.corner_radial(c)));
+        if !faces.contains(&f0) && !faces.contains(&f1) {
+            continue;
+        }
+        let sharp = if hard_method {
+            hard.get(e as usize).copied().unwrap_or(false)
+        } else {
+            m.face_normal(f0).angle_between(m.face_normal(f1)).to_degrees() >= limit - 1e-6
+        };
+        if sharp {
+            cuts.push(e);
+        }
+    }
+    cuts
+}
+
 /// Cuts seams where faces meet sharply. -s (0 to 1) lowers the angle that counts, from 90 down to 30 degrees.
+/// -method hardEdges uses the mesh's marked hard edges instead; -seams select only selects those edges.
 fn auto_seam(s: &mut Session, a: &Args) -> CmdResult {
     let limit = 90.0 - a.float("splitShells", 0.5).clamp(0.0, 1.0) * 60.0;
-    each(s, a, "u3dAutoSeam", "Auto Seams", "polyMapCut", |m, t, tp| {
-        let faces: BTreeSet<Index> = target_faces(m, t, tp).into_iter().collect();
-        let mut cuts = Vec::new();
-        for e in 0..m.edge_capacity() {
-            if !m.edge_valid(e) || m.edge_face_count(e) != 2 {
-                continue;
-            }
-            let c = m.edge_corner(e);
-            let (f0, f1) = (m.corner_face(c), m.corner_face(m.corner_radial(c)));
-            if !faces.contains(&f0) && !faces.contains(&f1) {
-                continue;
-            }
-            if m.face_normal(f0).angle_between(m.face_normal(f1)).to_degrees() >= limit - 1e-6 {
-                cuts.push(e);
-            }
+    let hard_method = a.string("method", "automatic").eq_ignore_ascii_case("hardEdges");
+    if a.string("seams", "cut").eq_ignore_ascii_case("select") {
+        let targets = uv_ops::targets(s, a, "u3dAutoSeam")?;
+        let g = &mut s.graph;
+        let mut selected = Vec::new();
+        let mut replace = true;
+        g.open_chunk("Auto Seams");
+        for (mesh, t) in targets {
+            let Some(cage) = crate::modifiers::cage(g, mesh) else { continue };
+            let tp = uv_ops::topo(&cage);
+            let edges = auto_seam_edges(&cage, &t, &tp, limit, hard_method);
+            components::select(g, mesh, ComponentMode::Edge, &edges, if replace { Op::Replace } else { Op::Add });
+            replace = false;
+            selected.extend(component_list(g, mesh, "e", &edges, false));
         }
+        g.close_chunk();
+        components::set_mode(g, ComponentMode::Edge);
+        return Ok(json!(selected));
+    }
+    each(s, a, "u3dAutoSeam", "Auto Seams", "polyMapCut", |m, t, tp| {
+        let cuts = auto_seam_edges(m, t, tp, limit, hard_method);
         uv_ops::cut(m, &cuts);
         // Each shell gets UVs of its own shape.
-        let list: Vec<Index> = faces.into_iter().collect();
-        uv_ops::unfold(m, &list);
+        let faces: Vec<Index> = target_faces(m, t, tp);
+        uv_ops::unfold(m, &faces);
     })
 }
 
@@ -755,7 +789,15 @@ pub fn register(c: &mut Commands<Session>) {
             .flag(f("preserveLength", "pl", Fl, "1 keeps spacing, 0 evens it."))
             .flag(f("gapTolerance", "gt", I, "Fill gaps of up to this many UVs between the UVs picked (0).")),
     );
-    c.register(poly_flag(Cmd::new("u3dAutoSeam", "Cut seams where faces meet sharply: -s 0 to 1 how readily (90 to 30 degrees). Returns the node.", auto_seam)).flag(f("splitShells", "s", Fl, "How readily.")).flag(f("cutPipes", "p", I, "Accepted for existing scripts.")));
+    c.register(
+        poly_flag(Cmd::new("u3dAutoSeam", "Cut seams where faces meet sharply: -s 0 to 1 how readily (90 to 30 degrees), -method hardEdges for marked hard edges. With -seams select, select the edges without changing UVs. Returns the node, or the selected edges.", auto_seam))
+            .flag(f("splitShells", "s", Fl, "How readily."))
+            .flag(f("cutPipes", "p", I, "Accepted for existing scripts."))
+            .flag(f("fixNonManifold", "fnm", B, "Fix non-manifold geometry before the cut."))
+            .flag(f("seams", "sms", S, "cut (the default) or select."))
+            .flag(f("method", "mth", S, "automatic (the default) or hardEdges."))
+            .flag(f("connectHoles", "cnh", B, "Connect holes.")),
+    );
     c.register(
         poly_flag(Cmd::new("u3dOptimize", "Relax UVs, reducing distortion: each shell flattened again, keeping its place and size. Returns the node.", |s, a| optimize(s, a, "u3dOptimize", "Optimize UVs", "Unfold3DUnfold")))
             .flag(f("iterations", "ite", I, "Accepted: the solver decides."))

@@ -717,8 +717,9 @@ def main():
                     entries_ok = False; detail.append((label, "tip", m.toolTip(), tip))
                 if opt:
                     send_menu_move(m, c + QtCore.QPoint(r.right() - 10, r.top() + 9)); QTest.qWait(4)
-                    if m.toolTip() != "Not implemented yet":
-                        entries_ok = False; detail.append((label, "option", m.toolTip()))
+                    expected_tip = tip if label == "Auto Seams" else "Not implemented yet"
+                    if m.toolTip() != expected_tip:
+                        entries_ok = False; detail.append((label, "option", m.toolTip(), expected_tip))
                 send_menu_move(m, c); QTest.qWait(2)
             check(mode_name + " Shift+right entries, option boxes and order", entries_ok, detail[:6])
             sub_ok = True

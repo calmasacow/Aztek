@@ -131,6 +131,7 @@ add_executable(aztek WIN32
   app/src/welcome.cpp
   app/src/modelingtoolkit.cpp
   app/src/uvtoolkit.cpp
+  app/src/uvoptions.cpp
   app/src/runtime.cpp
   app/src/statusline.cpp
   app/src/themes.cpp

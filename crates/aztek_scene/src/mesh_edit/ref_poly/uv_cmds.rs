@@ -484,11 +484,15 @@ pub(super) fn register(c: &mut Commands<Session>) {
         "Contour stretch: fits UVs of a run of quads across 0 to 1 by their arc lengths along the rows, from the faces' own order. -ps accepted. Returns the node.",
         &[],
         |s, a| {
-            uv_ops::each(s, a, "polyContourProjection", "Contour Projection", "polyContourProj", move |m, target, tp| {
+            let names = uv_ops::target_object_names(s, a, "polyContourProjection")?;
+            let restore = uv_ops::enter_named_uv_set(s, a, "polyContourProjection", &names)?;
+            let r = uv_ops::each(s, a, "polyContourProjection", "Contour Projection", "polyContourProj", move |m, target, tp| {
                 let faces = uv_ops::target_faces(m, target, tp);
                 uv_ops::project_faces(m, &faces, aztek_uv::project::Projection::Planar, aztek_uv::project::ProjectAxis::BestFit);
                 uv_ops::unfold(m, &faces);
-            })
+            });
+            uv_ops::leave_named_uv_set(s, restore);
+            r
         },
     ));
     c.register(ref_cmd(

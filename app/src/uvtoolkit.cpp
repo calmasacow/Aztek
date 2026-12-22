@@ -7,6 +7,7 @@
 #include "icons.h"
 #include "toolsettings.h"
 #include "uv_icons.h"
+#include "uvoptions.h"
 
 #include <QAbstractScrollArea>
 #include <QApplication>
@@ -18,6 +19,7 @@
 #include <QFileDialog>
 #include <QFrame>
 #include <QPainter>
+#include <QPointer>
 #include <QMenuBar>
 #include <QCheckBox>
 #include <QComboBox>
@@ -744,6 +746,15 @@ QWidget* UvEditor::build_menu_bar() {
         for (const QString& m : canvas_->mesh_paths()) out.append(m);
         return out;
     };
+    auto mappingOptions = [this](const QString& kind) {
+        QPointer<UvEditor> self(this);
+        auto runner = [self](const QString& c, const QJsonObject& call) {
+            if (!self) return;
+            self->run(c, call);
+            Host::get()->poke();
+        };
+        return [this, kind, runner] { open_uv_mapping_options(this, kind, QPoint(), runner); };
+    };
 
     // ---------------- Edit ----------------
     UvMenu* edit = menu("Edit");
@@ -780,18 +791,18 @@ QWidget* UvEditor::build_menu_bar() {
     uv_check(create, "Assign Checker Shader", false, [this](bool on) { if (on) assign_checker(); }, {}, false,
              "Assign a checker lambert to the selected meshes");
     create->addSeparator();
-    uv_action(create, "Automatic", cmd("polyAutoProjection"), {}, true, "Automatic UV projection");
-    uv_action(create, "Camera-based", [this] { camera_projection(); }, {}, true, "Planar projection through the camera");
+    uv_action(create, "Automatic", cmd("polyAutoProjection"), {}, true, "Automatic UV projection", mappingOptions("auto"));
+    uv_action(create, "Camera-based", [this] { camera_projection(); }, {}, true, "Planar projection through the camera", mappingOptions("camera"));
     uv_action(create, "Normal-based", cmd("polyProjection", QJsonObject{{"type", "planar"}, {"mapDirection", "n"}}), {}, true,
-              "Planar projection along the face normals");
+              "Planar projection along the face normals", mappingOptions("normal"));
     create->addSeparator();
-    uv_action(create, "Cylindrical", cmd("polyProjection", QJsonObject{{"type", "cylindrical"}}), {}, true, "Cylindrical projection");
-    uv_action(create, "Planar", cmd("polyProjection", QJsonObject{{"type", "planar"}, {"mapDirection", "b"}}), {}, true, "Planar projection");
-    uv_action(create, "Spherical", cmd("polyProjection", QJsonObject{{"type", "spherical"}}), {}, true, "Spherical projection");
+    uv_action(create, "Cylindrical", cmd("polyProjection", QJsonObject{{"type", "cylindrical"}}), {}, true, "Cylindrical projection", mappingOptions("cylindrical"));
+    uv_action(create, "Planar", cmd("polyProjection", QJsonObject{{"type", "planar"}, {"mapDirection", "b"}}), {}, true, "Planar projection", mappingOptions("planar"));
+    uv_action(create, "Spherical", cmd("polyProjection", QJsonObject{{"type", "spherical"}}), {}, true, "Spherical projection", mappingOptions("spherical"));
     create->addSeparator();
     uv_action(create, "Best Plane", cmd("polyProjection", QJsonObject{{"type", "planar"}, {"mapDirection", "b"}}), {}, false,
               "Project along the best fitting plane");
-    uv_action(create, "Contour Stretch", cmd("polyContourProjection"), {}, true, "Contour stretch projection");
+    uv_action(create, "Contour Stretch", cmd("polyContourProjection"), {}, true, "Contour stretch projection", mappingOptions("contour"));
 
     // ---------------- Select ----------------
     UvMenu* select = menu("Select");
@@ -902,7 +913,7 @@ QWidget* UvEditor::build_menu_bar() {
     // ---------------- Cut/Sew ----------------
     UvMenu* sew = menu("Cut/Sew");
     uv_action(sew, "Auto Seams", cmd("u3dAutoSeam", QJsonObject{{"splitShells", 0.5}}), {}, true,
-              "Automatically select and cut seams for the selected objects or shells");
+              "Automatically select and cut seams for the selected objects or shells", mappingOptions("autoseam"));
     sew->addSeparator();
     uv_action(sew, "Create UV Shell", cmd("texCreateShell"), "Ctrl+Shift+X", false, "Create a UV shell along the selected border");
     uv_action(sew, "Create Shell (Grid)", cmd("texCreateShell", QJsonObject{{"grid", true}}), {}, false,
@@ -1548,13 +1559,14 @@ QWidget* UvEditor::build_toolkit() {
     page->setSpacing(3);
 
     // Two-to-a-row icon-and-text buttons, each running a command on what is selected here.
-    auto buttons = [this](QWidget* body, QList<std::pair<QString, std::function<void()>>> items) {
+    auto buttons = [this](QWidget* body, QList<std::pair<QString, std::function<void()>>> items,
+                          QHash<QString, std::function<void()>> options = {}) {
         auto* g = new QGridLayout(body);
         g->setContentsMargins(0, 2, 0, 4);
         g->setSpacing(2);
         int i = 0;
         for (auto& [label, fn] : items) {
-            auto* b = new QToolButton(body);
+            auto* b = new UvShiftToolButton(body);
             b->setObjectName("uvTkToolButton");
             b->setText(label);
             b->setIcon(uv_icon(tk_icon_kind(label), 16));
@@ -1562,12 +1574,26 @@ QWidget* UvEditor::build_toolkit() {
             b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
             b->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
             b->setFixedHeight(22);
-            b->setToolTip(tk_tip(label));
+            QString tip = tk_tip(label);
+            if (options.contains(label)) {
+                b->shift_fn = options.value(label);
+                tip += "\nShift + LMB: Options";
+            }
+            b->setToolTip(tip);
             connect(b, &QToolButton::clicked, this, fn);
             g->addWidget(b, i / 2, i % 2);
             ++i;
         }
         return g;
+    };
+    auto mappingOptions = [this](const QString& kind) {
+        QPointer<UvEditor> self(this);
+        auto runner = [self](const QString& c, const QJsonObject& call) {
+            if (!self) return;
+            self->run(c, call);
+            Host::get()->poke();
+        };
+        return [this, kind, runner] { open_uv_mapping_options(this, kind, QPoint(), runner); };
     };
     auto cmd = [this](const QString& c, const QJsonObject& call = QJsonObject()) {
         return [this, c, call] {
@@ -1601,8 +1627,9 @@ QWidget* UvEditor::build_toolkit() {
         return d;
     };
 
-    auto tool_btn = [this](QWidget* parent, const QString& label, std::function<void()> fn) {
-        auto* b = new QToolButton(parent);
+    auto tool_btn = [this](QWidget* parent, const QString& label, std::function<void()> fn,
+                           std::function<void()> shift_fn = {}) {
+        auto* b = new UvShiftToolButton(parent);
         b->setObjectName("uvTkToolButton");
         b->setText(label);
         b->setIcon(uv_icon(tk_icon_kind(label), 16));
@@ -1610,7 +1637,12 @@ QWidget* UvEditor::build_toolkit() {
         b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
         b->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         b->setFixedHeight(22);
-        b->setToolTip(tk_tip(label));
+        QString tip = tk_tip(label);
+        if (shift_fn) {
+            b->shift_fn = std::move(shift_fn);
+            tip += "\nShift + LMB: Options";
+        }
+        b->setToolTip(tip);
         if (fn) connect(b, &QToolButton::clicked, this, fn);
         return b;
     };
@@ -2629,7 +2661,11 @@ QWidget* UvEditor::build_toolkit() {
                                       {"Spherical", cmd("polyProjection", {{"type", "spherical"}})},
                                       {"Best Plane", cmd("polyProjection", {{"type", "planar"}, {"mapDirection", "b"}})},
                                       {"Camera-Based", [this] { camera_projection(); }},
-                                      {"Contour Stretch", cmd("polyContourProjection")}});
+                                      {"Contour Stretch", cmd("polyContourProjection")}},
+            {{"Automatic", mappingOptions("auto")}, {"Normal-Based", mappingOptions("normal")},
+             {"Cylindrical", mappingOptions("cylindrical")}, {"Planar", mappingOptions("planar")},
+             {"Spherical", mappingOptions("spherical")}, {"Camera-Based", mappingOptions("camera")},
+             {"Contour Stretch", mappingOptions("contour")}});
 
     {
         QWidget* body = fold(page, "Cut and Sew", w, true);
@@ -2638,7 +2674,7 @@ QWidget* UvEditor::build_toolkit() {
         v->setSpacing(2);
         auto* g = new QGridLayout();
         g->setSpacing(2);
-        g->addWidget(tool_btn(body, "Auto-Seams", cmd("u3dAutoSeam", QJsonObject{{"splitShells", 0.5}})), 0, 0);
+        g->addWidget(tool_btn(body, "Auto-Seams", cmd("u3dAutoSeam", QJsonObject{{"splitShells", 0.5}}), mappingOptions("autoseam")), 0, 0);
         g->addWidget(tool_btn(body, "Cut", cmd("polyMapCut")), 1, 0);
         g->addWidget(tool_btn(body, "Cut Tool", [this] { canvas_->set_tool("cut"); }), 1, 1);
         g->addWidget(tool_btn(body, "Create UV Shell", cmd("texCreateShell")), 2, 0);
