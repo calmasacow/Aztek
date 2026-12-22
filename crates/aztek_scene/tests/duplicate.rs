@@ -218,3 +218,15 @@ fn duplicate_with_transform_repeats_the_last_pairs_live_delta() {
     assert!(duplicate::last_pairs(&s.graph).is_empty());
     assert!(s.run("duplicateWithTransform", json!({})).is_err());
 }
+
+#[test]
+fn startup_camera_copies_can_be_renamed_and_deleted() {
+    let mut s = Session::new();
+    aztek_scene::cameras::make_defaults(&mut s.graph);
+    for source in ["top", "side", "front", "persp"] {
+        let copy = first(run(&mut s, "duplicate", json!({"args": [source]})));
+        run(&mut s, "rename", json!({"args": [copy, "shotCam"]}));
+        run(&mut s, "delete", json!({"args": ["shotCam"]}));
+        assert!(s.run("delete", json!({"args": [source]})).is_err());
+    }
+}
