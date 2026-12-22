@@ -1,5 +1,6 @@
 // The Outliner: the DAG with an icon per type, Display and Show menus, search, drag to parent, middle-drag to reorder.
 #include <QPainter>
+#include <QPersistentModelIndex>
 #include "panels.h"
 #include <QSignalBlocker>
 #include <functional>
@@ -299,12 +300,14 @@ Outliner::Outliner(QWidget* parent) : Panel(parent) {
     connect(tree_, &QTreeWidget::itemChanged, this, [this](QTreeWidgetItem* it, int) {
         if (updating_) return;
         QString path = it->data(0, Qt::UserRole).toString();
-        QString name = it->text(0).trimmed();
-        if (name.isEmpty() || path.endsWith("|" + name) || path.endsWith("/" + name) || path == name) return;
-        // A rejected rename leaves the scene unchanged, so no refresh restores the label.
-        const QPersistentModelIndex index(tree_->indexFromItem(it));
+        const QString text = it->text(0);
+        const QString name = text.trimmed();
         const QVariant label = it->data(0, Qt::UserRole + 4);
-        if (exec("rename", args(QJsonArray{path, name})).isUndefined() && index.isValid() && label.isValid()) {
+        const QPersistentModelIndex index(tree_->indexFromItem(it));
+        const bool unchanged = name.isEmpty() || path.endsWith("|" + name) || path.endsWith("/" + name) || path == name;
+        if (!unchanged && !exec("rename", args(QJsonArray{path, name})).isUndefined()) return;
+        // A skipped or rejected rename leaves the scene unchanged, so no refresh restores the label.
+        if (index.isValid() && label.isValid() && text != label.toString()) {
             const QSignalBlocker blocker(tree_);
             tree_->model()->setData(index, label, Qt::DisplayRole);
         }
