@@ -817,6 +817,8 @@ QMenu* MainWindow::skin_menu() {
     cmd(m, "Hammer Skin Weights", "weightHammerVerts", {});
     cmd(m, "Remove Unused Influences", "removeUnusedInfluences", {});
     cmd(m, "Substitute Geometry", "substituteGeometry", {});
+    auto* bakeDeformer = m->addAction("Bake Deformers to Skin Weights", [] { mel("performBakeDeformer 1;"); });
+    bakeDeformer->setProperty("melCommand", "performBakeDeformer 1;");
     // Mirror and copy work on the selection: one skinned mesh mirrors onto itself (copySkinWeights with the option box's
     // plane and direction), two copy from the first to the second.
     cmd(m, "Mirror Skin Weights", "copySkinWeights", {}, QString(), true);
