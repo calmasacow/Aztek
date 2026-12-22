@@ -230,3 +230,28 @@ fn startup_camera_copies_can_be_renamed_and_deleted() {
         assert!(s.run("delete", json!({"args": [source]})).is_err());
     }
 }
+
+#[test]
+fn camera_copies_stay_non_startup_after_reload() {
+    let mut s = Session::new();
+    aztek_scene::cameras::make_defaults(&mut s.graph);
+    let copies = run(&mut s, "duplicate", json!({"args": ["top"], "count": 2}));
+    let copies = copies.as_array().unwrap();
+    assert_eq!(copies.len(), 2);
+    let next = first(run(&mut s, "duplicate", json!({"args": [copies[0]]})));
+    let check = |s: &mut Session| {
+        let mut startup = |name: &str| run(s, "camera", json!({"args": [name], "query": true, "queried": ["startupCamera"]}));
+        assert_eq!(startup("top"), json!(true));
+        for copy in copies {
+            assert_eq!(startup(copy.as_str().unwrap()), json!(false));
+        }
+        assert_eq!(startup(&next), json!(false));
+    };
+    check(&mut s);
+    let (text, warnings) = aztek_scene::ma_file::write_text(&mut s, "copies.ma", None);
+    assert!(warnings.is_empty(), "{warnings:?}");
+    let mut loaded = Session::new();
+    aztek_scene::cameras::make_defaults(&mut loaded.graph);
+    aztek_scene::ma_file::read_text(&mut loaded, &text, false);
+    check(&mut loaded);
+}
