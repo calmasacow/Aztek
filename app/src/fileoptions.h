@@ -8,6 +8,9 @@
 
 namespace az {
 
+QString save_dialog_start(const QString& suggestion);
+void remember_save_folder(const QString& file);
+
 enum class FileAction { Import, ExportAll, ExportSelection };
 
 // The window. `run` imports or exports, through the file browser, as `type` (a File type name).

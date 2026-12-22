@@ -2189,13 +2189,14 @@ bool MainWindow::save_scene(bool as) {
     if (as || f.isEmpty()) {
         // The reference's two scene types; mayaAscii is its default.
         QString filter = f.endsWith(".mb", Qt::CaseInsensitive) ? "mayaBinary (*.mb)" : "mayaAscii (*.ma)";
-        f = QFileDialog::getSaveFileName(this, "Save Scene As", f.isEmpty() ? "untitled.ma" : f, "mayaAscii (*.ma);;mayaBinary (*.mb)", &filter);
+        f = QFileDialog::getSaveFileName(this, "Save Scene As", save_dialog_start(f.isEmpty() ? "untitled.ma" : f), "mayaAscii (*.ma);;mayaBinary (*.mb)", &filter);
         if (f.isEmpty()) return false;
         if (!f.section('/', -1).contains('.')) {
             f += filter.contains("*.mb") ? ".mb" : ".ma";
             // The dialog only asked about the name as typed.
             if (QFile::exists(f) && QMessageBox::warning(this, "Save Scene As", QString("%1 already exists. Do you want to replace it?").arg(f), QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return false;
         }
+        remember_save_folder(f);
     }
     if (!no_prompts_ && !usd_confirm_dirty_layers(this)) return false;
     QString err = take(aztek_file("save", f.toUtf8().constData()));
