@@ -1055,6 +1055,7 @@ public:
         update_video();
         rebuild_strip();
         resize(680, 540);
+        title_->setFocus();
     }
 
     void reject() override {
