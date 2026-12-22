@@ -96,6 +96,14 @@ int main(int argc, char** argv) {
     if (az::save_dialog_start(scene) != QDir(shots).filePath("shot.mb")) return 14;
     az::remember_save_folder(QDir(folder).filePath("new.ma"));
     if (az::save_dialog_start(scene) != QDir(folder).filePath("shot.mb")) return 15;
+    for (const QString& start : {QString(), folder}) {
+        az::browse_file(false, "Import Alembic", start, "Alembic (*.abc)", {}, [](const QString&) {});
+        QFileDialog* plain = nullptr;
+        for (auto* w : QApplication::topLevelWidgets())
+            if (w->isVisible() && (plain = qobject_cast<QFileDialog*>(w))) break;
+        if (!plain || plain->directory().absolutePath() != (start.isEmpty() ? shots : folder)) return 21;
+        plain->reject();
+    }
     az::browse_file_with_options(false, az::FileAction::Import, "Import", {}, "Alembic (*.abc)", {}, [](const QString&) {});
     for (auto* w : QApplication::topLevelWidgets()) {
         if (!w->isVisible()) continue;

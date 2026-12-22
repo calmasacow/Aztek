@@ -291,7 +291,7 @@ void remember_save_folder(const QString& file) {
 
 void browse_file(bool save, const QString& title, const QString& suggestion, const QString& filters, const QString& selected,
                  std::function<void(const QString&)> done) {
-    const QString start = save ? save_dialog_start(suggestion) : suggestion;
+    const QString start = save ? save_dialog_start(suggestion) : (suggestion.isEmpty() ? open_dialog_start() : suggestion);
     // Qt's own dialog: a system one blocks the window it belongs to while it is open.
     auto* d = new QFileDialog(main_window_widget(), title, start, filters);
     d->setOption(QFileDialog::DontUseNativeDialog, true);
