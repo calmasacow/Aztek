@@ -1,7 +1,7 @@
 # In a fresh default workspace, pass --script a MEL file containing
 # python("exec(open('app/tests/right_dock.py').read())");
 # Use isolated preferences. The test resizes both docks and exits the app.
-from PySide6.QtCore import QEventLoop, Qt, QTimer
+from PySide6.QtCore import QEventLoop, QSettings, Qt, QTimer
 from PySide6.QtWidgets import QApplication, QDockWidget, QMainWindow
 
 
@@ -37,7 +37,39 @@ def check_right_dock():
 
     channel.raise_()
     settle()
-    return channel.width() == narrow
+    if channel.width() != narrow:
+        return False
+
+    # Restore a width less than one vertical tab bar above the group minimum.
+    target = max(channel.minimumSizeHint().width(), editor.minimumSizeHint().width()) + 10
+    settings = QSettings()
+    key = "docks/attrDockWidth"
+    settings.setValue(key, target)
+    for _ in range(3):
+        editor.raise_()
+        settle()
+        if editor.width() != target or int(settings.value(key)) != target:
+            return False
+        channel.raise_()
+        settle()
+        if channel.width() != narrow:
+            return False
+
+    window.showNormal()
+    window.resize(window.minimumSizeHint().width() + 40, window.height())
+    settle()
+    settings.setValue(key, 900)
+    editor.raise_()
+    settle()
+    return editor.width() < 900 and int(settings.value(key)) == 900
 
 
-QTimer.singleShot(1000, lambda: QApplication.exit(0 if check_right_dock() else 1))
+def run():
+    status = 1
+    try:
+        status = 0 if check_right_dock() else 1
+    finally:
+        QApplication.exit(status)
+
+
+QTimer.singleShot(1000, run)

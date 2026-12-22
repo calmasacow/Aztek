@@ -79,6 +79,7 @@
 #include <QSpinBox>
 #include <QSplitter>
 #include <QStatusBar>
+#include <QTabBar>
 #include <QTabWidget>
 #include <QTimer>
 #include <QToolBar>
@@ -2571,16 +2572,23 @@ void MainWindow::keep_dock_widths() {
                 if (!d->isVisible() || d->visibleRegion().isEmpty() || d->isFloating() || d->width() == keep->width()) return;
                 keep->applying = true;
                 const int target = keep->width();
-                // resizeDocks counts the vertical tab bar. Measure the difference above
-                // the dock minimum so the minimum cannot hide part of the bar width.
-                if (tabifiedDockWidgets(d).isEmpty()) {
-                    resizeDocks({d}, {target}, Qt::Horizontal);
-                } else {
-                    const int probe = std::max(target, d->minimumSizeHint().width() + 64);
-                    resizeDocks({d}, {probe}, Qt::Horizontal);
-                    layout()->activate();
-                    resizeDocks({d}, {target + probe - d->width()}, Qt::Horizontal);
+                // Measure the adjacent vertical tab bar directly. A trial resize can
+                // hit either layout limit and give a misleading difference.
+                int tabs = 0;
+                if (!tabifiedDockWidgets(d).isEmpty()) {
+                    const QRect dock = d->geometry();
+                    for (auto* bar : findChildren<QTabBar*>(Qt::FindDirectChildrenOnly)) {
+                        const QRect r = bar->geometry();
+                        if (bar->isVisible() && r.top() == dock.top() && r.height() == dock.height() &&
+                            (r.left() == dock.right() + 1 || r.right() + 1 == dock.left())) {
+                            tabs = r.width();
+                            break;
+                        }
+                    }
                 }
+                resizeDocks({d}, {target + tabs}, Qt::Horizontal);
+                // Let Qt clamp to the available space without saving the clamped width.
+                layout()->activate();
                 keep->applying = false;
             });
         });
