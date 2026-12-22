@@ -920,7 +920,10 @@ The plug-in kit's `MFnCamera` reads and sets the eye and aim, compares and copie
 render frusta. The camera shape supplies the lens, clip planes and orthographic width. The view matrix comes from
 `MDagPath::inclusiveMatrixInverse()`. The context overload of `projectionMatrix` and stereo calls remain open.
 
-## The feedback button (07/11/2026)
+## The feedback button (22/12/2026)
+
+The first field opens a browser search across open and closed GitHub issues. A blank search lists all issues.
+Pictures, Video and Scene start collapsed. Folding a section keeps its attachments.
 
 A project feature, not a behaviour of the reference application. "This doesn't feel right!" sits in the shelf tab row's corner, so it stays when tabs scroll, at any window width and with any shelf or menu set. Help has an entry, and `AztekFeedback` is a runtime command. `app/src/feedback.cpp` is the window, `crates/aztek_host/src/feedback.rs` the link and the zip.
 

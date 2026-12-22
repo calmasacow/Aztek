@@ -783,14 +783,33 @@ QString first_video(const QMimeData* d) {
 const int kThumbWidth = 136, kThumbHeight = 84;
 
 // A titled box for one kind of attachment, with a line saying what it does.
+QString issue_search(const QString& terms) {
+    return "https://github.com/srlegrand/Aztek/issues?q=" +
+           QString::fromLatin1(QUrl::toPercentEncoding(("is:issue " + terms).trimmed()));
+}
+
 QFrame* card(QWidget* parent, const QString& title, const QString& about, QVBoxLayout** body) {
     auto* f = new QFrame(parent);
     f->setObjectName("feedbackCard");
     auto* v = new QVBoxLayout(f);
     v->setContentsMargins(10, 8, 10, 10);
     v->setSpacing(6);
-    auto* head = new QLabel(QString("<b>%1</b>").arg(title), f);
+    auto* head = new QToolButton(f);
+    head->setText(title);
+    head->setCheckable(true);
+    head->setAutoRaise(true);
+    head->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    head->setArrowType(Qt::RightArrow);
     v->addWidget(head);
+    auto* contents = new QWidget(f);
+    contents->hide();
+    v->addWidget(contents);
+    QObject::connect(head, &QToolButton::toggled, contents, [head, contents](bool on) {
+        head->setArrowType(on ? Qt::DownArrow : Qt::RightArrow);
+        contents->setVisible(on);
+    });
+    v = new QVBoxLayout(contents);
+    v->setContentsMargins(0, 0, 0, 0);
     if (!about.isEmpty()) {
         auto* line = new QLabel(about, f);
         line->setObjectName("feedbackHint");
@@ -818,6 +837,21 @@ public:
                                  "nothing is public until you press Submit there, and you need a GitHub account to do that.", this);
         intro->setWordWrap(true);
         v->addWidget(intro);
+
+        auto* search = new QLineEdit(this);
+        search->setObjectName("feedbackSearch");
+        search->setPlaceholderText("Search open and closed issues (leave blank to browse)");
+        auto* browse = new QPushButton("Search on GitHub", this);
+        browse->setAutoDefault(false);
+        auto* row = new QHBoxLayout;
+        row->addWidget(search, 1);
+        row->addWidget(browse);
+        v->addLayout(row);
+        connect(search, &QLineEdit::returnPressed, browse, &QPushButton::click);
+        connect(browse, &QPushButton::clicked, this, [this, search] {
+            if (!open_link(issue_search(search->text().trimmed())))
+                QMessageBox::warning(this, "Search Issues", "Could not open GitHub in your browser.");
+        });
 
         title_ = new QLineEdit(this);
         title_->setObjectName("feedbackTitle");
@@ -1017,9 +1051,10 @@ public:
         hint.setColor(QPalette::PlaceholderText, QColor(165, 165, 165));
         text_->setPalette(hint);
         title_->setPalette(hint);
+        search->setPalette(hint);
         update_video();
         rebuild_strip();
-        resize(680, 760);
+        resize(680, 540);
     }
 
     void reject() override {
