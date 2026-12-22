@@ -6,6 +6,7 @@
 #include <QInputDialog>
 #include <QSignalBlocker>
 #include <QScopedValueRollback>
+#include <QScrollArea>
 #include <QFormLayout>
 #include <QCheckBox>
 #include <QDialogButtonBox>
@@ -78,6 +79,7 @@
 #include <QSpinBox>
 #include <QSplitter>
 #include <QStatusBar>
+#include <QTabBar>
 #include <QTabWidget>
 #include <QTimer>
 #include <QToolBar>
@@ -1578,7 +1580,13 @@ void MainWindow::build_docks() {
 
     attr_dock_ = new QDockWidget("Attribute Editor", this);
     attr_dock_->setObjectName("attrDock");
-    attr_dock_->setWidget(new AttributeEditor(attr_dock_));
+    // Tabified docks share a minimum width. Let the editor scroll when narrow so its
+    // menu bar does not hold the Channel Box open at the editor's full width.
+    auto* editorScroll = new QScrollArea(attr_dock_);
+    editorScroll->setFrameShape(QFrame::NoFrame);
+    editorScroll->setWidgetResizable(true);
+    editorScroll->setWidget(new AttributeEditor(editorScroll));
+    attr_dock_->setWidget(editorScroll);
     addDockWidget(Qt::RightDockWidgetArea, attr_dock_);
     tabifyDockWidget(channel_dock_, attr_dock_);
     channel_dock_->raise();
@@ -2533,10 +2541,11 @@ public:
     DockWidth(QDockWidget* d, QString key, int fallback) : QObject(d), dock_(d), key_(std::move(key)), fallback_(fallback) { d->installEventFilter(this); }
     int width() const { return QSettings().value(key_, fallback_).toInt(); }
     bool applying = false;
+    bool active = false;
 
 protected:
     bool eventFilter(QObject*, QEvent* e) override {
-        if (e->type() == QEvent::Resize && !applying && !dock_->isFloating() && dock_->isVisible() && !dock_->visibleRegion().isEmpty()) {
+        if (e->type() == QEvent::Resize && active && !applying && !dock_->isFloating() && dock_->isVisible() && !dock_->visibleRegion().isEmpty()) {
             const int w = static_cast<QResizeEvent*>(e)->size().width();
             if (w > 60) QSettings().setValue(key_, w);
         }
@@ -2556,11 +2565,30 @@ void MainWindow::keep_dock_widths() {
         QDockWidget* d = entry.first;
         auto* keep = new DockWidth(d, "docks/" + d->objectName() + "Width", entry.second);
         connect(d, &QDockWidget::visibilityChanged, this, [this, d, keep](bool on) {
+            // Qt resizes the incoming tab before visibilityChanged. Ignore that temporary width.
+            keep->active = on;
             if (!on || d->isFloating()) return;
             QTimer::singleShot(0, this, [this, d, keep] {
                 if (!d->isVisible() || d->visibleRegion().isEmpty() || d->isFloating() || d->width() == keep->width()) return;
                 keep->applying = true;
-                resizeDocks({d}, {keep->width()}, Qt::Horizontal);
+                const int target = keep->width();
+                // Measure the adjacent vertical tab bar directly. A trial resize can
+                // hit either layout limit and give a misleading difference.
+                int tabs = 0;
+                if (!tabifiedDockWidgets(d).isEmpty()) {
+                    const QRect dock = d->geometry();
+                    for (auto* bar : findChildren<QTabBar*>(Qt::FindDirectChildrenOnly)) {
+                        const QRect r = bar->geometry();
+                        if (bar->isVisible() && r.top() == dock.top() && r.height() == dock.height() &&
+                            (r.left() == dock.right() + 1 || r.right() + 1 == dock.left())) {
+                            tabs = r.width();
+                            break;
+                        }
+                    }
+                }
+                resizeDocks({d}, {target + tabs}, Qt::Horizontal);
+                // Let Qt clamp to the available space without saving the clamped width.
+                layout()->activate();
                 keep->applying = false;
             });
         });
