@@ -2171,7 +2171,7 @@ void MainWindow::open_scene() {
     if (plugin_loaded("objExport")) filter += ";;OBJ (*.obj)";
     if (plugin_loaded("mayaUsdPlugin")) filter += ";;USD Import (*.usd *.usda *.usdc *.usdz)";
     filter += ";;All Files (*)";
-    QString f = QFileDialog::getOpenFileName(this, "Open Scene", QString(), filter);
+    QString f = QFileDialog::getOpenFileName(this, "Open Scene", open_dialog_start(), filter);
     if (!f.isEmpty()) open_file(f);
 }
 

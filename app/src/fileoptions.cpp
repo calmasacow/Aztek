@@ -10,6 +10,7 @@
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QJsonArray>
 #include <QMenuBar>
 #include <QPushButton>
 #include <QScrollArea>
@@ -249,14 +250,43 @@ void file_options_window(QWidget* parent, FileAction action, std::function<void(
     d->raise();
 }
 
+static QString project_root() {
+    const QString root = ask("workspace", QJsonObject{{"query", true}, {"queried", QJsonArray{"rootDirectory"}}}).toString();
+    if (root.isEmpty()) return {};
+    // With no project the host reports the launch directory as the workspace.
+    const QDir dir(root);
+    if (dir == QDir::current() && !dir.exists("workspace.mel") && !dir.exists("scenes")) return {};
+    return QDir::cleanPath(dir.absolutePath());
+}
+
+static QString scene_folder(const QString& root) {
+    if (root.isEmpty() || !QDir(root).exists()) return {};
+    // The Project Window writes "scenes". Imported projects also use "scene".
+    QString rule = ask("workspace", QJsonObject{{"fileRuleEntry", "scenes"}}).toString();
+    if (rule.isEmpty()) rule = ask("workspace", QJsonObject{{"fileRuleEntry", "scene"}}).toString();
+    const QString folder = QDir(root).filePath(rule.isEmpty() ? "scenes" : rule);
+    return QDir(folder).exists() ? QDir::cleanPath(folder) : root;
+}
+
+QString open_dialog_start() {
+    return scene_folder(project_root());
+}
+
 QString save_dialog_start(const QString& suggestion) {
-    const QString folder = QSettings().value("files/lastSaveFolder").toString();
-    if (folder.isEmpty() || !QDir(folder).exists() || suggestion.isEmpty() || QFileInfo(suggestion).isDir()) return suggestion;
-    return QDir(folder).filePath(QFileInfo(suggestion).fileName());
+    if (suggestion.isEmpty() || QFileInfo(suggestion).isDir()) return suggestion;
+    const QString root = project_root();
+    QSettings settings;
+    QString folder = settings.value("files/lastSaveFolder").toString();
+    if (settings.value("files/lastSaveProject").toString() != root || folder.isEmpty() || !QDir(folder).exists())
+        folder = scene_folder(root);
+    return folder.isEmpty() ? suggestion : QDir(folder).filePath(QFileInfo(suggestion).fileName());
 }
 
 void remember_save_folder(const QString& file) {
-    if (!file.isEmpty()) QSettings().setValue("files/lastSaveFolder", QFileInfo(file).absolutePath());
+    if (file.isEmpty()) return;
+    QSettings settings;
+    settings.setValue("files/lastSaveFolder", QFileInfo(file).absolutePath());
+    settings.setValue("files/lastSaveProject", project_root());
 }
 
 void browse_file(bool save, const QString& title, const QString& suggestion, const QString& filters, const QString& selected,
@@ -324,7 +354,7 @@ OptionsPanel panel_for_filter(FileAction action, const QString& filter, QWidget*
 
 void browse_file_with_options(bool save, FileAction action, const QString& title, const QString& suggestion, const QString& filters,
                               const QString& selected, std::function<void(const QString& file)> done) {
-    const QString start = save ? save_dialog_start(suggestion) : suggestion;
+    const QString start = save ? save_dialog_start(suggestion) : (suggestion.isEmpty() ? open_dialog_start() : suggestion);
     auto* d = new QDialog(main_window_widget());
     d->setWindowTitle(title);
     d->resize(1100, 620);

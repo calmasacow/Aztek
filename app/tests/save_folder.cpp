@@ -11,6 +11,14 @@
 #include <QTemporaryDir>
 
 namespace az {
+static QString project;
+static QString rule;
+QJsonValue ask(const QString& name, const QJsonObject& call) {
+    if (name != "workspace") qFatal("Unexpected command");
+    if (call.contains("fileRuleEntry")) return call.value("fileRuleEntry").toString() == "scenes" ? rule : QString();
+    return project;
+}
+
 // These format panels are never requested for Alembic.
 FbxPanel fbx_import_panel(QWidget*) { qFatal("Unexpected FBX import"); }
 FbxPanel fbx_export_panel(QWidget*) { qFatal("Unexpected FBX export"); }
@@ -75,4 +83,23 @@ int main(int argc, char** argv) {
     }
     az::remember_save_folder(dir.filePath("missing/file.ma"));
     if (az::save_dialog_start(scene) != scene) return 5;
+
+    az::project = QDir::currentPath();
+    if (az::save_dialog_start(scene) != scene) return 18;
+    az::remember_save_folder(dir.filePath("first.abc"));
+    az::project = dir.filePath("project");
+    if (!QDir().mkpath(dir.filePath("project/scenes"))) return 19;
+    if (az::open_dialog_start() != dir.filePath("project/scenes")) return 20;
+    az::rule = "shots";
+    const QString shots = QDir(az::project).filePath("shots");
+    if (!QDir().mkpath(shots)) return 13;
+    if (az::save_dialog_start(scene) != QDir(shots).filePath("shot.mb")) return 14;
+    az::remember_save_folder(QDir(folder).filePath("new.ma"));
+    if (az::save_dialog_start(scene) != QDir(folder).filePath("shot.mb")) return 15;
+    az::browse_file_with_options(false, az::FileAction::Import, "Import", {}, "Alembic (*.abc)", {}, [](const QString&) {});
+    for (auto* w : QApplication::topLevelWidgets()) {
+        if (!w->isVisible()) continue;
+        if (auto* fd = w->findChild<QFileDialog*>()) return fd->directory().absolutePath() == shots ? 0 : 16;
+    }
+    return 17;
 }
