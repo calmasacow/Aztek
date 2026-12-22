@@ -970,6 +970,12 @@ pub extern "C" fn aztek_view_render(id: i32) {
     })
 }
 
+/// Leaving the widget clears preselection without moving an active drag.
+#[no_mangle]
+pub extern "C" fn aztek_view_leave(id: i32) -> i32 {
+    with(|h| use_view(h, id, |_, v| v.vp.clear_hover() as i32).unwrap_or(0))
+}
+
 /// Mouse events in physical pixels. kind 0 press, 1 move, 2 release; button 1 left, 2 middle, 3 right; mods bits
 /// 1 shift, 2 ctrl, 4 alt; buttons the held set (bit 1 left, 2 middle, 4 right). Returns 1 to redraw.
 #[no_mangle]
