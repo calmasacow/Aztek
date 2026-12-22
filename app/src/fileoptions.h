@@ -8,6 +8,7 @@
 
 namespace az {
 
+QString open_dialog_start();
 QString save_dialog_start(const QString& suggestion);
 void remember_save_folder(const QString& file);
 
