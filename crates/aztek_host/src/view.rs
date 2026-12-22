@@ -1527,6 +1527,36 @@ impl View {
         self.read_camera(core);
     }
 
+    /// Drop pointer feedback without applying a synthetic move to a drag or stroke.
+    pub(crate) fn leave(&mut self, core: &mut Core) -> bool {
+        let mut changed = self.vp.clear_hover();
+        changed |= self.cube_hover.take().is_some();
+        changed |= core.node_manip.hover.take().is_some();
+        changed |= self.vp.select_brush.take().is_some();
+        changed |= self.soft_cursor.take().is_some();
+        // An active stroke can still use the last hit as its working plane.
+        if self.brush_drag.is_none() && self.groom.is_none() && self.sculpt.is_none() && self.stroke.is_none() && self.attr_stroke.is_none() {
+            changed |= self.vp.brush.take().is_some();
+        }
+
+        // The modelling tools draw placed points first, then the hover preview.
+        let n = self.ts.cut_world.len();
+        let (points, lines) = match self.vp.tool {
+            Tool::MultiCut if self.ts.slice_from.is_none() => (n, n.saturating_sub(1)),
+            Tool::CreatePolygon => (n, n.saturating_sub(1)),
+            Tool::AppendPolygon => (n, 0),
+            Tool::QuadDraw => (self.ts.dots.len(), 0),
+            Tool::CutSew if self.ts.cut_sew.is_none() => (0, 0),
+            Tool::InsertLoop | Tool::OffsetLoop | Tool::TargetWeld => (0, 0),
+            _ => return changed,
+        };
+        changed |= self.vp.tool_points.len() > points || self.vp.tool_lines.len() > lines || !self.vp.tool_texts.is_empty();
+        self.vp.tool_points.truncate(points);
+        self.vp.tool_lines.truncate(lines);
+        self.vp.tool_texts.clear();
+        changed
+    }
+
     /// kind: 0 press, 1 move, 2 release. button: 1 left, 2 middle, 3 right (0 on moves). buttons: held, bit per button.
     /// Returns whether the view should redraw.
     pub fn mouse(&mut self, core: &mut Core, kind: i32, button: i32, px: DVec2, mods: i32, buttons: i32) -> bool {
@@ -3127,5 +3157,85 @@ mod reflector_tests {
         aztek_scene::ma_file::open_scene(&mut s, path).expect("open the reflections example");
         let items = crate::viewport::gather(&mut s.graph);
         assert_ne!(ground_reflector(&items).0, NO_NODE);
+    }
+}
+
+#[cfg(all(test, target_os = "linux", target_pointer_width = "64"))]
+#[test]
+#[ignore = "requires an isolated X11 display with Vulkan"]
+fn leave_preserves_the_last_real_move_on_release() {
+    use crate::{aztek_view_create, aztek_view_destroy, aztek_view_leave, aztek_view_mouse, use_view, with, PLATFORM_XLIB};
+    use std::ffi::{c_char, c_void};
+    use std::ptr::null_mut;
+
+    // Keep the X connection alive until the host destroys its surface.
+    let x = unsafe { libloading::Library::new("libX11.so.6").unwrap() };
+    let (display, window) = unsafe {
+        type Display = *mut c_void;
+        let open = x.get::<unsafe extern "C" fn(*const c_char) -> Display>(b"XOpenDisplay").unwrap();
+        let root = x.get::<unsafe extern "C" fn(Display) -> u64>(b"XDefaultRootWindow").unwrap();
+        let create = x.get::<unsafe extern "C" fn(Display, u64, i32, i32, u32, u32, u32, u64, u64) -> u64>(b"XCreateSimpleWindow").unwrap();
+        let map = x.get::<unsafe extern "C" fn(Display, u64) -> i32>(b"XMapWindow").unwrap();
+        let sync = x.get::<unsafe extern "C" fn(Display, i32) -> i32>(b"XSync").unwrap();
+        let d = open(std::ptr::null());
+        assert!(!d.is_null());
+        let w = create(d, root(d), 0, 0, 640, 480, 0, 0, 0);
+        map(d, w);
+        sync(d, 0);
+        (d, w)
+    };
+    let id = aztek_view_create(PLATFORM_XLIB, display, window, null_mut(), 640, 480, 1.0, c"persp".as_ptr());
+    assert_ne!(id, 0);
+    with(|h| use_view(h, id, |core, v| {
+        core.exec("polyCube", json!({"name": "leaveCube"})).unwrap();
+        v.vp.rect = [0.0, 0.0, 640.0, 480.0];
+        v.vp.tool = Tool::Move;
+        v.vp.drag = Some(Drag {
+            handle: Handle::Axis(0), start: DVec2::new(320.0, 240.0), pivot: DVec3::ZERO,
+            applied: false, components: false, choose_axis: false, targets: vec!["leaveCube".into()],
+            snap_points: vec![], snap_curves: vec![], start_rotate: None, start_scale: None,
+        });
+    }).unwrap());
+    assert_eq!(aztek_view_mouse(id, 1, 0, 370.0, 240.0, 0, 1), 1);
+    let translation = || with(|h| h.core.s.run("getAttr", json!({"args": ["leaveCube.tx"]})).unwrap());
+    let preview = translation();
+    assert_ne!(preview, json!(0.0));
+    with(|h| use_view(h, id, |_, v| {
+        assert!(v.vp.drag.as_ref().unwrap().applied);
+        v.vp.hover_comp = Some((1, ComponentMode::Face, 0));
+        v.cube_hover = Some(crate::view_cube::Part::Home);
+        v.vp.select_brush = Some((DVec2::ZERO, 12.0));
+        v.soft_cursor = Some(DVec2::ZERO);
+    }).unwrap());
+    assert_eq!(aztek_view_leave(id), 1);
+    assert_eq!(aztek_view_leave(id), 0);
+    assert_eq!(translation(), preview);
+    assert_eq!(aztek_view_mouse(id, 2, 1, 900.0, 240.0, 0, 0), 1);
+    assert_eq!(translation(), preview);
+    with(|h| use_view(h, id, |_, v| {
+        assert!(v.vp.hover_comp.is_none() && v.cube_hover.is_none());
+        assert!(v.vp.select_brush.is_none() && v.soft_cursor.is_none());
+        assert!(v.vp.drag.is_none());
+        v.vp.tool = Tool::QuadDraw;
+        v.ts.dots.push(DVec3::ZERO);
+        v.vp.tool_points = vec![(DVec3::ZERO, [255; 4]), (DVec3::X, [255; 4])];
+    }).unwrap());
+    assert_eq!(aztek_view_leave(id), 1);
+    with(|h| use_view(h, id, |_, v| assert_eq!(v.vp.tool_points.len(), 1)).unwrap());
+    with(|h| use_view(h, id, |core, v| {
+        core.node_manip.hover = Some("radius".into());
+        v.vp.brush = Some((DVec3::ZERO, DVec3::Y));
+        v.vp.tool = Tool::InsertLoop;
+        v.vp.tool_lines.push((DVec3::X, DVec3::Y, [255; 4]));
+    }).unwrap());
+    assert_eq!(aztek_view_leave(id), 1);
+    with(|h| use_view(h, id, |core, v| {
+        assert!(core.node_manip.hover.is_none() && v.vp.brush.is_none());
+        assert!(v.vp.tool_lines.is_empty());
+    }).unwrap());
+    aztek_view_destroy(id);
+    unsafe {
+        let close = x.get::<unsafe extern "C" fn(*mut c_void) -> i32>(b"XCloseDisplay").unwrap();
+        close(display);
     }
 }

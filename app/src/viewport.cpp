@@ -502,6 +502,7 @@ void ViewportWidget::mouseDoubleClickEvent(QMouseEvent* e) {
 }
 
 void ViewportWidget::leaveEvent(QEvent*) {
+    flush_move();
     if (id_ && aztek_view_leave(id_)) update();
 }
 
