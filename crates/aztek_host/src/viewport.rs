@@ -883,6 +883,13 @@ const UNSEL_EDGE: [u8; 4] = [40, 70, 200, 255];
 const UV_POINT: [u8; 4] = [200, 60, 220, 255];
 
 impl Viewport {
+    pub fn clear_hover(&mut self) -> bool {
+        let changed = self.hover.is_some() || self.hover_comp.is_some();
+        self.hover = None;
+        self.hover_comp = None;
+        changed
+    }
+
     fn mesh_passes(&self, shaded: bool) -> (bool, bool) {
         let surface = !self.wireframe && shaded;
         (surface, shaded && self.planar.is_none() && !self.back)

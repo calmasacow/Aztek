@@ -502,8 +502,8 @@ void ViewportWidget::mouseDoubleClickEvent(QMouseEvent* e) {
 }
 
 void ViewportWidget::leaveEvent(QEvent*) {
-    // Drop the pre-selection highlight: a move far outside the view picks nothing.
-    if (id_ && aztek_view_mouse(id_, 1, 0, -1e6, -1e6, 0, 0)) update();
+    flush_move();
+    if (id_ && aztek_view_leave(id_)) update();
 }
 
 void ViewportWidget::wheelEvent(QWheelEvent* e) {

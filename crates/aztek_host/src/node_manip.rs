@@ -74,7 +74,7 @@ pub struct State {
     pub world: bool,
     /// The channel highlighted: a middle drag anywhere takes its handle.
     pub active_attr: Option<String>,
-    hover: Option<String>,
+    pub(crate) hover: Option<String>,
     grab: Option<Grab>,
 }
 
