@@ -890,6 +890,11 @@ impl Viewport {
         changed
     }
 
+    fn mesh_passes(&self, shaded: bool) -> (bool, bool) {
+        let surface = !self.wireframe && shaded;
+        (surface, shaded && self.planar.is_none() && !self.back)
+    }
+
     pub fn new(kind: CamKind) -> Viewport {
         Viewport {
             lit: None,
@@ -1677,6 +1682,7 @@ impl Viewport {
                     self.mats.members.get(&src).cloned().unwrap_or_default()
                 })
             };
+            let (surface, face_tint) = self.mesh_passes(style.shaded);
             let entry = self.meshes.get_mut(&it.shape).unwrap();
             let mut bh = DefaultHasher::new();
             (entry.topology_gen, entry.smooth).hash(&mut bh);
@@ -1847,7 +1853,7 @@ impl Viewport {
                 }
                 (!ti.is_empty()).then(|| (gpu.buffer_with(vk::BufferUsageFlags::INDEX_BUFFER, &ti), ti.len() as u32))
             };
-            if !self.wireframe && !painted && style.shaded {
+            if surface && !painted {
                 if let Some((vb, ib, n)) = &entry.tris {
                     let (ib, n) = match &partial {
                         Some((pb, pn)) => (pb, pn),
@@ -1997,7 +2003,10 @@ impl Viewport {
                             gpu.drop_buffer(b);
                         }
                     }
-                    if !planar && !self.back {
+                }
+            }
+            if face_tint && !painted {
+                if let Some((vb, _, _)) = &entry.tris {
                     if let Some((ti, tn)) = &entry.mirror_tint {
                         r.bind(gpu, Kind::Tint);
                         r.push(gpu, &push(mvp, world, view, [0.2, 0.6, 1.0, 0.45], self.cam.component_bias(2e-4), 1.0));
@@ -2007,7 +2016,6 @@ impl Viewport {
                         r.bind(gpu, Kind::Tint);
                         r.push(gpu, &push(mvp, world, view, [1.0, 0.45, 0.05, 0.45], self.cam.component_bias(2e-4), 1.0));
                         r.draw(gpu, vb, Some((ti, *tn)), 0);
-                    }
                     }
                 }
             }
@@ -5116,4 +5124,19 @@ mod shadow_cast_tests {
         assert!(skip.contains(&glass));
         assert_eq!(skip.len(), 1);
     }
+}
+
+#[cfg(test)]
+#[test]
+fn wireframe_keeps_selected_faces_without_drawing_the_surface() {
+    let mut vp = Viewport::new(CamKind::Persp);
+    assert_eq!(vp.mesh_passes(true), (true, true));
+    vp.wireframe = true;
+    assert_eq!(vp.mesh_passes(true), (false, true));
+    assert_eq!(vp.mesh_passes(false), (false, false));
+    vp.planar = Some(DMat4::IDENTITY);
+    assert_eq!(vp.mesh_passes(true), (false, false));
+    vp.planar = None;
+    vp.back = true;
+    assert_eq!(vp.mesh_passes(true), (false, false));
 }
