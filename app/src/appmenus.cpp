@@ -2060,6 +2060,199 @@ void MainWindow::object_marking_items(const QString& hit, QPoint, QList<MarkItem
                       for (const QJsonValue& s : ask("listRelatives", QJsonObject{{"args", QJsonArray{hit}}, {"shapes", true}}).toArray()) exec("setAttr", args(QJsonArray{s.toString() + ".dispHull", true}));
                   }},
                  {"Curve Point", 4, curve_kind("curveParameterPoint")}};
+    } else if (shape_type == "nurbsSurface") {
+        // The NURBS surface object marking menu: surface component modes round the compass and the object menu below.
+        auto surface_to = [mode_to](const char* mask) {
+            const QString flag = QString::fromLatin1(mask);
+            return [mode_to, flag] {
+                mode_to("vertex")();
+                exec("selectType", QJsonObject{{"allComponents", false}});
+                exec("selectType", QJsonObject{{flag, true}});
+                Host::get()->poke();
+            };
+        };
+        auto leaf = [](const QString& label, std::function<void()> fn, bool enabled = true) {
+            MarkItem m;
+            m.label = label;
+            m.fn = std::move(fn);
+            m.enabled = enabled;
+            if (!enabled) m.tip = QStringLiteral("Not implemented yet");
+            return m;
+        };
+        auto menu = [](const QString& label, const QList<MarkItem>& sub, bool separator = false) {
+            MarkItem m;
+            m.label = label;
+            m.dir = -1;
+            m.sub = sub;
+            m.separator = separator;
+            return m;
+        };
+        auto rule = [](MarkItem m) {
+            m.separator = true;
+            return m;
+        };
+
+        items = {{"Isoparm", 0, surface_to("isoparm")},
+                 {"Object Mode", 1, mode_to("object")},
+                 {"Hull", 2, surface_to("hull")},
+                 {"Surface UV", 3, surface_to("surfaceUV")},
+                 {"Surface Point", 4, surface_to("surfaceParameterPoint")},
+                 {"Surface Patch", 5, surface_to("surfaceFace")},
+                 {"Control Vertex", 6, surface_to("controlVertex")}};
+
+        MarkItem header = leaf(hit.section('|', -1) + "...", [hit] {
+            exec("select", args(QJsonArray{hit}));
+        });
+        items.append(header);
+        items.append(leaf("Select", [mode_to] { mode_to("object")(); }));
+        items.append(leaf("Select All", [] { mel("SelectAll;"); }));
+        items.append(leaf("Deselect All", [] { exec("select", QJsonObject{{"clear", true}}); }));
+        items.append(leaf("Select Hierarchy", [hit] {
+            exec("select", args(QJsonArray{hit}));
+            exec("selectHierarchy");
+        }));
+        items.append(leaf("Invert Selection", [] { exec("invertSelection"); }));
+
+        // Select Similar: the objects of the object's type, with its option box at the right. The hit stays part of a
+        // multiple selection, so both paths keep the selection and run on it; an unselected hit is selected first.
+        auto hit_selected = [hit] {
+            for (const QJsonValue& s : state()["selection"].toArray())
+                if (s.toString().section('.', 0, 0) == hit) return true;
+            return false;
+        };
+        auto select_hit_if_needed = [hit, hit_selected] {
+            if (!hit_selected()) exec("select", args(QJsonArray{hit}));
+        };
+        auto select_similar = [select_hit_if_needed] {
+            select_hit_if_needed();
+            exec("selectSimilar", OptionsDialog::saved("selectSimilar"));
+        };
+        MarkItem similar = leaf("Select Similar", select_similar);
+        similar.option = [select_hit_if_needed] {
+            select_hit_if_needed();
+            OptionsDialog::open("selectSimilar", "Select Similar");
+        };
+        items.append(similar);
+
+        items.append(leaf("Make Live", [this, hit] {
+            exec("makeLive", args(QJsonArray{hit}));
+            sync_status_line();
+        }));
+
+        const QJsonArray hist = ask("listHistory", args(QJsonArray{hit})).toArray();
+        const QJsonArray future = ask("listHistory", QJsonObject{{"args", QJsonArray{hit}}, {"future", true}}).toArray();
+        auto related = [hit, shapes](const QJsonArray& list) {
+            QJsonArray out;
+            for (const QJsonValue& h : list) {
+                const QString n = h.toString();
+                if (n == hit || shapes.contains(n) || n.isEmpty() || out.contains(n)) continue;
+                out.append(n);
+            }
+            return out;
+        };
+        const QJsonArray up = related(hist), down = related(future);
+        auto select_nodes = [](const QJsonArray& list) {
+            return [list] {
+                if (!list.isEmpty()) exec("select", args(list));
+            };
+        };
+        QJsonArray both = up;
+        for (const QJsonValue& v : down)
+            if (!both.contains(v)) both.append(v);
+        QList<MarkItem> dg = {leaf("Upstream", select_nodes(up), !up.isEmpty()),
+                              leaf("Downstream", select_nodes(down), !down.isEmpty()),
+                              leaf("Both", select_nodes(both), !both.isEmpty())};
+        items.append(menu("DG Traversal", dg, true));
+
+        auto input_items = [this](const QJsonArray& list) {
+            QList<MarkItem> out;
+            for (const QJsonValue& v : list) {
+                if (out.size() >= 8) break;
+                const QString node = v.toString();
+                MarkItem m;
+                m.label = node;
+                m.fn = [this, node] {
+                    exec("select", args(QJsonArray{node}));
+                    show_attribute_editor();
+                };
+                out.append(m);
+            }
+            if (out.isEmpty()) {
+                MarkItem none;
+                none.label = QStringLiteral("No Inputs");
+                none.enabled = false;
+                none.tip = QStringLiteral("Not implemented yet");
+                out.append(none);
+            }
+            return out;
+        };
+        items.append(menu("Inputs", input_items(up)));
+        items.append(menu("Outputs", input_items(down)));
+
+        QList<MarkItem> paint = {
+            leaf("Paint Selection Tool", [this] { set_tool("paintSelect"); }),
+            leaf("3D Paint Tool...", {}, false),
+            leaf("Sculpt Geometry Tool", {}, false),
+        };
+        items.append(menu("Paint", paint));
+
+        auto metadata = [hit] {
+            mel(QString("if (!`exists createEditMetadataWindow`) catchQuiet(`source \"editMetadataWindow\"`); if (`exists createEditMetadataWindow`) createEditMetadataWindow(\"%1\");").arg(hit));
+        };
+        QList<MarkItem> meta = {leaf("Edit Metadata...", metadata), leaf("Visualize Metadata...", {}, false)};
+        items.append(menu("Metadata", meta));
+
+        auto template_hit = [hit](bool on) {
+            return [hit, on] {
+                exec("toggle", QJsonObject{{"args", QJsonArray{hit}}, {"template", true}, {"state", on}});
+                Host::get()->poke();
+            };
+        };
+        auto box_hit = [hit](bool on) {
+            return [hit, on] {
+                exec("setAttr", QJsonObject{{"args", QJsonArray{hit + ".overrideEnabled", on}}});
+                exec("setAttr", QJsonObject{{"args", QJsonArray{hit + ".overrideLevelOfDetail", on ? 1 : 0}}});
+                Host::get()->poke();
+            };
+        };
+        QList<MarkItem> actions = {
+            leaf("Template", template_hit(true)),
+            leaf("Untemplate", template_hit(false)),
+            leaf("Unparent", [hit] { exec("parent", QJsonObject{{"args", QJsonArray{hit}}, {"world", true}}); }),
+            leaf("Bounding Box", box_hit(true)),
+            leaf("No Bounding Box", box_hit(false)),
+        };
+        items.append(menu("Actions", actions));
+
+        items.append(menu("Time Editor", {leaf("Create Clip", {}, false), leaf("Create Track", {}, false), leaf("Open Time Editor", {}, false)}));
+        items.append(menu("Scene Assembly", {leaf("Create Assembly", {}, false), leaf("Open Assembly...", {}, false)}, true));
+        items.append(rule(leaf("Material Attributes...", [this, hit] { material_attributes(hit); })));
+
+        QList<MarkItem> new_materials;
+        for (const auto& m : material_types())
+            new_materials.append(leaf(m.first, [this, hit, type = m.second] { assign_new_material_type(hit, type); }));
+        items.append(menu("Assign New Material", new_materials, true));
+
+        MarkItem no_favorite;
+        no_favorite.label = "No Favorite Materials";
+        no_favorite.enabled = false;
+        no_favorite.tip = QStringLiteral("Not implemented yet");
+        items.append(menu("Assign Favorite Material", {no_favorite}));
+
+        QList<MarkItem> existing;
+        for (const QJsonValue& v : ask("ls", QJsonObject{{"materials", true}}).toArray()) {
+            const QString mat = v.toString();
+            existing.append(leaf(mat, [this, hit, mat] { assign_existing_material(hit, mat); }));
+        }
+        if (existing.isEmpty()) {
+            MarkItem none;
+            none.label = "No Materials";
+            none.enabled = false;
+            none.tip = QStringLiteral("Not implemented yet");
+            existing.append(none);
+        }
+        items.append(menu("Assign Existing Material", existing));
+        return;
     } else {
         // UV opens to UV and UV Shell, as the reference's.
         QList<MarkItem> uv = {{"UV", 2, mode_to("uv")}, {"UV Shell", 4, mode_to("uvShell")}};

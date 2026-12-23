@@ -912,6 +912,36 @@ Shallower than the reference:
 - The Wireframe Color window's Index row sets drawing overrides on what is selected: unverified whether that is what the reference's does.
 - A wheel over a combo box in the Attribute Editor changes it, which is how Qt behaves and predates this.
 
+### NURBS surface marking menu (23/12/2026, #2111)
+
+Right-clicking a NURBS surface opens its own object marking menu instead of the generic mesh one. The compass shows
+Isoparm north, Object Mode north-east, Hull east, Surface UV south-east, Surface Point south, Surface Patch south-west
+and Control Vertex west, with north-west empty. The lower list carries the object name header and the reference's
+selection, history and material commands in order: Select, Select All, Deselect All, Select Hierarchy, Invert
+Selection, Select Similar with its option box, Make Live, then DG Traversal, Inputs, Outputs, Paint, Metadata, Actions,
+Time Editor, Scene Assembly, Material Attributes..., Assign New Material, Assign Favorite Material and Assign Existing
+Material, with the same grouping and separators. Submenus open nested marking menus. Time Editor, Scene Assembly and
+favorite materials have no host feature yet, so their entries stay greyed out; Assign New Material lists the materials
+the interface can make and Assign Existing Material lists the scene's materials. The mesh and NURBS curve marking menus
+are unchanged.
+
+The compass items enter Vertex component mode with the surface pick mask set: Control Vertex, Hull, Isoparm, Surface
+Patch, Surface Point and Surface UV are distinct modes over the NURBS surface's CVs and components, and Object Mode
+returns to objects. Views pick surface CVs, hull segments as their whole row or column of CVs, isoparms, patches and
+surface points in those modes. `selectSimilar`
+selects other objects of the selected object's type, or the last object's unless `-allSelected` is off, and has an
+Options window with All selected. `makeLive` accepts a NURBS surface as well as a mesh.
+
+Checked by `crates/aztek_host/tests/issues_2111.rs` (mode flags, component picks, `selectSimilar`, `makeLive`) and the
+built app under a display with `tools/ui_checks/nurbs_surface_marking_menu.py` (labels, compass/list layout, all compass
+modes, lower-list selection, Select Similar option window, Make Live and every submenu). The screenshot is
+`docs/issues/2111-nurbs-surface-marking-menu.png`.
+
+Unverified: the issue had no image attachment, so the layout follows the issue's written order and the reference's
+documented marking menu; the exact inner entries of DG Traversal, Inputs, Outputs, Paint, Metadata and Actions are not
+compared with a reference capture. Surface point and UV component names use `.uv[u][v]` and are unverified against the
+reference.
+
 ### Default cameras (22/12/2026)
 
 `persp`, `top`, `front` and `side` with `perspShape` and the rest, in every new scene from start-up, with the positions, centres of interest, `.rnd`, image names and home commands a new scene saved by the reference holds (checked against the reference-written files in `tests/data/ref_files`). The camera shape has the node reference's stored attributes by long and short name, read and written in `.ma`; those past the view's own are kept and don't yet change a view. They can't be deleted until `camera -e -startupCamera false`. Duplicates are ordinary cameras and can be renamed and deleted.

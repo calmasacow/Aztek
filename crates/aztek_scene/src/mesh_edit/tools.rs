@@ -250,7 +250,9 @@ fn live_meshes(s: &Session, names: &[String]) -> CmdResult<Vec<crate::NodeId>> {
     let mut list = Vec::new();
     for n in names {
         let Some(id) = s.graph.find(n)? else { fail!("makeLive: no object named {n}") };
-        let Some(m) = components::as_mesh(&s.graph, id) else { fail!("makeLive: {n} can't be made live: only meshes can") };
+        let Some(m) = components::as_mesh(&s.graph, id).or_else(|| crate::surfaces::as_surface(&s.graph, id)) else {
+            fail!("makeLive: {n} can't be made live: only meshes and NURBS surfaces can")
+        };
         if !list.contains(&m) {
             list.push(m);
         }
@@ -450,7 +452,7 @@ pub fn register(c: &mut Commands<Session>) {
     c.register(
         Cmd::new(
             "makeLive",
-            "Make meshes the live surface: Quad Draw and the snap to live draw on it. -none clears it; -e -ao adds, -e -ro takes off. \
+            "Make meshes or NURBS surfaces the live surface: Quad Draw and the snap to live draw on it. -none clears it; -e -ao adds, -e -ro takes off. \
              Each set made live is remembered in a registry of -registrySize entries, newest first; -registry n makes one live again.",
             make_live,
         )

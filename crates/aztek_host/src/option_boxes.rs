@@ -76,6 +76,7 @@ fn world_up() -> Value {
 /// The rows for a command's option box; empty when it has no layout of its own.
 pub fn rows(command: &str) -> Vec<Value> {
     match command {
+        "selectSimilar" => vec![b("allSelected", "All selected", true)],
         // Constrain
         "parentConstraint" => vec![b("maintainOffset", "Maintain offset", true), skip("skipTranslate", "Translate"), skip("skipRotate", "Rotate"), f("weight", "Weight", 1.0)],
         "pointConstraint" => vec![b("maintainOffset", "Maintain offset", false), v3("offset", "Offset", [0.0; 3]), skip("skip", "Constraint axes"), f("weight", "Weight", 1.0)],

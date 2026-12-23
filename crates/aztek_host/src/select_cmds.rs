@@ -108,7 +108,11 @@ const COMPONENT_MASKS: &[(&str, &str, &str)] = &[
 ];
 
 /// The component kinds Aztek's component modes stand for: these switch the mode and are read back from it.
-const MODE_KINDS: &[&str] = &["controlVertex", "vertex", "polymeshVertex", "edge", "polymeshEdge", "facet", "polymeshFace", "polymeshUV", "polymeshVtxFace", "meshUVShell", "editPoint", "curveParameterPoint"];
+const MODE_KINDS: &[&str] = &[
+    "controlVertex", "vertex", "polymeshVertex", "edge", "polymeshEdge", "facet", "polymeshFace", "polymeshUV",
+    "polymeshVtxFace", "meshUVShell", "editPoint", "curveParameterPoint", "hull", "isoparm", "surfaceFace",
+    "surfaceParameterPoint", "surfaceUV",
+];
 
 /// The point masks, on in component mode as the reference starts.
 const POINT_MASKS: &[&str] = &["controlVertex", "vertex", "polymeshVertex", "latticePoint", "particle", "nParticle", "subdivMeshPoint"];

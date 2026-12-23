@@ -9,7 +9,7 @@ use aztek_geo::bvh::MeshBvh;
 use aztek_geo::render_mesh::{build_render_mesh, RenderMeshOptions};
 use aztek_geo::{Index, Mesh};
 use aztek_scene::component_pick::{self, Screen};
-use aztek_scene::components::{self, ComponentMode};
+use aztek_scene::components::{self, ComponentMode, SurfaceKind};
 use aztek_scene::draw_style as ds;
 use aztek_scene::graph::Graph;
 use aztek_scene::mesh_nodes::MeshNode;
@@ -3211,13 +3211,18 @@ impl Viewport {
         best.map(|b| b.1)
     }
 
-    /// The CV of a hilited curve or surface nearest a pixel.
+    /// The CV of a hilited curve or surface nearest a pixel. Surfaces only pick CVs in Control Vertex mode.
     fn pick_cv(&self, g: &Graph, px: DVec2) -> Option<(NodeId, usize)> {
         let screen = self.screen();
         let sel = g.selection();
+        let surface_kind = components::surface_kind(g);
+        let surface_cvs = surface_kind == SurfaceKind::ControlVertex;
         let mut best: Option<(f64, NodeId, usize)> = None;
-        for (shape, xf, cvs, _) in curve_cvs(g) {
+        for (shape, xf, cvs, stride) in curve_cvs(g) {
             if (!sel.contains(&xf) && !sel.contains(&shape)) || components::is_whole(g, xf) {
+                continue;
+            }
+            if stride.is_some() && !surface_cvs {
                 continue;
             }
             for (i, p) in cvs.iter().enumerate() {
@@ -3229,6 +3234,161 @@ impl Viewport {
             }
         }
         best.map(|b| (b.1, b.2))
+    }
+
+    /// The selected, visible NURBS surface under a pixel, in world space, with where it was clicked.
+    fn raycast_selected_surface(&mut self, s: &Session, items: &[DrawItem], px: DVec2) -> Option<(NodeId, DVec3)> {
+        let g = &s.graph;
+        let sel = g.selection();
+        let mut shapes: Vec<NodeId> = Vec::new();
+        let mut candidates: Vec<DrawItem> = Vec::new();
+        for it in items {
+            if !surfaces::is_surface(g, it.shape) || (!sel.contains(&it.xf) && !sel.contains(&it.shape)) || components::is_whole(g, it.xf) {
+                continue;
+            }
+            shapes.push(it.shape);
+            candidates.push(DrawItem { shape: it.shape, xf: it.xf, world: it.world, mesh: it.mesh.clone(), smooth: 0 });
+        }
+        if candidates.is_empty() {
+            return None;
+        }
+        let (i, _, at) = self.raycast(&candidates, px)?;
+        Some((shapes[i], at))
+    }
+
+    /// Where a click picks an isoparm: the visible U or V isoparm nearest the pixel, else the U isoparm at the point
+    /// clicked on the surface.
+    fn pick_surface_isoparm(&mut self, s: &Session, items: &[DrawItem], px: DVec2) -> Option<String> {
+        let g = &s.graph;
+        let sel = g.selection();
+        let screen = self.screen();
+        let mut best: Option<(f64, String)> = None;
+        for id in g.nodes() {
+            let Some(n) = g.node(id) else { continue };
+            if !n.ty().is_a("nurbsSurface") || n.bool(DagNode::INTERMEDIATE_OBJECT) || !visible(g, id) {
+                continue;
+            }
+            let xf = aztek_scene::dag::transform_of(g, id);
+            if (!sel.contains(&xf) && !sel.contains(&id)) || components::is_whole(g, xf) {
+                continue;
+            }
+            let Some(surf) = surfaces::drawn_surface(n) else { continue };
+            let path = components::display_path(g, id);
+            let nearest = |curve: &aztek_geo::nurbs::NurbsCurve, name: String, best: &mut Option<(f64, String)>| {
+                let pts = curve.tessellate(24);
+                for w in pts.windows(2) {
+                    let Some((a, b)) = screen.project_segment(w[0], w[1]) else { continue };
+                    let d = seg_distance(px, a, b);
+                    if d < 10.0 && best.as_ref().is_none_or(|x| d < x.0) {
+                        *best = Some((d, name.clone()));
+                    }
+                }
+            };
+            for u in surf.params_u(1) {
+                nearest(&surf.iso_u(u), format!("{path}.u[{}]", aztek_scene::nurbs_components::param_text(u)), &mut best);
+            }
+            for v in surf.params_v(1) {
+                nearest(&surf.iso_v(v), format!("{path}.v[{}]", aztek_scene::nurbs_components::param_text(v)), &mut best);
+            }
+        }
+        if let Some((_, name)) = best {
+            return Some(name);
+        }
+        let (shape, at) = self.raycast_selected_surface(s, items, px)?;
+        let surf = surfaces::drawn_surface(g.node(shape)?)?;
+        let (u, _) = surf.closest_point(at);
+        Some(format!("{}.u[{}]", components::display_path(g, shape), aztek_scene::nurbs_components::param_text(u)))
+    }
+
+    /// A surface patch or surface point/UV under the pixel, by its parameter at the ray hit.
+    fn pick_surface_at(&mut self, s: &Session, items: &[DrawItem], px: DVec2, kind: SurfaceKind) -> Option<String> {
+        let (shape, at) = self.raycast_selected_surface(s, items, px)?;
+        let g = &s.graph;
+        let surf = surfaces::drawn_surface(g.node(shape)?)?;
+        let (u, v) = surf.closest_point(at);
+        let path = components::display_path(g, shape);
+        match kind {
+            SurfaceKind::SurfacePatch => {
+                let (ulo, uhi) = surf.domain_u();
+                let (vlo, vhi) = surf.domain_v();
+                let su = surf.spans_u().max(1) as f64;
+                let sv = surf.spans_v().max(1) as f64;
+                let iu = (((u - ulo) / (uhi - ulo).max(1e-12)) * su).floor().clamp(0.0, su - 1.0) as u32;
+                let iv = (((v - vlo) / (vhi - vlo).max(1e-12)) * sv).floor().clamp(0.0, sv - 1.0) as u32;
+                Some(format!("{path}.sf[{iu}][{iv}]"))
+            }
+            SurfaceKind::SurfacePoint | SurfaceKind::SurfaceUv => {
+                let id = aztek_scene::nurbs_components::surface_point_id_on(surf, u, v);
+                let name = aztek_scene::nurbs_components::format_id(g, shape, id)?;
+                Some(format!("{path}.{name}"))
+            }
+            _ => None,
+        }
+    }
+
+    /// A hull segment under a pixel: the row or column of CVs connected by that hull. Hulls run along U at a fixed
+    /// V and along V at a fixed U, wrapping on a periodic direction as the drawn hull does. Only the nearest segment
+    /// is kept; its row or column names are built once.
+    fn pick_surface_hull(&self, g: &Graph, px: DVec2) -> Option<Vec<String>> {
+        #[derive(Clone, Copy)]
+        enum Axis {
+            U,
+            V,
+        }
+        let screen = self.screen();
+        let sel = g.selection();
+        let mut best: Option<(f64, NodeId, Axis, usize, usize, usize)> = None;
+        for (shape, xf, cvs, stride) in curve_cvs(g) {
+            let Some(nv) = stride.filter(|&n| n > 0) else { continue };
+            if (!sel.contains(&xf) && !sel.contains(&shape)) || components::is_whole(g, xf) {
+                continue;
+            }
+            let nu = cvs.len() / nv;
+            if nu == 0 {
+                continue;
+            }
+            let Some(n) = g.node(shape) else { continue };
+            let Some(surf) = surfaces::drawn_surface(n) else { continue };
+            let mut consider = |a: DVec3, b: DVec3, axis: Axis, index: usize| {
+                let Some((pa, pb)) = screen.project_segment(a, b) else { return };
+                let d = seg_distance(px, pa, pb);
+                if d < 10.0 && best.as_ref().is_none_or(|b| d < b.0) {
+                    best = Some((d, shape, axis, index, nu, nv));
+                }
+            };
+            for u in 0..nu {
+                let ends = if surf.form_v != aztek_geo::nurbs::Form::Open { nv } else { nv.saturating_sub(1) };
+                for v in 0..ends {
+                    let a = cvs[u * nv + v];
+                    let b = cvs[u * nv + (v + 1) % nv];
+                    consider(a, b, Axis::V, u);
+                }
+            }
+            for v in 0..nv {
+                let ends = if surf.form_u != aztek_geo::nurbs::Form::Open { nu } else { nu.saturating_sub(1) };
+                for u in 0..ends {
+                    let a = cvs[u * nv + v];
+                    let b = cvs[((u + 1) % nu) * nv + v];
+                    consider(a, b, Axis::U, v);
+                }
+            }
+        }
+        let (_, shape, axis, index, nu, nv) = best?;
+        let path = components::display_path(g, shape);
+        Some(match axis {
+            Axis::U => (0..nu).map(|u| cv_name(&path, u * nv + index, Some(nv))).collect(),
+            Axis::V => (0..nv).map(|v| cv_name(&path, index * nv + v, Some(nv))).collect(),
+        })
+    }
+
+    /// The surface component under a pixel, in the surface mode picked by selectType.
+    fn pick_surface_component(&mut self, s: &Session, items: &[DrawItem], px: DVec2, kind: SurfaceKind) -> Option<Vec<String>> {
+        match kind {
+            SurfaceKind::Isoparm => self.pick_surface_isoparm(s, items, px).map(|s| vec![s]),
+            SurfaceKind::Hull => self.pick_surface_hull(&s.graph, px),
+            SurfaceKind::SurfacePatch | SurfaceKind::SurfacePoint | SurfaceKind::SurfaceUv => self.pick_surface_at(s, items, px, kind).map(|s| vec![s]),
+            SurfaceKind::ControlVertex => None,
+        }
     }
 
     /// What a click at px picks, as select arguments: object names or component strings.
@@ -3259,6 +3419,12 @@ impl Viewport {
             }
         }
         if components::mode(g) == ComponentMode::Vertex && components::curve_kind(g) == components::CurveKind::Cv {
+            let surface_kind = components::surface_kind(g);
+            if surface_kind != SurfaceKind::ControlVertex {
+                if let Some(hit) = self.pick_surface_component(s, items, px, surface_kind) {
+                    return hit;
+                }
+            }
             if let Some((shape, i)) = self.pick_cv(g, px) {
                 return vec![cv_name(&g.path(aztek_scene::dag::transform_of(g, shape)), i, surfaces::id_stride(g, shape).map(|s| s as usize))];
             }

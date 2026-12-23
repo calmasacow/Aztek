@@ -55,6 +55,23 @@ void open_attributes(const QString& node) {
 
 } // namespace
 
+QList<QPair<QString, QString>> MainWindow::material_types() const {
+    return kMaterials;
+}
+
+void MainWindow::assign_new_material_type(const QString& hit, const QString& type) {
+    make_current(hit);
+    QString mat = new_material(type);
+    if (mat.isEmpty()) return;
+    exec("hyperShade", QJsonObject{{"assign", mat}});
+    open_attributes(mat);
+}
+
+void MainWindow::assign_existing_material(const QString& hit, const QString& material) {
+    make_current(hit);
+    exec("hyperShade", QJsonObject{{"assign", material}});
+}
+
 void MainWindow::assign_new_material(const QString& hit) {
     QDialog d(this);
     d.setWindowTitle("Assign New Material");
@@ -82,10 +99,7 @@ void MainWindow::assign_new_material(const QString& hit) {
 void MainWindow::assign_existing_material_menu(QMenu* menu, const QString& hit) {
     for (const QJsonValue& v : ask("ls", QJsonObject{{"materials", true}}).toArray()) {
         QString mat = v.toString();
-        menu->addAction(mat, [hit, mat] {
-            make_current(hit);
-            exec("hyperShade", QJsonObject{{"assign", mat}});
-        });
+        menu->addAction(mat, [this, hit, mat] { assign_existing_material(hit, mat); });
     }
 }
 

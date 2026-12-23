@@ -2,6 +2,7 @@
 // and the hotkeys.
 #pragma once
 #include <QHash>
+#include <QPair>
 #include <QJsonObject>
 #include <QJsonArray>
 #include <QMainWindow>
@@ -243,6 +244,9 @@ private:
     void show_hypershade();
     // Assigning materials, to the object under the marking menu or the selection when hit is empty.
     void assign_new_material(const QString& hit = QString());
+    QList<QPair<QString, QString>> material_types() const;
+    void assign_new_material_type(const QString& hit, const QString& type);
+    void assign_existing_material(const QString& hit, const QString& material);
     void assign_existing_material_menu(QMenu* menu, const QString& hit = QString());
     void material_attributes(const QString& hit = QString());
     QMenu* lighting_shading_menu();

@@ -3116,8 +3116,9 @@ pub(crate) fn apply_smooth_defaults(g: &mut Graph, shape: NodeId) {
 }
 
 /// selectType's component masks: -cv -v -pv points, -pe edges, -pf faces, -puv UVs, -pvf vertex faces, -msh UV shells;
-/// -pv -pe -pf together are Multi. A query on one gives Some(on); setting gives Some(null); None when no component flag
-/// was given.
+/// -pv -pe -pf together are Multi. The NURBS surface masks -hull, -isoparm, -surfaceFace, -surfaceParameterPoint and
+/// -surfaceUV pick those kinds in Vertex mode. A query on one gives Some(on); setting gives Some(null); None when no
+/// component flag was given.
 pub fn select_type_components(g: &mut crate::graph::Graph, a: &Args) -> Option<Value> {
     let kinds = [
         ("controlVertex", ComponentMode::Vertex),
@@ -3131,10 +3132,23 @@ pub fn select_type_components(g: &mut crate::graph::Graph, a: &Args) -> Option<V
         ("polymeshVtxFace", ComponentMode::VertexFace),
     ];
     let curve_kinds = [("editPoint", components::CurveKind::EditPoint), ("curveParameterPoint", components::CurveKind::CurvePoint)];
-    if !kinds.iter().any(|k| a.has(k.0)) && !a.has("meshUVShell") && !curve_kinds.iter().any(|k| a.has(k.0)) {
+    let surface_kinds = [
+        ("hull", components::SurfaceKind::Hull),
+        ("isoparm", components::SurfaceKind::Isoparm),
+        ("surfaceFace", components::SurfaceKind::SurfacePatch),
+        ("surfaceParameterPoint", components::SurfaceKind::SurfacePoint),
+        ("surfaceUV", components::SurfaceKind::SurfaceUv),
+    ];
+    if !kinds.iter().any(|k| a.has(k.0))
+        && !a.has("meshUVShell")
+        && !curve_kinds.iter().any(|k| a.has(k.0))
+        && !surface_kinds.iter().any(|k| a.has(k.0))
+    {
         return None;
     }
     let multi = components::is_multi(g);
+    let surface = components::surface_kind(g);
+    let vertex_mode = components::mode(g) == ComponentMode::Vertex && !multi && components::curve_kind(g) == components::CurveKind::Cv;
     if a.has("query") && a.bool("query") {
         if a.has("meshUVShell") {
             return Some(json!(components::is_uv_shell(g)));
@@ -3145,7 +3159,12 @@ pub fn select_type_components(g: &mut crate::graph::Graph, a: &Args) -> Option<V
             }
         }
         if a.has("controlVertex") {
-            return Some(json!(components::mode(g) == ComponentMode::Vertex && !multi && components::curve_kind(g) == components::CurveKind::Cv));
+            return Some(json!(vertex_mode && surface == components::SurfaceKind::ControlVertex));
+        }
+        for (flag, k) in surface_kinds {
+            if a.has(flag) {
+                return Some(json!(vertex_mode && surface == k));
+            }
         }
         for (flag, mode) in kinds {
             if a.has(flag) {
@@ -3159,6 +3178,10 @@ pub fn select_type_components(g: &mut crate::graph::Graph, a: &Args) -> Option<V
     let mesh_on = ["polymeshVertex", "polymeshEdge", "polymeshFace"].iter().filter(|f| a.has(f) && a.bool(f)).count();
     if let Some((_, k)) = curve_kinds.iter().find(|(f, _)| a.has(f) && a.bool(f)) {
         components::set_curve_kind(g, *k);
+    } else if let Some((_, k)) = surface_kinds.iter().find(|(f, _)| a.has(f) && a.bool(f)) {
+        components::set_surface_kind(g, *k);
+    } else if a.has("controlVertex") && a.bool("controlVertex") {
+        components::set_surface_kind(g, components::SurfaceKind::ControlVertex);
     } else if mesh_on > 1 {
         components::set_multi(g);
     } else if a.has("meshUVShell") && a.bool("meshUVShell") {

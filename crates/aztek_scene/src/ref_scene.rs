@@ -485,6 +485,40 @@ fn select_cmd(s: &mut Session, a: &Args, prev: &aztek_ops::RunFn<Session>) -> Cm
     prev(s, &call)
 }
 
+/// Select Similar: other objects of the same node type as the selected objects, or the last one unless -allSelected.
+fn select_similar(s: &mut Session, a: &Args) -> CmdResult {
+    let g = &s.graph;
+    let mut targets: Vec<NodeId> = objects(s, a).into_iter().filter_map(|n| g.find(&n).ok().flatten()).collect();
+    if a.has("allSelected") && !a.bool("allSelected") {
+        targets = targets.last().copied().into_iter().collect();
+    }
+    let mut out: Vec<NodeId> = Vec::new();
+    for id in targets {
+        let Some(node) = g.node(id) else { continue };
+        let ty = if crate::dag::is_shape(g, id) {
+            node.ty().name.clone()
+        } else {
+            crate::dag::shapes(g, id, false)
+                .first()
+                .and_then(|&shape| g.node(shape))
+                .map(|n| n.ty().name.clone())
+                .unwrap_or_else(|| node.ty().name.clone())
+        };
+        for cand in g.nodes() {
+            let Some(n) = g.node(cand) else { continue };
+            if !n.ty().is_a(&ty) {
+                continue;
+            }
+            let shown = if crate::dag::is_shape(g, cand) { crate::dag::transform_of(g, cand) } else { cand };
+            if g.node(shown).is_some() && !out.contains(&shown) {
+                out.push(shown);
+            }
+        }
+    }
+    s.graph.select(&out, SelectMode::Replace);
+    Ok(json!(out.iter().map(|&id| s.graph.path(id)).collect::<Vec<_>>()))
+}
+
 /// Copies a node's input connections onto its duplicate (duplicate -ic): the copy is fed by the very nodes that feed
 /// the original, so they share their history.
 fn copy_inputs(g: &mut Graph, from: NodeId, to: NodeId) -> CmdResult<()> {
@@ -2467,6 +2501,16 @@ pub fn register(c: &mut Commands<Session>) {
     );
     c.register(
         Cmd::new("selected", "The selection: objects, or components in a component mode.", |s, _| run(s, "ls", json!({"selection": true}))).undoable(false),
+    );
+    c.register(
+        Cmd::new(
+            "selectSimilar",
+            "Select other objects of the same node type as the selected objects (or the last unless -allSelected). Returns them.",
+            select_similar,
+        )
+        .positional("objects (the selection when none)")
+        .flag(f("allSelected", "as", B, "Look at every selected object, not only the last."))
+        .undoable(false),
     );
     extend(
         c,
