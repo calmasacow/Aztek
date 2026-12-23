@@ -1861,6 +1861,16 @@ fn apply_file_split(n: &MaNode, m: &mut Mesh) -> Result<(), String> {
     crate::history::apply_edit(m, None, &Default::default(), op.kind, &mut |m, sel, sym| run(&args, m, sel, sym)).map(|_| ()).map_err(|e| format!("{}: {e}", n.name))
 }
 
+/// The combine node's indexed mesh and matrix connections, distinct from a single edit's .ip.
+fn unite_input(c: &Conn) -> Option<(&'static str, i32)> {
+    let index = first_index(&c.dst_attr)? as i32;
+    match (plain_attr(&c.src_attr).as_str(), plain_attr(&c.dst_attr).as_str()) {
+        ("o" | "outMesh", "ip" | "ipo" | "inputPoly") => Some(("inputPoly", index)),
+        ("wm" | "worldMatrix", "im" | "inputMat") => Some(("inputMat", index)),
+        _ => None,
+    }
+}
+
 const INPUT_ATTRS: &[&str] = &["i", "inMesh", "ip", "inputPolymesh", "ig", "inputGeometry", "ip.ig", "input.inputGeometry"];
 
 /// A deleteComponent's faces or a polyDelEdge's edges, off a mesh the file stored before them.
@@ -2167,7 +2177,8 @@ impl Build<'_> {
             // A deformer's handle shape.
             ty if crate::deform::handle_shape_kind(ty).is_some() => true,
             ty if PLAIN_SHAPES.contains(&ty) || crate::lights::is_light_type(ty) => true,
-            "mesh" => !n.truth(&["io", "intermediateObject"]).unwrap_or(false),
+            "mesh" => !n.truth(&["io", "intermediateObject"]).unwrap_or(false)
+                || self.doc.conns_out(i).any(|c| self.doc.nodes[c.dst].ty == "polyUnite" && matches!(unite_input(c), Some(("inputPoly", _)))),
             // A plug-in's locator (mGearWeightDriver).
             ty => crate::scripted::plugin_of_type(ty).is_some() && types::find(ty).is_some_and(|t| t.is_a("locator")),
         }
@@ -3341,6 +3352,21 @@ impl Build<'_> {
             // Into a setting of a history node or creator, by the reference's names; the mesh and the world matrix
             // went in with the chain.
             if history_io::history_type(&dt.name).is_some() || history_io::creator_type(&dt.name) {
+                if dt.name == "polyUnite" && st.name == "mesh" {
+                    if let Some((input, index)) = unite_input(c) {
+                        let g = &mut self.s.graph;
+                        let from = if input == "inputPoly" {
+                            PlugRef::new(src, MeshNode::OUT_MESH as i32)
+                        } else {
+                            PlugRef::new(crate::dag::transform_of(g, src), Transform::WORLD_MATRIX as i32)
+                        };
+                        let to = PlugRef::element(dst, dt.attr_index(input).unwrap() as i32, index);
+                        if let Err(e) = g.connect(&from, &to, false) {
+                            self.warnings.push(format!("{}.{}: {e}", doc.nodes[c.dst].name, c.dst_attr));
+                        }
+                        continue;
+                    }
+                }
                 if matches!(plain_dst.as_str(), "ip" | "inputPolymesh" | "mp" | "manipMatrix" | "ix" | "inputMatrix") {
                     continue;
                 }
@@ -3926,8 +3952,8 @@ fn build(s: &mut Session, doc: &Doc, import: bool) -> Vec<String> {
         }
     }
     for i in 0..count {
-        // An intermediate mesh with an id is an Orig already filled from the mesh it feeds, tweaks and all.
-        if doc.nodes[i].ty == "mesh" && b.ids[i].is_some() && !doc.nodes[i].truth(&["io", "intermediateObject"]).unwrap_or(false) {
+        // Most intermediate meshes are filled by the chain they feed. A combine needs each input built separately.
+        if doc.nodes[i].ty == "mesh" && b.ids[i].is_some() && b.keeps(i) {
             b.build_mesh(i);
             // Smooth mesh preview: displaySmoothMesh 1 or 2 shows smoothLevel levels (2 when not written).
             let dsm = doc.nodes[i].num(&["dsm", "displaySmoothMesh"]).unwrap_or(0.0);

@@ -40,6 +40,7 @@ pub(super) enum Step {
 #[derive(Debug)]
 pub(super) struct Ordered {
     pub creator: Option<usize>,
+    pub unite: Option<usize>,
     /// A mesh upstream with stored geometry, when no creator starts the chain.
     pub base: Option<usize>,
     pub steps: Vec<Step>,
@@ -48,7 +49,7 @@ pub(super) struct Ordered {
 /// The chain feeding a mesh shape, step by step, when it holds history that is made as history here and nothing that
 /// can't be. None otherwise: the chain is read as before, baked where it has to be.
 pub(super) fn walk_ordered(doc: &Doc, shape: usize, stored: &HashMap<usize, MaMesh>) -> Option<Ordered> {
-    let mut o = Ordered { creator: None, base: None, steps: Vec::new() };
+    let mut o = Ordered { creator: None, unite: None, base: None, steps: Vec::new() };
     let mut seen = HashSet::new();
     let mut at = shape;
     let mut through = 0;
@@ -76,6 +77,11 @@ pub(super) fn walk_ordered(doc: &Doc, shape: usize, stored: &HashMap<usize, MaMe
             t if file_deformer(t) => o.steps.push(Step::Deformer(next, index)),
             // A cut through a face isn't read as one.
             "polySplit" if file_split_points(n).is_none() && !n.adds.iter().any(|a| a.long == "points") => return None,
+            // A combine starts a new chain. Its indexed inputs are connected after both meshes exist.
+            "polyUnite" if doc.conns_in(next).any(|c| doc.nodes[c.src].ty == "mesh" && matches!(unite_input(c), Some(("inputPoly", _)))) => {
+                o.unite = Some(next);
+                break;
+            }
             t if creator_type(t) => {
                 o.creator = Some(next);
                 break;
@@ -90,7 +96,7 @@ pub(super) fn walk_ordered(doc: &Doc, shape: usize, stored: &HashMap<usize, MaMe
     // were (#180).
     let has_edit = o.steps.iter().any(|s| matches!(s, Step::History(h) if doc.nodes[*h].ty != "polySplit") || matches!(s, Step::Mesh(_)));
     let starts = o.creator.is_some() || o.base.is_some();
-    (has_edit && starts).then_some(o)
+    (o.unite.is_some() || (has_edit && starts)).then_some(o)
 }
 
 /// The attribute of a history node or creator a file names, short or long: its own names, or the reference's flags.
@@ -116,7 +122,9 @@ impl Build<'_> {
         let doc = self.doc;
         let n = &doc.nodes[i];
         let parent = self.s.graph.parent(shape);
-        let start = if let Some(c) = o.creator {
+        let start = if let Some(c) = o.unite {
+            self.create_history(c).map(|id| PlugRef::new(id, history::OUTPUT as i32))
+        } else if let Some(c) = o.creator {
             self.create_generator(c).map(|gen| {
                 let out = self.s.graph.node(gen).unwrap().ty().attr_index("outMesh").unwrap();
                 PlugRef::new(gen, out as i32)

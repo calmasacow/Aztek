@@ -317,3 +317,38 @@ fn history_shared_by_two_meshes_is_written_once() {
     read_text(&mut back, &text, false);
     assert_eq!(whole(&mut back, "b"), whole(&mut s, "b"));
 }
+
+#[test]
+fn merge_history_keeps_both_intermediate_unite_inputs() {
+    let mut s = Session::new();
+    let warnings = read_text(&mut s, r#"
+createNode transform -n "left";
+createNode mesh -n "leftShape" -p "left";
+    setAttr ".io" yes;
+createNode polyCube -n "cubeA";
+createNode transform -n "right";
+    setAttr ".tx" 5;
+createNode mesh -n "rightShape" -p "right";
+    setAttr ".io" yes;
+createNode polyCube -n "cubeB";
+createNode polyUnite -n "combine";
+createNode polyMergeVert -n "weld";
+    setAttr ".ics" -type "componentList" 1 "vtx[0:15]";
+    setAttr ".d" 0.001;
+createNode transform -n "piece";
+createNode mesh -n "pieceShape" -p "piece";
+connectAttr "cubeA.out" "leftShape.i";
+connectAttr "cubeB.out" "rightShape.i";
+connectAttr "leftShape.o" "combine.ip[0]";
+connectAttr "rightShape.o" "combine.ip[1]";
+connectAttr "leftShape.wm" "combine.im[0]";
+connectAttr "rightShape.wm" "combine.im[1]";
+connectAttr "combine.out" "weld.ip";
+connectAttr "weld.out" "pieceShape.i";
+"#, false);
+    let (counts, points) = shape(&mut s, "piece");
+    assert_eq!(counts, json!([16, 24, 12]), "{warnings:?}");
+    assert_eq!(points.iter().filter(|p| p[0].as_f64().unwrap() > 4.0).count(), 8);
+    run(&mut s, "setAttr", json!({"args": ["right.tx", 0.0]}));
+    assert_eq!(shape(&mut s, "piece").0[0], 8);
+}
