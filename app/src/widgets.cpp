@@ -704,6 +704,17 @@ void TimeSlider::paintEvent(QPaintEvent*) {
         QJsonArray peaks = ask("aztekSoundPeaks", QJsonObject{{"start", start_}, {"end", end_}, {"count", int(std::max(1.0, w))}}).toArray();
         draw_waveform(p, peaks, QRectF(8, height() * 0.05, w, height() * 0.9), waveform_, QColor(90, 150, 125));
     }
+    // The range selected with Shift-drag, red as in the reference.
+    if (range_a_ != range_b_) {
+        double a = 8 + (qMin(range_a_, range_b_) + move_by_ - start_) / span * w;
+        double b = 8 + (qMax(range_a_, range_b_) + move_by_ - start_) / span * w;
+        p.fillRect(QRectF(a, 0, b - a, height()), QColor(200, 60, 60, 110));
+    }
+    // Keep the playhead behind the ruler and key ticks even when zoomed in.
+    const double current = 8 + (time_ - start_) / span * w;
+    const double marker = qBound(2.0, w / span, 6.0);
+    p.fillRect(QRectF(current - marker / 2, 0, marker, height()),
+               cur_color_.isValid() ? cur_color_ : colors.color(QPalette::Highlight));
     // A tick per frame when there's room, labels every few; -tickSpan sets the spacing.
     int step = 1;
     for (int s : {1, 2, 5, 10, 20, 50, 100, 200, 500, 1000})
@@ -716,26 +727,27 @@ void TimeSlider::paintEvent(QPaintEvent*) {
     QFont f = font();
     f.setPointSizeF(qMax(6.5, f.pointSizeF() - 1));
     p.setFont(f);
+    const QString label = QString::number(time_);
+    const int labelWidth = p.fontMetrics().horizontalAdvance(label);
+    const bool visible = time_ >= start_ && time_ <= end_;
+    const double labelX = current + 4 + labelWidth <= width() ? current + 4 : current - 4 - labelWidth;
     for (int fr = int(std::ceil(start_)); fr <= int(end_); ++fr) {
         double x = 8 + (fr - start_) / span * w;
         bool major = fr % step == 0;
         if (w / span >= 4 || major) p.drawLine(QPointF(x, height() - (major ? 10 : 5)), QPointF(x, height()));
-        if (major) p.drawText(QPointF(x + 2, height() - 12), QString::number(fr));
-    }
-    double fw = qMax(2.0, w / span);
-    // The range selected with Shift-drag, red as in the reference.
-    if (range_a_ != range_b_) {
-        double a = 8 + (qMin(range_a_, range_b_) + move_by_ - start_) / span * w;
-        double b = 8 + (qMax(range_a_, range_b_) + move_by_ - start_) / span * w;
-        p.fillRect(QRectF(a, 0, b - a, height()), QColor(200, 60, 60, 110));
+        if (major && (!visible || fr != time_)) {
+            const QString text = QString::number(fr);
+            if (!visible || x + 2 + p.fontMetrics().horizontalAdvance(text) < labelX - 2 || x > labelX + labelWidth)
+                p.drawText(QPointF(x + 2, height() - 12), text);
+        }
     }
     // Keys on the selection: red bars; breakdowns green.
     if (ticks_shown_)
         for (double k : keys_) {
             if (k < start_ || k > end_) continue;
             double kx = 8 + (k - start_) / span * w;
-            double kw = qMax(double(tick_width_), fw * 0.5);
-            p.fillRect(QRectF(kx - kw * 0.5, 3, kw, height() - 6), breakdowns_.contains(k) ? QColor(60, 190, 80) : QColor(204, 40, 40));
+            const double kw = std::max(1, tick_width_);
+            p.fillRect(QRectF(kx - kw * 0.5, height() - 10, kw, 10), breakdowns_.contains(k) ? QColor(60, 190, 80) : QColor(204, 40, 40));
         }
     // Bookmarks: a band of each one's colour along the top, its frames lightly tinted below.
     if (bookmarks_shown)
@@ -750,10 +762,7 @@ void TimeSlider::paintEvent(QPaintEvent*) {
             c.setAlpha(40);
             p.fillRect(QRectF(a, 6, z - a, height() - 6), c);
         }
-    double x = 8 + (time_ - start_) / span * w;
-    p.fillRect(QRectF(x - fw / 2, 0, fw, height()), cur_color_.isValid() ? cur_color_ : colors.color(QPalette::Highlight));
-    p.setPen(colors.color(QPalette::ToolTipText));
-    p.drawText(QRectF(x + fw / 2 + 2, 0, 60, 14), Qt::AlignLeft | Qt::AlignTop, QString::number(time_));
+    if (visible) p.drawText(QPointF(labelX, height() - 12), label);
 }
 
 void TimeSlider::mousePressEvent(QMouseEvent* e) {
