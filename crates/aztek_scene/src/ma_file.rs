@@ -3400,6 +3400,12 @@ impl Build<'_> {
                     }
                 }
             };
+            // A control driving a chain joint supplies FK. The solver still owns the joint's rotate.
+            let dst_plug = if dt.is_a("joint") && dst_plug.attr == Transform::ROTATE as i32 && !is_curve {
+                crate::ik::fk_plug_for(&self.s.graph, &dst_plug).unwrap_or(dst_plug)
+            } else {
+                dst_plug
+            };
             // A nonlinear deformer's settings into its handle's shape, which here are one node.
             if src_plug == dst_plug {
                 continue;
@@ -5808,13 +5814,13 @@ impl Writer<'_> {
             if crate::scripted::linked_geom_attr(g, dst.node) == Some(dst.attr as usize) {
                 continue;
             }
-            // Keys on a joint an IK solver drives live on the solver's FK rotate here; in the file they go on the
+            // Keys and controls driving an IK joint live on the solver's FK rotate here; in the file they go on the
             // joint, as the reference keeps them.
             if dn.ty().name == "ikSolve" {
                 if let Some(joint) = crate::ik::joint_plug_for_fk(g, &dst) {
-                    if self.keep.contains(&joint.node) && self.keep.contains(&src.node) && anim::is_curve(g, src.node) {
-                        let (from, to) = (format!("{}.o", g.path(src.node)), g.plug_name(&joint));
-                        self.conn(&from, &to);
+                    if self.keep.contains(&joint.node) && self.keep.contains(&src.node) {
+                        let from = if anim::is_curve(g, src.node) { format!("{}.o", g.path(src.node)) } else { g.plug_name(&src) };
+                        self.conn(&from, &g.plug_name(&joint));
                     }
                 }
                 continue;
