@@ -710,6 +710,19 @@ void TimeSlider::paintEvent(QPaintEvent*) {
         double b = 8 + (qMax(range_a_, range_b_) + move_by_ - start_) / span * w;
         p.fillRect(QRectF(a, 0, b - a, height()), QColor(200, 60, 60, 110));
     }
+    // Bookmarks: a band of each one's colour along the top, its frames lightly tinted below.
+    if (bookmarks_shown)
+        for (int i = 0; i < bookmarks_.size(); ++i) {
+            const Bookmark& b = bookmarks_[i];
+            const double by = i == bm_drag_ ? bm_by_ : 0.0;
+            const double s0 = b.start + (bm_part_ != 2 || i != bm_drag_ ? by : 0), s1 = b.stop + (bm_part_ != 1 || i != bm_drag_ ? by : 0);
+            const double a = 8 + (s0 - start_) / span * w, z = 8 + (s1 + 1 - start_) / span * w;
+            if (z < 0 || a > width()) continue;
+            QColor c = b.color;
+            p.fillRect(QRectF(a, 0, z - a, 6), c);
+            c.setAlpha(40);
+            p.fillRect(QRectF(a, 6, z - a, height() - 6), c);
+        }
     // Keep the playhead behind the ruler and key ticks even when zoomed in.
     const double current = 8 + (time_ - start_) / span * w;
     const double marker = qBound(2.0, w / span, 6.0);
@@ -748,19 +761,6 @@ void TimeSlider::paintEvent(QPaintEvent*) {
             double kx = 8 + (k - start_) / span * w;
             const double kw = std::max(1, tick_width_);
             p.fillRect(QRectF(kx - kw * 0.5, height() - 10, kw, 10), breakdowns_.contains(k) ? QColor(60, 190, 80) : QColor(204, 40, 40));
-        }
-    // Bookmarks: a band of each one's colour along the top, its frames lightly tinted below.
-    if (bookmarks_shown)
-        for (int i = 0; i < bookmarks_.size(); ++i) {
-            const Bookmark& b = bookmarks_[i];
-            const double by = i == bm_drag_ ? bm_by_ : 0.0;
-            const double s0 = b.start + (bm_part_ != 2 || i != bm_drag_ ? by : 0), s1 = b.stop + (bm_part_ != 1 || i != bm_drag_ ? by : 0);
-            const double a = 8 + (s0 - start_) / span * w, z = 8 + (s1 + 1 - start_) / span * w;
-            if (z < 0 || a > width()) continue;
-            QColor c = b.color;
-            p.fillRect(QRectF(a, 0, z - a, 6), c);
-            c.setAlpha(40);
-            p.fillRect(QRectF(a, 6, z - a, height() - 6), c);
         }
     if (visible) p.drawText(QPointF(labelX, height() - 12), label);
 }
