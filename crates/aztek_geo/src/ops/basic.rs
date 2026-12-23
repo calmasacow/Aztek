@@ -478,10 +478,13 @@ pub fn merge_by_distance(mesh: &mut Mesh, points: &[Index], opts: &MergeOptions)
     let sel: Vec<Index> = if points.is_empty() {
         (0..mesh.point_capacity()).filter(|&p| mesh.point_valid(p)).collect()
     } else {
-        match opts.symmetry {
+        // Saved merge history can name vertices missing from the current input mesh.
+        let mut selected = match opts.symmetry {
             Some(s) => s.expand_points(points),
             None => unique_sorted(points),
-        }
+        };
+        selected.retain(|&p| mesh.point_valid(p));
+        selected
     };
     let cell = opts.distance.max(1e-12);
     let d2max = opts.distance * opts.distance;
