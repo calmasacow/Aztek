@@ -14,6 +14,7 @@
 #include <QMenuBar>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFrame>
@@ -257,6 +258,37 @@ static QString project_root() {
     const QDir dir(root);
     if (dir == QDir::current() && !dir.exists("workspace.mel") && !dir.exists("scenes")) return {};
     return QDir::cleanPath(dir.absolutePath());
+}
+
+QList<QPair<QString, QString>> standard_project_rules() {
+    return {{"scene", "scenes"}, {"scripts", "scripts"}, {"images", "images"}, {"sourceImages", "sourceimages"}, {"diskCache", "data"}};
+}
+
+void restore_project(const QString& documents) {
+    if (!project_root().isEmpty()) return;
+    QSettings settings;
+    QString root = settings.value("project/current").toString();
+    if (root.isEmpty()) {
+        if (documents.isEmpty()) return;
+        root = QDir(documents).filePath("aztek/default");
+        QDir dir(root);
+        if (!dir.exists("workspace.mel")) {
+            QByteArray rules;
+            for (const auto& [key, folder] : standard_project_rules()) {
+                if (!dir.mkpath(folder)) return;
+                rules += QString("workspace -fr \"%1\" \"%2\";\n").arg(key, folder).toUtf8();
+            }
+            QFile file(dir.filePath("workspace.mel"));
+            if (!file.open(QIODevice::WriteOnly | QIODevice::NewOnly)) return;
+            if (file.write(rules) != rules.size() || !file.flush()) {
+                file.remove();
+                return;
+            }
+        }
+    }
+    if (!QDir(root).exists()) return;
+    if (!ask("workspace", QJsonObject{{"openWorkspace", root}}).isUndefined())
+        settings.setValue("project/current", root);
 }
 
 static QString scene_folder(const QString& root) {

@@ -15,6 +15,7 @@ static QString project;
 static QString rule;
 QJsonValue ask(const QString& name, const QJsonObject& call) {
     if (name != "workspace") qFatal("Unexpected command");
+    if (call.contains("openWorkspace")) project = call.value("openWorkspace").toString();
     if (call.contains("fileRuleEntry")) return call.value("fileRuleEntry").toString() == "scenes" ? rule : QString();
     return project;
 }
@@ -41,6 +42,24 @@ int main(int argc, char** argv) {
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, dir.path());
     app.setOrganizationName("SaveFolderTest");
+    const QString root = dir.path() + "/aztek/default";
+    az::restore_project(dir.path());
+    if (az::project != root || !QDir(root + "/scenes").exists() || az::open_dialog_start() != root + "/scenes") return 22;
+    QFile rules(root + "/workspace.mel");
+    if (!rules.open(QIODevice::ReadOnly) || !rules.readAll().contains("scenes")) return 23;
+    rules.close();
+    if (!rules.open(QIODevice::WriteOnly) || rules.write("// custom") != 9) return 24;
+    rules.close();
+    QSettings().clear();
+    az::project.clear();
+    az::restore_project(dir.path());
+    if (!rules.open(QIODevice::ReadOnly) || rules.readAll() != "// custom") return 25;
+    az::project.clear();
+    QSettings().setValue("project/current", dir.path());
+    az::restore_project(dir.path());
+    if (az::project != dir.path() || QFile::exists(dir.filePath("workspace.mel"))) return 26;
+    QSettings().clear();
+    az::project.clear();
     auto* first = browser();
     if (!first) return 2;
     first->fileSelected(dir.filePath("first.abc"));

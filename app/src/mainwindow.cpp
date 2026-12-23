@@ -1,6 +1,7 @@
 #include <QWidgetAction>
 #include <tuple>
 #include "fileoptions.h"
+#include <QStandardPaths>
 #include "mainwindow.h"
 #include <QDoubleSpinBox>
 #include <QInputDialog>
@@ -122,6 +123,7 @@ bool typing_widget(QWidget* w) {
 } // namespace
 
 MainWindow::MainWindow() {
+    restore_project(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation));
     setAcceptDrops(true);
     setWindowTitle("Aztek");
     // The name $gMainWindow holds, as the reference's main window has: tools find the window by it through Qt alone,
