@@ -2,6 +2,7 @@
 #include "aztek.h"
 #include "host.h"
 #include "icons.h"
+#include "markingmenu.h"
 #include "themes.h"
 
 #include <QAction>
@@ -33,6 +34,7 @@
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QPointer>
 #include <QPainterPath>
 #include <QPolygonF>
 #include <QScrollBar>
@@ -949,6 +951,10 @@ void CurveCanvas::set_tool(const QString& t) { g_curve_tool = t; }
 QString CurveCanvas::tool() { return g_curve_tool; }
 
 void CurveCanvas::mousePressEvent(QMouseEvent* e) {
+    if (marking_held_ && e->modifiers() == Qt::ShiftModifier && e->button() == Qt::LeftButton) {
+        emit markingMenuRequested(e->globalPosition().toPoint());
+        return;
+    }
     press_ = last_ = e->position();
     bool alt = e->modifiers() & Qt::AltModifier;
     bool inRuler = ruler_top_ ? press_.y() < 20 : press_.y() > height() - 20;
@@ -1299,7 +1305,21 @@ void CurveCanvas::retime_keys(double factor) {
     pending_sel_times_.clear();
 }
 
+void CurveCanvas::focusOutEvent(QFocusEvent* e) {
+    marking_held_ = false;
+    QWidget::focusOutEvent(e);
+}
+
+void CurveCanvas::keyReleaseEvent(QKeyEvent* e) {
+    if (e->key() == Qt::Key_S && !e->isAutoRepeat()) marking_held_ = false;
+    QWidget::keyReleaseEvent(e);
+}
+
 void CurveCanvas::keyPressEvent(QKeyEvent* e) {
+    if (e->key() == Qt::Key_S && e->modifiers() == Qt::ShiftModifier) {
+        marking_held_ = true;
+        return;
+    }
     bool alt = e->modifiers() & Qt::AltModifier;
     switch (e->key()) {
     case Qt::Key_F: frame(!sel_.isEmpty()); return;
@@ -2549,12 +2569,12 @@ GraphEditor::GraphEditor(QWidget* parent) : QWidget(parent) {
     auto* v = new QVBoxLayout(this);
     v->setContentsMargins(0, 0, 0, 0);
     v->setSpacing(0);
-    build_menus(v);
-    build_toolbar(v);
     split_ = new GraphSplitContainer(this);
     panel_ = new ChannelPanel(split_);
     canvas_ = new CurveCanvas(split_);
     split_->setChildren(panel_, canvas_);
+    build_menus(v);
+    build_toolbar(v);
     v->addWidget(split_, 1);
 
     connect(panel_, &ChannelPanel::selectionChanged, this, [this] {
@@ -2980,17 +3000,17 @@ void GraphEditor::build_menus(QVBoxLayout* v) {
         redo->setEnabled(s["canRedo"].toBool());
     });
     edit->addSeparator();
-    opt_action(edit, "Cut", [this] {
+    QAction* mark_cut = opt_action(edit, "Cut", [this] {
         if (!sync_selection()) return;
         QJsonObject call{{"args", target_curves()}, {"animation", "keys"}};
         exec("cutKey", call);
         refresh();
     });
-    opt_action(edit, "Copy", [this] {
+    QAction* mark_copy = opt_action(edit, "Copy", [this] {
         if (!sync_selection()) return;
         exec("copyKey", QJsonObject{{"args", target_curves()}, {"selected", true}});
     });
-    opt_action(edit, "Paste", [this] {
+    QAction* mark_paste = opt_action(edit, "Paste", [this] {
         QJsonArray plugs;
         QSet<QString> names = target_curve_set();
         for (const CurveView& c : canvas_->curves()) {
@@ -3010,7 +3030,7 @@ void GraphEditor::build_menus(QVBoxLayout* v) {
         exec("pasteKey", QJsonObject{{"args", plugs}, {"option", "merge"}});
         refresh();
     });
-    opt_action(edit, "Delete", [this] {
+    QAction* mark_delete = opt_action(edit, "Delete", [this] {
         if (!sync_selection()) return;
         exec("cutKey", QJsonObject{{"args", target_curves()}, {"animation", "keys"}, {"clear", true}});
         refresh();
@@ -3383,10 +3403,10 @@ void GraphEditor::build_menus(QVBoxLayout* v) {
     opt_action(keys, "Insert Key Tool", [this] { CurveCanvas::set_tool("insert"); update_toolbar_state(); });
     opt_action(keys, "Add Key Tool", [this] { CurveCanvas::set_tool("set"); update_toolbar_state(); });
     keys->addSeparator();
-    plain_action(keys, "Convert to Key", [breakdown] { breakdown(false); });
-    plain_action(keys, "Convert to Breakdown", [breakdown] { breakdown(true); });
-    plain_action(keys, "Add Inbetween", [this] { add_inbetween(1); });
-    plain_action(keys, "Remove Inbetween", [this] { add_inbetween(-1); });
+    QAction* mark_convert_to_key = plain_action(keys, "Convert to Key", [breakdown] { breakdown(false); });
+    QAction* mark_convert_to_breakdown = plain_action(keys, "Convert to Breakdown", [breakdown] { breakdown(true); });
+    QAction* mark_add_inbetween = plain_action(keys, "Add Inbetween", [this] { add_inbetween(1); });
+    QAction* mark_remove_inbetween = plain_action(keys, "Remove Inbetween", [this] { add_inbetween(-1); });
     unavailable(keys, "Mute Key");
     unavailable(keys, "Unmute Key");
     keys->addSeparator();
@@ -3429,14 +3449,38 @@ void GraphEditor::build_menus(QVBoxLayout* v) {
         plain_action(autoMenu, ac.first, [this, type] { set_tangents(type, type); });
     }
     opt_action(autoMenu, "Auto Custom", [this] { set_tangents("autocustom", "autocustom"); });
-    plain_action(tangents, "Spline", [this] { set_tangents("spline", "spline"); });
-    plain_action(tangents, "Linear", [this] { set_tangents("linear", "linear"); });
-    plain_action(tangents, "Clamped", [this] { set_tangents("clamped", "clamped"); });
-    plain_action(tangents, "Stepped", [this] { set_tangents_side(true, "step"); });
-    plain_action(tangents, "Stepped Next", [this] { set_tangents_side(true, "stepnext"); });
-    plain_action(tangents, "Flat", [this] { set_tangents("flat", "flat"); });
-    plain_action(tangents, "Fixed", [this] { set_tangents("fixed", "fixed"); });
-    plain_action(tangents, "Plateau", [this] { set_tangents("plateau", "plateau"); });
+    QAction* mark_spline = plain_action(tangents, "Spline", [this] { set_tangents("spline", "spline"); });
+    QAction* mark_linear = plain_action(tangents, "Linear", [this] { set_tangents("linear", "linear"); });
+    QAction* mark_clamped = plain_action(tangents, "Clamped", [this] { set_tangents("clamped", "clamped"); });
+    QAction* mark_stepped = plain_action(tangents, "Stepped", [this] { set_tangents_side(true, "step"); });
+    QAction* mark_stepped_next = plain_action(tangents, "Stepped Next", [this] { set_tangents_side(true, "stepnext"); });
+    QAction* mark_flat = plain_action(tangents, "Flat", [this] { set_tangents("flat", "flat"); });
+    QAction* mark_fixed = plain_action(tangents, "Fixed", [this] { set_tangents("fixed", "fixed"); });
+    QAction* mark_plateau = plain_action(tangents, "Plateau", [this] { set_tangents("plateau", "plateau"); });
+    // Clockwise from north. Reuse the menu bar actions, including the outgoing-only stepped types.
+    auto item = [this](QAction* action, int dir, const QString& option = {}) {
+        MarkItem mark{action->text(), dir, [a = QPointer<QAction>(action)] { if (a) a->trigger(); }};
+        if (!option.isEmpty()) {
+            mark.label += " Keys";
+            mark.option = [this, option] {
+                sync_selection();
+                mel("perform" + option + R"(KeyArgList 1 {"4", ""};)");
+            };
+        }
+        return mark;
+    };
+    MarkItem left{"Keys", 6, {}};
+    left.sub = {item(mark_delete, 0, "Clear"), item(mark_convert_to_key, 1),
+                item(mark_paste, 2, "Paste"), item(mark_add_inbetween, 3),
+                item(mark_copy, 4, "Copy"), item(mark_remove_inbetween, 5),
+                item(mark_cut, 6, "Cut"), item(mark_convert_to_breakdown, 7)};
+    MarkItem right{"Tangents", 2, {}};
+    right.sub = {item(mark_spline, 0), item(mark_fixed, 1), item(mark_flat, 2), item(mark_plateau, 3),
+                 item(mark_linear, 4), item(mark_stepped_next, 5), item(mark_clamped, 6), item(mark_stepped, 7)};
+    connect(canvas_, &CurveCanvas::markingMenuRequested, this, [this, left, right](QPoint global) {
+        MarkingMenu::show_at(global, {left, right}, window());
+    });
+
     tangents->addSeparator();
     auto make_side_tan_menu = [&](const QString& title, bool outOnly) {
         QMenu* m = sub_menu(tangents, title);
