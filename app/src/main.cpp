@@ -1,4 +1,6 @@
 // Aztek: Qt shell over the Rust host library.
+#include "fileoptions.h"
+#include <QStandardPaths>
 #include "userfolder.h"
 #include "external.h"
 #include "aztek.h"
@@ -195,7 +197,10 @@ int main(int argc, char** argv) {
     if (args.isSet(viewport)) w.resize(1280, 800);
     // Keep the viewport hidden while the first-run dialog processes events. On macOS, presenting a frame here can
     // block the dialog while Metal waits for a drawable. Script and screenshot runs skip the prompt.
-    if (!args.isSet(script) && !args.isSet(shot) && !args.isSet(viewport)) az::ask_user_folder_at_first_start(&w, splash);
+    if (!args.isSet(script) && !args.isSet(shot) && !args.isSet(viewport)) {
+        az::ask_user_folder_at_first_start(&w, splash);
+        az::restore_project(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation));
+    }
     w.show();
     // A parity capture is one view, made before the start-up script so the script's lookThru reaches it.
     if (args.isSet(viewport)) w.panels()->set_layout(0);

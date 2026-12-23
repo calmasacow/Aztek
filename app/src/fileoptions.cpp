@@ -265,7 +265,6 @@ QList<QPair<QString, QString>> standard_project_rules() {
 }
 
 void restore_project(const QString& documents) {
-    if (!project_root().isEmpty()) return;
     QSettings settings;
     QString root = settings.value("project/current").toString();
     if (root.isEmpty()) {
@@ -281,6 +280,7 @@ void restore_project(const QString& documents) {
             QFile file(dir.filePath("workspace.mel"));
             if (!file.open(QIODevice::WriteOnly | QIODevice::NewOnly)) return;
             if (file.write(rules) != rules.size() || !file.flush()) {
+                file.close();
                 file.remove();
                 return;
             }
