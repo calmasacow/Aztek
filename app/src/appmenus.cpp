@@ -372,8 +372,7 @@ QMenu* MainWindow::file_menu() {
         // The project's folder and its standard folders, each with its file rule, saved in its workspace.mel.
         exec("workspace", QJsonObject{{"create", where->text()}});
         exec("workspace", QJsonObject{{"openWorkspace", where->text()}});
-        const QList<QPair<QString, QString>> rules{{"scene", "scenes"}, {"scripts", "scripts"}, {"images", "images"}, {"sourceImages", "sourceimages"}, {"diskCache", "data"}};
-        for (const auto& r : rules) {
+        for (const auto& r : standard_project_rules()) {
             exec("workspace", QJsonObject{{"create", r.second}});
             exec("workspace", QJsonObject{{"fileRule", QJsonArray{r.first, r.second}}});
         }

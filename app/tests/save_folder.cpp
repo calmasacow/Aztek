@@ -12,9 +12,14 @@
 
 namespace az {
 static QString project;
+static QString environment_project;
+static bool needs_choice = false;
 static QString rule;
 QJsonValue ask(const QString& name, const QJsonObject& call) {
+    if (name == "aztekEnvironment" && call.value("value") == "MAYA_PROJECT") return environment_project;
+    if (name == "aztekUserFolder" && call.value("query").toBool()) return QJsonObject{{"needsChoice", needs_choice}};
     if (name != "workspace") qFatal("Unexpected command");
+    if (call.contains("openWorkspace")) project = call.value("openWorkspace").toString();
     if (call.contains("fileRuleEntry")) return call.value("fileRuleEntry").toString() == "scenes" ? rule : QString();
     return project;
 }
@@ -41,6 +46,53 @@ int main(int argc, char** argv) {
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, dir.path());
     app.setOrganizationName("SaveFolderTest");
+    const QString root = dir.path() + "/aztek/default";
+    az::needs_choice = true;
+    az::restore_project(dir.path());
+    if (QDir(dir.filePath("aztek")).exists() || !az::project.isEmpty()) return 30;
+    az::needs_choice = false;
+    az::environment_project = dir.path();
+    az::project = dir.path();
+    az::restore_project(dir.path());
+    if (QDir(root).exists() || az::project != dir.path()) return 31;
+    QSettings().setValue("project/current", QDir::currentPath());
+    az::restore_project(dir.path());
+    if (az::project != dir.path()) return 32;
+    az::environment_project.clear();
+    QSettings().clear();
+    const QString previous = QDir::currentPath();
+    const QString launch = dir.filePath("launch");
+    if (!QDir().mkpath(launch + "/scenes") || !QDir::setCurrent(launch)) return 27;
+    az::project = launch;
+    az::restore_project(dir.path());
+    if (az::project != root || !QDir(root + "/scenes").exists() || az::open_dialog_start() != root + "/scenes") return 22;
+    QFile rules(root + "/workspace.mel");
+    if (!rules.open(QIODevice::ReadOnly) || rules.readAll() !=
+        R"(workspace -fr "scene" "scenes";
+workspace -fr "scripts" "scripts";
+workspace -fr "images" "images";
+workspace -fr "sourceImages" "sourceimages";
+workspace -fr "diskCache" "data";
+)") return 23;
+    rules.close();
+    if (!rules.open(QIODevice::WriteOnly) || rules.write("// custom") != 9) return 24;
+    rules.close();
+    QSettings().clear();
+    az::project.clear();
+    az::restore_project(dir.path());
+    if (!rules.open(QIODevice::ReadOnly) || rules.readAll() != "// custom") return 25;
+    az::project = launch;
+    QSettings().setValue("project/current", dir.path());
+    az::restore_project(dir.path());
+    if (az::project != dir.path() || QFile::exists(dir.filePath("workspace.mel"))) return 26;
+    QSettings().clear();
+    az::project.clear();
+    const QString missing = dir.filePath("offline");
+    QSettings().setValue("project/current", missing);
+    az::restore_project(dir.path());
+    if (!az::project.isEmpty() || QSettings().value("project/current") != missing || QDir(missing).exists()) return 28;
+    QSettings().clear();
+    if (!QDir::setCurrent(previous)) return 29;
     auto* first = browser();
     if (!first) return 2;
     first->fileSelected(dir.filePath("first.abc"));

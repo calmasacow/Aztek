@@ -14,6 +14,7 @@
 #include <QMenuBar>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFrame>
@@ -257,6 +258,41 @@ static QString project_root() {
     const QDir dir(root);
     if (dir == QDir::current() && !dir.exists("workspace.mel") && !dir.exists("scenes")) return {};
     return QDir::cleanPath(dir.absolutePath());
+}
+
+QList<QPair<QString, QString>> standard_project_rules() {
+    return {{"scene", "scenes"}, {"scripts", "scripts"}, {"images", "images"}, {"sourceImages", "sourceimages"}, {"diskCache", "data"}};
+}
+
+void restore_project(const QString& documents) {
+    // The host resolves both AZTEK_PROJECT and MAYA_PROJECT.
+    if (!ask("aztekEnvironment", QJsonObject{{"value", "MAYA_PROJECT"}}).toString().isEmpty()) return;
+    QSettings settings;
+    QString root = settings.value("project/current").toString();
+    if (root.isEmpty()) {
+        if (documents.isEmpty()) return;
+        // Deferring the first-run choice must leave the user folder absent on Windows.
+        if (ask("aztekUserFolder", QJsonObject{{"query", true}}).toObject()["needsChoice"].toBool()) return;
+        root = QDir(documents).filePath("aztek/default");
+        QDir dir(root);
+        if (!dir.exists("workspace.mel")) {
+            QByteArray rules;
+            for (const auto& [key, folder] : standard_project_rules()) {
+                if (!dir.mkpath(folder)) return;
+                rules += QString("workspace -fr \"%1\" \"%2\";\n").arg(key, folder).toUtf8();
+            }
+            QFile file(dir.filePath("workspace.mel"));
+            if (!file.open(QIODevice::WriteOnly | QIODevice::NewOnly)) return;
+            if (file.write(rules) != rules.size() || !file.flush()) {
+                file.close();
+                file.remove();
+                return;
+            }
+        }
+    }
+    if (!QDir(root).exists()) return;
+    if (!ask("workspace", QJsonObject{{"openWorkspace", root}}).isUndefined())
+        settings.setValue("project/current", root);
 }
 
 static QString scene_folder(const QString& root) {

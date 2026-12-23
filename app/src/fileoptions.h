@@ -8,6 +8,8 @@
 
 namespace az {
 
+QList<QPair<QString, QString>> standard_project_rules();
+void restore_project(const QString& documents);
 QString open_dialog_start();
 QString save_dialog_start(const QString& suggestion);
 void remember_save_folder(const QString& file);
