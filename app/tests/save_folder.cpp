@@ -12,8 +12,12 @@
 
 namespace az {
 static QString project;
+static QString environment_project;
+static bool needs_choice = false;
 static QString rule;
 QJsonValue ask(const QString& name, const QJsonObject& call) {
+    if (name == "aztekEnvironment" && call.value("value") == "MAYA_PROJECT") return environment_project;
+    if (name == "aztekUserFolder" && call.value("query").toBool()) return QJsonObject{{"needsChoice", needs_choice}};
     if (name != "workspace") qFatal("Unexpected command");
     if (call.contains("openWorkspace")) project = call.value("openWorkspace").toString();
     if (call.contains("fileRuleEntry")) return call.value("fileRuleEntry").toString() == "scenes" ? rule : QString();
@@ -43,6 +47,19 @@ int main(int argc, char** argv) {
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, dir.path());
     app.setOrganizationName("SaveFolderTest");
     const QString root = dir.path() + "/aztek/default";
+    az::needs_choice = true;
+    az::restore_project(dir.path());
+    if (QDir(dir.filePath("aztek")).exists() || !az::project.isEmpty()) return 30;
+    az::needs_choice = false;
+    az::environment_project = dir.path();
+    az::project = dir.path();
+    az::restore_project(dir.path());
+    if (QDir(root).exists() || az::project != dir.path()) return 31;
+    QSettings().setValue("project/current", QDir::currentPath());
+    az::restore_project(dir.path());
+    if (az::project != dir.path()) return 32;
+    az::environment_project.clear();
+    QSettings().clear();
     const QString previous = QDir::currentPath();
     const QString launch = dir.filePath("launch");
     if (!QDir().mkpath(launch + "/scenes") || !QDir::setCurrent(launch)) return 27;

@@ -265,10 +265,14 @@ QList<QPair<QString, QString>> standard_project_rules() {
 }
 
 void restore_project(const QString& documents) {
+    // The host resolves both AZTEK_PROJECT and MAYA_PROJECT.
+    if (!ask("aztekEnvironment", QJsonObject{{"value", "MAYA_PROJECT"}}).toString().isEmpty()) return;
     QSettings settings;
     QString root = settings.value("project/current").toString();
     if (root.isEmpty()) {
         if (documents.isEmpty()) return;
+        // Deferring the first-run choice must leave the user folder absent on Windows.
+        if (ask("aztekUserFolder", QJsonObject{{"query", true}}).toObject()["needsChoice"].toBool()) return;
         root = QDir(documents).filePath("aztek/default");
         QDir dir(root);
         if (!dir.exists("workspace.mel")) {
