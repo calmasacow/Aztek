@@ -203,6 +203,11 @@ pub fn set_mode(g: &mut Graph, m: ComponentMode) {
     if (st.multi && matches!(m, ComponentMode::Vertex | ComponentMode::Edge | ComponentMode::Face)) || (st.uv_shell && st.mode == ComponentMode::Uv && m == ComponentMode::Uv) {
         return;
     }
+    // Internal mode restores and component selections reach this with the mode already Vertex; they keep the
+    // curve component type chosen for the view. Explicit selectMode and Control Vertex use set_mode_exact.
+    if m == ComponentMode::Vertex && st.mode == ComponentMode::Vertex && !st.multi && !st.uv_shell {
+        return;
+    }
     set_mode_exact(g, m);
 }
 
@@ -211,13 +216,24 @@ pub fn set_mode_exact(g: &mut Graph, m: ComponentMode) {
     if g.components.mode == m && !g.components.multi && !g.components.uv_shell && g.components.curve_kind == CurveKind::Cv {
         return;
     }
+    let before = state_snapshot(g);
+    let old_kind = if g.components.mode == ComponentMode::Vertex && !g.components.multi && !g.components.uv_shell {
+        g.components.curve_kind
+    } else {
+        CurveKind::Cv
+    };
     g.components.mode = m;
     g.components.multi = false;
     g.components.uv_shell = false;
     g.components.curve_kind = CurveKind::Cv;
+    let cleared = old_kind != CurveKind::Cv && clear_curve_selection(g);
     // Back in object mode every selected object is just selected.
     if m == ComponentMode::Object {
         g.components.whole.clear();
+    }
+    let after = state_snapshot(g);
+    if cleared {
+        record_state(g, before, after);
     }
     g.components.notify();
 }
@@ -236,11 +252,85 @@ pub fn set_curve_kind(g: &mut Graph, k: CurveKind) {
     if g.components.mode == ComponentMode::Vertex && !g.components.multi && !g.components.uv_shell && g.components.curve_kind == k {
         return;
     }
+    let before = state_snapshot(g);
+    let old_kind = if g.components.mode == ComponentMode::Vertex && !g.components.multi && !g.components.uv_shell {
+        g.components.curve_kind
+    } else {
+        CurveKind::Cv
+    };
     g.components.mode = ComponentMode::Vertex;
     g.components.multi = false;
     g.components.uv_shell = false;
     g.components.curve_kind = k;
+    let cleared = old_kind != k && clear_curve_selection(g);
+    let after = state_snapshot(g);
+    if cleared {
+        record_state(g, before, after);
+    }
     g.components.notify();
+}
+
+/// Drops the selected components of NURBS curves when their component type changes: CVs, edit points and curve points
+/// do not carry over from one kind to another. Returns whether anything was cleared.
+fn clear_curve_selection(g: &mut Graph) -> bool {
+    let k = slot(ComponentMode::Vertex);
+    let curves: BTreeSet<NodeId> = g
+        .components
+        .sets[k]
+        .keys()
+        .copied()
+        .filter(|&n| g.node(n).is_some_and(|node| node.ty().is_a(crate::curves::SHAPE_TYPE)))
+        .collect();
+    if curves.is_empty() {
+        return false;
+    }
+    for n in &curves {
+        g.components.sets[k].remove(n);
+    }
+    g.components.picks[k].retain(|(n, _)| !curves.contains(n));
+    true
+}
+
+/// Everything a curve kind change can alter, so undo restores the displayed component kind with its selection.
+#[derive(Clone)]
+struct CurveKindState {
+    mode: ComponentMode,
+    multi: bool,
+    uv_shell: bool,
+    curve_kind: CurveKind,
+    sets: Snapshot,
+    picks: [Vec<(NodeId, u32)>; KINDS],
+    whole: Vec<(NodeId, bool)>,
+}
+
+fn state_snapshot(g: &Graph) -> CurveKindState {
+    let c = &g.components;
+    CurveKindState {
+        mode: c.mode,
+        multi: c.multi,
+        uv_shell: c.uv_shell,
+        curve_kind: c.curve_kind,
+        sets: c.sets.clone(),
+        picks: c.picks.clone(),
+        whole: c.whole.clone(),
+    }
+}
+
+fn restore_state(g: &mut Graph, state: &CurveKindState) {
+    let c = &mut g.components;
+    c.mode = state.mode;
+    c.multi = state.multi;
+    c.uv_shell = state.uv_shell;
+    c.curve_kind = state.curve_kind;
+    c.sets = state.sets.clone();
+    c.picks = state.picks.clone();
+    c.whole = state.whole.clone();
+    c.notify();
+}
+
+fn record_state(g: &mut Graph, before: CurveKindState, after: CurveKindState) {
+    let action = FnAction::new(move |g: &mut Graph| restore_state(g, &before), move |g: &mut Graph| restore_state(g, &after)).selection(true);
+    g.undo_stack_mut().record(action);
 }
 
 /// Multi: vertices, edges and faces at once, as the reference's selectType -pv -pe -pf together.

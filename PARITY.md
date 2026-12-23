@@ -4048,6 +4048,10 @@ and `-curveParameterPoint` (`-cpp`) put a curve's picks on its edit points or on
 - Curve Point: a click on a hilited curve takes the place clicked as `curve1.u[0.37]` (to a thousandth), drawn as a
   point; a box takes none, as only a click picks a curve point.
 - The manipulator sits at the edit points and curve points picked.
+- Kept visible (23/12/2026, #2112): picking an edit point or curve point leaves that component type active in the view,
+  with the manipulator at the picked point, until another component type or Object Mode is chosen. Switching between
+  Control Vertex, Edit Point and Curve Point clears the selected curve components, so the manipulator and the drawn
+  points follow the active type. Checked in the app with `docs/issues/2112-curve-edit-point.png`.
 - Found on the way: `curve -ep` and the EP Curve Tool made a curve whose CVs were as many as its points, so most points
   were not edit points (four points gave one span). Now n points give n - 1 spans and n - 1 + degree CVs, each point
   an edit point a span apart, as the reference's. The two conditions a cubic has left over hold the curvature at 0 at
