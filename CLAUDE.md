@@ -130,7 +130,8 @@ against that Qt. `cargo test` still needs a Python 3.13 for pyo3: point `PYO3_PY
 `RUSTFLAGS="-L $PWD/build/python/lib -C link-arg=-Wl,-rpath,$PWD/build/python/lib"` so the test programs find its library.
 
 The GitHub Action `.github/workflows/build.yml` builds Linux, Rocky Linux 8 and 9, Windows and macOS once a day from main and attaches
-the packages to the release when started by hand or by a `v*` tag. `packaging/` holds the RPM spec, the deb and Windows installer scripts and the install checks; see
+the packages to the release when started by hand or by a `v*` tag. A manual run can instead pass the `release_run_id` of an earlier
+successful scheduled build to publish its artifacts without rebuilding. `packaging/` holds the RPM spec, the deb and Windows installer scripts and the install checks; see
 `docs/PACKAGING.md`.
 
 Checking a real `.ma` with no UI: `cargo run --release -p aztek_scene --example load_ma -- file.ma` lists warnings and how far the

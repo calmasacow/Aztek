@@ -3,7 +3,9 @@
 Everything is built by `.github/workflows/build.yml` once a day from main (03:07 UTC, from 28/11/2026, not on each
 push), on pull requests and on `v*` tags. A release is made only when the workflow is started by hand (tagged
 `v2.N.0`) or by a `v*` tag (from 27/11/2026), and only when every platform job is green and every package is present;
-if any platform fails, no release is made. Other runs keep their packages as workflow artifacts. The workflow writes
+if any platform fails, no release is made. A manual run can instead pass `release_run_id`, the ID of an earlier
+successful scheduled build on `main`, to publish that build's artifacts on its `v2.<commits>.0` tag without rebuilding.
+Other runs keep their packages as workflow artifacts. The workflow writes
 the version, 2.<commits on main>, into `Cargo.toml`'s `[workspace.package]` before building. The scripts below also
 run by hand.
 

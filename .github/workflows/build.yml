@@ -1,6 +1,7 @@
 name: Build
 
-# Pull requests run the compile checks. The full build runs daily, on v* tags, or on demand.
+# Pull requests run the compile checks. The full build runs daily, on v* tags, or on demand. A manual run may also
+# release the artifacts of an earlier successful scheduled run without rebuilding them.
 on:
   push:
     tags: ["v*"]
@@ -10,6 +11,12 @@ on:
       - "site/**"
       - "**/*.md"
   workflow_dispatch:
+    inputs:
+      release_run_id:
+        description: "Successful scheduled Build run ID whose artifacts to release without rebuilding (leave empty to build)"
+        required: false
+        default: ""
+        type: string
   # A fresh set of packages every day at 03:07 UTC, if main has moved since the last build that passed.
   schedule:
     - cron: "7 3 * * *"
@@ -47,6 +54,9 @@ jobs:
     outputs:
       go: ${{ steps.check.outputs.go }}
       version: ${{ steps.check.outputs.version }}
+      reuse: ${{ steps.check.outputs.reuse }}
+      sha: ${{ steps.check.outputs.sha }}
+      run_id: ${{ steps.check.outputs.run_id }}
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -55,11 +65,42 @@ jobs:
         with:
           fetch-depth: 0
 
-      # The version a user sees: 2.<commits on main>, so every build is newer than the last and says so.
+      # The version a user sees: 2.<commits on main>, so every build is newer than the last and says so. A manual run
+      # may point at an earlier successful scheduled build instead of building again.
       - id: check
+        env:
+          RELEASE_RUN_ID: ${{ inputs.release_run_id }}
         run: |
-          version="2.$(git rev-list --count HEAD).0"
+          sha="$GITHUB_SHA"
+          reuse=false
+          source_run="$GITHUB_RUN_ID"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "$RELEASE_RUN_ID" ]; then
+            case "$RELEASE_RUN_ID" in
+              *[!0-9]*)
+                echo "::error::release_run_id must be a numeric workflow run ID."
+                exit 1
+                ;;
+            esac
+            run=$(gh api "repos/$GH_REPO/actions/runs/$RELEASE_RUN_ID" \
+              --jq '[.status, .conclusion, .event, .path, .head_branch, .head_sha] | @tsv') || {
+              echo "::error::Could not read workflow run $RELEASE_RUN_ID."
+              exit 1
+            }
+            IFS=$'\t' read -r status conclusion event path branch sha <<< "$run"
+            if [ "$status" != "completed" ] || [ "$conclusion" != "success" ] || [ "$event" != "schedule" ] \
+              || [ "$path" != ".github/workflows/build.yml" ] || [ "$branch" != "main" ] || [ -z "$sha" ]; then
+              echo "::error::Run $RELEASE_RUN_ID is not a successful scheduled Build run on main (status=$status, conclusion=$conclusion, event=$event, path=$path, branch=$branch)."
+              exit 1
+            fi
+            git cat-file -e "$sha^{commit}" 2>/dev/null || git fetch --no-tags origin "$sha"
+            reuse=true
+            source_run="$RELEASE_RUN_ID"
+          fi
+          version="2.$(git rev-list --count "$sha").0"
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "reuse=$reuse" >> "$GITHUB_OUTPUT"
+          echo "run_id=$source_run" >> "$GITHUB_OUTPUT"
           go=true
           # The daily build is skipped when this commit has already built and passed.
           if [ "${{ github.event_name }}" = "schedule" ]; then
@@ -68,11 +109,16 @@ jobs:
             [ -z "$passed" ] || go=false
           fi
           echo "go=$go" >> "$GITHUB_OUTPUT"
-          echo "Building $version: $go"
+          if [ "$reuse" = "true" ]; then
+            echo "Releasing $version from run $source_run ($sha)"
+          else
+            echo "Building $version: $go"
+          fi
 
   # The plug-in kit and the plug-ins the tests build under clang (as on macOS) and GCC, in a minute: a compile error shows here
   # before the long builds reach it.
   kit:
+    if: github.event_name != 'workflow_dispatch' || inputs.release_run_id == ''
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -84,6 +130,7 @@ jobs:
   # The shell's C++ as strict C++17 under clang and GCC, in a few minutes: what would stop the Windows (MSVC) or macOS
   # (AppleClang) compile stops here first, and those builds don't start on code that can't compile.
   app:
+    if: github.event_name != 'workflow_dispatch' || inputs.release_run_id == ''
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -94,7 +141,7 @@ jobs:
 
   linux:
     needs: [gate, kit, app]
-    if: needs.gate.outputs.go == 'true'
+    if: (github.event_name != 'workflow_dispatch' || inputs.release_run_id == '') && needs.gate.outputs.go == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 340
     steps:
@@ -176,7 +223,7 @@ jobs:
   # Ubuntu 26.04 has its own Qt, so it gets its own package. It has no Python 3.13: the package carries one.
   ubuntu-2604:
     needs: [gate, kit, app]
-    if: needs.gate.outputs.go == 'true'
+    if: (github.event_name != 'workflow_dispatch' || inputs.release_run_id == '') && needs.gate.outputs.go == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 340
     container:
@@ -256,7 +303,7 @@ jobs:
   # Platform's version.
   rocky:
     needs: [gate, kit, app]
-    if: needs.gate.outputs.go == 'true'
+    if: (github.event_name != 'workflow_dispatch' || inputs.release_run_id == '') && needs.gate.outputs.go == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 340
     container:
@@ -354,7 +401,7 @@ jobs:
   # release gate.
   appimage-arm64:
     needs: [gate, kit, app]
-    if: needs.gate.outputs.go == 'true'
+    if: (github.event_name != 'workflow_dispatch' || inputs.release_run_id == '') && needs.gate.outputs.go == 'true'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 340
     container:
@@ -392,7 +439,7 @@ jobs:
   # The ARM AppImage unpacked and started in a clean Ubuntu 24.04 on the ARM runner.
   verify-appimage-arm64:
     needs: [gate, appimage-arm64]
-    if: always() && github.event_name != 'pull_request' && needs.gate.outputs.go == 'true' && needs.appimage-arm64.result == 'success'
+    if: always() && github.event_name != 'pull_request' && needs.gate.outputs.go == 'true' && needs.appimage-arm64.result == 'success' && (github.event_name != 'workflow_dispatch' || inputs.release_run_id == '')
     runs-on: ubuntu-24.04-arm
     container:
       image: ubuntu:24.04
@@ -436,7 +483,7 @@ jobs:
 
   arch:
     needs: [gate, kit, app, linux, appimage-arm64]
-    if: always() && needs.gate.outputs.go == 'true' && needs.kit.result == 'success' && needs.app.result == 'success'
+    if: always() && needs.gate.outputs.go == 'true' && needs.kit.result == 'success' && needs.app.result == 'success' && (github.event_name != 'workflow_dispatch' || inputs.release_run_id == '')
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     strategy:
@@ -514,7 +561,7 @@ jobs:
   # the release reads: every package must have its mark before a release is made. A missing artifact fails its check.
   verify-rpm:
     needs: [gate, rocky]
-    if: always() && github.event_name != 'pull_request' && needs.gate.outputs.go == 'true'
+    if: always() && github.event_name != 'pull_request' && needs.gate.outputs.go == 'true' && (github.event_name != 'workflow_dispatch' || inputs.release_run_id == '')
     runs-on: ubuntu-24.04
     container:
       image: rockylinux:${{ matrix.el }}
@@ -561,7 +608,7 @@ jobs:
 
   verify-deb:
     needs: [gate, linux, ubuntu-2604]
-    if: always() && github.event_name != 'pull_request' && needs.gate.outputs.go == 'true'
+    if: always() && github.event_name != 'pull_request' && needs.gate.outputs.go == 'true' && (github.event_name != 'workflow_dispatch' || inputs.release_run_id == '')
     runs-on: ubuntu-24.04
     container:
       image: ubuntu:${{ matrix.ubuntu }}
@@ -607,7 +654,7 @@ jobs:
   # The AppImage unpacked and started on systems newer than the one it was built on, with no Qt or Python of theirs.
   verify-appimage:
     needs: [gate, rocky]
-    if: always() && github.event_name != 'pull_request' && needs.gate.outputs.go == 'true'
+    if: always() && github.event_name != 'pull_request' && needs.gate.outputs.go == 'true' && (github.event_name != 'workflow_dispatch' || inputs.release_run_id == '')
     runs-on: ubuntu-24.04
     container:
       image: ubuntu:${{ matrix.ubuntu }}
@@ -656,7 +703,7 @@ jobs:
 
   windows:
     needs: [gate, kit, app]
-    if: needs.gate.outputs.go == 'true'
+    if: (github.event_name != 'workflow_dispatch' || inputs.release_run_id == '') && needs.gate.outputs.go == 'true'
     runs-on: windows-2022
     timeout-minutes: 340
     steps:
@@ -750,7 +797,7 @@ jobs:
   # Apple silicon. Its build, tests and package are part of the release gate.
   macos:
     needs: [gate, kit, app]
-    if: needs.gate.outputs.go == 'true'
+    if: (github.event_name != 'workflow_dispatch' || inputs.release_run_id == '') && needs.gate.outputs.go == 'true'
     runs-on: macos-15
     timeout-minutes: 340
     # Without this the app would ask for the runner's own macOS.
@@ -865,23 +912,29 @@ jobs:
           if-no-files-found: error
 
   # Publish from a manual run or a v* tag, and only when every platform built and passed its checks: a release is all
-  # platforms or none. Daily builds keep their packages as artifacts.
+  # platforms or none. Daily builds keep their packages as artifacts. A manual run may name an earlier successful daily
+  # run (release_run_id) to publish its artifacts without rebuilding.
   release:
     needs: [gate, kit, app, linux, ubuntu-2604, rocky, verify-rpm, verify-deb, verify-appimage, appimage-arm64, verify-appimage-arm64, arch, windows, macos]
     if: >-
-      !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped')
-      && needs.gate.outputs.go == 'true'
+      always() && needs.gate.result == 'success' && needs.gate.outputs.go == 'true'
+      && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
       && (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v'))
+      && (needs.gate.outputs.reuse == 'true' || !contains(needs.*.result, 'skipped'))
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      actions: read
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
+      TARGET_SHA: ${{ needs.gate.outputs.sha }}
     steps:
       - uses: actions/download-artifact@v6
         with:
           merge-multiple: true
+          run-id: ${{ needs.gate.outputs.run_id }}
+          github-token: ${{ github.token }}
 
       # The history, for the notes: the commits since the last release.
       - uses: actions/checkout@v6
@@ -922,11 +975,12 @@ jobs:
           echo "count=${#files[@]}" >> "$GITHUB_OUTPUT"
           # The notes are the changes, in the words of their commits since the last release; what's missing from this
           # release goes on the run's summary page, where it isn't the same line in every release.
+          git -C src cat-file -e "$TARGET_SHA^{commit}" 2>/dev/null || git -C src fetch --no-tags origin "$TARGET_SHA"
           prev=$(gh release list --limit 1 --exclude-drafts --json tagName --jq '.[0].tagName' 2>/dev/null || true)
           if [ -n "$prev" ] && git -C src rev-parse -q --verify "refs/tags/$prev" >/dev/null; then
-            range="$prev..$GITHUB_SHA"
+            range="$prev..$TARGET_SHA"
           else
-            range="-20 $GITHUB_SHA"
+            range="-20 $TARGET_SHA"
           fi
           {
             echo "notes<<EOF"
@@ -948,7 +1002,7 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             tag="v$VERSION"
-            short="${VERSION%.0} (${GITHUB_SHA::7})"
+            short="${VERSION%.0} (${TARGET_SHA::7})"
             title="Aztek $short"
           else
             tag="$GITHUB_REF_NAME"
@@ -957,5 +1011,5 @@ jobs:
 
           mapfile -t files < files.txt
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" --latest --title "$title" --notes "$NOTES"
+            gh release create "$tag" "${files[@]}" --target "$TARGET_SHA" --latest --title "$title" --notes "$NOTES"
           fi
