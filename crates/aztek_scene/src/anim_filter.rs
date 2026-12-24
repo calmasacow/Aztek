@@ -590,7 +590,19 @@ fn filter_curve(s: &mut Session, a: &Args) -> CmdResult {
             }
         }
         for (_, _, cs) in groups {
-            let mut times: Vec<f64> = cs.iter().flat_map(|c| anim::keys_of(&s.graph, *c).keys.into_iter().map(|k| k.t)).collect();
+            let mut times = Vec::new();
+            for &c in &cs {
+                for key in anim::keys_of(&s.graph, c).keys {
+                    let include = if selected {
+                        s.key_selection.iter().any(|&(curve, t)| curve == c && (t - key.t).abs() < 1e-6)
+                    } else {
+                        anim::in_range(window, key.t)
+                    };
+                    if include {
+                        times.push(key.t);
+                    }
+                }
+            }
             times.sort_by(f64::total_cmp);
             times.dedup_by(|x, y| (*x - *y).abs() < 1e-6);
             for c in cs {

@@ -1259,3 +1259,39 @@ fn layered_keys_save_and_undo() {
     s.redo();
     near(at(&mut s, "pCube1.tx", 6.0), 8.0, 1e-9, "redone");
 }
+
+#[test]
+fn reducer_sync_respects_time_range() {
+    let mut s = Session::new();
+    cube(&mut s);
+    for (t, v) in [(1.0, 0.0), (5.0, 10.0), (10.0, -10.0), (14.0, 0.0)] {
+        key(&mut s, "pCube1.tx", t, v);
+    }
+    for (t, v) in [(2.0, 0.0), (6.0, 10.0), (9.0, -10.0), (15.0, 0.0)] {
+        key(&mut s, "pCube1.ty", t, v);
+    }
+    run(&mut s, "filterCurve", json!({
+        "args": ["pCube1_translateX", "pCube1_translateY"],
+        "filter": "keyReducer", "keySync": true, "startTime": 5.0, "endTime": 10.0
+    }));
+    assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.tx", "timeChange")), vec![1.0, 5.0, 6.0, 9.0, 10.0, 14.0]);
+    assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.ty", "timeChange")), vec![2.0, 5.0, 6.0, 9.0, 10.0, 15.0]);
+}
+
+#[test]
+fn reducer_sync_selected_keys_override_time_range() {
+    let mut s = Session::new();
+    cube(&mut s);
+    for (plug, middle) in [("pCube1.tx", 5.0), ("pCube1.ty", 7.0)] {
+        key(&mut s, plug, 1.0, 0.0);
+        key(&mut s, plug, middle, 10.0);
+        key(&mut s, plug, 12.0, 0.0);
+    }
+    run(&mut s, "selectKey", json!({"args": ["pCube1.tx"], "time": 5}));
+    run(&mut s, "filterCurve", json!({
+        "args": ["pCube1_translateX", "pCube1_translateY"],
+        "filter": "keyReducer", "keySync": true, "selectedKeys": true, "startTime": 6.0, "endTime": 8.0
+    }));
+    assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.tx", "timeChange")), vec![1.0, 5.0, 12.0]);
+    assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.ty", "timeChange")), vec![1.0, 5.0, 7.0, 12.0]);
+}
