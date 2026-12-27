@@ -738,3 +738,30 @@ fn object_sets_through_inst_obj_groups() {
     assert_eq!(s.run("listConnections", json!({"args": ["other.instObjGroups[0]"], "type": "objectSet"})).unwrap(), json!([]));
     assert_eq!(s.run("attributeQuery", json!({"args": ["instObjGroups"], "node": "ctl", "exists": true})).unwrap(), json!(true));
 }
+
+#[test]
+fn leg_control_drives_fk_without_replacing_ik() {
+    for attr in ["r", "rz"] {
+        let input = format!(
+            r#"
+createNode transform -n "mirror";
+createNode transform -n "control";
+createNode ikHandle -n "h";
+    setAttr ".t" -type "double3" 1 -3.9 0.5;
+{LEG}
+connectAttr "control.{attr}" "b.{attr}";
+"#
+        );
+        let (mut s, warnings) = load(&input);
+        assert!(warnings.is_empty(), "{warnings:?}");
+        assert_near(world_at(&mut s, "c"), &[1.0, -3.9, 0.5], "IK on");
+        s.run("setAttr", json!({"args": ["h.ikBlend", 0.0]})).unwrap();
+        s.run("setAttr", json!({"args": ["control.rz", 25.0]})).unwrap();
+        assert_near(get(&mut s, "b.rotate"), &[0.0, 0.0, 25.0], "FK on");
+        let (text, _) = aztek_scene::ma_file::write_text(&mut s, "leg.ma", None);
+        let (mut back, warnings) = load(&text);
+        assert!(warnings.is_empty(), "{warnings:?}");
+        back.run("setAttr", json!({"args": ["control.rz", 40.0]})).unwrap();
+        assert_near(get(&mut back, "b.rotate"), &[0.0, 0.0, 40.0], "reloaded FK");
+    }
+}
