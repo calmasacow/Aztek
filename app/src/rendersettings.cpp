@@ -5,6 +5,7 @@
 #include "host.h"
 #include "icons.h"
 #include "panels.h"
+#include "toolsettings.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -103,6 +104,8 @@ private:
     // ---- builders ---------------------------------------------------------------------------------------------------
 
     static QWidget* scrolled(QWidget* body) {
+        for (auto* field : body->findChildren<QAbstractSpinBox*>()) no_stray_wheel(field);
+        for (auto* choice : body->findChildren<QComboBox*>()) no_stray_wheel(choice);
         auto* s = new QScrollArea();
         s->setWidgetResizable(true);
         s->setFrameShape(QFrame::NoFrame);
