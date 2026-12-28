@@ -141,7 +141,7 @@ private:
         QStringList engines = ls({{"type", "shadingEngine"}});
         QStringList out;
         for (const QString& s : ls({{"type", "objectSet"}})) {
-            if (engines.contains(s) || s == "defaultLightSet" || s == "defaultObjectSet") continue;
+            if (engines.contains(s)) continue;
             if (is_deformer_set(s) == (k == "deformerSets")) out << s;
         }
         return out;
