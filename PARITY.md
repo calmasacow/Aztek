@@ -282,6 +282,8 @@ resample, simplify), `simplify`, `bufferCurve`, `keyframeStats`, `mute`, `setAtt
 `mergeAnimLayers`. `character`, `currentCharacters`, `clip`, `clipSchedule`, `pose`. `playbackOptions`, `play`,
 `timeControl`, `currentUnit`, ghosting as scene state. Graph Editor menus: infinities, tangents, Euler filter, simplify,
 resample, buffer curves, stacked and normalized views, isolate, copy, paste, snap, retime hotkeys.
+On 23/12/2026 (#2115), Shift+S and left click in the Graph View opens the marking menu. Slide left for Keys,
+including option boxes for Delete, Paste, Copy and Cut, or right for Tangents.
 
 Not yet: tangent handles dragged in the Graph Editor; ghosts drawn; `-cp` keys no control points, which have no
 channels of their own; the Trax Editor's blend display and selection (its menus and track controls cover the clip commands Aztek has). Bank amount and the unweighted-to-weighted

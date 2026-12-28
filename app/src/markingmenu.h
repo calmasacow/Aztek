@@ -2,6 +2,7 @@
 // item and release to pick it, or release in place and click.
 #pragma once
 #include <QIcon>
+#include <QPointer>
 #include <QWidget>
 #include <functional>
 
@@ -46,7 +47,7 @@ class MarkingMenu : public QWidget {
 public:
     /// What a picked item runs inside, so G can repeat it.
     static std::function<void(const QString&, const std::function<void()>&)>& around();
-    static void show_at(QPoint global, const QList<MarkItem>& items, QWidget* owner = nullptr, bool hotbox_zone = false, bool center_list = false);
+    static void show_at(QPoint global, const QList<MarkItem>& items, QWidget* owner = nullptr, bool hotbox_zone = false, bool center_list = false, QWidget* return_focus = nullptr);
     static void show_held(QPoint global, const QList<MarkItem>& items, QWidget* owner);
     // How long the pointer rests on a submenu's item before it opens.
     static constexpr int kSubmenuDelayMs = 350;
@@ -60,7 +61,8 @@ protected:
     void hideEvent(QHideEvent*) override;
 private:
     MarkingMenu(QPoint global, const QList<MarkItem>& items, QWidget* owner, bool hotbox_zone, bool center_list);
-    static void open(QPoint global, const QList<MarkItem>& items, QWidget* owner, bool hotbox_zone, bool center_list, bool held = false);
+    static void open(QPoint global, const QList<MarkItem>& items, QWidget* owner, bool hotbox_zone, bool center_list, bool held = false, QWidget* return_focus = nullptr);
+    QPointer<QWidget> return_focus_;
     void back_to_parent();
     int item_at(QPoint local, bool stroke) const;
     void pick(int i, bool option = false);

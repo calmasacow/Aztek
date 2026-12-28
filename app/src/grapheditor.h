@@ -107,6 +107,7 @@ public:
     bool undo_view(bool redo);
 
 signals:
+    void markingMenuRequested(QPoint global);
     void keysChanged();
     void selectionChanged();
     void timeDragged(double t);
@@ -117,8 +118,11 @@ protected:
     void mouseReleaseEvent(QMouseEvent*) override;
     void wheelEvent(QWheelEvent*) override;
     void keyPressEvent(QKeyEvent*) override;
+    void keyReleaseEvent(QKeyEvent*) override;
+    void focusOutEvent(QFocusEvent*) override;
     void resizeEvent(QResizeEvent*) override;
 private:
+    bool marking_held_ = false;
     struct ViewState {
         double t0, v0, tpp, vpp;
     };
