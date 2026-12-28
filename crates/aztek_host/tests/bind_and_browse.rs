@@ -164,3 +164,22 @@ fn harolds_lights_are_named_as_harolds_and_have_a_shape_in_the_view() {
     let far = aztek_scene::lights::icon_lines(c.s.graph.node(id).unwrap(), &w).iter().map(|(a, _)| a.length()).fold(0.0, f64::max);
     assert!((far - 50.0).abs() < 1e-6, "{far}");
 }
+
+// The light shape can share its name with its parent transform (#2145).
+#[test]
+fn the_light_browser_keeps_enough_path_to_select_the_shape() {
+    let mut c = Core::new();
+    let path = std::env::temp_dir().join(format!("aztek_light_path_{}.ma", std::process::id()));
+    std::fs::write(&path, r#"//Maya ASCII
+createNode transform -n "key";
+createNode areaLight -n "key" -p "key";
+connectAttr "|key.iog" ":defaultLightSet.dsm" -na;
+"#).unwrap();
+    c.open(path.to_str().unwrap()).unwrap();
+    std::fs::remove_file(path).unwrap();
+
+    let browser = query::shading(&mut c);
+    let name = browser["lights"][0]["name"].as_str().unwrap();
+    c.mel_checked(&format!("select -ne \"{name}\";")).unwrap();
+    assert_eq!(c.mel("ls -sl -long;"), json!(["|key|key"]));
+}

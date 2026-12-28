@@ -870,10 +870,10 @@ pub fn shading(core: &mut Core) -> Value {
         let Some(n) = g.node(id) else { continue };
         let t = n.type_arc().clone();
         let name = g.path(id);
-        let leaf = name.rsplit('|').next().unwrap_or(&name).to_string();
         if t.is_a("light") || aztek_scene::lights::is_light_type(&t.name) {
-            lights.push(json!({"name": leaf, "type": t.name}));
+            lights.push(json!({"name": name, "type": t.name}));
         } else if t.name == "camera" {
+            let leaf = name.rsplit('|').next().unwrap_or(&name);
             cameras.push(json!({"name": leaf, "type": t.name}));
         } else if t.name == "shadingEngine" {
             groups.push(json!({"name": name, "type": t.name}));
