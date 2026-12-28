@@ -361,14 +361,14 @@ impl Session {
     /// Whether the scene has changes that haven't been saved. Undoing back to what was saved counts as no change.
     pub fn is_modified(&self) -> bool {
         match self.saved_state {
-            Some(id) => self.graph.undo_stack().newest_id() != id,
+            Some(id) => self.graph.undo_stack().state_id() != id,
             None => self.graph.undo_stack().can_undo(),
         }
     }
 
     /// What's in the scene now is what's on disk, or a new scene.
     pub fn mark_saved(&mut self) {
-        self.saved_state = Some(self.graph.undo_stack().newest_id());
+        self.saved_state = Some(self.graph.undo_stack().state_id());
         self.graph.clear_modified();
     }
 }

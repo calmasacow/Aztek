@@ -93,3 +93,29 @@ fn the_file_command_in_mel() {
     assert!(std::fs::read_to_string(&range).unwrap().contains("playbackOptions -min 5 -max 48 -ast 1 -aet 100 "));
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[test]
+fn selection_is_undoable_without_modifying_a_saved_scene() {
+    let path = std::env::temp_dir().join(format!("aztek_selection_{}.ma", std::process::id()));
+    let mut c = Core::new();
+    c.mel_checked("polyCube -n box; select -cl;").unwrap();
+    c.save(path.to_str().unwrap()).unwrap();
+    std::fs::remove_file(path).unwrap();
+    let modified = |c: &mut Core| c.mel_checked("file -q -modified;").unwrap();
+
+    c.mel_checked("select -r box;").unwrap();
+    assert_eq!(modified(&mut c), json!(false));
+    c.mel_checked("undo;").unwrap();
+    assert_eq!(c.mel("ls -sl;"), json!([]));
+    assert_eq!(modified(&mut c), json!(false));
+    c.mel_checked("redo;").unwrap();
+    assert_eq!(c.mel("ls -sl;"), json!(["box"]));
+    assert_eq!(modified(&mut c), json!(false));
+
+    c.mel_checked("setAttr box.tx 3; select -cl;").unwrap();
+    assert_eq!(modified(&mut c), json!(true));
+    c.mel_checked("undo; undo;").unwrap();
+    assert_eq!(modified(&mut c), json!(false));
+    c.mel_checked("redo;").unwrap();
+    assert_eq!(modified(&mut c), json!(true));
+}
