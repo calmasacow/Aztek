@@ -11,6 +11,10 @@
 
 #include <QApplication>
 #include <QDockWidget>
+#include <QDrag>
+#include <QDragEnterEvent>
+#include <QDropEvent>
+#include <QMimeData>
 #include <QFileSystemModel>
 #include <QInputDialog>
 #include <QJsonArray>
@@ -306,18 +310,53 @@ public:
 
 protected:
     bool eventFilter(QObject* object, QEvent* event) override {
-        if (event->type() == QEvent::MouseButtonPress) {
-            auto* mouse = static_cast<QMouseEvent*>(event);
-            if (mouse->button() == Qt::RightButton) {
-                for (auto it = lists_.cbegin(); it != lists_.cend(); ++it) {
-                    auto* list = it.value();
-                    if (object != list->viewport()) continue;
-                    if (auto* item = list->itemAt(mouse->position().toPoint())) {
-                        browser_menu(it.key(), item->text(), mouse->globalPosition().toPoint());
-                        return true;
-                    }
+        if (auto* graph = qobject_cast<NodeEditor*>(object)) {
+            if (event->type() == QEvent::DragEnter || event->type() == QEvent::Drop) {
+                auto* drop = static_cast<QDropEvent*>(event);
+                if (drop->mimeData()->hasFormat("application/x-aztek-shade-node")) {
+                    const QString node = QString::fromUtf8(drop->mimeData()->data("application/x-aztek-shade-node"));
+                    if (!ask("objExists", QJsonObject{{"args", QJsonArray{node}}}).toBool()) return false;
+                    if (event->type() == QEvent::Drop) graph->place_node(node, drop->position());
+                    drop->acceptProposedAction();
+                    return true;
                 }
             }
+        }
+        if (event->type() == QEvent::MouseButtonPress) {
+            auto* mouse = static_cast<QMouseEvent*>(event);
+            drag_node_.clear();
+            for (auto it = lists_.cbegin(); it != lists_.cend(); ++it) {
+                auto* list = it.value();
+                if (object != list->viewport()) continue;
+                auto* item = list->itemAt(mouse->position().toPoint());
+                if (!item) break;
+                if (mouse->button() == Qt::RightButton) {
+                    browser_menu(it.key(), item->text(), mouse->globalPosition().toPoint());
+                    return true;
+                }
+                if (mouse->button() == Qt::MiddleButton) {
+                    drag_start_ = mouse->position().toPoint();
+                    drag_node_ = item->text();
+                    return true;
+                }
+            }
+        } else if (event->type() == QEvent::MouseMove && !drag_node_.isEmpty()) {
+            auto* mouse = static_cast<QMouseEvent*>(event);
+            if (!(mouse->buttons() & Qt::MiddleButton)) {
+                drag_node_.clear();
+            } else if ((mouse->position().toPoint() - drag_start_).manhattanLength() >= QApplication::startDragDistance()) {
+                auto* drag = new QDrag(object);
+                auto* mime = new QMimeData;
+                mime->setData("application/x-aztek-shade-node", drag_node_.toUtf8());
+                if (object == lists_.value("Materials")->viewport())
+                    mime->setData("application/x-aztek-material", drag_node_.toUtf8());
+                drag_node_.clear();
+                drag->setMimeData(mime);
+                drag->exec(Qt::CopyAction);
+                return true;
+            }
+        } else if (event->type() == QEvent::MouseButtonRelease) {
+            drag_node_.clear();
         }
         return QMainWindow::eventFilter(object, event);
     }
@@ -394,7 +433,10 @@ private:
         QStringList names;
         for (int i = 0; i < work_->count(); ++i) names << work_->tabText(i);
         while (names.contains(QString("Untitled_%1").arg(n))) ++n;
-        work_->setCurrentIndex(work_->addTab(new NodeEditor(work_), QString("Untitled_%1").arg(n)));
+        auto* graph = new NodeEditor(work_);
+        graph->setAcceptDrops(true);
+        graph->installEventFilter(this);
+        work_->setCurrentIndex(work_->addTab(graph, QString("Untitled_%1").arg(n)));
     }
 
     void graph(int depth) {
@@ -575,6 +617,8 @@ private:
     QHash<QString, QListWidget*> lists_;
     MaterialViewer* viewer_ = nullptr;
     QDockWidget *browser_dock_ = nullptr, *create_dock_ = nullptr, *viewer_dock_ = nullptr, *property_dock_ = nullptr;
+    QPoint drag_start_;
+    QString drag_node_;
     QTimer* timer_ = nullptr;
     QString project_;
     bool filling_ = false;

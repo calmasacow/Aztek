@@ -162,12 +162,29 @@ bool can_look_through(const QString& node) {
 } // namespace
 
 void ViewportWidget::dragEnterEvent(QDragEnterEvent* e) {
+    if (e->mimeData()->hasFormat("application/x-aztek-material")) {
+        e->acceptProposedAction();
+        return;
+    }
     const QString node = e->mimeData()->text().trimmed();
     if (!node.isEmpty() && !node.contains('\n') && can_look_through(node)) e->acceptProposedAction();
     else e->ignore();
 }
 
 void ViewportWidget::dropEvent(QDropEvent* e) {
+    if (e->mimeData()->hasFormat("application/x-aztek-material")) {
+        const QString material = QString::fromUtf8(e->mimeData()->data("application/x-aztek-material"));
+        if (!ask("ls", QJsonObject{{"materials", true}}).toArray().contains(material)) return;
+        const QPointF pixel = e->position() * devicePixelRatioF();
+        const QString hit = take(aztek_view_hit(id_, pixel.x(), pixel.y()));
+        if (hit.isEmpty()) return;
+        const QJsonArray target{hit};
+        if (ask("listRelatives", QJsonObject{{"args", target}, {"shapes", true}, {"type", "mesh"}}).toArray().isEmpty()) return;
+        // Pass the target explicitly so an existing multi-selection is left alone.
+        if (!az::exec("hyperShade", QJsonObject{{"args", target}, {"assign", material}}).isUndefined())
+            e->acceptProposedAction();
+        return;
+    }
     const QString node = e->mimeData()->text().trimmed();
     if (!can_look_through(node)) return;
     e->acceptProposedAction();

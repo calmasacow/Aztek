@@ -29,6 +29,7 @@ public:
     // Puts the named nodes in the graph, as -addNode does.
     // `mode` is how much of each shows (1, 2 or 3); 0 leaves it as the editor would have it.
     void add_nodes(const QStringList& names, int mode = 0);
+    void place_node(const QString& name, QPointF at);
     void clear_graph();
     // Whether the graph has a wire to or from this node.
     bool wired(const QString& name) const;

@@ -67,6 +67,11 @@ void NodeEditor::add_nodes(const QStringList& names, int mode) {
     refresh();
 }
 
+void NodeEditor::place_node(const QString& name, QPointF at) {
+    placed_[name] = to_graph(at) - QPointF(kWidth / 2.0, kHeader / 2.0);
+    add_nodes({name});
+}
+
 bool NodeEditor::wired(const QString& name) const {
     for (const Edge& e : edges_)
         if (e.src == name || e.dst == name) return true;
