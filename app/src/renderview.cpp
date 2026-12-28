@@ -9,6 +9,8 @@
 #include "themes.h"
 #include "icons.h"
 #include "panels.h"
+#include "markingmenu.h"
+#include "viewport.h"
 
 #include <QAction>
 #include <QActionGroup>
@@ -129,7 +131,19 @@ public:
     bool region_mode = false;
     QRect region;
     QSize full;
+    QSize snapshot_size;
     std::function<void(QRect)> on_region;
+
+    std::function<void(QPoint)> on_menu;
+    bool show_marquee = true;
+
+    void frame_region() {
+        if (region.isEmpty()) return;
+        fit_ = false;
+        scale_ = qMin(double(width() - 8) / region.width(), double(height() - 8) / region.height());
+        pan_ = (QRectF(QPointF(), image_size()).center() - QRectF(region).center()) * scale_;
+        update();
+    }
 
     void set_fit() {
         fit_ = true;
@@ -159,7 +173,10 @@ protected:
         }
         return out;
     }
-    QSize image_size() const { return !a.isNull() ? a.size() : full; }
+    QSize image_size() const {
+        if (!snapshot_size.isEmpty()) return snapshot_size;
+        return !a.isNull() ? a.size() : full;
+    }
     double scale() const {
         QSize s = image_size();
         if (s.isEmpty()) return 1.0;
@@ -226,7 +243,7 @@ protected:
             p.drawText(QRectF(x + 6, t.top() + 4, 34, 16), Qt::AlignLeft, "B");
         }
         QRect r = dragging_region_ ? QRect(drag_from_.toPoint(), drag_to_.toPoint()).normalized() : region;
-        if (!r.isEmpty() && (region_mode || dragging_region_)) {
+        if (!r.isEmpty() && ((region_mode && show_marquee) || dragging_region_)) {
             double k = scale();
             QRectF rr(t.left() + r.left() * k, t.top() + r.top() * k, r.width() * k, r.height() * k);
             p.setBrush(Qt::NoBrush);
@@ -256,6 +273,10 @@ protected:
     }
     void mousePressEvent(QMouseEvent* e) override {
         last_ = e->position();
+        if (e->button() == Qt::RightButton && e->modifiers() == Qt::NoModifier) {
+            on_menu(e->globalPosition().toPoint());
+            return;
+        }
         // Alt and the right button: drag to zoom smoothly about where the drag began.
         if (e->button() == Qt::RightButton && (e->modifiers() & Qt::AltModifier)) {
             if (fit_) {
@@ -440,6 +461,7 @@ public:
         region_on_->setCheckable(true);
         connect(region_on_, &QAction::toggled, this, [this](bool on) {
             view_->region_mode = on;
+            view_->show_marquee = true;
             view_->update();
             if (!on && ipr_->isChecked()) refresh_render();
         });
@@ -494,6 +516,7 @@ public:
             QSettings().setValue("renderView/channels", int(c));
         };
         view_->channels = ImageView::Channels(qBound(0, QSettings().value("renderView/channels", 0).toInt(), 5));
+        view_->on_menu = [this](QPoint at) { image_menu(at); };
         view_->on_region = [this](QRect) {
             if (!region_on_->isChecked()) return;
             if (ipr_->isChecked()) refresh_render();
@@ -643,6 +666,76 @@ protected:
     }
 
 private:
+    QSize resolution() const {
+        return QSize(ask("getAttr", one("defaultResolution.width")).toInt(960),
+                     ask("getAttr", one("defaultResolution.height")).toInt(540));
+    }
+
+    void wire_snapshot(const QString& camera) {
+        // A separate view keeps the user's camera and display settings intact.
+        QTemporaryDir dir;
+        if (!dir.isValid()) return;
+        const QSize size = resolution();
+        ViewportWidget preview(camera, view_);
+        if (size.isEmpty()) return;
+        preview.resize(size.scaled(1600, 1600, Qt::KeepAspectRatio));
+        preview.set("wireframe", "true");
+        preview.set("grid", "false");
+        preview.show();
+        const QString path = dir.filePath("wire.ppm");
+        if (!preview.capture(path)) {
+            log("// Error: Could not capture the camera view. //", 2);
+            return;
+        }
+        QImage image(path);
+        if (image.isNull()) return;
+        stop();
+        poll();
+        view_->snapshot_size = size;
+        view_->a = image;
+        view_->region = {};
+        view_->show_marquee = true;
+        region_on_->setChecked(true);
+        view_->set_fit();
+    }
+
+    void image_menu(QPoint at) {
+        fill_cameras();
+        const bool region = !view_->region.isEmpty();
+        QList<MarkItem> items;
+        items.append({"Render Region", 0, [this] {
+            region_on_->setChecked(true);
+            refresh_render();
+        }, region});
+        for (const QString& label : {QString("Render"), QString("IPR Render"), QString("Snapshot")}) {
+            MarkItem group{label, label == "Render" ? 6 : label == "IPR Render" ? 2 : 4, {}};
+            for (const QString& cam : cameras_) {
+                group.sub.append({cam, -1, [this, cam, label] {
+                    camera_->setCurrentIndex(camera_->findData(cam));
+                    if (label == "Snapshot") wire_snapshot(cam);
+                    else if (label == "IPR Render") start_ipr();
+                    else render_now();
+                }});
+            }
+            items.append(group);
+        }
+        items.append({"Frame Region", -1, [this] { view_->frame_region(); }, region});
+        items.append({"Show Region Marquee", -1, [this] {
+            view_->show_marquee = !(region_on_->isChecked() && view_->show_marquee);
+            region_on_->setChecked(true);
+            view_->update();
+        }, true, region_on_->isChecked() && view_->show_marquee, true});
+        items.append({"Reset Region Marquee", -1, [this] {
+            view_->region = QRect(QPoint(), resolution());
+            view_->show_marquee = true;
+            region_on_->setChecked(true);
+            view_->update();
+            if (ipr_->isChecked()) refresh_render();
+        }});
+        items.append({"Render Settings...", -1, [this] { show_render_settings(parentWidget()); }});
+        MarkingMenu::show_held(at, items, window());
+    }
+
     void fill_cameras() {
         QStringList cams;
         for (const QJsonValue& c : ask("listCameras").toArray()) cams << c.toString();
@@ -709,15 +802,19 @@ private:
                 QImage img = fetch(aov, -1, exposure_->value(), gamma_->value());
                 // A region render fills only its box: keep the last image around it, as the render view does.
                 QRect r = view_->region;
-                if (!img.isNull() && region_on_->isChecked() && !r.isEmpty() && view_->a.size() == img.size()) {
-                    QImage keep = view_->a;
+                if (!img.isNull() && region_on_->isChecked() && !r.isEmpty()
+                    && (view_->a.size() == img.size() || view_->snapshot_size == img.size())) {
+                    QImage keep = view_->a.scaled(img.size());
                     QPainter p(&keep);
                     p.setCompositionMode(QPainter::CompositionMode_Source);
                     p.drawImage(r.topLeft(), img, r);
                     p.end();
                     img = keep;
                 }
-                if (!img.isNull() || !st["running"].toBool()) view_->a = img;
+                if (!img.isNull() || !st["running"].toBool()) {
+                    view_->snapshot_size = {};
+                    view_->a = img;
+                }
                 if (denoised) denoise_clock_.restart();
                 view_->update();
             }
