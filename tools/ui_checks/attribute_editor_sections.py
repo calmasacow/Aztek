@@ -38,7 +38,7 @@ try:
     cmds.polyCube(name="pCube1")
     cmds.select("pCube1")
     mel.eval("AttributeEditor")
-    from PySide6.QtCore import QTimer, Qt
+    from PySide6.QtCore import QPoint, QTimer, Qt
     from PySide6.QtWidgets import QApplication, QLineEdit, QCheckBox, QTabWidget, QScrollBar
     from PySide6.QtTest import QTest
 
@@ -103,6 +103,31 @@ try:
 
     def t500():
         try:
+            number = field("pCube1.translateX")
+            QApplication.setActiveWindow(number.window())
+            QApplication.processEvents()
+            number.clearFocus()
+            right = QPoint(number.width() - 3, number.height() // 2)
+            left = QPoint(1, right.y())
+            QTest.mousePress(number, Qt.LeftButton, Qt.NoModifier, right)
+            check("mouse focus", number.hasFocus())
+            QApplication.processEvents()
+            QTest.mouseMove(number, left)
+            QTest.mouseRelease(number, Qt.LeftButton, Qt.NoModifier, left)
+            check("first drag selects the value", number.selectedText() == number.text() != "", number.selectedText())
+            number.clearFocus()
+            middle = next(QPoint(x, right.y()) for x in range(number.width())
+                          if number.cursorPositionAt(QPoint(x, right.y())) == 2)
+            QTest.mousePress(number, Qt.LeftButton, Qt.NoModifier, right)
+            QApplication.processEvents()
+            QTest.mouseMove(number, middle)
+            QTest.mouseRelease(number, Qt.LeftButton, Qt.NoModifier, middle)
+            QApplication.processEvents()
+            check("partial drag keeps its range", number.selectedText() == number.text()[2:], number.selectedText())
+            number.clearFocus()
+            QTest.mouseClick(number, Qt.LeftButton, Qt.NoModifier, right)
+            QApplication.processEvents()
+            check("first click selects the value", number.selectedText() == number.text() != "")
             click("Pivots"); click("Limit Information"); click("Display")
             check("expanded", opened("Pivots") and opened("Limit Information") and opened("Display"))
             b = page_bar()

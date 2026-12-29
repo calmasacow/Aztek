@@ -3675,6 +3675,11 @@ bool AttributeEditor::eventFilter(QObject* o, QEvent* e) {
         }
         const QString plug = le->property("plugKey").toString();
         if (!plug.isEmpty()) {
+            if (e->type() == QEvent::MouseButtonRelease && le->property("aeSelectOnClick").toBool()) {
+                le->setProperty("aeSelectOnClick", false);
+                if (static_cast<QMouseEvent*>(e)->button() == Qt::LeftButton && !le->hasSelectedText())
+                    QTimer::singleShot(0, le, &QLineEdit::selectAll);
+            }
             if (e->type() == QEvent::MouseButtonPress) {
                 auto* me = static_cast<QMouseEvent*>(e);
                 if (me->button() == Qt::MiddleButton) {
@@ -3702,9 +3707,14 @@ bool AttributeEditor::eventFilter(QObject* o, QEvent* e) {
     }
     // A field takes its whole value on entering it, as the Channel Box's and the reference's fields do.
     if (e->type() == QEvent::FocusIn) {
-        if (auto* le = qobject_cast<QLineEdit*>(o))
-            if (!le->property("plugKey").toString().isEmpty() || le->property("nameField").toBool())
+        if (auto* le = qobject_cast<QLineEdit*>(o)) {
+            // Selecting everything on press moves the drag anchor. Wait for a click to finish.
+            const bool field = !le->property("plugKey").toString().isEmpty();
+            const bool mouse = static_cast<QFocusEvent*>(e)->reason() == Qt::MouseFocusReason;
+            le->setProperty("aeSelectOnClick", field && mouse);
+            if ((field && !mouse) || le->property("nameField").toBool())
                 QTimer::singleShot(0, le, &QLineEdit::selectAll);
+        }
     }
     if (e->type() == QEvent::FocusOut) {
         auto* note = qobject_cast<QPlainTextEdit*>(o);
