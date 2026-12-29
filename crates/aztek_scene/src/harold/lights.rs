@@ -37,7 +37,7 @@ fn dome_image(mb: &mut MatBuilder, id: NodeId) -> Option<TextureKey> {
         }
     };
     let written = get_s(mb.nb.g, n, attr);
-    let resolved = crate::shading::resolve_texture(&written, mb.nb.scene_path.as_deref(), mb.nb.project.as_deref())?;
+    let resolved = crate::shading::resolve_texture_for_graph(mb.nb.g, &written, mb.nb.scene_path.as_deref(), mb.nb.project.as_deref())?;
     let space = ColorSpace::parse(&get_s(mb.nb.g, n, "colorSpace"));
     Some(TextureKey { path: resolved.display().to_string(), space })
 }

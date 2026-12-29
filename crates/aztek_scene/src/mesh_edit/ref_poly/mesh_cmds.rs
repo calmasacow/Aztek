@@ -771,6 +771,7 @@ fn transfer(input: &Mesh, source: &Mesh, to_common: DMat4, from_common: DMat4, a
                 layer[c] = turn.transform_vector3(sum).normalize_or_zero().as_vec3().to_array();
             }
         }
+        m.mark_normals_current();
     }
     if col != 0 {
         for set in colors::sets(&src) {

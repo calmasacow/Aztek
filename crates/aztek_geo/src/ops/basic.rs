@@ -1314,6 +1314,7 @@ pub fn mirror_mesh(mesh: &mut Mesh, opts: &MirrorOptions) -> Vec<Index> {
         let t = if identity { t - 2.0 * t.dot(n) * n } else { (linear * t).normalize() };
         *v = [t.x, t.y, t.z, -v[3]];
     }
+    copy.mark_normals_current();
 
     // extract_faces keeps the original point order, so copy point i matches the i-th used point.
     let used = points_of_faces(mesh, &live);
@@ -1407,6 +1408,7 @@ fn carried(wedge: &Mesh, radial: &RadialSymmetry, g: i32) -> Mesh {
             copy.flip_face(f);
         }
     }
+    copy.mark_normals_current();
     copy
 }
 

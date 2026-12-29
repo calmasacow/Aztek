@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use aztek_geo::normals::{corner_normals, update_corner_normals, CornerNormalOptions};
+use aztek_geo::normals::{corner_normals_current, update_corner_normals, CornerNormalOptions};
 use aztek_geo::symmetry::SymmetryMap;
 use aztek_geo::{colors, names, Index, Mesh};
 use aztek_ops::{fail, ArgType as T, Args, CmdResult, Commands};
@@ -157,11 +157,14 @@ fn normal_vertex_op(a: &Args, m: &mut Mesh, sel: &Ids, _sym: Option<&SymmetryMap
             m.for_each_point_corner(p, |c| corners.push(c));
         }
     }
-    let n = m.corner_attrs_mut().get_mut::<[f32; 3]>(names::NORMAL);
-    for c in corners {
-        let v = if rel { Vec3::from_array(n[c as usize]).as_dvec3() + xyz } else { xyz };
-        n[c as usize] = v.normalize_or_zero().as_vec3().to_array();
+    {
+        let n = m.corner_attrs_mut().get_mut::<[f32; 3]>(names::NORMAL);
+        for c in corners {
+            let v = if rel { Vec3::from_array(n[c as usize]).as_dvec3() + xyz } else { xyz };
+            n[c as usize] = v.normalize_or_zero().as_vec3().to_array();
+        }
     }
+    m.mark_normals_current();
     Ok(EditResult::default())
 }
 
@@ -178,10 +181,13 @@ fn to_face_normal_op(_a: &Args, m: &mut Mesh, sel: &Ids, _sym: Option<&SymmetryM
             }
         }
     }
-    let layer = m.corner_attrs_mut().get_mut::<[f32; 3]>(names::NORMAL);
-    for (c, n) in writes {
-        layer[c as usize] = n;
+    {
+        let layer = m.corner_attrs_mut().get_mut::<[f32; 3]>(names::NORMAL);
+        for (c, n) in writes {
+            layer[c as usize] = n;
+        }
     }
+    m.mark_normals_current();
     Ok(EditResult::default())
 }
 
@@ -203,7 +209,7 @@ fn average_normal_op(a: &Args, m: &mut Mesh, sel: &Ids, _sym: Option<&SymmetryMa
             None => groups.push(vec![p]),
         }
     }
-    let values: Vec<Vec3> = m.corner_attrs().get::<[f32; 3]>(names::NORMAL).iter().map(|v| Vec3::from_array(*v)).collect();
+    let values: Vec<Vec3> = corner_normals_current(m, &CornerNormalOptions::default());
     let mut writes = Vec::new();
     for g in groups {
         let mut corners = Vec::new();
@@ -217,10 +223,13 @@ fn average_normal_op(a: &Args, m: &mut Mesh, sel: &Ids, _sym: Option<&SymmetryMa
             writes.push((c, n.as_vec3().to_array()));
         }
     }
-    let layer = m.corner_attrs_mut().get_mut::<[f32; 3]>(names::NORMAL);
-    for (c, n) in writes {
-        layer[c as usize] = n;
+    {
+        let layer = m.corner_attrs_mut().get_mut::<[f32; 3]>(names::NORMAL);
+        for (c, n) in writes {
+            layer[c as usize] = n;
+        }
     }
+    m.mark_normals_current();
     Ok(EditResult::default())
 }
 
@@ -280,11 +289,7 @@ pub(super) fn register(c: &mut Commands<Session>) {
                     if asked(a, "freezeNormal") || asked(a, "allLocked") {
                         return Ok(json!(m.corner_attrs().has(names::NORMAL)));
                     }
-                    let normals = if m.corner_attrs().has(names::NORMAL) {
-                        m.corner_attrs().get::<[f32; 3]>(names::NORMAL).iter().map(|v| Vec3::from_array(*v)).collect()
-                    } else {
-                        corner_normals(&m, &CornerNormalOptions::default())
-                    };
+                    let normals = corner_normals_current(&m, &CornerNormalOptions::default());
                     let mut out = Vec::new();
                     let mut push = |v: Vec3| {
                         if asked(a, "normalX") {

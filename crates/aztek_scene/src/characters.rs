@@ -36,6 +36,8 @@ const OFFSET_LINK: usize = 7;
 
 const LIB_SOURCES: usize = 0;
 const LIB_POSES: usize = 1;
+/// A library imported on its own, without a character: its channel plug names, by clip element.
+const LIB_CHANNELS: usize = 2;
 
 const SCHED_CLIPS: usize = 0;
 
@@ -1941,12 +1943,68 @@ fn rename_clip(g: &mut Graph, c: Option<NodeId>, name: &str, wanted: &str) -> Cm
     fail!("clip: no clip named {name}")
 }
 
+/// Whether a source clip of this name is in any library, a character's or a standalone imported one.
+fn has_source_clip(g: &Graph, name: &str) -> bool {
+    g.nodes().into_iter().any(|lib| {
+        g.node(lib).is_some_and(|n| n.ty().name == "clipLibrary") && node_json(g, lib, LIB_SOURCES).get(name).is_some()
+    })
+}
+
+/// A source clip kept in a library, made into a copyable clip for -paste: its channel mapping names the node and
+/// attribute each curve drives. A standalone imported library has its own mapping; a character's library uses its
+/// members.
+fn source_clip_item(g: &Graph, name: &str) -> Option<Value> {
+    let libs: Vec<NodeId> = g.nodes().into_iter().filter(|&n| g.node(n).is_some_and(|x| x.ty().name == "clipLibrary")).collect();
+    for lib in libs {
+        let sources = node_json(g, lib, LIB_SOURCES);
+        let Some(info) = sources.get(name).cloned() else { continue };
+        let owner = g.nodes().into_iter().find(|&c| is_character(g, c) && library_of(g, c) == Some(lib));
+        let members: Vec<Value> = match owner {
+            Some(c) => member_list(g, c)
+                .iter()
+                .map(|m| {
+                    let node = member_plug(g, c, m).map(|p| g.node(p.node).map(|n| n.name.clone()).unwrap_or_default()).unwrap_or_default();
+                    let attr = member_plug(g, c, m).map(|p| anim::channel_name(g, &p)).unwrap_or_else(|| m.1.clone());
+                    json!({"element": m.0, "node": node, "attr": attr})
+                })
+                .collect(),
+            None => node_json(g, lib, LIB_CHANNELS)
+                .as_array()
+                .map(|a| {
+                    a.iter()
+                        .enumerate()
+                        .map(|(k, e)| json!({"element": k as i64, "node": e.get("node").and_then(Value::as_str).unwrap_or(""), "attr": e.get("attr").and_then(Value::as_str).unwrap_or("")}))
+                        .collect()
+                })
+                .unwrap_or_default(),
+        };
+        let ss = info.get("start").and_then(Value::as_f64).unwrap_or(0.0);
+        let se = info.get("end").and_then(Value::as_f64).unwrap_or(0.0);
+        let stripped = name.trim_end_matches("Source");
+        let clip_name = if stripped.is_empty() { name } else { stripped };
+        let clip = json!({
+            "name": clip_name, "source": name, "start": ss, "sourceStart": ss, "sourceEnd": se,
+            "scale": 1.0, "preCycle": 0.0, "postCycle": 1.0, "weight": 1.0,
+            "enabled": true, "track": 0, "relative": false
+        });
+        return Some(json!({"clip": clip, "source_name": name, "source": info, "character": "", "members": members}));
+    }
+    None
+}
+
 /// clip -copy: the clips, their sources and the channels they drive, for -paste.
 fn copy_clips(s: &mut Session, names: &[String]) -> CmdResult {
     let g = &s.graph;
     let mut copied = Vec::new();
     for name in names {
-        let Some((c, sched, i)) = clip_owner(g, name) else { fail!("clip: no clip named {name}") };
+        if clip_owner(g, name).is_none() {
+            if let Some(item) = source_clip_item(g, name) {
+                copied.push(item);
+                continue;
+            }
+            fail!("clip: no clip named {name}");
+        }
+        let Some((c, sched, i)) = clip_owner(g, name) else { unreachable!() };
         let clip = node_json(g, sched, SCHED_CLIPS)[i].clone();
         let src = clip.get("source").and_then(Value::as_str).unwrap_or("").to_string();
         let source = library_of(g, c).map(|l| node_json(g, l, LIB_SOURCES)[&src].clone()).unwrap_or(Value::Null);
@@ -1966,6 +2024,23 @@ fn copy_clips(s: &mut Session, names: &[String]) -> CmdResult {
     }
     s.clip_clipboard = Some(Value::Array(copied));
     Ok(Value::Null)
+}
+
+/// The scale of a scheduled clip, as setting its animClip node's `.scale` would read it.
+pub(crate) fn clip_scale(g: &Graph, name: &str) -> Option<f64> {
+    let (_, sched, i) = clip_owner(g, name)?;
+    node_json(g, sched, SCHED_CLIPS).get(i)?.get("scale").and_then(Value::as_f64).or(Some(1.0))
+}
+
+/// Sets a scheduled clip's scale, as setting its animClip node's `.scale` would.
+pub(crate) fn set_clip_scale(g: &mut Graph, name: &str, scale: f64) -> CmdResult<bool> {
+    let Some((_, sched, i)) = clip_owner(g, name) else { return Ok(false) };
+    let mut clips = node_json(g, sched, SCHED_CLIPS);
+    let Some(list) = clips.as_array_mut() else { return Ok(false) };
+    let Some(clip) = list.get_mut(i) else { return Ok(false) };
+    clip["scale"] = json!(scale);
+    set_json(g, sched, SCHED_CLIPS, clips)?;
+    Ok(true)
 }
 
 /// clip -paste / -pasteInstance: the copied clips on a character, the first at -startTime (the current frame by
@@ -2032,6 +2107,11 @@ fn paste_clips(s: &mut Session, c: NodeId, a: &Args) -> CmdResult {
             clip["source"] = json!(source_name);
             clip["start"] = json!(at + clip["start"].as_f64().unwrap_or(first) - first);
             clip.as_object_mut().unwrap().remove("blends");
+            if a.bool("absolute") || a.bool("allAbsolute") {
+                clip["relative"] = json!(false);
+            } else if a.bool("allRelative") {
+                clip["relative"] = json!(true);
+            }
             clip["track"] = json!(free_track(list, clip_span(&clip), 0));
             list.push(clip);
             made.push(name);
@@ -2048,7 +2128,11 @@ fn paste_clips(s: &mut Session, c: NodeId, a: &Args) -> CmdResult {
 
 fn clip(s: &mut Session, a: &Args) -> CmdResult {
     if a.bool("copy") {
-        let names = named_clips(&s.graph, a);
+        let names: Vec<String> = if let Some(n) = a.get("name").and_then(Value::as_str) {
+            vec![n.to_string()]
+        } else {
+            a.named().into_iter().filter(|n| clip_owner(&s.graph, n).is_some() || has_source_clip(&s.graph, n)).collect()
+        };
         return copy_clips(s, &names);
     }
     if !a.bool("query") {
@@ -2673,8 +2757,12 @@ pub fn register_types() {
         register_offset_type();
         plain(
             "clipLibrary",
-            "A character's source clips and poses.",
-            vec![data_attr("sources", "src", "Source clips by name: their range and keys."), data_attr("poses", "ps", "Poses by name.")],
+            "A character's source clips and poses, or a standalone library imported from a clip file.",
+            vec![
+                data_attr("sources", "src", "Source clips by name: their range and keys."),
+                data_attr("poses", "ps", "Poses by name."),
+                data_attr("channelMap", "cmap", "A standalone library's channel node and attribute names, by element."),
+            ],
         );
         plain("clipScheduler", "When a character's clips play.", vec![data_attr("clips", "cl", "The scheduled clips.")]);
         let float = |name: &str, short: &str, fl: u32, doc: &str| AttrDef { name: name.into(), short_name: short.into(), ty: PlugType::Float, default_value: PlugValue::Float(0.0), flags: fl, doc: doc.into(), ..Default::default() };
@@ -2971,6 +3059,16 @@ pub(crate) fn saved(g: &Graph, c: NodeId) -> Saved {
 /// Whether a plug is a clip channel's base: the keys left outside the clips.
 pub(crate) fn is_channel_base(g: &Graph, p: &PlugRef) -> bool {
     is_clip_channel(g, p.node) && p.attr == CH_BASE as i32
+}
+
+/// Puts a standalone clip library from a file into the graph, under the file's name.
+pub(crate) fn restore_library(g: &mut Graph, name: &str, sources: Value, channels: Value) -> CmdResult<NodeId> {
+    let t = types::find("clipLibrary").unwrap();
+    let lib = g.create_node(&t, name, NO_NODE, false)?;
+    set_json(g, lib, LIB_SOURCES, sources)?;
+    set_json(g, lib, LIB_POSES, json!({}))?;
+    set_json(g, lib, LIB_CHANNELS, channels)?;
+    Ok(lib)
 }
 
 /// Makes a character from a file: its members, then its library and scheduler under the file's names, with the

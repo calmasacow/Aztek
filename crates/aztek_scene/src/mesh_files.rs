@@ -82,6 +82,7 @@ fn transform_mesh(mesh: &mut Mesh, m: &DMat4) {
             }
         }
     }
+    mesh.mark_normals_current();
 }
 
 fn read_path(a: &Args, cmd: &str) -> CmdResult<String> {

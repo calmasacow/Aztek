@@ -269,6 +269,8 @@ struct Writer {
     angle: String,
     time: String,
     ticks: f64,
+    /// Older files have no TDUR: their key times are 32-bit ticks at 6000 a second.
+    old_keys: bool,
     requires: Vec<String>,
     file_info: Vec<(String, String)>,
     refs: Vec<Reference>,
@@ -296,7 +298,8 @@ impl Writer {
             }
         }
         if self.ticks <= 0.0 {
-            self.ticks = TICKS;
+            self.ticks = 6000.0;
+            self.old_keys = true;
         }
         for c in &kids {
             match c.form.as_ref() {
@@ -478,7 +481,9 @@ impl Writer {
         let mut cur = Cursor::new(crea.data);
         let flags = cur.u8();
         let name = cur.str();
-        let parent = if flags & 0x80 == 0 && cur.left() > 16 { Some(cur.str()) } else { None };
+        // Bit 0x80 marks a node with no parent in newer files. Older files leave it clear on roots as well, so a
+        // parent is present only when something follows the name. Only newer files carry the 16-byte id after it.
+        let parent = if flags & 0x80 == 0 && cur.left() > 0 { Some(cur.str()).filter(|p| !p.is_empty()) } else { None };
         let uid = (cur.left() >= 16).then(|| uuid(cur.take(16)));
         let known = self.plugin_types.get(&form).cloned().or_else(|| type_table().get(&form).map(|s| s.to_string()));
         let (ty, keep_values) = match known {
@@ -565,11 +570,12 @@ impl Writer {
                     _ => None,
                 };
                 if &k.tag == b"CMPD" && node_type.starts_with("animCurveT") && (attr == "ktv" || attr.starts_with("ktv[")) {
-                    // Key times are ticks; the text has frames.
+                    // Key times are ticks; the text has frames. Old files hold each time in 4 bytes.
                     let (fps, ticks) = (self.fps(), self.ticks);
-                    while c.left() >= 16 {
-                        let t = c.u64() as i64 as f64 * fps / ticks;
-                        let _ = write!(vals, " {} {}", num(t), num(c.f64()));
+                    let stride = if self.old_keys { 12 } else { 16 };
+                    while c.left() >= stride {
+                        let t = if self.old_keys { c.u32() as i32 as f64 } else { c.u64() as i64 as f64 };
+                        let _ = write!(vals, " {} {}", num(t * fps / ticks), num(c.f64()));
                     }
                 } else if matches!(&k.tag, b"DBLE" | b"CMPD") {
                     let (fps, ticks) = (self.fps(), self.ticks);

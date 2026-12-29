@@ -1464,6 +1464,44 @@ connectAttr "aim.crz" "foot.rz";
 }
 
 #[test]
+fn stored_normals_follow_a_deformer_and_keep_smooth_groups() {
+    let text = r#"
+createNode transform -n "Plate";
+createNode mesh -n "PlateShape" -p "Plate";
+	setAttr -s 6 ".vt[0:5]" 0 0 0 1 0 0 2 0 0 0 2 0 1 2 0 2 2 0;
+	setAttr -s 7 ".ed[0:6]" 0 1 0 1 2 0 0 3 0 1 4 0 2 5 0 3 4 0 4 5 0;
+	setAttr -s 2 ".fc[0:1]" -type "polyFaces"
+		f 4 0 3 -6 -3
+		f 4 1 4 -7 -4;
+	setAttr -s 8 ".n[0:7]" -type "float3" 0 0 1 0 0 1 0 0 1 0 0 1 0 0 1 0 0 1 0 0 1 0 0 1;
+"#;
+    let mut s = Session::new();
+    let warnings = read_text(&mut s, text, false);
+    assert!(warnings.is_empty(), "{warnings:?}");
+    let rest = mesh_of(&mut s, "Plate");
+    assert!(!rest.normals_stale());
+    let opts = aztek_geo::render_mesh::RenderMeshOptions::default();
+    let rest_render = aztek_geo::render_mesh::build_render_mesh(&rest, &opts);
+    assert_eq!(rest_render.positions.len(), 6);
+    assert!(rest_render.normals.iter().all(|n| (n.normalize_or_zero().z - 1.0).abs() < 1e-5), "{:?}", rest_render.normals);
+
+    run(&mut s, "nonLinear", json!({"args": ["Plate"], "type": "twist", "startAngle": 0.0, "endAngle": 90.0, "lowBound": 0.0, "highBound": 2.0}));
+    let posed = mesh_of(&mut s, "Plate");
+    assert!(posed.normals_stale());
+    assert!(posed.positions().iter().zip(rest.positions()).any(|(a, b)| a.distance(*b) > 1e-3));
+    let posed_render = aztek_geo::render_mesh::build_render_mesh(&posed, &opts);
+    assert_eq!(posed_render.positions.len(), 6, "one smooth vertex per point despite hard edges");
+    assert!(posed_render.normals.iter().any(|n| n.normalize_or_zero().z < 0.99), "{:?}", posed_render.normals);
+    for p in 0..6u32 {
+        let ns: Vec<glam::Vec3> = (0..posed_render.vertex_point.len()).filter(|&i| posed_render.vertex_point[i] == p).map(|i| posed_render.normals[i]).collect();
+        assert!(ns.iter().all(|n| (*n - ns[0]).length() < 1e-5), "smooth fan at point {p}: {ns:?}");
+    }
+    for n in &posed_render.normals {
+        assert!(n.is_finite() && (n.length() - 1.0).abs() < 1e-5, "{n:?}");
+    }
+}
+
+#[test]
 fn an_incomplete_ik_chain_still_warns() {
     let mut s = Session::new();
     let warnings = read_text(&mut s, r#"createNode joint -n "start";
@@ -1471,4 +1509,48 @@ createNode ikHandle -n "broken";
 connectAttr "start.msg" "broken.hsj";
 "#, false);
     assert!(warnings.iter().any(|w| w.contains("broken: ikHandle has no start joint or effector")), "{warnings:?}");
+}
+
+#[test]
+fn stored_corner_normals_shade_smooth_with_hard_edges() {
+    let text = r#"
+createNode transform -n "Torso";
+createNode mesh -n "TorsoShape" -p "Torso";
+	setAttr ".useGlobalSmoothDrawType" no;
+	setAttr ".normalType" 2;
+	setAttr ".vertexNormalMethod" 0;
+	setAttr -s 4 ".vrts" 0 0 0 1 0 0 1 1 0 0 1 0;
+	setAttr -s 4 ".edge" 0 1 0 1 2 0 2 3 0 3 0 0;
+	setAttr ".face[0]" -type "polyFaces"
+		f 4 0 1 2 3;
+	setAttr -s 4 ".normals" -type "float3" 0 0 1 0.5 0 0.8660254 0 0.5 0.8660254 -0.5 0 0.8660254;
+"#;
+    let mut s = Session::new();
+    let warnings = read_text(&mut s, text, false);
+    assert!(warnings.is_empty(), "{warnings:?}");
+    let m = mesh_of(&mut s, "Torso");
+    // Every edge is marked hard, so shading comes from the stored corner normals rather than the face normal.
+    assert!(m.edge_attrs().get::<bool>(names::HARD).iter().all(|&h| h));
+    let stored = m.corner_attrs().get::<[f32; 3]>(names::NORMAL);
+    let want = [[0.0, 0.0, 1.0], [0.5, 0.0, 0.8660254], [0.0, 0.5, 0.8660254], [-0.5, 0.0, 0.8660254]];
+    assert_eq!(stored.len(), 4);
+    for c in m.face_corners(0) {
+        let p = m.corner_point(c) as usize;
+        assert!(near(&stored[c as usize].map(f64::from), &want[p].map(f64::from)), "{stored:?}");
+    }
+    let render = aztek_geo::render_mesh::build_render_mesh(&m, &aztek_geo::render_mesh::RenderMeshOptions::default());
+    assert!(render.normals.iter().any(|n| (n.z - 1.0).abs() > 1e-3), "{:?}", render.normals);
+    for n in &render.normals {
+        assert!(n.length() > 0.9, "{n:?}");
+    }
+
+    // Saving keeps the stored normals through both formats.
+    let (saved, _) = write_text(&mut s, "normals.ma", None);
+    assert!(saved.contains("\".n\""), "{saved}");
+    let mut back = Session::new();
+    assert!(read_text(&mut back, &saved, false).is_empty());
+    let m = mesh_of(&mut back, "Torso");
+    let stored = m.corner_attrs().get::<[f32; 3]>(names::NORMAL);
+    assert_eq!(stored.len(), 4);
+    assert!(near(&stored[1].map(f64::from), &[0.5, 0.0, 0.8660254]));
 }

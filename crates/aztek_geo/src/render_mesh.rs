@@ -6,7 +6,7 @@ use rayon::prelude::*;
 use crate::attribute::{names, Index, INVALID};
 use crate::colors;
 use crate::mesh::Mesh;
-use crate::normals::{corner_normals, corner_tangents, CornerNormalOptions};
+use crate::normals::{corner_normals_current, corner_tangents, CornerNormalOptions};
 use crate::par::Disjoint;
 use crate::triangulate::{triangulate, TriangulateOptions};
 
@@ -112,12 +112,7 @@ pub fn build_render_mesh(mesh: &Mesh, opts: &RenderMeshOptions) -> RenderMesh {
     let cc = mesh.corner_capacity() as usize;
     let pc = mesh.point_capacity() as usize;
 
-    let stored: &[[f32; 3]] = mesh.corner_attrs().get::<[f32; 3]>(names::NORMAL);
-    let normals_owned: Vec<Vec3> = if stored.len() == cc {
-        stored.iter().map(|n| Vec3::from_array(*n)).collect()
-    } else {
-        corner_normals(mesh, &opts.normals)
-    };
+    let normals_owned = corner_normals_current(mesh, &opts.normals);
     let mut uvs = Vec::new();
     for i in 0..opts.max_uv_sets {
         let uv = mesh.corner_attrs().get::<[f32; 2]>(&names::uv(i));
@@ -344,27 +339,19 @@ pub fn moved_vertices(
     corner_vertex: &[Index],
     opts: &RenderMeshOptions,
 ) -> Option<(Vec<Vec3>, Vec<Vec3>)> {
-    let stored: &[[f32; 3]] = mesh.corner_attrs().get::<[f32; 3]>(names::NORMAL);
-    let computed: Vec<Vec3> = if stored.len() == mesh.corner_capacity() as usize { Vec::new() } else { corner_normals(mesh, &opts.normals) };
-    let normal_of = |c: usize| -> Option<Vec3> {
-        if computed.is_empty() {
-            stored.get(c).map(|n| Vec3::from_array(*n))
-        } else {
-            computed.get(c).copied()
-        }
-    };
+    let normals_now = corner_normals_current(mesh, &opts.normals);
     for (c, &v) in corner_vertex.iter().enumerate() {
         if v == INVALID {
             continue;
         }
         let rep = *vertex_corner.get(v as usize)? as usize;
-        if normal_of(c)? != normal_of(rep)? {
+        if normals_now.get(c)? != normals_now.get(rep)? {
             return None;
         }
     }
     let points = mesh.positions();
     let positions: Vec<Vec3> = vertex_point.iter().map(|&p| points.get(p as usize).map(|q| q.as_vec3())).collect::<Option<_>>()?;
-    let normals: Vec<Vec3> = vertex_corner.iter().map(|&c| normal_of(c as usize)).collect::<Option<_>>()?;
+    let normals: Vec<Vec3> = vertex_corner.iter().map(|&c| normals_now.get(c as usize).copied()).collect::<Option<_>>()?;
     Some((positions, normals))
 }
 

@@ -55,6 +55,26 @@ fn hyper_shade_short_flags_and_connections() {
 }
 
 #[test]
+fn imported_texture_paths_are_rewritten_for_queries() {
+    let dir = std::env::temp_dir().join(format!("aztek_tex_query_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let image = dir.join("QueryLegacy.tif");
+    std::fs::write(&image, b"x").unwrap();
+    let scene = dir.join("legacy.ma");
+    std::fs::write(&scene, "createNode file -n \"tex\";\n\tsetAttr \".ftn\" -type \"string\" \"C:/OldMachine/Textures/QueryLegacy.tif\";\n").unwrap();
+    let expected = image.to_string_lossy().replace('\\', "/");
+    let mut c = Core::new();
+    mel(&mut c, &format!("file -import \"{}\";", scene.to_string_lossy().replace('\\', "/")));
+    assert_eq!(mel(&mut c, "getAttr tex.fileTextureName;"), json!(expected));
+    assert_eq!(aztek_host::query::texture_path(&mut c, "tex"), json!({"written": expected, "resolved": expected}));
+    let ae = aztek_host::query::attribute_editor(&c, "tex");
+    let tab = ae["tabs"].as_array().unwrap().iter().find(|t| t["name"] == "tex").unwrap();
+    let ftn = tab["attrs"].as_array().unwrap().iter().find(|a| a["attr"] == "fileTextureName").unwrap();
+    assert_eq!(ftn["value"], json!(expected));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn images_decode_in_each_format() {
     let dir = std::env::temp_dir().join(format!("aztek_img_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();

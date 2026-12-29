@@ -783,6 +783,9 @@ fn load(s: &mut Session, at: usize, scene_edits: bool) -> Result<Vec<String>, St
         t.depth += 1;
         t.stack.push(id);
     }
+    if let Some(dir) = found.parent() {
+        s.graph.add_texture_search_folder(dir);
+    }
     // The default nodes the file's will fall on are the scene's, and don't go in with the reference.
     crate::cameras::make_defaults(&mut s.graph);
     let before: HashSet<NodeId> = s.graph.nodes().into_iter().collect();
@@ -1711,9 +1714,15 @@ pub fn restore(s: &mut Session, list: &[Value]) -> Vec<String> {
     warnings
 }
 
+/// Whether a referenced file is being read into the scene.
+pub(crate) fn is_loading(s: &Session) -> bool {
+    s.extras.references.depth > 0
+}
+
 /// A scene being read: its folder is where its relative references are.
 pub(crate) fn note_scene_folder(s: &mut Session, path: &str) {
     if let Some(dir) = Path::new(path).parent().map(Path::to_path_buf) {
+        s.graph.add_texture_search_folder(&dir);
         let t = &mut s.extras.references;
         if !t.search.contains(&dir) {
             t.search.push(dir);

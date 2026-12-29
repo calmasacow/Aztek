@@ -208,6 +208,9 @@ pub struct Mesh {
     num_corners: Index,
     last_split_edge: Index,
     topology_id: u64,
+    /// Points moved after the corner "normal" layer was last written. The layer still holds the original directions,
+    /// which say which corners shade together, but render normals have to follow the new positions.
+    normals_stale: bool,
     attrs: Shared<[AttributeSet; 4]>,
     material_names: Shared<Vec<String>>,
     color_set_info: Shared<ColorSetInfo>,
@@ -260,6 +263,7 @@ impl Default for Mesh {
             num_corners: 0,
             last_split_edge: INVALID,
             topology_id: new_topology_id(),
+            normals_stale: false,
             attrs: Default::default(),
             material_names: Default::default(),
             color_set_info: Default::default(),
@@ -352,13 +356,26 @@ impl Mesh {
         self.point_pos[p as usize]
     }
     pub fn set_position(&mut self, p: Index, pos: DVec3) {
+        if self.point_pos[p as usize].distance_squared(pos) > 1e-18 {
+            self.normals_stale = true;
+        }
         self.point_pos[p as usize] = pos;
     }
     pub fn positions(&self) -> &[DVec3] {
         &self.point_pos
     }
     pub fn positions_mut(&mut self) -> &mut [DVec3] {
+        self.normals_stale = true;
         &mut self.point_pos
+    }
+    /// Whether the points moved since the corner "normal" layer was written: its directions are then only the
+    /// smooth/split grouping, and normals have to come from the current geometry.
+    pub fn normals_stale(&self) -> bool {
+        self.normals_stale
+    }
+    /// The corner "normal" layer, if any, matches the current points again.
+    pub fn mark_normals_current(&mut self) {
+        self.normals_stale = false;
     }
     /// Whether the two differ at most in where their points are: same topology, and attributes that are the very same data.
     pub fn only_points_differ(&self, other: &Mesh) -> bool {
@@ -368,8 +385,22 @@ impl Mesh {
     /// This mesh with its points somewhere else, sharing everything else. `positions` holds one per point capacity.
     pub fn with_positions(&self, positions: Vec<DVec3>) -> Mesh {
         debug_assert_eq!(positions.len(), self.point_pos.len());
+        let mut max_move_sq = 0.0f64;
+        let (mut lo, mut hi) = (DVec3::splat(f64::MAX), DVec3::splat(f64::MIN));
+        for p in 0..self.point_capacity() as usize {
+            if !self.point_valid(p as Index) {
+                continue;
+            }
+            let old = self.point_pos[p];
+            lo = lo.min(old);
+            hi = hi.max(old);
+            max_move_sq = max_move_sq.max(old.distance_squared(positions[p]));
+        }
+        let tolerance = 1e-3 * (hi - lo).length().max(1e-4);
+        let moved = max_move_sq > tolerance * tolerance;
         let mut m = self.clone();
         m.point_pos = positions.into();
+        m.normals_stale = self.normals_stale || moved;
         m
     }
     /// Any edge of the point's disk cycle, INVALID for a loose point.

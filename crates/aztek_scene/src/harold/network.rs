@@ -214,7 +214,7 @@ impl NetBuilder<'_> {
         let resolved = if pattern.to_lowercase().contains("<udim>") || pattern.to_lowercase().contains("<uvtile>") {
             // Resolve the folder through one tile that exists.
             let probe = written.clone();
-            let r = crate::shading::resolve_texture(&probe, self.scene_path.as_deref(), self.project.as_deref());
+            let r = crate::shading::resolve_texture_for_graph(self.g, &probe, self.scene_path.as_deref(), self.project.as_deref());
             match r {
                 Some(p) => {
                     let dir = p.parent().map(|d| d.display().to_string()).unwrap_or_default();
@@ -224,7 +224,8 @@ impl NetBuilder<'_> {
                 None => pattern.clone(),
             }
         } else {
-            match crate::shading::resolve_texture(&written, self.scene_path.as_deref(), self.project.as_deref()).and_then(|p| crate::shading::on_disk(self.g, id, p)) {
+            let found = crate::shading::resolve_texture_for_graph(self.g, &written, self.scene_path.as_deref(), self.project.as_deref());
+            match found.and_then(|p| crate::shading::on_disk(self.g, id, p)) {
                 Some(p) => p.display().to_string(),
                 None => {
                     self.warn(format!("{}: texture {written} not found", self.g.node(id).map(|n| n.name().to_string()).unwrap_or_default()));

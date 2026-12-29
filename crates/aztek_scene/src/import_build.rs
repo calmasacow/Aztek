@@ -283,6 +283,7 @@ fn finish_mesh(mesh: &mut Mesh, m: &ImpMesh, corner_of: &[Option<u32>]) {
             let n = by_corner(n);
             let out = mesh.corner_attrs_mut().get_or_add::<[f32; 3]>(aztek_geo::attribute::names::NORMAL);
             out.copy_from_slice(&n[..out.len().min(n.len())]);
+            mesh.mark_normals_current();
         }
     }
 }

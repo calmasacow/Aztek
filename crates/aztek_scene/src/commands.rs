@@ -793,6 +793,7 @@ fn register_scene(c: &mut Commands<Session>) {
             aztek_ops::units::reset();
             crate::anim_time::set_time_unit(&crate::anim_time::default_time_unit());
             s.graph.clear();
+            crate::shading::clear_search_folders();
             // Display preferences belong to the app, not the scene.
             // Display preferences, optionVars' defaults and the project belong to the app, not the scene. So does what
             // makePaintable registered: a plug-in registers its maps once, when it loads.

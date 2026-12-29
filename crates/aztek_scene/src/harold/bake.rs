@@ -773,7 +773,7 @@ fn update_psd_networks(s: &mut Session, a: &Args) -> CmdResult {
     let mut docs: Vec<(PathBuf, Vec<NodeId>)> = Vec::new();
     for t in texes {
         let written = g.plug(&format!("{}.fileTextureName", g.path(t))).ok().and_then(|p| g.value(&p).ok()).and_then(|v| if let PlugValue::String(x) = v { Some(x) } else { None }).unwrap_or_default();
-        let Some(file) = crate::shading::resolve_texture_uncached(&written, scene.as_deref(), project.as_deref()) else { continue };
+        let Some(file) = crate::shading::resolve_texture_uncached_for_graph(g, &written, scene.as_deref(), project.as_deref()) else { continue };
         // Downstream to the materials, then their meshes.
         let mut todo = vec![t];
         let mut seen = Vec::new();

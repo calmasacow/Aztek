@@ -302,7 +302,7 @@ fn bump_of(g: &mut Graph, material: NodeId, scene: Option<&str>, project: Option
     let depth = crate::shading::value_f(g, bump, "bumpDepth").unwrap_or(1.0);
     let name_plug = crate::shading::plug_named(g, file, "fileTextureName")?;
     let written = g.value(&name_plug).ok()?.as_str().to_string();
-    let resolved = crate::shading::resolve_texture(&written, scene, project).map(|p| aztek_core::paths::to_utf8(&p)).unwrap_or(written);
+    let resolved = crate::shading::resolve_texture_for_graph(g, &written, scene, project).map(|p| aztek_core::paths::to_utf8(&p)).unwrap_or(written);
     Some((file, resolved, interp >= 0.5, depth))
 }
 

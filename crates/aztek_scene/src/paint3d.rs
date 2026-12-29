@@ -321,7 +321,7 @@ fn picture_of(s: &mut Session, file: NodeId) -> Option<String> {
     if held_version(&written).is_some() {
         return Some(written);
     }
-    shading::resolve_texture(&written, scene.as_deref(), project.as_deref()).map(slashes)
+    shading::resolve_texture_for_graph(&s.graph, &written, scene.as_deref(), project.as_deref()).map(slashes)
 }
 
 const FOLDER: &str = "3dPaintTextures";

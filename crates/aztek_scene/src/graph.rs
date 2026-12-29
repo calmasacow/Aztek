@@ -11,6 +11,7 @@
 use std::any::Any;
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -998,6 +999,8 @@ pub struct Graph {
     pub extensions: Vec<(String, AttrDef)>,
     /// The nodes changed since the scene was last opened, saved or made new (dgmodified).
     modified: HashSet<NodeId>,
+    /// Folders of files imported into or referenced by this scene: textures tend to sit beside them.
+    texture_search: Vec<PathBuf>,
 }
 
 impl Default for Graph {
@@ -1111,6 +1114,7 @@ impl Graph {
             default_lines: BTreeMap::new(),
             extensions: Vec::new(),
             modified: HashSet::new(),
+            texture_search: Vec::new(),
         }
     }
 
@@ -1303,6 +1307,7 @@ impl Graph {
         self.held.clear();
         self.display_turns.clear();
         self.turned.clear();
+        self.texture_search.clear();
         self.ctx = EvalContext::default();
         self.undo.clear();
         self.components.cleared();
@@ -4215,6 +4220,18 @@ impl Graph {
     /// The scene is what is on disk, or new: nothing is changed.
     pub fn clear_modified(&mut self) {
         self.modified.clear();
+    }
+
+    /// Adds a folder beside an imported or referenced file for texture lookup in this scene.
+    pub(crate) fn add_texture_search_folder(&mut self, dir: &Path) {
+        if !self.texture_search.iter().any(|d| d == dir) {
+            self.texture_search.push(dir.to_path_buf());
+        }
+    }
+
+    /// Folders beside imported or referenced files in this scene.
+    pub(crate) fn texture_search_folders(&self) -> &[PathBuf] {
+        &self.texture_search
     }
 
     pub fn serial(&self) -> u64 {

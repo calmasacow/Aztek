@@ -189,6 +189,77 @@ fn clip_dir(tag: &str) -> std::path::PathBuf {
     d
 }
 
+/// A clip file as the reference writes it without a character: a standalone clipLibrary, its source clip and curves.
+fn standalone_clip_file(dir: &std::path::Path, source: &str) -> String {
+    let path = dir.join(format!("{source}.ma")).display().to_string();
+    let text = format!(
+        r#"currentUnit -l centimeter -a degree -t film;
+createNode clipLibrary -n "clipLibrary1";
+	setAttr -s 2 ".cel[0].cev";
+	setAttr ".cd[0].cm" -type "characterMapping" 2 "nodeA.translateX" 1 1 "nodeB.rotateZ" 2 1 ;
+	setAttr ".cd[0].cim" -type "Int32Array" 2 0 1 ;
+createNode animClip -n "{source}";
+	setAttr ".ihi" 0;
+	setAttr ".ss" 1;
+	setAttr ".se" 5;
+	setAttr ".ci" no;
+createNode animCurveTL -n "curveTranslate";
+	setAttr ".tan" 2;
+	setAttr ".wgt" no;
+	setAttr -s 2 ".ktv[0:1]" 1 0 5 4;
+createNode animCurveTA -n "curveRotate";
+	setAttr ".tan" 2;
+	setAttr ".wgt" no;
+	setAttr -s 2 ".ktv[0:1]" 1 0 5 40;
+connectAttr "curveTranslate.a" "clipLibrary1.cel[0].cev[0].cevr";
+connectAttr "curveRotate.a" "clipLibrary1.cel[0].cev[1].cevr";
+connectAttr "{source}.cl" "clipLibrary1.sc[0]";
+"#
+    );
+    std::fs::write(&path, text).unwrap();
+    path
+}
+
+#[test]
+fn standalone_imported_clip_copies_and_pastes_by_node_name() {
+    let mut s = Session::new();
+    run(&mut s, "polyCube", json!({"name": "nodeA"}));
+    run(&mut s, "polyCube", json!({"name": "nodeB"}));
+    run(&mut s, "character", json!({"args": ["nodeA.tx", "nodeB.rz"], "name": "Avatar"}));
+    let dir = clip_dir("standalone_clip");
+    let path = standalone_clip_file(&dir, "TestWalkSource");
+    let warnings = aztek_scene::ma_file::import_scene(&mut s, &path).unwrap();
+    assert!(warnings.is_empty(), "{warnings:?}");
+    assert_eq!(run(&mut s, "ls", json!({"type": "clipLibrary"})), json!(["clipLibrary1"]));
+    run(&mut s, "clip", json!({"copy": true, "args": ["TestWalkSource"]}));
+    let made = run(&mut s, "clip", json!({"args": ["Avatar"], "pasteInstance": true, "startTime": 10.0, "mapMethod": "byNodeName", "absolute": true}));
+    assert_eq!(made, json!(["TestWalk"]));
+    assert_eq!(run(&mut s, "clip", json!({"args": ["Avatar"], "query": true, "queried": ["allClips"]})), json!(["TestWalk"]));
+    near(at(&mut s, "nodeA.tx", 10.0), 0.0, "source start");
+    near(at(&mut s, "nodeA.tx", 12.0), 2.0, "translate mapped by node name");
+    near(at(&mut s, "nodeB.rz", 12.0), 20.0, "rotate mapped by node name");
+    // The script sets the scheduled clip's scale by the source clip's name without its Source suffix.
+    run(&mut s, "setAttr", json!({"args": ["TestWalk.scale", 2.0]}));
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["TestWalk.scale"]})), json!(2.0));
+    assert_eq!(run(&mut s, "clipSchedule", json!({"args": ["Avatar"], "query": true, "name": "TestWalk", "queried": ["scale"]})), json!(2.0));
+    near(at(&mut s, "nodeA.tx", 14.0), 2.0, "half speed reaches source frame 3");
+    near(at(&mut s, "nodeA.tx", 18.0), 4.0, "half speed reaches the source end");
+    near(at(&mut s, "nodeB.rz", 18.0), 40.0, "scaled rotate");
+
+    // Importing another clip library with the same names and pasting it does not disturb the first clip or its source.
+    let second = standalone_clip_file(&dir, "TestWalkSource");
+    run(&mut s, "file", json!({"args": [second], "import": true}));
+    run(&mut s, "clip", json!({"copy": true, "args": ["TestWalkSource"]}));
+    let made = run(&mut s, "clip", json!({"args": ["Avatar"], "pasteInstance": true, "startTime": 30.0, "mapMethod": "byNodeName", "absolute": true}));
+    assert_eq!(made, json!(["TestWalk1"]));
+    let sources = run(&mut s, "clip", json!({"args": ["Avatar"], "query": true, "queried": ["allSourceClips"]}));
+    let sources = sources.as_array().unwrap();
+    assert!(sources.contains(&json!("TestWalkSource")) && sources.contains(&json!("TestWalkSource1")), "{sources:?}");
+    near(at(&mut s, "nodeA.tx", 14.0), 2.0, "first clip still plays");
+    near(at(&mut s, "nodeA.tx", 32.0), 2.0, "second clip plays on its own copy");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn export_clip_data_and_import_it_again() {
     let mut s = Session::new();

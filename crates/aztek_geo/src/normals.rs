@@ -231,6 +231,67 @@ pub fn corner_normals(mesh: &Mesh, opts: &CornerNormalOptions) -> Vec<Vec3> {
     })
 }
 
+/// Whether a stored corner-normal layer can group a mesh's corners: one finite, non-zero normal per valid corner.
+fn stored_normals_usable(mesh: &Mesh, stored: &[[f32; 3]]) -> bool {
+    stored.len() == mesh.corner_capacity() as usize
+        && !stored.is_empty()
+        && (0..mesh.corner_capacity()).all(|c| {
+            if !mesh.corner_valid(c) {
+                return true;
+            }
+            let n = Vec3::from_array(stored[c as usize]);
+            n.is_finite() && n.length_squared() > 1e-12
+        })
+}
+
+/// Corner normals for a mesh whose points moved since its corner "normal" layer was written. The stored directions
+/// still say which corners at each point shade together (equal directions within a small tolerance) and which split;
+/// the directions themselves come from the moved faces with the usual weighting. Falls back to `corner_normals` when
+/// there is no usable stored layer.
+pub fn corner_normals_following_stored(mesh: &Mesh, stored: &[[f32; 3]], opts: &CornerNormalOptions) -> Vec<Vec3> {
+    if !stored_normals_usable(mesh, stored) {
+        return corner_normals(mesh, opts);
+    }
+    let area = face_area_vectors(mesh);
+    per_point_corners(mesh, |p, _s, out| {
+        let mut reps: Vec<Vec3> = Vec::new();
+        let mut sums: Vec<DVec3> = Vec::new();
+        let mut corners: Vec<(Index, usize)> = Vec::new();
+        mesh.for_each_point_corner(p, |c| {
+            let want = Vec3::from_array(stored[c as usize]).normalize_or_zero();
+            let group = match reps.iter().position(|r| r.dot(want) >= 0.9999) {
+                Some(g) => g,
+                None => {
+                    reps.push(want);
+                    sums.push(DVec3::ZERO);
+                    reps.len() - 1
+                }
+            };
+            sums[group] += corner_contribution(mesh, c, area[mesh.corner_face(c) as usize], opts.weight);
+            corners.push((c, group));
+        });
+        for (c, group) in corners {
+            let fallback = normalize_or(area[mesh.corner_face(c) as usize], DVec3::Y);
+            out.push((c, normalize_or(sums[group], fallback).as_vec3()));
+        }
+    })
+}
+
+/// Corner normals for shading a mesh: the stored layer while it matches the points, the stored layer's smooth/split
+/// groups recomputed on the current geometry after points moved, or `corner_normals` when there is no stored layer.
+pub fn corner_normals_current(mesh: &Mesh, opts: &CornerNormalOptions) -> Vec<Vec3> {
+    let stored = mesh.corner_attrs().get::<[f32; 3]>(names::NORMAL);
+    if stored.len() == mesh.corner_capacity() as usize {
+        if mesh.normals_stale() {
+            corner_normals_following_stored(mesh, stored, opts)
+        } else {
+            stored.iter().map(|n| Vec3::from_array(*n)).collect()
+        }
+    } else {
+        corner_normals(mesh, opts)
+    }
+}
+
 /// Writes `corner_normals` into the corner "normal" attribute.
 pub fn update_corner_normals(mesh: &mut Mesh, opts: &CornerNormalOptions) {
     let n = corner_normals(mesh, opts);
@@ -240,6 +301,7 @@ pub fn update_corner_normals(mesh: &mut Mesh, opts: &CornerNormalOptions) {
     for (d, v) in dst.iter_mut().zip(n) {
         *d = v.to_array();
     }
+    mesh.mark_normals_current();
 }
 
 /// `corner_normals`' topology work done once and reused while only points move: which smooth fan each corner is in,
@@ -575,6 +637,7 @@ pub fn apply_weighted_normals(mesh: &mut Mesh, opts: &WeightedNormalOptions, fac
         for (d, v) in dst.iter_mut().zip(&n) {
             *d = v.to_array();
         }
+        mesh.mark_normals_current();
         return;
     }
     // Corners outside the faces keep what they shaded with: their stored normal, or the computed one when none was.
@@ -586,6 +649,7 @@ pub fn apply_weighted_normals(mesh: &mut Mesh, opts: &WeightedNormalOptions, fac
     for c in targets {
         dst[c as usize] = n[c as usize].to_array();
     }
+    mesh.mark_normals_current();
 }
 
 /// Marks edges hard where neighbouring faces meet at more than the angle (the reference's Set Normal Angle).

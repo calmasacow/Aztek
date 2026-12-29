@@ -314,6 +314,7 @@ pub fn transform_copy(mesh: &mut Mesh, xf: &DMat4) {
             }
         }
     }
+    mesh.mark_normals_current();
 }
 
 /// The mesh repeated by the layout: copy 0 is the input, the rest follow in layout order. With weld on, seams between

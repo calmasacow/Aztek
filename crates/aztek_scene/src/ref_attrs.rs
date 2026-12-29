@@ -265,6 +265,13 @@ fn old_smooth_plug(s: &Session, name: &str) -> Option<NodeId> {
 
 fn get_attr(s: &mut Session, a: &Args, prev: &aztek_ops::RunFn<Session>) -> CmdResult {
     let Some(name) = a.pos_str(0).map(str::to_string) else { fail!("getAttr: expected a plug") };
+    if let Some((node, attr)) = name.split_once('.') {
+        if matches!(attr, "scale" | "sc") && s.graph.find(node).ok().flatten().is_none() {
+            if let Some(v) = crate::characters::clip_scale(&s.graph, node) {
+                return Ok(json!(v));
+            }
+        }
+    }
     if a.bool("caching") {
         // Attributes are cached until setAttr -caching off says otherwise.
         let p = s.graph.plug(&name)?;
@@ -450,6 +457,16 @@ fn curve_from_values(values: &[Value]) -> Option<aztek_geo::nurbs::NurbsCurve> {
 
 fn set_attr_one(s: &mut Session, a: &Args, prev: &aztek_ops::RunFn<Session>) -> CmdResult {
     let Some(name) = a.pos_str(0).map(str::to_string) else { fail!("setAttr: expected (plug, value)") };
+    // A scheduled clip is stored on its character's scheduler, not as a node; scripts still set its animClip-like scale.
+    if let Some((node, attr)) = name.split_once('.') {
+        if matches!(attr, "scale" | "sc") && s.graph.find(node).ok().flatten().is_none() {
+            if let Some(v) = a.positional.get(1).and_then(Value::as_f64) {
+                if crate::characters::set_clip_scale(&mut s.graph, node, v)? {
+                    return Ok(Value::Null);
+                }
+            }
+        }
+    }
     if let Some(v) = a.get("caching") {
         let p = s.graph.plug(&name)?;
         let on = v.as_bool().unwrap_or(v.as_i64().unwrap_or(1) != 0);

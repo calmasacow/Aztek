@@ -277,6 +277,40 @@ pub(super) struct CharFile {
     clips: Vec<(usize, usize, Option<usize>)>,
 }
 
+/// A clipLibrary the file holds without a character (`file -import` of a clip file): its channel names and sources.
+#[derive(Debug)]
+pub(super) struct LibFile {
+    node: usize,
+    /// Each channel's node and attribute, in library element order.
+    channels: Vec<(String, String)>,
+    /// Each source clip: its animClip and, per library element, the curve.
+    sources: Vec<(usize, Vec<(usize, usize)>)>,
+}
+
+/// The channel mapping a standalone clipLibrary keeps in `.cd[0].cm`.
+fn library_channels(n: &MaNode) -> Vec<(String, String)> {
+    let Some(set) = n.sets.iter().rev().find(|s| s.path.last().is_some_and(|p| matches!(p.name.as_str(), "cm" | "characterMapping")) && !s.values.is_empty()) else { return Vec::new() };
+    let mut out = Vec::new();
+    for e in set.values[1..].chunks(3) {
+        if let [Tok::Str(plug), _, _] = e {
+            if let Some((node, attr)) = plug.split_once('.') {
+                out.push((node.to_string(), attr.to_string()));
+            }
+        }
+    }
+    out
+}
+
+/// A standalone library's `.cd[0].cim` mapping from library element to channel position.
+fn library_cim(n: &MaNode) -> Vec<usize> {
+    n.sets
+        .iter()
+        .rev()
+        .find(|s| s.path.last().is_some_and(|p| matches!(p.name.as_str(), "cim" | "clipIndexMap")))
+        .map(|s| s.values.iter().skip(1).filter_map(|t| t.num().map(|v| v as usize)).collect())
+        .unwrap_or_default()
+}
+
 /// "lv[3]" → (kind 1, 3).
 fn value_plug(attr: &str) -> Option<(u8, usize)> {
     let (name, rest) = attr.split_once('[')?;
@@ -301,13 +335,12 @@ fn base(attr: &str) -> &str {
 
 /// Takes the characters, libraries, schedulers and clips out of the document: their connections are read here and
 /// leave the list, and keys on a character's value go to the member it drives, as Aztek keys a member.
-pub(super) fn take(d: &mut Doc) -> Vec<CharFile> {
+pub(super) fn take(d: &mut Doc) -> (Vec<CharFile>, Vec<LibFile>) {
     let mut out = Vec::new();
+    let mut libraries = Vec::new();
     let chars: Vec<usize> = (0..d.nodes.len()).filter(|&i| d.nodes[i].ty == "character").collect();
-    if chars.is_empty() {
-        return out;
-    }
     let is = |d: &Doc, i: usize, ty: &str| d.nodes[i].ty == ty;
+    let mut attached = HashSet::new();
     for c in chars {
         let n = &d.nodes[c];
         // characterMapping: count, then "node.attr" kind index for each.
@@ -322,6 +355,9 @@ pub(super) fn take(d: &mut Doc) -> Vec<CharFile> {
             }
         }
         let library = d.conns.iter().find(|x| x.src == c && base(&x.src_attr) == "am" && is(d, x.dst, "clipLibrary")).map(|x| x.dst);
+        if let Some(l) = library {
+            attached.insert(l);
+        }
         let scheduler = d.conns.iter().find(|x| x.dst == c && matches!(base(&x.dst_attr), "cer" | "clipEvaluate_Raw" | "ce") && is(d, x.src, "clipScheduler")).map(|x| x.src).or_else(|| library.and_then(|l| d.conns.iter().find(|x| x.src == l && matches!(base(&x.src_attr), "cf" | "clipFunction") && is(d, x.dst, "clipScheduler")).map(|x| x.dst)));
         // Cim maps a member's position to its index in the library.
         let cim: Vec<usize> = n.sets.iter().rev().find(|s| s.path.len() == 1 && matches!(s.path[0].name.as_str(), "cim" | "clipIndexMap")).map(|s| s.values.iter().skip(1).filter_map(|t| t.num().map(|v| v as usize)).collect()).unwrap_or_default();
@@ -375,12 +411,32 @@ pub(super) fn take(d: &mut Doc) -> Vec<CharFile> {
             }
         }
     }
+    // A library with no character: a clip file imported on its own.
+    let lib_nodes: Vec<usize> = (0..d.nodes.len()).filter(|&i| d.nodes[i].ty == "clipLibrary" && !attached.contains(&i)).collect();
+    for l in lib_nodes {
+        let n = &d.nodes[l];
+        let channels = library_channels(n);
+        let cim = library_cim(n);
+        let position_of = |k: usize| cim.iter().position(|&x| x == k).unwrap_or(k);
+        let mut by_index: BTreeMap<usize, usize> = BTreeMap::new();
+        for x in d.conns.iter().filter(|x| x.dst == l && base(&x.dst_attr) == "sc" && is(d, x.src, "animClip")) {
+            if let Some(&s) = indices(&x.dst_attr).first() {
+                by_index.insert(s, x.src);
+            }
+        }
+        let mut sources = Vec::new();
+        for (s, clip) in by_index {
+            let curves: Vec<(usize, usize)> = d.conns.iter().filter(|x| x.dst == l && base(&x.dst_attr) == "cel" && indices(&x.dst_attr).first() == Some(&s)).filter_map(|x| Some((position_of(*indices(&x.dst_attr).get(1)?), x.src))).collect();
+            sources.push((clip, curves));
+        }
+        libraries.push(LibFile { node: l, channels, sources });
+    }
     // Everything else into or out of these nodes is held by the data built from them.
     let held = |d: &Doc, i: usize| matches!(d.nodes[i].ty.as_str(), "character" | "clipLibrary" | "clipScheduler" | "animClip");
     let keep: Vec<bool> = d.conns.iter().map(|x| !x.dst_attr.is_empty() && !held(d, x.src) && !held(d, x.dst) && !(d.nodes[x.dst].ty == "clipLibrary")).collect();
     let mut it = keep.into_iter();
     d.conns.retain(|_| it.next().unwrap_or(true));
-    out
+    (out, libraries)
 }
 
 impl Build<'_> {
@@ -447,6 +503,30 @@ impl Build<'_> {
         for (i, n) in doc.nodes.iter().enumerate() {
             if n.ty == "animClip" {
                 self.used[i] = true;
+            }
+        }
+    }
+
+    /// Standalone clip libraries from imported clip files, with their source clips and channel mappings.
+    pub(super) fn read_libraries(&mut self, files: &[LibFile], fps: f64) {
+        let doc = self.doc;
+        for f in files {
+            self.used[f.node] = true;
+            let name = doc.nodes[f.node].name.clone();
+            let mut sources = serde_json::Map::new();
+            for (clip, curves) in &f.sources {
+                self.used[*clip] = true;
+                let n = &doc.nodes[*clip];
+                let mut cs = serde_json::Map::new();
+                for &(position, curve) in curves {
+                    self.used[curve] = true;
+                    cs.insert(position.to_string(), crate::plug::Data::to_json(&curve_keys(&doc.nodes[curve], doc, fps)));
+                }
+                sources.insert(n.name.clone(), json!({"start": n.num(&["ss", "sourceStart"]).unwrap_or(0.0), "end": n.num(&["se", "sourceEnd"]).unwrap_or(0.0), "curves": Value::Object(cs)}));
+            }
+            let channels: Vec<Value> = f.channels.iter().map(|(node, attr)| json!({"node": node, "attr": attr})).collect();
+            if let Err(e) = ch::restore_library(&mut self.s.graph, &name, Value::Object(sources), Value::Array(channels)) {
+                self.warnings.push(format!("{name}: {e}"));
             }
         }
     }

@@ -1252,6 +1252,23 @@ without the file's linear unit, so a mesh in a metre scene came out a hundredth 
 set a channel at a time wasn't read. Still to do in `.ma`: camera distances (`.coi`, `.ow`, clip planes) don't take
 the file's linear unit.
 
+### Legacy binary parents and stored normals (29/12/2026)
+
+Older version 8 `.mb` files store no 16-byte node id after a `CREA` name and leave the no-parent bit clear on DAG roots.
+The parent string is now read whenever bytes follow the name, keeping shapes, joints and controls under their parents
+instead of falling back to default transforms. `.ma` and `.mb` now keep stored per-corner normals (`.n` in older
+files, `.normals` in the newer long-name spelling) on load, write them back, and shade from them across hard edges; a
+mesh with all edges marked hard and smooth stored normals now draws smooth. Checked against the older and recent
+versions of the same character (identical hierarchy and world transforms; same normals) and covered by
+`crates/aztek_scene/tests/ma_file.rs` and `crates/aztek_scene/tests/mb_file.rs`. Older `.mb` files without `TDUR` read
+32-bit key times at 6000 ticks a second, so visibility curves and other animation keys keep their keys. Standalone
+clip libraries imported from clip files are read into the graph, and `clip -copy` copies their source clips for paste
+onto a character by node/attribute name, including `setAttr`/`getAttr` scale access on scheduled clips. Stored corner
+normals follow point deformation by recomputing directions on the moved mesh while keeping the stored smooth/split
+groups, through full render builds and the viewport fast path. Imported file folders take part in texture lookup, and
+resolved local texture paths are written back into image attributes so saved scenes hold usable paths; genuinely
+missing textures stay unchanged.
+
 ### Rigs from later releases, outliner keys, viewport (09/11/2026)
 
 Three production rigs saved by a 2027 release open at rest and pose. What they needed:

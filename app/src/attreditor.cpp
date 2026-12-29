@@ -630,9 +630,13 @@ QWidget* file_field(const QJsonObject& a, QWidget* parent) {
     QString found = where["resolved"].toString();
     QString written = where["written"].toString();
     if (!written.isEmpty()) {
-        auto* note = new QLabel(found.isEmpty() ? QString("Not found") : found == written ? QString() : "Found: " + found, w);
-        note->setWordWrap(true);
-        if (!note->text().isEmpty()) v->addWidget(note);
+        // A resolved path replaces the stored one, so the field itself shows where the image is.
+        if (e->text() != written) e->setText(written);
+        if (found.isEmpty()) {
+            auto* note = new QLabel("Not found", w);
+            note->setWordWrap(true);
+            v->addWidget(note);
+        }
     }
     return w;
 }
