@@ -1635,6 +1635,7 @@ workspace docks go back to windows when another is chosen. `workspaceLayoutManag
 
 23/11/2026 (#261): On launch the last selected workspace opens with its own layout. Once its editors exist, the docks
 are restored to their last positions if the saved session used that workspace.
+On 29/12/2026 (#2157), workspace editors inherit the saved layout lock when their docks are created.
 
 ### Tangent types: auto mix, ease and custom, slow and fast (18/11/2026, #141)
 

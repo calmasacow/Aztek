@@ -994,6 +994,8 @@ QDockWidget* MainWindow::dock_editor(const QString& id, QWidget* editor, const Q
     if (!d) {
         d = new QDockWidget(title, this);
         d->setObjectName("workspace_" + id);
+        // Startup restores workspace editors after the layout lock has already run.
+        if (QSettings().value("window/uiLocked", false).toBool()) d->setFeatures(QDockWidget::DockWidgetClosable);
         ws_docks_[id] = d;
     }
     editor->setWindowFlags(Qt::Widget);
