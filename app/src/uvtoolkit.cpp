@@ -1798,7 +1798,8 @@ QWidget* UvEditor::build_toolkit() {
 
     // Pinning: pinned UVs stay where they are when unfolded. Shift+LMB opens the option box / tool settings.
     {
-        QWidget* body = fold(v, "Pinning", body, true);
+        QWidget* parentBody = body;
+        QWidget* body = fold(v, "Pinning", parentBody, true);
         auto* g = new QGridLayout(body);
         g->setContentsMargins(2, 2, 2, 4);
         g->setSpacing(2);
@@ -1858,7 +1859,8 @@ QWidget* UvEditor::build_toolkit() {
     // Soft Selection: the switch and falloff curve are shared with the views, while the radius is the UV Editor's own
     // UV-space radius (softSelectUVDistance); the fields grey out while Soft Select is off.
     {
-        QWidget* body = fold(v, "Soft Selection", body, true);
+        QWidget* parentBody = body;
+        QWidget* body = fold(v, "Soft Selection", parentBody, true);
         auto* v = new QVBoxLayout(body);
         v->setContentsMargins(4, 4, 4, 4);
         v->setSpacing(3);

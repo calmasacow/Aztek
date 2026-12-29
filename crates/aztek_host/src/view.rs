@@ -383,7 +383,17 @@ impl View {
                 crate::ctx_cmds::hold_pivot(p);
             }
         }
-        self.vp.node_lines = if self.vp.tool == Tool::ShowManip && !self.brush_adjust { crate::node_manip::draw_lines(core, &self.vp, self.dpr) } else { Vec::new() };
+        if self.vp.tool == Tool::ShowManip && !self.brush_adjust {
+            self.vp.node_lines = crate::node_manip::draw_lines(core, &self.vp, self.dpr);
+            self.vp.node_fills = crate::node_manip::draw_fills(core, &self.vp, self.dpr);
+            self.vp.tool_texts = crate::node_manip::status_texts(core, &self.vp, self.dpr);
+        } else {
+            self.vp.node_lines = Vec::new();
+            self.vp.node_fills = Vec::new();
+            if self.vp.tool == Tool::ShowManip {
+                self.vp.tool_texts.clear();
+            }
+        }
         // B held: show the falloff at the selection pivot, or under the mouse without a pivot.
         if let (true, Some(px)) = (self.brush_adjust, self.soft_cursor) {
             let (centre, normal) = self.vp.soft_circle(&mut core.s, &items, px);
@@ -1105,6 +1115,13 @@ impl View {
         for (at, words, col) in &self.vp.tool_texts {
             if let Some(q) = screen.project(*at) {
                 text::label(words, q + DVec2::new(8.0 * s, -8.0 * s), 7.0 * s, c8(*col), &mut tris);
+            }
+        }
+        // Camera navigation's two-value readout stays separate from the projection widgets' three-value rotation status.
+        if let Some((b, _)) = self.nav {
+            if matches!(b, 1 | 6) {
+                let words = format!("Rotation: {:.1} {:.1}", self.vp.cam.yaw, self.vp.cam.pitch);
+                text::label(&words, DVec2::new(16.0 * s, h - 42.0 * s), 8.0 * s, c8([230, 230, 230, 255]), &mut tris);
             }
         }
         // Axis triad, bottom left.

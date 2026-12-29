@@ -1,5 +1,6 @@
 //! UV editing: projections, cut and sew, unfold, layout, moving UVs; each as a history node.
 
+use aztek_scene::mesh_nodes::MeshNode;
 use aztek_scene::Session;
 use serde_json::{json, Value};
 
@@ -487,6 +488,315 @@ fn uvs_and_vertex_faces_select_like_the_reference() {
     assert_eq!(run(&mut s, "ls", json!({"selection": true})), json!(["pCube1.vtx[1]", "pCube1.e[2]", "pCube1.f[3]"]));
     run(&mut s, "selectMode", json!({"args": ["vertex"]}));
     assert_eq!(run(&mut s, "ls", json!({"selection": true})), json!(["pCube1.vtx[1]"]));
+}
+
+fn object_mesh(s: &mut Session, name: &str) -> aztek_geo::Mesh {
+    s.graph.evaluate();
+    let id = s.graph.find(name).unwrap().unwrap();
+    let shape = aztek_scene::components::as_mesh(&s.graph, id).unwrap();
+    (**s.graph.node(shape).unwrap().data().mesh(MeshNode::OUT_MESH).unwrap()).clone()
+}
+
+fn seam_flags(s: &mut Session, name: &str) -> Vec<bool> {
+    let m = object_mesh(s, name);
+    let seam = m.edge_attrs().get::<bool>("seam");
+    (0..m.edge_capacity()).map(|e| m.edge_valid(e) && seam.get(e as usize).copied().unwrap_or(false)).collect()
+}
+
+fn uv_corners(s: &mut Session, name: &str) -> Vec<[f32; 2]> {
+    let m = object_mesh(s, name);
+    let uv = m.corner_attrs().get::<[f32; 2]>("uv0");
+    (0..m.corner_capacity()).map(|c| uv.get(c as usize).copied().unwrap_or([0.0; 2])).collect()
+}
+
+fn edge_faces(m: &aztek_geo::Mesh, e: u32) -> Vec<u32> {
+    let mut faces = Vec::new();
+    if !m.edge_valid(e) {
+        return faces;
+    }
+    m.for_each_edge_corner(e, |c| {
+        let f = m.corner_face(c);
+        if !faces.contains(&f) {
+            faces.push(f);
+        }
+    });
+    faces.sort_unstable();
+    faces
+}
+
+fn whole_projection_seams(kind: &str, precut: bool) -> Vec<bool> {
+    let mut s = Session::new();
+    let obj = "obj";
+    let (cmd, flags): (&str, Value) = match kind {
+        "planar-x" => {
+            run(&mut s, "polyCube", json!({"name": obj}));
+            ("polyProjection", json!({"type": "planar", "mapDirection": "x"}))
+        }
+        "planar-y" => {
+            run(&mut s, "polyCube", json!({"name": obj}));
+            ("polyProjection", json!({"type": "planar", "mapDirection": "y"}))
+        }
+        "planar-z" => {
+            run(&mut s, "polyCube", json!({"name": obj}));
+            ("polyProjection", json!({"type": "planar", "mapDirection": "z"}))
+        }
+        "planar-best" => {
+            run(&mut s, "polyCube", json!({"name": obj}));
+            ("polyProjection", json!({"type": "planar", "mapDirection": "b"}))
+        }
+        "planar-normal" => {
+            run(&mut s, "polyCube", json!({"name": obj}));
+            ("polyProjection", json!({"type": "planar", "mapDirection": "n"}))
+        }
+        "planar-camera" => {
+            run(&mut s, "polyCube", json!({"name": obj}));
+            let cam = run(&mut s, "camera", json!({}));
+            let cam = cam.as_array().and_then(|l| l.first()).and_then(Value::as_str).unwrap_or("camera1").to_string();
+            ("polyProjection", json!({"type": "planar", "mapDirection": "c", "camera": cam}))
+        }
+        "cylindrical" => {
+            run(&mut s, "polyCylinder", json!({"name": obj}));
+            ("polyProjection", json!({"type": "cylindrical", "mapDirection": "y"}))
+        }
+        "spherical" => {
+            run(&mut s, "polySphere", json!({"name": obj}));
+            ("polyProjection", json!({"type": "spherical", "mapDirection": "y"}))
+        }
+        "automatic" => {
+            run(&mut s, "polySphere", json!({"name": obj}));
+            ("polyAutoProjection", json!({"layout": 0, "scaleMode": 0}))
+        }
+        _ => panic!("unknown projection kind {kind}"),
+    };
+    if precut {
+        if matches!(kind, "cylindrical" | "spherical") {
+            // Cut across the axis only: the seam chooser may prefer an old seam running along the axis, which would
+            // be a choice of new seam rather than an old cut kept.
+            let m = object_mesh(&mut s, obj);
+            let names: Vec<String> = (0..m.edge_capacity())
+                .filter(|&e| m.edge_valid(e))
+                .filter(|&e| {
+                    let (a, b) = (m.position(m.edge_point(e, 0)), m.position(m.edge_point(e, 1)));
+                    (a.y - b.y).abs() < 0.25 * (a - b).length().max(1e-9)
+                })
+                .map(|e| format!("{obj}.e[{e}]"))
+                .collect();
+            assert!(!names.is_empty(), "{kind}: no cross-axis edges to cut");
+            run(&mut s, "polyMapCut", json!({"args": names}));
+        } else {
+            run(&mut s, "polyMapCut", json!({"args": [obj]}));
+        }
+        assert!(seam_flags(&mut s, obj).iter().any(|&x| x), "{kind}: pre-cut made no seams");
+    }
+    run(&mut s, "select", json!({"args": [obj]}));
+    run(&mut s, cmd, flags);
+    seam_flags(&mut s, obj)
+}
+
+#[test]
+fn projections_replace_previous_cuts_on_whole_objects() {
+    for kind in ["planar-x", "planar-y", "planar-z", "planar-best", "planar-normal", "planar-camera", "cylindrical", "spherical", "automatic"] {
+        let clean = whole_projection_seams(kind, false);
+        let precut = whole_projection_seams(kind, true);
+        assert_eq!(clean, precut, "{kind}: old cuts stayed after a whole-object projection");
+    }
+}
+
+fn partial_projection_call(kind: &str) -> (&'static str, Value) {
+    match kind {
+        "planar-y" => ("polyProjection", json!({"type": "planar", "mapDirection": "y"})),
+        "planar-normal" => ("polyProjection", json!({"type": "planar", "mapDirection": "n"})),
+        "cylindrical" => ("polyProjection", json!({"type": "cylindrical", "mapDirection": "x"})),
+        "spherical" => ("polyProjection", json!({"type": "spherical", "mapDirection": "x"})),
+        "automatic" => ("polyAutoProjection", json!({"layout": 0, "scaleMode": 0})),
+        _ => panic!("unknown projection kind {kind}"),
+    }
+}
+
+#[test]
+fn partial_projections_replace_cuts_only_in_the_selected_area() {
+    // A 2x2 plane with every edge cut: all faces are their own UV shells. Selecting components of face 0 must
+    // replace the cuts in that face's area and leave the other faces' UVs and cuts alone.
+    let base = || {
+        let mut s = Session::new();
+        run(&mut s, "polyPlane", json!({"name": "p", "width": 4.0, "height": 4.0, "subdivisionsX": 2, "subdivisionsZ": 2}));
+        run(&mut s, "polyMapCut", json!({"args": ["p"]}));
+        s
+    };
+    let kinds = ["planar-y", "planar-normal", "cylindrical", "spherical", "automatic"];
+    let selections = ["face", "edge", "vertex", "uv", "shell"];
+    for kind in kinds {
+        // The component selections are worked out once from the same deterministic base mesh.
+        let names: Vec<(String, Vec<String>)> = {
+            let mut s = base();
+            let m = object_mesh(&mut s, "p");
+            let target_face = 0u32;
+            let corners = m.face_corners(target_face);
+            let mut face_edges: Vec<u32> = corners.iter().map(|&c| m.corner_edge(c)).collect();
+            face_edges.sort_unstable();
+            face_edges.dedup();
+            let unique_edges: Vec<u32> = face_edges.iter().copied().filter(|&e| edge_faces(&m, e).len() == 1).collect();
+            assert!(!unique_edges.is_empty(), "corner face has plane boundary edges");
+            let unique_vtx = corners
+                .iter()
+                .map(|&c| m.corner_point(c))
+                .find(|&p| m.point_faces(p).iter().all(|&f| f == target_face))
+                .expect("corner point unique to the face");
+            let tp = aztek_scene::uv_ops::topo(&m);
+            let map_id = tp.corner_map[corners[0] as usize];
+            let shell_faces = tp.shells[tp.face_shell[target_face as usize] as usize].clone();
+            let mut shell_maps: Vec<u32> = shell_faces.iter().flat_map(|&f| m.face_corners(f)).map(|c| tp.corner_map[c as usize]).collect();
+            shell_maps.sort_unstable();
+            shell_maps.dedup();
+            vec![
+                ("face".to_string(), vec![format!("p.f[{target_face}]")]),
+                ("edge".to_string(), vec![format!("p.e[{}]", unique_edges[0])]),
+                ("vertex".to_string(), vec![format!("p.vtx[{unique_vtx}]")]),
+                ("uv".to_string(), vec![format!("p.map[{map_id}]")]),
+                ("shell".to_string(), shell_maps.iter().map(|&id| format!("p.map[{id}]")).collect()),
+            ]
+        };
+        for selection in selections {
+            let mut s = base();
+            let m = object_mesh(&mut s, "p");
+            let target_face = 0u32;
+            let corners = m.face_corners(target_face);
+            let mut face_edges: Vec<u32> = corners.iter().map(|&c| m.corner_edge(c)).collect();
+            face_edges.sort_unstable();
+            face_edges.dedup();
+            let unique_edges: Vec<u32> = face_edges.iter().copied().filter(|&e| edge_faces(&m, e).len() == 1).collect();
+            let outside_edge = (0..m.edge_capacity())
+                .filter(|&e| m.edge_valid(e))
+                .find(|&e| edge_faces(&m, e).iter().all(|&f| f != target_face))
+                .expect("edge outside the target face");
+            let outside_faces: Vec<u32> = (0..m.face_capacity()).filter(|&f| m.face_valid(f) && f != target_face).collect();
+            let before_seams = seam_flags(&mut s, "p");
+            let before_uvs = uv_corners(&mut s, "p");
+            let arg_list = names.iter().find(|(k, _)| k == selection).unwrap().1.clone();
+            if selection == "shell" {
+                run(&mut s, "selectMode", json!({"args": ["uvShell"]}));
+            }
+            run(&mut s, "select", json!({"args": arg_list}));
+            let (cmd, flags) = partial_projection_call(kind);
+            run(&mut s, cmd, flags);
+            let after_seams = seam_flags(&mut s, "p");
+            let after_uvs = uv_corners(&mut s, "p");
+            for &e in &unique_edges {
+                assert!(!after_seams[e as usize], "{kind}/{selection}: old cut on selected boundary edge {e} stayed");
+            }
+            assert!(before_seams[outside_edge as usize], "{kind}/{selection}: setup outside edge not cut");
+            assert!(after_seams[outside_edge as usize], "{kind}/{selection}: cut outside selection was removed");
+            for &f in &outside_faces {
+                for c in m.face_corners(f) {
+                    assert_eq!(after_uvs[c as usize], before_uvs[c as usize], "{kind}/{selection}: UV on unselected face {f} moved");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn partial_multiface_projection_replaces_inner_cuts_and_adds_new_plane_cuts() {
+    // Cube: two faces share an edge. Planar projection with both faces selected replaces the old cut between them;
+    // automatic projection with different planes cuts it again while leaving the other faces alone.
+    let cube = || {
+        let mut s = Session::new();
+        run(&mut s, "polyCube", json!({"name": "c"}));
+        s
+    };
+    let pair = {
+        let mut s = cube();
+        let m = object_mesh(&mut s, "c");
+        let mut found = None;
+        for f in 0..m.face_capacity() {
+            if !m.face_valid(f) {
+                continue;
+            }
+            for c in m.face_corners(f) {
+                let e = m.corner_edge(c);
+                let fs = edge_faces(&m, e);
+                if fs.len() == 2 && fs[0] != fs[1] {
+                    found = Some((fs[0], fs[1], e));
+                    break;
+                }
+            }
+            if found.is_some() {
+                break;
+            }
+        }
+        found.expect("two cube faces share an edge")
+    };
+    let (f0, f1, shared) = pair;
+    let select_faces = |s: &mut Session| {
+        run(s, "select", json!({"args": [format!("c.f[{f0}]"), format!("c.f[{f1}]")]}));
+    };
+    // Planar: old cut on the shared edge goes away; outside edges keep their cuts and UVs.
+    let mut s = cube();
+    run(&mut s, "polyMapCut", json!({"args": ["c"]}));
+    let m = object_mesh(&mut s, "c");
+    let outside_faces: Vec<u32> = (0..m.face_capacity()).filter(|&f| m.face_valid(f) && f != f0 && f != f1).collect();
+    let outside_edge = (0..m.edge_capacity())
+        .filter(|&e| m.edge_valid(e))
+        .find(|&e| edge_faces(&m, e).iter().all(|&f| f != f0 && f != f1))
+        .expect("cube edge outside both selected faces");
+    let before_seams = seam_flags(&mut s, "c");
+    let before_uvs = uv_corners(&mut s, "c");
+    assert!(before_seams[shared as usize], "shared edge starts cut");
+    select_faces(&mut s);
+    run(&mut s, "polyProjection", json!({"type": "planar", "mapDirection": "y"}));
+    let after_seams = seam_flags(&mut s, "c");
+    let after_uvs = uv_corners(&mut s, "c");
+    assert!(!after_seams[shared as usize], "planar projection kept the old cut between its faces");
+    assert!(after_seams[outside_edge as usize], "planar projection removed a cut outside its faces");
+    for &f in &outside_faces {
+        for c in m.face_corners(f) {
+            assert_eq!(after_uvs[c as usize], before_uvs[c as usize], "planar projection moved UV on unselected face {f}");
+        }
+    }
+    // Automatic: the two adjacent faces take different planes, so their shared edge is cut newly.
+    let mut s = cube();
+    let m = object_mesh(&mut s, "c");
+    run(&mut s, "polyMapSew", json!({"args": [format!("c.e[{shared}]")]}));
+    let before_seams = seam_flags(&mut s, "c");
+    let before_uvs = uv_corners(&mut s, "c");
+    assert!(!before_seams[shared as usize], "sewn shared edge is not a cut");
+    select_faces(&mut s);
+    run(&mut s, "polyAutoProjection", json!({"planes": 6, "layout": 0, "scaleMode": 0}));
+    let after_seams = seam_flags(&mut s, "c");
+    let after_uvs = uv_corners(&mut s, "c");
+    assert!(after_seams[shared as usize], "automatic projection did not cut between faces on different planes");
+    for &f in &outside_faces {
+        for c in m.face_corners(f) {
+            assert_eq!(after_uvs[c as usize], before_uvs[c as usize], "automatic projection moved UV on unselected face {f}");
+        }
+    }
+}
+
+#[test]
+fn live_projection_edits_do_not_bring_back_old_cuts() {
+    // Planar: after the whole-object projection cleared the previous cuts, moving the frame reprojects without them.
+    let mut s = Session::new();
+    run(&mut s, "polyCube", json!({"name": "box"}));
+    run(&mut s, "polyMapCut", json!({"args": ["box"]}));
+    run(&mut s, "select", json!({"args": ["box"]}));
+    run(&mut s, "polyProjection", json!({"type": "planar", "mapDirection": "y"}));
+    let init = seam_flags(&mut s, "box");
+    assert!(!init.iter().any(|&x| x), "planar projection kept old cuts");
+    run(&mut s, "setAttr", json!({"args": ["polyPlanarProj1.projectionCenterX", 0.25]}));
+    let after = seam_flags(&mut s, "box");
+    assert!(!after.iter().any(|&x| x), "planar live reprojection brought old cuts back");
+
+    // Automatic: translating does not change any face's plane, so its cuts stay exactly as the projection made them.
+    let mut s = Session::new();
+    run(&mut s, "polySphere", json!({"name": "ball"}));
+    run(&mut s, "polyMapCut", json!({"args": ["ball"]}));
+    run(&mut s, "select", json!({"args": ["ball"]}));
+    run(&mut s, "polyAutoProjection", json!({"planes": 4, "layout": 0, "scaleMode": 0}));
+    let init = seam_flags(&mut s, "ball");
+    assert!(init.iter().any(|&x| x), "automatic projection made no plane cuts");
+    run(&mut s, "setAttr", json!({"args": ["polyAutoProj1.translateX", 0.25]}));
+    let after = seam_flags(&mut s, "ball");
+    assert_eq!(after, init, "automatic live reprojection brought old cuts back");
 }
 
 /// u3dLayout over UDIM tiles, with a pack box, margins and the tile assign modes.

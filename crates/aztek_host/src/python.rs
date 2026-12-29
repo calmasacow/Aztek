@@ -715,6 +715,30 @@ fn scene_version(py: Python<'_>) -> PyResult<u64> {
     host(py, |c| c.s.graph.version())
 }
 
+/// A view's projection widget description, as JSON, for the UI checks. With no id, the first view.
+#[pyfunction]
+#[pyo3(signature = (view_id = None))]
+fn node_manip_widget(py: Python<'_>, view_id: Option<i32>) -> PyResult<String> {
+    Ok(py.detach(|| {
+        aztek_ops::units::stored(|| {
+            crate::with(|h| {
+                let crate::Host { core, views, .. } = h;
+                let id = match view_id {
+                    Some(id) => id,
+                    None => match views.keys().min().copied() {
+                        Some(id) => id,
+                        None => return "{\"active\": false}".to_string(),
+                    },
+                };
+                let Some(v) = views.get(&id) else {
+                    return "{\"active\": false}".to_string();
+                };
+                crate::node_manip::describe(core, &v.vp, v.dpr).to_string()
+            })
+        })
+    }))
+}
+
 #[pyfunction]
 fn mesh_uv_set(py: Python<'_>, id: NodeId, set: &str) -> PyResult<(Vec<i64>, Vec<f64>)> {
     let set = set.to_string();
@@ -904,6 +928,7 @@ fn _aztek(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(names, m)?)?;
     m.add_function(wrap_pyfunction!(api, m)?)?;
     m.add_function(wrap_pyfunction!(scene_version, m)?)?;
+    m.add_function(wrap_pyfunction!(node_manip_widget, m)?)?;
     m.add_function(wrap_pyfunction!(mesh_arrays, m)?)?;
     m.add_function(wrap_pyfunction!(mesh_handoff_arrays, m)?)?;
     m.add_function(wrap_pyfunction!(mesh_from_arrays, m)?)?;

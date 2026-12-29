@@ -15,9 +15,46 @@ fn view() -> Viewport {
 }
 
 fn manip(c: &mut Core, vp: &Viewport) -> Manip {
-    let id = node_manip::target(c).expect("a node");
-    let world = c.node_manip.world;
-    node_manip::build(&mut c.s, vp, id, world, 1.0).expect("handles")
+    node_manip::active_manip(c, vp, 1.0).expect("handles")
+}
+
+fn click_role(c: &mut Core, vp: &Viewport, role: &str) {
+    let m = manip(c, vp);
+    let h = m.handles.iter().find(|h| h.role == role).unwrap_or_else(|| panic!("no handle {role}: {:?}", m.handles.iter().map(|h| &h.role).collect::<Vec<_>>()));
+    // Use the handle's own role when several share an attr.
+    let at = match &h.form {
+        Form::Arrow { to, .. } | Form::Cube { to, .. } => vp.screen().project(*to).unwrap(),
+        Form::Dot { at } | Form::Box { at, .. } | Form::Toggle { at, .. } => vp.screen().project(*at).unwrap(),
+        Form::Ring { centre, axis, radius } => {
+            let (u, v) = axis.any_orthonormal_pair();
+            vp.screen().project(*centre + (u * 0.6 + v * 0.8) * *radius).unwrap()
+        }
+    };
+    assert_eq!(node_manip::mouse(c, vp, 0, 1, at, 1, 1.0), Some(true), "press {role}");
+    node_manip::mouse(c, vp, 2, 1, at, 0, 1.0);
+}
+
+fn grip_by_role(vp: &Viewport, m: &Manip, role: &str) -> DVec2 {
+    let h = m.handles.iter().find(|h| h.role == role).unwrap_or_else(|| panic!("no handle {role}: {:?}", m.handles.iter().map(|h| &h.role).collect::<Vec<_>>()));
+    let s = vp.screen();
+    match &h.form {
+        Form::Arrow { to, .. } | Form::Cube { to, .. } => s.project(*to).unwrap(),
+        Form::Dot { at } | Form::Box { at, .. } | Form::Toggle { at, .. } => s.project(*at).unwrap(),
+        Form::Ring { centre, axis, radius } => {
+            let (u, v) = axis.any_orthonormal_pair();
+            s.project(*centre + (u * 0.6 + v * 0.8) * *radius).unwrap()
+        }
+    }
+}
+
+fn drag_role(c: &mut Core, vp: &Viewport, role: &str, by: DVec2) {
+    let m = manip(c, vp);
+    let at = grip_by_role(vp, &m, role);
+    assert_eq!(node_manip::mouse(c, vp, 0, 1, at, 1, 1.0), Some(true), "press {role} at {at}");
+    for k in 1..=3 {
+        node_manip::mouse(c, vp, 1, 0, at + by * (k as f64 / 3.0), 1, 1.0);
+    }
+    node_manip::mouse(c, vp, 2, 1, at + by, 0, 1.0);
 }
 
 fn grip(vp: &Viewport, m: &Manip, attr: &str) -> DVec2 {
@@ -25,7 +62,7 @@ fn grip(vp: &Viewport, m: &Manip, attr: &str) -> DVec2 {
     let s = vp.screen();
     match &h.form {
         Form::Arrow { to, .. } | Form::Cube { to, .. } => s.project(*to).unwrap(),
-        Form::Dot { at } => s.project(*at).unwrap(),
+        Form::Dot { at } | Form::Box { at, .. } | Form::Toggle { at, .. } => s.project(*at).unwrap(),
         Form::Ring { centre, axis, radius } => {
             let (u, v) = axis.any_orthonormal_pair();
             s.project(*centre + (u * 0.6 + v * 0.8) * *radius).unwrap()
@@ -333,13 +370,16 @@ fn projection_width_and_rings_write_attributes() {
     c.mel("polyCube; select pCube1.f[1];");
     c.exec("polyProjection", json!({"type": "planar", "mapDirection": "y"})).unwrap();
     let m = manip(&mut c, &vp);
-    let h = m.handles.iter().find(|h| h.attr == "projectionWidth").unwrap();
+    let h = m.handles.iter().find(|h| h.attr == "projectionWidth" && h.role == "u_scale_right").unwrap();
     let node_manip::Drive::Along { axis, .. } = h.drive else { panic!() };
     let Form::Dot { at } = h.form else { panic!() };
     let s = vp.screen();
     let by = (s.project(at + axis).unwrap() - s.project(at).unwrap()).normalize() * 40.0;
-    drag(&mut c, &vp, "projectionWidth", by);
+    drag_role(&mut c, &vp, "u_scale_right", by);
     assert!(num(&mut c, "polyPlanarProj1.projectionWidth") > 1.0);
+    // The red T switches to the all-in-one manipulator; click the light-blue circle for local rotation rings.
+    click_role(&mut c, &vp, "toggle_mode");
+    click_role(&mut c, &vp, "rotation_circle");
     drag(&mut c, &vp, "rotateY", DVec2::new(30.0, 25.0));
     assert!(num(&mut c, "polyPlanarProj1.rotateY").abs() > 0.1);
 }

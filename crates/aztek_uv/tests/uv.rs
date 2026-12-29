@@ -282,6 +282,27 @@ fn plane_fit_on_a_rotated_plane_gives_undistorted_uvs_along_its_sides() {
 }
 
 #[test]
+fn explicit_planar_axes_stay_world_aligned_on_slanted_faces() {
+    let mut m = make_plane(&PlaneOptions { width: 200.0, depth: 100.0, subdiv_x: 4, subdiv_z: 2 });
+    let rot = euler_frame(DVec3::new(23.0, -41.0, 17.0));
+    transform_points(&mut m, rot, DVec3::new(5.0, 6.0, 7.0));
+    for (axis, name) in [(ProjectAxis::X, DVec3::X), (ProjectAxis::Y, DVec3::Y), (ProjectAxis::Z, DVec3::Z)] {
+        let o = ProjectOptions { ty: Projection::Planar, axis, ..Default::default() };
+        let fr = fit_projection(&m, &[], &o);
+        let (u, v) = plane_frame(name);
+        let expected = DMat3::from_cols(u, v, name);
+        for i in 0..3 {
+            let d = (fr.axes.col(i) - expected.col(i)).abs().max_element();
+            assert!(d < 1e-9, "{axis:?}: column {i} off its world axis: {:?} vs {:?}", fr.axes.col(i), expected.col(i));
+        }
+    }
+    // Best fit still finds the slanted face's normal and its minimum-area rectangle.
+    let o = ProjectOptions { ty: Projection::Planar, axis: ProjectAxis::BestFit, ..Default::default() };
+    let fr = fit_projection(&m, &[], &o);
+    assert!(fr.axes.z_axis.dot(rot * DVec3::Y).abs() > 0.9999, "best fit left the slanted face: {:?}", fr.axes.z_axis);
+}
+
+#[test]
 fn projecting_through_a_fitted_frames_explicit_values_reproduces_the_fit() {
     let mut m = make_cylinder(&CylinderOptions { cap_fill: CapFill::Ngon, ..Default::default() });
     transform_points(&mut m, euler_frame(DVec3::new(10.0, 20.0, 30.0)), DVec3::new(1.0, 2.0, 3.0));

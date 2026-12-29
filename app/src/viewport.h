@@ -20,6 +20,7 @@ int apply_channel_slide(const QList<QPair<QString, double>>& plugs, double delta
 
 class ViewportWidget : public QWidget {
     Q_OBJECT
+    Q_PROPERTY(int viewId READ id CONSTANT)
 public:
     explicit ViewportWidget(const QString& camera, QWidget* parent = nullptr);
     ~ViewportWidget() override;

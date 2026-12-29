@@ -877,6 +877,8 @@ pub struct Viewport {
     pub round_kind: String,
     /// The Show Manipulator tool's lines, world space.
     pub node_lines: Vec<(DVec3, DVec3, [u8; 4])>,
+    /// Translucent filled quads of the Show Manipulator tool's widgets, world space, drawn under its lines.
+    pub node_fills: Vec<([DVec3; 4], [u8; 4])>,
 }
 
 const WIRE: [u8; 4] = JOINT_COLOR;
@@ -973,6 +975,7 @@ impl Viewport {
             nurbs_tangent_size: 1.0,
             tool_texts: Vec::new(),
             node_lines: Vec::new(),
+            node_fills: Vec::new(),
             round_kind: String::new(),
             snap_relative: true,
             tweak: false,
@@ -2129,6 +2132,7 @@ impl Viewport {
         self.draw_strands(gpu, r, s);
         self.draw_hover(gpu, r, items, scale);
         self.draw_manip(gpu, r, s, scale);
+        self.draw_node_fills(gpu, r);
         self.draw_node_lines(gpu, r);
         self.draw_brush(gpu, r, s);
         self.draw_curve_tool(gpu, r, scale);
@@ -2205,6 +2209,23 @@ impl Viewport {
         } else {
             (2.0 * (self.cam.vfov(self.aspect()) * 0.5).tan() / self.rect[3].max(1.0), false)
         }
+    }
+
+    fn draw_node_fills(&mut self, gpu: &mut Gpu, r: &Renderer) {
+        if self.node_fills.is_empty() || !self.disp.manipulators {
+            return;
+        }
+        let mut v = Vec::with_capacity(self.node_fills.len() * 6);
+        for (q, c) in &self.node_fills {
+            for i in [0usize, 1, 2, 0, 2, 3] {
+                v.push(LineVertex { pos: q[i].as_vec3().to_array(), color: c8(*c) });
+            }
+        }
+        let b = gpu.buffer_with(vk::BufferUsageFlags::VERTEX_BUFFER, &v);
+        r.bind(gpu, Kind::ColorTrisOnTop);
+        r.push(gpu, &push(self.view_proj(), DMat4::IDENTITY, self.cam.view(), [1.0; 4], 0.0, 1.0));
+        r.draw(gpu, &b, None, v.len() as u32);
+        gpu.drop_buffer(b);
     }
 
     fn draw_node_lines(&mut self, gpu: &mut Gpu, r: &Renderer) {

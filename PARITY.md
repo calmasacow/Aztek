@@ -7923,3 +7923,47 @@ not look it up in the shading map colour by hue and brightness. Use Background c
 rendered. Smart Extrude is Extrude followed by the Move Tool, with no merging into the faces it is pushed through.
 
 The fluid buttons are out of scope.
+
+## UV projection widgets (29/12/2026)
+
+Issue #2155. The Show Manipulator tool draws the approved mapping widgets and all-in-one transform manipulator on
+Planar, Cylindrical, Spherical and Automatic projection nodes:
+
+- Mapping widgets: cyan corner handles, red U/horizontal-sweep handles, green V/vertical-height-sweep handles, cyan
+  centre pivot and radius/roll handles, white plane/cage/shell outlines and the floating red `T` switch at a corner
+  with a 24 px hit target. Cylindrical and spherical widgets show a live seam and sweep cage; Automatic Mapping shows
+  one plane per selected `planes` count (3, 4, 5, 6, 8 or 12), with translucent light-blue facing-away fills,
+  dark-indigo facing-toward fills and red U / green V axes on each. `polyAutoProjection -planes 3` is now supported and
+  `planes` is parametric on edit, rebuilding the node's projection and widget.
+- The red `T` switches a Planar/Cylindrical/Spherical node between its mapping widget and the transform manipulator;
+  it stays visible to switch back, and Automatic Mapping has no `T` because it always uses the transform manipulator.
+  The plane or cage, pivot and node settings do not jump on a switch. Transform mode draws RGB move arrows and scale
+  cubes, a cyan pivot, a light-blue rotation circle and (after clicking that circle) local red X / green Y / blue Z
+  rotation rings plus the yellow screen-roll ring.
+- `rotate` is stored as XYZ-intrinsic radians (`Rx * Ry * Rz`) and shared by the projection commands, the UV
+  projection math and the manipulator. Rotation rings compose about object-space axes from the grabbed orientation, so
+  dragging turns the projection about its pivot without moving vertices or the viewport camera and without Euler-angle
+  jumps. The projection status readout shows three projection angles (`Rotation(deg): x y z`); camera navigation's
+  `Rotation: az el` readout stays separate.
+- Projection nodes store their fitted frame extent (`projectionFit`) and remap their faces live from current
+  attributes, so moving/scaling/sweeping/rolling handles updates UVs and an open UV Editor during the drag while
+  undo takes one step. Cylindrical/spherical seams follow the live frame. Automatic Mapping's translate/rotate/scale
+  edit the node and regenerate UVs and planes live after layout.
+- Every projection replaces the previous UV cuts on its target faces with the cuts of the new projection, including
+  during live handle edits; seams and UVs outside a partial face, edge, vertex, UV or shell selection stay untouched.
+  Automatic Mapping's base plane frames are fixed in the unrotated frame and the whole plane assembly moves, turns
+  and scales as one reference transform, with geometry mapped through its inverse; nonuniform scale transforms all
+  plane corners consistently and rotation cannot collapse or flip a plane's frame. Named X, Y and Z planar directions
+  use world-aligned projection planes, while BestFit keeps the fitted minimum-area rectangle.
+- Handles read and write stored units (centimetres and radians) even when drawn or driven outside a viewport event, and
+  the `polyPlanarProjection` / `polyCylindricalProjection` / `polySphericalProjection` edit paths take stored-unit
+  `projectionScale` values from the handles. Also fixed a self-initialising `body` pointer in the UV Toolkit's Pinning
+  and Soft Selection folds (`app/src/uvtoolkit.cpp`) that crashed debug builds when the UV Editor opened.
+
+Verified by `crates/aztek_host/tests/uv_projection_widgets.rs` (13 tests), the expanded
+`crates/aztek_host/tests/node_manips.rs`, UV projection/cut scene regressions in `crates/aztek_scene/tests/uv.rs` and
+`crates/aztek_uv/tests/uv.rs`, existing UV/projection command and scene tests, and
+`tools/ui_checks/uv_projection_widgets.py build/aztek`, which drives the built app's own Qt widgets and UV Editor.
+Screenshots: `docs/issues/2155-planar-mapping.png`, `2155-planar-transform.png`, `2155-planar-rotation-rings.png`,
+`2155-cylindrical-mapping.png`, `2155-spherical-mapping.png`, and `2155-automatic-3.png` through
+`2155-automatic-12.png`.

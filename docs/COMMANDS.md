@@ -18945,13 +18945,13 @@ Arguments: components or meshes (the selection when none)
 
 ## polyAutoProjection
 
-Project UVs from the six box planes, each face from the one it faces most, then lay the shells out in 0 to 1.
+Project UVs from several planes (3, 4, 5, 6, 8 or 12), each face from the one it faces most, then lay the shells out in 0 to 1.
 
 Arguments: faces or meshes; the polyAutoProj node or the mesh with -q and -e
 
 | Flag | Short | Description |
 | --- | --- | --- |
-| `planes` | `p` | How many planes project: 4, 5, 6 (the default), 8 or 12. |
+| `planes` | `p` | How many planes project: 3, 4, 5, 6 (the default), 8 or 12. |
 | `layout` | `l` | How the pieces are laid out: 0 not at all, 1 along U, 2 into a square (the default). |
 | `layoutMethod` | `lm` | 0 block stacking, 1 shape stacking. |
 | `optimize` | `o` | 0 each face to its best plane, 1 fewer pieces (the default). |

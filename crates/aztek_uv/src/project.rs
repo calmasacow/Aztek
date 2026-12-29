@@ -59,11 +59,25 @@ pub struct ProjectFrame {
     pub radius: f64,
     /// Radians.
     pub seam_angle: f64,
+    /// Horizontal sweep round the cylinder or sphere, radians (a full turn by default).
+    pub sweep_u: f64,
+    /// Vertical half-aperture of a sphere, radians (a quarter turn by default).
+    pub sweep_v: f64,
 }
 
 impl Default for ProjectFrame {
     fn default() -> Self {
-        Self { center: DVec3::ZERO, axes: DMat3::IDENTITY, width: 1.0, height: 1.0, depth: 1.0, radius: 1.0, seam_angle: 0.0 }
+        Self {
+            center: DVec3::ZERO,
+            axes: DMat3::IDENTITY,
+            width: 1.0,
+            height: 1.0,
+            depth: 1.0,
+            radius: 1.0,
+            seam_angle: 0.0,
+            sweep_u: TWO_PI,
+            sweep_v: PI * 0.5,
+        }
     }
 }
 
@@ -80,7 +94,8 @@ pub struct ProjectOptions {
     pub normalize: bool,
     /// Seams where the projection splits, cleared where it joins.
     pub mark_seams: bool,
-    /// With mark_seams, the seams already cut inside the faces stay: the projection only adds.
+    /// With mark_seams, keep the seams already cut inside the faces instead of replacing them. Off by default: a
+    /// projection replaces the previous cuts on its faces with its own.
     pub keep_seams: bool,
     /// Overrides of the fitted frame. rotation is XYZ euler degrees of the frame's axes; seam_angle is degrees.
     pub center: Option<DVec3>,
@@ -107,7 +122,7 @@ impl Default for ProjectOptions {
             world_linear: DMat3::IDENTITY,
             normalize: true,
             mark_seams: true,
-            keep_seams: true,
+            keep_seams: false,
             center: None,
             rotation: None,
             width: None,
@@ -629,11 +644,12 @@ fn fit_axes(mesh: &Mesh, s: &FaceSet, o: &ProjectOptions) -> DMat3 {
             let sum = s.faces.iter().fold(DVec3::ZERO, |acc, &f| acc + mesh.face_area_vector(f));
             let scale: f64 = s.area.iter().sum();
             let n = if sum.length() > 1e-6 * scale { sum.normalize() } else { pca.z_axis };
-            let z = match k {
-                Some(k) => basis.col(k),
-                None if auto_fit => n,
-                None => nearest_column(&basis, n),
-            };
+            // A named X, Y or Z direction uses the world-aligned plane for that axis; only the automatic best
+            // plane turns its in-plane axes to the mesh's minimum rectangle.
+            if let Some(k) = k {
+                return frame_from_z(basis.col(k), &basis);
+            }
+            let z = if auto_fit { n } else { nearest_column(&basis, n) };
             if !auto_fit {
                 return frame_from_z(z, &basis);
             }
@@ -816,6 +832,10 @@ pub fn project(mesh: &mut Mesh, face_ids: &[Index], uv_set: &str, opts: &Project
         return None;
     }
     let fr = resolve(mesh, &s, opts);
+    project_resolved(mesh, &s, uv_set, fr, opts)
+}
+
+fn project_resolved(mesh: &mut Mesh, s: &FaceSet, uv_set: &str, fr: ProjectFrame, opts: &ProjectOptions) -> Option<ProjectFrame> {
     let to_local = fr.axes.transpose();
     // The frame's rectangle in object units; normalize fits it into 0-1.
     let mut rect = DVec2::ONE;
@@ -860,6 +880,8 @@ pub fn project(mesh: &mut Mesh, face_ids: &[Index], uv_set: &str, opts: &Project
         Projection::Cylindrical | Projection::Spherical => {
             let sphere = opts.ty == Projection::Spherical;
             let r = fr.radius;
+            let sweep_u = fr.sweep_u.abs().clamp(1e-5, TWO_PI);
+            let full_u = (sweep_u - TWO_PI).abs() < 1e-9;
             rect = if sphere { DVec2::new(TWO_PI * r, PI * r) } else { DVec2::new(TWO_PI * r, fr.height) };
             let angle_of = |q: DVec3| q.y.atan2(q.x) - fr.seam_angle;
             for &f in &s.faces {
@@ -869,12 +891,20 @@ pub fn project(mesh: &mut Mesh, face_ids: &[Index], uv_set: &str, opts: &Project
                     let q = local(m.corner_point(c));
                     // Points on the axis have no angle of their own; they take the face's.
                     let th = if xy(q).length() > 1e-9 * r { base + wrap_angle(angle_of(q) - base) } else { base };
+                    let u_raw = if full_u {
+                        th * r
+                    } else {
+                        let w = wrap_positive(th);
+                        ((w % sweep_u) / sweep_u) * TWO_PI * r
+                    };
                     let mut second = q.z + fr.height * 0.5;
                     if sphere {
                         let len = q.length();
-                        second = if len > 0.0 { (q.z / len).clamp(-1.0, 1.0).asin() } else { 0.0 } * r + PI * r * 0.5;
+                        let lat = if len > 0.0 { (q.z / len).clamp(-1.0, 1.0).asin() } else { 0.0 };
+                        let half = fr.sweep_v.abs().clamp(1e-5, PI * 0.5);
+                        second = (lat.clamp(-half, half) / (2.0 * half) + 0.5) * PI * r;
                     }
-                    out[c as usize] = [(th * r) as f32, second as f32];
+                    out[c as usize] = [u_raw as f32, second as f32];
                 });
             }
         }
