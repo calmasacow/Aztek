@@ -1066,3 +1066,24 @@ fn perf_ops_on_large_meshes() {
         edges.len()
     );
 }
+
+#[test]
+fn merge_by_distance_skips_stale_history_points() {
+    let mut mesh = Mesh::new();
+    let opts = MergeOptions { distance: 0.01, ..Default::default() };
+    assert!(merge_by_distance(&mut mesh, &[4, 5], &opts).is_empty());
+
+    let a = mesh.add_point(DVec3::ZERO);
+    let b = mesh.add_point(DVec3::ZERO);
+    let c = mesh.add_point(DVec3::X);
+    let d = mesh.add_point(DVec3::Y);
+    mesh.add_face(&[b, c, d]);
+    let removed = mesh.add_point(DVec3::ZERO);
+    mesh.remove_point(removed);
+    // A stale selection must not turn into an implicit selection of all points.
+    assert!(merge_by_distance(&mut mesh, &[removed, 5], &opts).is_empty());
+    assert_eq!(mesh.num_points(), 4);
+    let merged = merge_by_distance(&mut mesh, &[a, b, removed, 5], &opts);
+    assert_eq!(merged.len(), 1);
+    assert_eq!(mesh.num_points(), 3);
+}
