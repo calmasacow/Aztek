@@ -687,7 +687,7 @@ void MainWindow::build_runtime() {
                 exec(what, c);
             };
         } else if (kind == "mel") {
-            fn = [what] { mel(what); };
+            fn = [what] { mel_action(what); };
         } else if (kind == "tool") {
             fn = [this, what] { set_tool(what); };
         } else if (kind == "toolOptions") {

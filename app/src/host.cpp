@@ -55,15 +55,21 @@ QJsonValue ask(const QString& name, const QJsonObject& call) {
     return r.value("ok");
 }
 
+static QJsonValue run_mel(const QString& src) {
+    return parse(take(aztek_mel(src.toUtf8().constData())));
+}
+
 QJsonValue mel_action(const QString& src) {
-    QJsonValue r = mel(src);
+    QJsonValue r = run_mel(src);
+    // Queue the edit's handles before the scene refresh drains the UI requests.
     QJsonArray wrap{r};
     query("uiAfterAction", QString::fromUtf8(QJsonDocument(wrap).toJson(QJsonDocument::Compact)));
+    Host::get()->poke();
     return r;
 }
 
 QJsonValue mel(const QString& src) {
-    QJsonValue v = parse(take(aztek_mel(src.toUtf8().constData())));
+    QJsonValue v = run_mel(src);
     Host::get()->poke();
     return v;
 }
