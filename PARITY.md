@@ -7877,6 +7877,9 @@ selection HUD/counters, resets and icon collisions. Verified by `aztek_scene`/`a
 `crates/aztek_host/tests/uv_sets.rs`) and the offscreen UI suite `tools/ui_checks/uv_editor.py build/aztek`, with the
 reference software scripts and live captures.
 
+24/12/2026. Key Reducer with Key Sync copies surviving key times between axes only within the requested time range.
+With `-selectedKeys`, the selected keys supply the times instead. Covered by `crates/aztek_scene/tests/anim_more.rs`.
+
 ## Shelves (28/12/2026)
 
 The default shelves are the reference's, in its order: Curves / Surfaces, Poly Modeling, Sculpting, UV Editing, Rigging,
