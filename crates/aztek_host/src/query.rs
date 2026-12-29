@@ -759,6 +759,7 @@ fn node_attrs(g: &Graph, id: NodeId) -> Value {
         }
     }
     json!({"name": n.name(), "path": path, "type": n.ty().name, "doc": n.ty().doc, "attrs": attrs, "weights": weights,
+           "isShape": is_shape(g, id), "isTransform": n.ty().is_a("transform"),
            "inputNode": input_node, "outputNode": output_node, "geometry": geometry, "uuid": n.uuid()})
 }
 

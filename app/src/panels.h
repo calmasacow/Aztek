@@ -185,6 +185,7 @@ private:
     // The tab on show and the node the selection last focused, by UUID (or path): a rename keeps both.
     QString current_tab_;
     QString last_focus_;
+    bool prefer_shape_ = false;
     QString pinned_;
     // List > Display > Attribute Names: Nice, Long or Short.
     QString name_style_ = "Nice";
