@@ -1361,3 +1361,51 @@ fn reducer_sync_falls_back_when_target_curves_have_no_selection() {
         assert!(x.contains(&1.0) && x.contains(&10.0));
     }
 }
+
+#[test]
+fn smoothing_selected_keys_preserves_gaps_and_other_axes() {
+    for filter in ["butterworth", "gaussian"] {
+        for quat in [false, true] {
+            let mut s = Session::new();
+            cube(&mut s);
+            for t in [0., 2., 3., 4., 6., 8.] {
+                key(&mut s, "pCube1.rx", t, if t == 4. { 60. } else { 0. });
+                key(&mut s, "pCube1.ry", t, 10.);
+                key(&mut s, "pCube1.rz", t, 0.);
+            }
+            for t in [2, 4, 6] {
+                run(&mut s, "selectKey", json!({"args": ["pCube1.rx"], "time": t, "addTo": true}));
+            }
+            let args = json!({"args": ["pCube1"], "filter": filter, "useQuaternion": quat,
+                "selectedKeys": true, "startTime": 0, "endTime": 2});
+            let count = run(&mut s, "filterCurve", args);
+            let values = floats(&q(&mut s, "keyframe", "pCube1.rx", "valueChange"));
+            near(values[2], 0., 1e-9, "unselected key in gap");
+            assert!(values[3] > 0. && values[3] < 60., "{filter} {quat}: {values:?}");
+            assert_eq!(count, json!(1));
+            for plug in ["pCube1.rx", "pCube1.ry", "pCube1.rz"] {
+                assert_eq!(floats(&q(&mut s, "keyframe", plug, "timeChange")), vec![0., 2., 3., 4., 6., 8.]);
+            }
+            s.undo();
+            near(floats(&q(&mut s, "keyframe", "pCube1.rx", "valueChange"))[3], 60., 1e-9, "undo");
+        }
+    }
+}
+
+#[test]
+fn smoothing_distinguishes_empty_selection_from_whole_curves() {
+    let mut s = Session::new();
+    cube(&mut s);
+    for plug in ["pCube1.rx", "pCube1.ry", "pCube1.rz"] {
+        key(&mut s, plug, 1., 0.);
+        key(&mut s, plug, 5., 30.);
+    }
+    for quat in [false, true] {
+        let args = json!({"args": ["pCube1"], "filter": "butterworth", "useQuaternion": quat, "selectedKeys": true});
+        assert_eq!(run(&mut s, "filterCurve", args), json!(0));
+        assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.rx", "timeChange")), vec![1., 5.]);
+    }
+    let args = json!({"args": ["pCube1"], "filter": "butterworth", "useQuaternion": true});
+    assert_eq!(run(&mut s, "filterCurve", args), json!(3));
+    assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.rx", "timeChange")), vec![1., 2., 3., 4., 5.]);
+}

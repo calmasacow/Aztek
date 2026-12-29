@@ -501,7 +501,7 @@ fn resample_kernel(k: &Keys, lo: f64, hi: f64, step: f64, kernel: &str) -> Vec<(
 
 /// A rotate's three curves filtered as quaternions: sampled over lo..hi, each component filtered, then back to Euler
 /// angles kept continuous.
-fn quaternion_filter(g: &mut Graph, node: NodeId, axes: [NodeId; 3], lo: f64, hi: f64, step: f64, filter: &dyn Fn(&[f64]) -> Vec<f64>) -> CmdResult<()> {
+fn quaternion_filter(g: &mut Graph, node: NodeId, axes: [NodeId; 3], (lo, hi): (f64, f64), step: f64, filter: &dyn Fn(&[f64]) -> Vec<f64>, selection: Option<[Vec<f64>; 3]>) -> CmdResult<usize> {
     let order = RotateOrder::from_index(g.node(node).map(|x| x.data().int(Transform::ROTATE_ORDER)).unwrap_or(0));
     let keys: Vec<Keys> = axes.iter().map(|&c| anim::keys_of(g, c)).collect();
     let times: Vec<f64> = sample(&keys[0], lo, hi, step).into_iter().map(|x| x.0).collect();
@@ -519,12 +519,32 @@ fn quaternion_filter(g: &mut Graph, node: NodeId, axes: [NodeId; 3], lo: f64, hi
         let reference = if i == 0 { euler[0] } else { out[i - 1] };
         out.push(euler_near(&DMat3::from_quat(q), order, reference));
     }
+    let mut count = 0;
     for ax in 0..3 {
+        let sel = selection.as_ref().map(|times| times[ax].as_slice());
+        if sel.is_some_and(|times| times.is_empty()) {
+            continue;
+        }
         let samples: Vec<(f64, f64)> = times.iter().zip(&out).map(|(t, e)| (*t, e[ax])).collect();
-        let nk = replace_in_window(&keys[ax], lo, hi, &samples);
+        let nk = smooth_keys(&keys[ax], lo, hi, &samples, sel);
         anim::set_keys(g, axes[ax], nk)?;
+        count += 1;
     }
-    Ok(())
+    Ok(count)
+}
+
+/// Sample all the way across gaps, but keep the original key times and tangents for a selection.
+fn smooth_keys(k: &Keys, lo: f64, hi: f64, samples: &[(f64, f64)], selection: Option<&[f64]>) -> Keys {
+    let Some(times) = selection else { return replace_in_window(k, lo, hi, samples) };
+    let filtered = replace_in_window(k, lo, hi, samples);
+    let mut out = k.clone();
+    for &t in times {
+        let i = out.keys.partition_point(|key| key.t < t - 1e-6);
+        if let Some(key) = out.keys.get_mut(i).filter(|key| (key.t - t).abs() < 1e-6) {
+            key.v = filtered.eval_inside(key.t, filtered.weighted);
+        }
+    }
+    out
 }
 
 /// Replaces the keys in lo..hi with these samples.
@@ -599,6 +619,11 @@ fn filter_curve(s: &mut Session, a: &Args) -> CmdResult {
                 }
                 let kl = ks.iter().map(|k| k.keys[0].t).fold(f64::INFINITY, f64::min);
                 let kh = ks.iter().map(|k| k.keys[k.keys.len() - 1].t).fold(f64::NEG_INFINITY, f64::max);
+                let selection = selected.then(|| [x, y, z].map(|c| s.key_selection.iter().filter(|p| p.0 == c).map(|p| p.1).collect::<Vec<_>>()));
+                let window = match &selection {
+                    Some(times) => Some(times.iter().flatten().fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), &t| (lo.min(t), hi.max(t)))),
+                    None => window,
+                };
                 let (lo, hi) = window.map(|(a, b)| (a.max(kl), b.min(kh))).unwrap_or((kl, kh));
                 if hi <= lo {
                     continue;
@@ -607,8 +632,7 @@ fn filter_curve(s: &mut Session, a: &Args) -> CmdResult {
                 let (cof, width) = (a.float("cutoffFrequency", 7.0), a.float("width", 1.0));
                 let is_bw = kind == "butterworth";
                 let f = move |v: &[f64]| if is_bw { butterworth(v, cof, fps / step) } else { gaussian_taps(v, width, taps) };
-                quaternion_filter(&mut s.graph, *node, [x, y, z], lo, hi, step, &f)?;
-                n += 3;
+                n += quaternion_filter(&mut s.graph, *node, [x, y, z], (lo, hi), step, &f, selection)?;
             }
             // Curves of other channels are filtered one by one.
             let done: Vec<NodeId> = groups.iter().flat_map(|g| g.2.iter().flatten().copied()).collect();
@@ -694,6 +718,9 @@ fn filter_each(s: &mut Session, a: &Args, kind: &str, curves: &[(PlugRef, NodeId
         let sel: Vec<f64> = s.key_selection.iter().filter(|x| x.0 == *c).map(|x| x.1).collect();
         let (kl, kh) = (k.keys[0].t, k.keys[k.keys.len() - 1].t);
         let (mut lo, mut hi) = window.unwrap_or((kl, kh));
+        if selected && sel.is_empty() && matches!(kind, "butterworth" | "gaussian") {
+            continue;
+        }
         if selected && !sel.is_empty() {
             lo = sel.iter().copied().fold(f64::INFINITY, f64::min);
             hi = sel.iter().copied().fold(f64::NEG_INFINITY, f64::max);
@@ -710,7 +737,7 @@ fn filter_each(s: &mut Session, a: &Args, kind: &str, curves: &[(PlugRef, NodeId
                 let values: Vec<f64> = samples.iter().map(|x| x.1).collect();
                 let filtered = if kind == "butterworth" { butterworth(&values, a.float("cutoffFrequency", 7.0), fps / step) } else { gaussian_taps(&values, a.float("width", 1.0), taps) };
                 let out: Vec<(f64, f64)> = samples.iter().zip(filtered).map(|(x, y)| (x.0, y)).collect();
-                replace_in_window(&k, lo, hi, &out)
+                smooth_keys(&k, lo, hi, &out, selected.then_some(&sel))
             }
             "resample" => {
                 let mut step = a.float("period", 1.0 / 30.0).max(1e-6) * fps;
