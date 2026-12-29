@@ -847,6 +847,8 @@ QString skin(const Theme& t, const QString& a) {
         s += "QPushButton:focus { border-color: @hi; }\n";
     }
     s += "QPushButton:disabled { color: @disabled; }\n";
+    // A bevel image covers the colour painted by the swatch.
+    s += "QPushButton#colorSwatch { border-image: none; }\n";
 
     // Tool buttons: flat until hovered or on.
     if (bevel) {

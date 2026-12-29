@@ -26,6 +26,7 @@ result = Path(os.environ["AZTEK_THEME_RESULT"])
 
 def setup():
     cmds.polyCube(name="themeCube")
+    cmds.setAttr("lambert1.color", 1, 0, 0, type="double3")
     cmds.select("themeCube")
     mel.eval("AttributeEditor")
     window = next(w for w in app.topLevelWidgets() if w.objectName() == "MayaWindow")
@@ -60,6 +61,18 @@ def check_themes(window):
             sample(menu, 3, menu.height() // 2),
             icon.pixelColor(7, 3).lightness(),
         ]
+    tabs.setCurrentIndex(next(i for i in range(tabs.count()) if tabs.tabText(i) == "lambert1"))
+    swatch = next(w for w in tabs.currentWidget().findChildren(QWidget, "colorSwatch")
+                  if "#ff0000" in w.styleSheet().lower())
+    for theme in ("classic", "workstation", "studio96", "terminus", "pewter", "desktop98", "hourihan"):
+        index = themes.findData(theme)
+        assert index >= 0, theme
+        themes.setCurrentIndex(index)
+        themes.activated.emit(index)
+        app.processEvents()
+        image = swatch.grab().toImage()
+        pixel = image.pixelColor(image.width() // 2, image.height() // 2).name()
+        assert pixel == "#ff0000", (theme, pixel)
     result.write_text(json.dumps(colors))
 
 def finish(window):
@@ -87,4 +100,4 @@ except Exception:
     assert light[:2] == ["#2b2b2b", "#f6ecd2"], light
     assert light[2] - dark[2] > 40 and light[3] - dark[3] > 40, colors
     assert dark[4] - light[4] > 40, colors
-    print("Attribute Editor section, tab, menu and link icon follow the selected theme.")
+    print("Attribute Editor section, tab, menu, swatch and link icon follow the selected theme.")
