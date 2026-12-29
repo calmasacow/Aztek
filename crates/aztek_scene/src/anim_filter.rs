@@ -219,10 +219,68 @@ pub fn euler_filter_values(values: &mut [DVec3], order: RotateOrder) {
     }
 }
 
+/// A partial selection can lose whole turns. Only a complete selected triple can switch Euler solutions.
+fn euler_selected(g: &mut Graph, axes: [Option<NodeId>; 3], order: RotateOrder, selection: &[(NodeId, f64)]) -> CmdResult<usize> {
+    let mut curves = axes.map(|c| c.map(|c| (c, anim::keys_of(g, c))));
+    let mut events = Vec::new();
+    for (ax, curve) in curves.iter_mut().enumerate() {
+        let Some((c, k)) = curve else { continue };
+        let mut times: Vec<_> = selection.iter().filter(|(id, _)| id == c).map(|x| x.1).collect();
+        times.sort_by(f64::total_cmp);
+        for key in &mut k.keys {
+            let i = times.partition_point(|t| *t <= key.t - 1e-6);
+            if times.get(i).is_some_and(|t| (key.t - t).abs() < 1e-6) {
+                events.push((key.t, ax, &mut key.v));
+            }
+        }
+    }
+    events.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut prev = DVec3::ZERO;
+    let mut seen = [false; 3];
+    let mut filtered = [false; 3];
+    for frame in events.chunk_by_mut(|a, b| (a.0 - b.0).abs() < 1e-6) {
+        let mut next = prev;
+        for (_, ax, v) in frame.iter() {
+            next[*ax] = **v;
+        }
+        if (0..3).all(|ax| seen[ax] && frame.iter().any(|e| e.1 == ax)) {
+            let mut pair = [prev, next];
+            euler_filter_values(&mut pair, order);
+            next = pair[1];
+        } else {
+            for &(_, ax, _) in frame.iter() {
+                if seen[ax] {
+                    next[ax] += TAU * ((prev[ax] - next[ax]) / TAU).round();
+                }
+            }
+        }
+        for (_, ax, v) in frame {
+            let ax = *ax;
+            if seen[ax] {
+                **v = next[ax];
+                filtered[ax] = true;
+            }
+            seen[ax] = true;
+        }
+        prev = next;
+    }
+    let mut count = 0;
+    for (curve, changed) in curves.into_iter().zip(filtered) {
+        if let (Some((c, k)), true) = (curve, changed) {
+            anim::set_keys(g, c, k)?;
+            count += 1;
+        }
+    }
+    Ok(count)
+}
+
 /// The Euler filter on a rotate's curves. The times are all the axes' keys, so the axes stay consistent; each curve only
 /// changes the keys it has.
-fn euler_filter(g: &mut Graph, node: NodeId, axes: [Option<NodeId>; 3], window: Option<(f64, f64)>) -> CmdResult<usize> {
+fn euler_filter(g: &mut Graph, node: NodeId, axes: [Option<NodeId>; 3], window: Option<(f64, f64)>, selection: Option<&[(NodeId, f64)]>) -> CmdResult<usize> {
     let order = RotateOrder::from_index(g.node(node).map(|x| x.data().int(Transform::ROTATE_ORDER)).unwrap_or(0));
+    if let Some(selection) = selection {
+        return euler_selected(g, axes, order, selection);
+    }
     let keys: Vec<Option<Keys>> = axes.iter().map(|c| c.map(|c| anim::keys_of(g, c))).collect();
     let present = axes.iter().flatten().count();
     let mut times: Vec<f64> = keys.iter().flatten().flat_map(|k| k.keys.iter().map(|x| x.t)).filter(|t| anim::in_range(window, *t)).collect();
@@ -525,7 +583,7 @@ fn filter_curve(s: &mut Session, a: &Args) -> CmdResult {
             let groups = rotate_groups(&s.graph, &curves);
             let mut n = 0;
             for (node, _, axes) in groups {
-                n += euler_filter(&mut s.graph, node, axes, window)?;
+                n += euler_filter(&mut s.graph, node, axes, window, selected.then_some(&s.key_selection))?;
             }
             return Ok(json!(n));
         }

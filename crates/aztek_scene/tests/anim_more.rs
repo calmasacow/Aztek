@@ -489,6 +489,46 @@ fn slerp_interpolates_at_constant_speed() {
 }
 
 #[test]
+fn euler_filter_limits_turns_to_selected_keys() {
+    let mut s = Session::new();
+    cube(&mut s);
+    for (t, v) in [(1.0, 170.0), (2.0, -175.0), (3.0, -170.0), (4.0, -160.0)] {
+        key(&mut s, "pCube1.rz", t, v);
+        key(&mut s, "pCube1.rx", t, v);
+    }
+    let args = json!({"args": ["pCube1"], "filter": "euler", "selectedKeys": true, "startTime": 1, "endTime": 2});
+    assert_eq!(run(&mut s, "filterCurve", args.clone()), json!(0));
+    run(&mut s, "selectKey", json!({"args": ["pCube1.rz"], "time": 1}));
+    run(&mut s, "selectKey", json!({"args": ["pCube1.rz"], "time": 3, "addTo": true}));
+    assert_eq!(run(&mut s, "filterCurve", args), json!(1));
+    assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.rz", "valueChange")), vec![170.0, -175.0, 190.0, -160.0]);
+    assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.rx", "valueChange")), vec![170.0, -175.0, -170.0, -160.0]);
+}
+
+#[test]
+fn euler_filter_corrects_selected_triples_in_one_undo() {
+    let mut s = Session::new();
+    cube(&mut s);
+    for (ax, first, flipped) in [("rx", 10.0, 192.0), ("ry", 20.0, 158.0), ("rz", 30.0, 212.0)] {
+        let plug = format!("pCube1.{ax}");
+        key(&mut s, &plug, 1.0, first);
+        key(&mut s, &plug, 2.0, flipped);
+        key(&mut s, &plug, 3.0, flipped);
+    }
+    run(&mut s, "selectKey", json!({"args": ["pCube1"], "time": "1:2"}));
+    assert_eq!(run(&mut s, "filterCurve", json!({"args": ["pCube1"], "selectedKeys": true})), json!(3));
+    for (ax, want, last) in [("rx", 12.0, 192.0), ("ry", 22.0, 158.0), ("rz", 32.0, 212.0)] {
+        let got = floats(&q(&mut s, "keyframe", &format!("pCube1.{ax}"), "valueChange"));
+        near(got[1], want, 1e-9, ax);
+        near(got[2], last, 1e-9, ax);
+    }
+    s.undo();
+    for (ax, want) in [("rx", 192.0), ("ry", 158.0), ("rz", 212.0)] {
+        near(floats(&q(&mut s, "keyframe", &format!("pCube1.{ax}"), "valueChange"))[1], want, 1e-9, ax);
+    }
+}
+
+#[test]
 fn euler_filter_removes_turns_and_flips() {
     let mut s = Session::new();
     cube(&mut s);
