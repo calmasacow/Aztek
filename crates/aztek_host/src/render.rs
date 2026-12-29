@@ -5,6 +5,31 @@ use bytemuck::{Pod, Zeroable};
 
 use crate::gpu::{Buffer, Gpu};
 
+// Camera::proj maps Y down. With a positive viewport height, front faces wind counter-clockwise on screen.
+const VIEW_FRONT_FACE: vk::FrontFace = vk::FrontFace::COUNTER_CLOCKWISE;
+
+// A reflection reverses the projected winding. Both viewport backends use the same draw kinds.
+pub(crate) fn cull_back_faces(requested: bool, world: glam::DMat4) -> bool {
+    requested && world.determinant() > 0.0
+}
+
+fn view_raster(cull: vk::CullModeFlags) -> vk::PipelineRasterizationStateCreateInfo<'static> {
+    vk::PipelineRasterizationStateCreateInfo::default()
+        .polygon_mode(vk::PolygonMode::FILL)
+        .cull_mode(cull)
+        .front_face(VIEW_FRONT_FACE)
+        .line_width(1.0)
+}
+
+fn glass_raster(mirrored: bool) -> vk::PipelineRasterizationStateCreateInfo<'static> {
+    // Keep only the far side, even when the front faces wind the other way.
+    view_raster(if mirrored { vk::CullModeFlags::BACK } else { vk::CullModeFlags::FRONT })
+}
+
+#[cfg(test)]
+#[path = "../tests/viewport/winding.rs"]
+mod winding;
+
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub struct ShadedVertex {
@@ -1027,7 +1052,7 @@ pub struct VkRenderer {
     /// The Realtime shadow set: a 2D map, a cube map, and a sampler for each.
     pub rt_shadow_layout: vk::DescriptorSetLayout,
     /// The far side of the transmissive bodies: back faces, their view normal and view distance.
-    backface_pipeline: vk::Pipeline,
+    backface_pipeline: [vk::Pipeline; 2],
 }
 
 /// The view's pipelines: Vulkan's, or the OpenGL viewport's programs (#315). Field reads go to Vulkan's; the OpenGL
@@ -1217,11 +1242,7 @@ impl VkRenderer {
                 };
                 let ia = vk::PipelineInputAssemblyStateCreateInfo::default().topology(topo);
                 let vp = vk::PipelineViewportStateCreateInfo::default().viewport_count(1).scissor_count(1);
-                let rs = vk::PipelineRasterizationStateCreateInfo::default()
-                    .polygon_mode(vk::PolygonMode::FILL)
-                    .cull_mode(if kind == Kind::ShadedCull { vk::CullModeFlags::BACK } else { vk::CullModeFlags::NONE })
-                    .front_face(vk::FrontFace::CLOCKWISE)
-                    .line_width(1.0);
+                let rs = view_raster(if kind == Kind::ShadedCull { vk::CullModeFlags::BACK } else { vk::CullModeFlags::NONE });
                 // With anti-aliasing on, lines are smoothed too: wireframes, curves, the grid and the manipulators.
                 // Rectangles the samples cover in part where the device has them: the pieces of a line (the grid's run
                 // cell by cell) meet with nothing doubled or missed. A device's own smoothed edges fade each piece's
@@ -1301,11 +1322,7 @@ impl VkRenderer {
                     let ia = vk::PipelineInputAssemblyStateCreateInfo::default().topology(vk::PrimitiveTopology::TRIANGLE_LIST);
                     let vp = vk::PipelineViewportStateCreateInfo::default().viewport_count(1).scissor_count(1);
                     let cull = matches!(kind, Kind::MaterialCull | Kind::MaterialBlendCull);
-                    let rs = vk::PipelineRasterizationStateCreateInfo::default()
-                        .polygon_mode(vk::PolygonMode::FILL)
-                        .cull_mode(if cull { vk::CullModeFlags::BACK } else { vk::CullModeFlags::NONE })
-                        .front_face(vk::FrontFace::CLOCKWISE)
-                        .line_width(1.0);
+                    let rs = view_raster(if cull { vk::CullModeFlags::BACK } else { vk::CullModeFlags::NONE });
                     let ms = vk::PipelineMultisampleStateCreateInfo::default().rasterization_samples(gpu.samples);
                     let ds = vk::PipelineDepthStencilStateCreateInfo::default()
                         .depth_test_enable(true)
@@ -1373,11 +1390,7 @@ impl VkRenderer {
                     let ia = vk::PipelineInputAssemblyStateCreateInfo::default().topology(vk::PrimitiveTopology::TRIANGLE_LIST);
                     let vp = vk::PipelineViewportStateCreateInfo::default().viewport_count(1).scissor_count(1);
                     let cull = matches!(kind, Kind::MaterialCull | Kind::MaterialBlendCull);
-                    let rs = vk::PipelineRasterizationStateCreateInfo::default()
-                        .polygon_mode(vk::PolygonMode::FILL)
-                        .cull_mode(if cull { vk::CullModeFlags::BACK } else { vk::CullModeFlags::NONE })
-                        .front_face(vk::FrontFace::CLOCKWISE)
-                        .line_width(1.0);
+                    let rs = view_raster(if cull { vk::CullModeFlags::BACK } else { vk::CullModeFlags::NONE });
                     let ms = vk::PipelineMultisampleStateCreateInfo::default().rasterization_samples(gpu.samples);
                     let ds = vk::PipelineDepthStencilStateCreateInfo::default()
                         .depth_test_enable(true)
@@ -1444,31 +1457,29 @@ impl VkRenderer {
                 let vin = vk::PipelineVertexInputStateCreateInfo::default().vertex_binding_descriptions(&binding).vertex_attribute_descriptions(&attrs);
                 let ia = vk::PipelineInputAssemblyStateCreateInfo::default().topology(vk::PrimitiveTopology::TRIANGLE_LIST);
                 let vp = vk::PipelineViewportStateCreateInfo::default().viewport_count(1).scissor_count(1);
-                let rs = vk::PipelineRasterizationStateCreateInfo::default()
-                    .polygon_mode(vk::PolygonMode::FILL)
-                    .cull_mode(vk::CullModeFlags::FRONT)
-                    .front_face(vk::FrontFace::CLOCKWISE)
-                    .line_width(1.0);
                 let ms = vk::PipelineMultisampleStateCreateInfo::default().rasterization_samples(vk::SampleCountFlags::TYPE_1);
                 let ds = vk::PipelineDepthStencilStateCreateInfo::default().depth_test_enable(true).depth_write_enable(true).depth_compare_op(vk::CompareOp::GREATER_OR_EQUAL);
                 let blend = [vk::PipelineColorBlendAttachmentState::default().blend_enable(false).color_write_mask(vk::ColorComponentFlags::RGBA)];
                 let cb = vk::PipelineColorBlendStateCreateInfo::default().attachments(&blend);
                 let dyns = [vk::DynamicState::VIEWPORT, vk::DynamicState::SCISSOR];
                 let dy = vk::PipelineDynamicStateCreateInfo::default().dynamic_states(&dyns);
-                let info = vk::GraphicsPipelineCreateInfo::default()
-                    .stages(&stages)
-                    .vertex_input_state(&vin)
-                    .input_assembly_state(&ia)
-                    .viewport_state(&vp)
-                    .rasterization_state(&rs)
-                    .multisample_state(&ms)
-                    .depth_stencil_state(&ds)
-                    .color_blend_state(&cb)
-                    .dynamic_state(&dy)
-                    .layout(layout)
-                    .render_pass(gpu.planar_pass)
-                    .subpass(0);
-                let p = d.create_graphics_pipelines(vk::PipelineCache::null(), &[info], None).map_err(|e| e.1).unwrap()[0];
+                let p = [false, true].map(|mirrored| {
+                    let rs = glass_raster(mirrored);
+                    let info = vk::GraphicsPipelineCreateInfo::default()
+                        .stages(&stages)
+                        .vertex_input_state(&vin)
+                        .input_assembly_state(&ia)
+                        .viewport_state(&vp)
+                        .rasterization_state(&rs)
+                        .multisample_state(&ms)
+                        .depth_stencil_state(&ds)
+                        .color_blend_state(&cb)
+                        .dynamic_state(&dy)
+                        .layout(layout)
+                        .render_pass(gpu.planar_pass)
+                        .subpass(0);
+                    d.create_graphics_pipelines(vk::PipelineCache::null(), &[info], None).map_err(|e| e.1).unwrap()[0]
+                });
                 d.destroy_shader_module(vs, None);
                 d.destroy_shader_module(fs, None);
                 p
@@ -1570,8 +1581,8 @@ impl VkRenderer {
     }
 
     /// Binds the pass that records the transmissive bodies' far side.
-    pub fn bind_backface(&self, gpu: &Gpu) {
-        unsafe { gpu.device.cmd_bind_pipeline(gpu.cmd, vk::PipelineBindPoint::GRAPHICS, self.backface_pipeline) };
+    pub fn bind_backface(&self, gpu: &Gpu, mirrored: bool) {
+        unsafe { gpu.device.cmd_bind_pipeline(gpu.cmd, vk::PipelineBindPoint::GRAPHICS, self.backface_pipeline[mirrored as usize]) };
     }
 
     pub fn push_realtime(&self, gpu: &Gpu, p: &RtPush) {

@@ -1339,10 +1339,10 @@ impl Viewport {
         }
         let view = self.cam.view();
         let vp = self.cam.proj(self.aspect()) * view;
-        r.bind_backface(gpu);
         for it in items.iter().filter(|it| glass.contains(&it.shape)) {
             let Some(entry) = self.meshes.get(&it.shape) else { continue };
             let Some((vb, ib, n)) = &entry.tris else { continue };
+            r.bind_backface(gpu, it.world.determinant() < 0.0);
             r.push(gpu, &push(vp * it.world, it.world, view, [1.0; 4], 0.0, 1.0));
             r.draw(gpu, vb, Some((ib, *n)), 0);
         }
@@ -1880,7 +1880,7 @@ impl Viewport {
                     // displaySurface -two off: single sided, so the back faces go.
                     let obj_cull = obj_cull || [it.xf, it.shape].iter().any(|&n| s.extras.display_surface.get(&(n, "twoSidedLighting".to_string())) == Some(&false));
                     // Double Sided off in the shape's Render Stats: its back faces are not drawn, as in the reference (#341).
-                    let obj_cull = obj_cull || !double_sided(&s.graph, it.shape);
+                    let cull = crate::render::cull_back_faces(self.disp.backface || obj_cull || !double_sided(&s.graph, it.shape), world);
                     let flip = |pc: &mut Push| {
                         if obj_flip {
                             for row in [&mut pc.n0, &mut pc.n1, &mut pc.n2] {
@@ -1907,7 +1907,7 @@ impl Viewport {
                         r.push(gpu, &pc);
                         r.draw(gpu, vb, Some((ib, *n)), 0);
                     } else if self.disp.default_material && (self.disp.light_mode == crate::lighting::LightMode::Default || !r.materials()) && !(checker_set.is_some() && checkered) {
-                        r.bind(gpu, if self.disp.backface || obj_cull { Kind::ShadedCull } else { Kind::Shaded });
+                        r.bind(gpu, if cull { Kind::ShadedCull } else { Kind::Shaded });
                         let mut pc = push(mvp, world, view, [0.5, 0.5, 0.5, 1.0], retopo, if self.disp.two_sided { 1.0 } else { 2.0 });
                         pc.n2[3] = self.disp.flat as i32 as f32;
                         flip(&mut pc);
@@ -1983,7 +1983,7 @@ impl Viewport {
                                 let sets = if checker_sets.is_some() { checker_sets.as_ref() } else if plain { None } else { self.mats.sets.get(&b.group).filter(|_| style.textured) };
                                 let white = crate::textures::white(gpu);
                                 let solid = !clear || refractive;
-                                let kind = match (solid, self.disp.backface || obj_cull) {
+                                let kind = match (solid, cull) {
                                     (true, false) => Kind::Material,
                                     (true, true) => Kind::MaterialCull,
                                     (false, false) => Kind::MaterialBlend,
@@ -2007,7 +2007,7 @@ impl Viewport {
                                 r.draw_material(gpu, vb, uvs, ib, b.first, b.count);
                             } else {
                                 // A device without room for the material constants: flat colours.
-                                r.bind(gpu, if clear { Kind::Tint } else if self.disp.backface || obj_cull { Kind::ShadedCull } else { Kind::Shaded });
+                                r.bind(gpu, if clear { Kind::Tint } else if cull { Kind::ShadedCull } else { Kind::Shaded });
                                 let mut pc = mp.base;
                                 pc.color = [m.color[0] * m.diffuse, m.color[1] * m.diffuse, m.color[2] * m.diffuse, mp.base.color[3]];
                                 r.push(gpu, &pc);
@@ -2102,7 +2102,7 @@ impl Viewport {
             let (mut mp, _) = material_push(pc, m, sets);
             stamp_lights(&self.lit, &mut mp, c.shape, b.group);
             let white = crate::textures::white(gpu);
-            let kind = if self.disp.backface || !double_sided(&s.graph, c.shape) { Kind::MaterialBlendCull } else { Kind::MaterialBlend };
+            let kind = if crate::render::cull_back_faces(self.disp.backface || !double_sided(&s.graph, c.shape), c.world) { Kind::MaterialBlendCull } else { Kind::MaterialBlend };
             let lights = self.lit.as_ref().map_or(vk::DescriptorSet::null(), |l| l.set);
             if realtime && r.realtime() {
                 let env = self.lit.as_ref().and_then(|l| l.env_set).unwrap_or(white);
