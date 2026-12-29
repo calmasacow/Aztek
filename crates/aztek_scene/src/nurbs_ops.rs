@@ -447,10 +447,10 @@ fn project_samples(c: &NurbsCurve, s: &NurbsSurface, dir: Option<DVec3>, samples
     let bvh = MeshBvh::new(&m);
     let (lo, hi) = c.domain();
     let n = samples.max(2);
-    let mut out: Vec<DVec2> = Vec::new();
-    for k in 0..=n {
-        let p = c.eval(lo + (hi - lo) * k as f64 / n as f64);
-        let hit = match dir {
+    let at = |t: f64| lo + (hi - lo) * t / n as f64;
+    let land = |t: f64| -> Option<DVec2> {
+        let p = c.eval(t);
+        let q = match dir {
             Some(d) => {
                 let d = d.normalize_or_zero();
                 let (a, b) = (bvh.raycast_with(p, d, f64::MAX, true), bvh.raycast_with(p, -d, f64::MAX, true));
@@ -463,13 +463,41 @@ fn project_samples(c: &NurbsCurve, s: &NurbsSurface, dir: Option<DVec3>, samples
             }
             // Along the surface's normal is to the closest point.
             None => Some(p),
-        };
-        let Some(q) = hit else { continue };
+        }?;
         let (u, v) = s.closest_point(q);
-        let at = DVec2::new(u, v);
-        if out.last().is_none_or(|l| l.distance(at) > 1e-7) {
-            out.push(at);
+        Some(DVec2::new(u, v))
+    };
+    let mut out: Vec<DVec2> = Vec::new();
+    let mut push = |p: DVec2| {
+        if out.last().is_none_or(|l| l.distance(p) > 1e-7) {
+            out.push(p);
         }
+    };
+    let mut was = land(at(0.0));
+    if let Some(p) = was {
+        push(p);
+    }
+    for k in 1..=n {
+        let hit = land(at(k as f64));
+        if was.is_some() != hit.is_some() {
+            // Where the curve comes onto the surface or leaves it, so what's projected reaches the surface's edge.
+            let (mut on, mut off) = if hit.is_some() { (at(k as f64), at(k as f64 - 1.0)) } else { (at(k as f64 - 1.0), at(k as f64)) };
+            for _ in 0..30 {
+                let mid = (on + off) * 0.5;
+                if land(mid).is_some() {
+                    on = mid;
+                } else {
+                    off = mid;
+                }
+            }
+            if let Some(p) = land(on) {
+                push(p);
+            }
+        }
+        if let Some(p) = hit {
+            push(p);
+        }
+        was = hit;
     }
     out
 }
@@ -1620,7 +1648,14 @@ fn register_types() {
                 let at = glam::DVec2::new(ulo + (uhi - ulo) * d.float(P + 2), vlo + (vhi - vlo) * d.float(P + 3));
                 let all: Vec<Vec<glam::DVec2>> = loops.iter().flat_map(|r| r.loops.clone()).collect();
                 let inside = TrimRegion { loops: all.clone(), keep_odd: true }.keeps(at);
-                let keep_inside = if d.int(P + 4) == 0 { inside } else { !inside };
+                let keep = d.int(P + 4) == 0;
+                let regions = if loops.len() > 1 {
+                    // One region among several loops.
+                    trim_regions(&all, &[at], keep).unwrap_or(loops)
+                } else {
+                    loops.into_iter().map(|r| TrimRegion { keep_odd: inside == keep, ..r }).collect()
+                };
+                let keep_inside = regions.iter().any(|r| r.keep_odd);
                 // -shrink: the surface underneath cut down to the loops' outer bounds when what is kept is inside them.
                 if d.bool(P + 5) && keep_inside && !all.is_empty() {
                     let (mut lo, mut hi) = (glam::DVec2::splat(f64::MAX), glam::DVec2::splat(f64::MIN));
@@ -1645,10 +1680,7 @@ fn register_types() {
                     }
                     s.trim = old;
                 }
-                for mut r in loops {
-                    r.keep_odd = keep_inside;
-                    s.trim.push(r);
-                }
+                s.trim.extend(regions);
                 put_surface(d, OUT, Some(s));
             },
         ));
@@ -2021,6 +2053,7 @@ fn loop_on(g: &mut Graph, name: &str, s: &NurbsSurface) -> CmdResult<Vec<DVec2>>
             let v = g.value(&plug(src.node, P))?;
             if let Some(c) = curve_value(&v) {
                 let mut pts: Vec<DVec2> = c.tessellate(if c.degree > 1 { 12 } else { 1 }).iter().map(|p| DVec2::new(p.x, p.y)).collect();
+                close_along_border(&mut pts, s);
                 if pts.len() > 1 && pts[0].distance(*pts.last().unwrap()) < 1e-6 {
                     pts.pop();
                 }
@@ -2030,22 +2063,116 @@ fn loop_on(g: &mut Graph, name: &str, s: &NurbsSurface) -> CmdResult<Vec<DVec2>>
     }
     let c = curves::world_curve(g, shape).unwrap_or_default();
     let mut pts: Vec<DVec2> = c.tessellate(12).iter().map(|p| { let (u, v) = s.closest_point(*p); DVec2::new(u, v) }).collect();
+    close_along_border(&mut pts, s);
     if pts.len() > 1 && pts[0].distance(*pts.last().unwrap()) < 1e-6 {
         pts.pop();
     }
     Ok(pts)
 }
 
+/// A curve that runs from edge to edge of the surface divides it in two: closed along the edges, as the reference's trim
+/// has it. One that stops short of an edge closes on itself.
+fn close_along_border(pts: &mut Vec<DVec2>, s: &NurbsSurface) {
+    let ((ulo, uhi), (vlo, vhi)) = (s.domain_u(), s.domain_v());
+    let (w, h) = (uhi - ulo, vhi - vlo);
+    let (Some(&a), Some(&b)) = (pts.first(), pts.last()) else { return };
+    // How far round the border a point is, 0 to 4 from the low corner, when it is on it.
+    let round = |p: DVec2| -> Option<f64> {
+        let (x, y) = ((p.x - ulo) / w, (p.y - vlo) / h);
+        let near = 0.005;
+        if y < near {
+            Some(x)
+        } else if x > 1.0 - near {
+            Some(1.0 + y)
+        } else if y > 1.0 - near {
+            Some(3.0 - x)
+        } else if x < near {
+            Some(4.0 - y)
+        } else {
+            None
+        }
+    };
+    if a.distance(b) < 1e-3 * w.max(h) {
+        return;
+    }
+    let (Some(from), Some(to)) = (round(b), round(a)) else { return };
+    let to = if to < from { to + 4.0 } else { to };
+    let mut k = from.floor() + 1.0;
+    while k < to {
+        pts.push(match k as i64 % 4 {
+            0 => DVec2::new(ulo, vlo),
+            1 => DVec2::new(uhi, vlo),
+            2 => DVec2::new(uhi, vhi),
+            _ => DVec2::new(ulo, vhi),
+        });
+        k += 1.0;
+    }
+}
+
+/// The curves lying on a surface: the curve objects its curves on surface feed.
+pub fn curves_on(g: &Graph, surface: NodeId) -> Vec<NodeId> {
+    let mut out = Vec::new();
+    for id in g.nodes() {
+        if !g.node(id).is_some_and(|n| n.ty().is_a(curves::SHAPE_TYPE)) {
+            continue;
+        }
+        let Some(src) = g.source(&plug(id, CurveShape::CREATE)) else { continue };
+        if g.node(src.node).is_some_and(|n| n.ty().name == "curveFromSurfaceCoS") && g.source(&plug(src.node, IN)).is_some_and(|s| s.node == surface) {
+            out.push(id);
+        }
+    }
+    out
+}
+
+/// The regions of a surface divided by loops that hold the points, kept or thrown away.
+fn trim_regions(loops: &[Vec<DVec2>], points: &[DVec2], keep: bool) -> CmdResult<Vec<TrimRegion>> {
+    let single = |l: &Vec<DVec2>| TrimRegion { loops: vec![l.clone()], keep_odd: true };
+    let within = |p: DVec2| -> Vec<bool> { loops.iter().map(|l| single(l).keeps(p)).collect() };
+    let picked: Vec<Vec<bool>> = points.iter().map(|&p| within(p)).collect();
+    if loops.len() == 1 {
+        return Ok(vec![TrimRegion { loops: loops.to_vec(), keep_odd: picked[0][0] == keep }]);
+    }
+    if keep && picked.iter().all(|w| *w == picked[0]) {
+        // One region kept: inside or outside each loop as the point is.
+        return Ok(loops.iter().zip(&picked[0]).map(|(l, &odd)| TrimRegion { loops: vec![l.clone()], keep_odd: odd }).collect());
+    }
+    // Several: what's kept is bounded by the loops with a kept region on one side only.
+    let mut edges = Vec::new();
+    for (i, l) in loops.iter().enumerate() {
+        for (j, other) in loops.iter().enumerate() {
+            let inside = l.iter().filter(|&&p| single(other).keeps(p)).count();
+            if i != j && inside != 0 && inside != l.len() {
+                fail!("trim: the curves cross; keep one region at a time");
+            }
+        }
+        let mut side = within(l[0]);
+        side[i] = true;
+        let kept_in = picked.contains(&side);
+        side[i] = false;
+        if kept_in != picked.contains(&side) {
+            edges.push(l.clone());
+        }
+    }
+    let mut region = TrimRegion { loops: edges, keep_odd: true };
+    region.keep_odd = region.keeps(points[0]) == keep;
+    Ok(vec![region])
+}
+
 fn trim_cmd(s: &mut Session, a: &Args) -> CmdResult {
     let names = objects(s, a);
-    if names.len() < 2 {
-        fail!("trim: name a surface and the closed curves on it");
+    if names.is_empty() {
+        fail!("trim: name a surface with curves on it");
     }
     let g = &mut s.graph;
     let shape = surfaces::surface_arg(g, &names[0], "trim")?;
+    // With no curves named, every curve on the surface.
+    let on: Vec<String> = if names.len() > 1 { names[1..].to_vec() } else { curves_on(g, shape).into_iter().map(|c| g.path(c)).collect() };
+    if on.is_empty() {
+        fail!("trim: {} has no curves on it", names[0]);
+    }
     let Some(surf) = surfaces::world_surface(g, shape) else { fail!("trim: {} has no surface", names[0]) };
     let mut loops = Vec::new();
-    for n in &names[1..] {
+    for n in &on {
         loops.push(loop_on(g, n, &surf)?);
     }
     let (ulo, uhi) = surf.domain_u();
@@ -2058,11 +2185,15 @@ fn trim_cmd(s: &mut Session, a: &Args) -> CmdResult {
         None => 0.5,
     };
     let (lu, lv) = (first("locatorU"), first("locatorV"));
-    let at_uv = DVec2::new(ulo + (uhi - ulo) * lu, vlo + (vhi - vlo) * lv);
-    let probe = TrimRegion { loops: loops.clone(), keep_odd: true };
-    let inside = probe.keeps(at_uv);
-    let keep_inside = if a.int("selected", 0) == 0 { inside } else { !inside };
-    let region = json!([{"keepOdd": keep_inside, "loops": loops.iter().map(|l| l.iter().flat_map(|p| [p.x, p.y]).collect::<Vec<f64>>()).collect::<Vec<_>>()}]);
+    let points: Vec<DVec2> = {
+        let (us, vs) = (flag_numbers(a, "locatorU"), flag_numbers(a, "locatorV"));
+        let n = us.len().min(vs.len());
+        let list: Vec<(f64, f64)> = if n > 1 { us.into_iter().zip(vs).collect() } else { vec![(lu, lv)] };
+        list.iter().map(|&(u, v)| DVec2::new(ulo + (uhi - ulo) * u, vlo + (vhi - vlo) * v)).collect()
+    };
+    let regions = trim_regions(&loops, &points, a.int("selected", 0) == 0)?;
+    let keep_inside = regions[0].keep_odd;
+    let region = Value::Array(regions.iter().map(|r| json!({"keepOdd": r.keep_odd, "loops": r.loops.iter().map(|l| l.iter().flat_map(|p| [p.x, p.y]).collect::<Vec<f64>>()).collect::<Vec<_>>()})).collect());
     g.open_chunk("Trim");
     let r = (|| -> CmdResult<NodeId> {
         let node = surfaces::insert_op(

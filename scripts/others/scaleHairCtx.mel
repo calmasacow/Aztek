@@ -1,30 +1,67 @@
-// scaleHairCtx: scales the selected hair systems.
+// scaleHairCtx: the Scale Hair Tool: drag left or right in a view to shorten or lengthen the start and rest curves of
+// the selected hair, each from its root.
 
+global string $gScaleHairCurves[];
+global float $gScaleHairLast = 1.0;
+
+// Has a hair system start again from its curves as they are now.
 global proc forceHairSystemUpdate(string $hairSystem)
 {
 	if (`objExists $hairSystem`)
-		catchQuiet(`setAttr ($hairSystem + ".currentTime") (`currentTime -query`)`);
+		catchQuiet(`dgdirty $hairSystem`);
 }
 
 global proc scaleHairContextPress()
 {
-	string $hairSystems[] = `ls -selection -type hairSystem`;
-	optionVar -stringArray scaleHairSelection;
-	for ($hair in $hairSystems)
-		optionVar -stringValueAppend scaleHairSelection $hair;
+	global string $gScaleHairCurves[];
+	global float $gScaleHairLast;
+	$gScaleHairLast = 1.0;
+	clear $gScaleHairCurves;
+	string $follicles[] = getSelectedHairCurves();
+	if (!size($follicles))
+		for ($system in getSelectedHairSystems())
+			$follicles = stringArrayCatenate($follicles, `listConnections -shapes true -type follicle ($system + ".inputHair")`);
+	for ($follicle in $follicles)
+		for ($attr in {".startPosition", ".restPosition"}) {
+			string $curves[];
+			catchQuiet($curves = `listConnections -source true -destination false -shapes true ($follicle + $attr)`);
+			for ($curve in $curves)
+				if (`nodeType $curve` == "nurbsCurve" && !stringArrayContains($curve, $gScaleHairCurves))
+					$gScaleHairCurves[size($gScaleHairCurves)] = $curve;
+		}
+}
+
+// Scales the curves found at the press to $scale times the length they had there.
+global proc scaleHairBy(float $scale)
+{
+	global string $gScaleHairCurves[];
+	global float $gScaleHairLast;
+	float $by = max(0.01, $scale) / $gScaleHairLast;
+	for ($curve in $gScaleHairCurves) {
+		if (!`objExists $curve`)
+			continue;
+		float $root[] = `pointPosition -world ($curve + ".cv[0]")`;
+		scale -relative -pivot $root[0] $root[1] $root[2] $by $by $by ($curve + ".cv[*]");
+	}
+	$gScaleHairLast = max(0.01, $scale);
 }
 
 global proc scaleHairContextDrag()
 {
-	string $hairSystems[] = {};
-	catchQuiet($hairSystems = `optionVar -query scaleHairSelection`);
-	for ($hair in $hairSystems)
-		if (`objExists $hair`)
-			catchQuiet(`scale -relative 1.05 1.05 1.05 $hair`);
+	float $from[] = {0.0, 0.0, 0.0};
+	float $to[] = {0.0, 0.0, 0.0};
+	if (`draggerContext -exists scaleHairContext`) {
+		$from = `draggerContext -query -anchorPoint scaleHairContext`;
+		$to = `draggerContext -query -dragPoint scaleHairContext`;
+	}
+	// A hundred pixels to the right is half as long again.
+	scaleHairBy(1.0 + ($to[0] - $from[0]) / 200.0);
 }
 
 global proc scaleHairCtx()
 {
-	scaleHairContextPress();
-	scaleHairContextDrag();
+	if (!`draggerContext -exists scaleHairContext`)
+		draggerContext -pressCommand "scaleHairContextPress" -dragCommand "scaleHairContextDrag" -cursor "hand"
+			-undoMode "step" scaleHairContext;
+	setToolTo scaleHairContext;
 }

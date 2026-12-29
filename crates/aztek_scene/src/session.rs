@@ -200,6 +200,7 @@ impl Session {
         crate::uv_arrange::register(&mut s.commands);
         crate::hair::register(&mut s.commands);
         crate::nurbs_ops::register(&mut s.commands);
+        crate::outlines::register(&mut s.commands);
         crate::rig_extra::register(&mut s.commands);
         crate::general_cmds::register(&mut s.commands);
         crate::anim_extra::register(&mut s.commands);

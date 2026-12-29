@@ -1,17 +1,39 @@
 // performProjectCurve: Surfaces > Project Curve on Surface: projectCurve projects the selected curves onto the selected
 // surface as curves on it, along the surface normals or a direction, with the settings of its option box kept in
 // optionVars. $action is 0 to run on the selection and return the command, 1 for the option box, 2 to only return the
-// command, 3 for the option box of the tool named $goToTool.
+// command, 3 for the option box of the tool named $goToTool. With the direction at its default, 0 projects along the view
+// in use.
 
-proc string performProjectCurve_command()
+proc string performProjectCurve_command(float $d[])
 {
-    projectCurveSetOptionVars(0);
     return "projectCurve -constructionHistory " + `constructionHistory` + " -range 0"
         + " -useNormal " + `optionVar -query projectCurveUseNormal`
-        + " -directionX " + `optionVar -query projectCurveDirectionX`
-        + " -directionY " + `optionVar -query projectCurveDirectionY`
-        + " -directionZ " + `optionVar -query projectCurveDirectionZ`
+        + " -directionX " + $d[0]
+        + " -directionY " + $d[1]
+        + " -directionZ " + $d[2]
         + " -tolerance " + `optionVar -query projectCurveTolerance`;
+}
+
+// What the view in use looks along; the default direction with no view.
+proc float[] performProjectCurve_viewDirection()
+{
+    float $d[] = {0.0, 0.0, 1.0};
+    string $panel = `getPanel -withFocus`;
+    if ($panel == "" || `getPanel -typeOf $panel` != "modelPanel")
+        $panel = "modelPanel4";
+    if (`modelPanel -exists $panel`) {
+        string $camera = `modelPanel -query -camera $panel`;
+        if ($camera != "" && `nodeType $camera` == "camera") {
+            string $parents[] = `listRelatives -parent -path $camera`;
+            $camera = $parents[0];
+        }
+        if ($camera != "") {
+            // A camera looks down its own -Z.
+            float $m[] = `xform -query -worldSpace -matrix $camera`;
+            $d = {-$m[8], -$m[9], -$m[10]};
+        }
+    }
+    return $d;
 }
 
 proc string[] performProjectCurve_targets()
@@ -85,7 +107,12 @@ global proc string performProjectCurve(int $action, string $goToTool)
         performProjectCurve_optionBox($action == 3, $goToTool);
         return "";
     }
-    string $cmd = performProjectCurve_command();
+    projectCurveSetOptionVars(0);
+    float $d[] = {`optionVar -query projectCurveDirectionX`, `optionVar -query projectCurveDirectionY`,
+        `optionVar -query projectCurveDirectionZ`};
+    if ($action == 0 && $d[0] == 0 && $d[1] == 0 && $d[2] == 1 && !`optionVar -query projectCurveUseNormal`)
+        $d = performProjectCurve_viewDirection();
+    string $cmd = performProjectCurve_command($d);
     if ($action == 0) {
         string $targets[] = performProjectCurve_targets();
         if (size($targets) < 2)

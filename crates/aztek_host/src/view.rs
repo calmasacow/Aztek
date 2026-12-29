@@ -1535,7 +1535,7 @@ impl View {
         changed |= self.vp.select_brush.take().is_some();
         changed |= self.soft_cursor.take().is_some();
         // An active stroke can still use the last hit as its working plane.
-        if self.brush_drag.is_none() && self.groom.is_none() && self.sculpt.is_none() && self.stroke.is_none() && self.attr_stroke.is_none() {
+        if self.brush_drag.is_none() && self.groom.is_none() && self.sculpt.is_none() && self.ts.uv_grab.is_none() && self.stroke.is_none() && self.attr_stroke.is_none() {
             changed |= self.vp.brush.take().is_some();
         }
 
@@ -1547,6 +1547,7 @@ impl View {
             Tool::AppendPolygon => (n, 0),
             Tool::QuadDraw => (self.ts.dots.len(), 0),
             Tool::CutSew if self.ts.cut_sew.is_none() => (0, 0),
+            Tool::Trim => (n, 0),
             Tool::InsertLoop | Tool::OffsetLoop | Tool::TargetWeld => (0, 0),
             _ => return changed,
         };
@@ -1735,9 +1736,26 @@ impl View {
                         self.brush_dragged = true;
                         return true;
                     }
+                    if core.s.sculpt_ctx.tool == "grabUV" {
+                        self.ts.uv_grab = self.uv_grab_begin(core, &items, px);
+                        return true;
+                    }
                     if let Some((i, wp, n)) = self.vp.brush_hit(&core.s, &items, px) {
                         let shape = items[i].shape;
+                        if aztek_scene::sculpt::is_target_brush(&core.s.sculpt_ctx.tool) {
+                            match aztek_scene::sculpt::target_points(&mut core.s, shape) {
+                                Ok(t) => core.s.sculpt_ctx.target = Some(std::sync::Arc::new(t)),
+                                Err(e) => {
+                                    crate::script_jobs::warn(&e.to_string());
+                                    return true;
+                                }
+                            }
+                        }
                         if let Some(m) = aztek_scene::modifiers::cage(&mut core.s.graph, shape) {
+                            if core.s.sculpt_ctx.tool == "maskTarget" {
+                                // Closed by the release: the stroke undoes in one step.
+                                let _ = core.exec_silent("undoInfo", json!({"openChunk": true}));
+                            }
                             let pos = m.positions().to_vec();
                             self.sculpt = Some(SculptStroke { shape, base: pos.clone(), pos, mesh: m, world: items[i].world, applied: false, invert: mods & CTRL != 0, smooth: mods & SHIFT != 0, last: None });
                             self.sculpt_dab(core, wp, n);
@@ -2089,6 +2107,10 @@ impl View {
                     self.vp.brush = self.vp.brush_hit(&core.s, &items, px).map(|x| (x.1, x.2));
                     return was || self.vp.brush.is_some();
                 }
+                if self.ts.uv_grab.is_some() {
+                    self.uv_grab_drag(core, px);
+                    return true;
+                }
                 if let Some(stroke) = &self.sculpt {
                     let hit = if core.s.sculpt_ctx.tool == "grab" && !stroke.smooth {
                         stroke.last.and_then(|anchor| self.vp.grab_hit(px, anchor))
@@ -2265,7 +2287,16 @@ impl View {
                 if self.brush_drag.take().is_some() {
                     return true;
                 }
+                if self.ts.uv_grab.take().is_some() {
+                    self.commit_preview(core);
+                    core.version += 1;
+                    return true;
+                }
                 if self.sculpt.take().is_some() {
+                    if core.s.sculpt_ctx.tool == "maskTarget" {
+                        let _ = core.exec_silent("undoInfo", json!({"closeChunk": true}));
+                    }
+                    core.s.sculpt_ctx.target = None;
                     core.version += 1;
                     return true;
                 }
@@ -2474,6 +2505,12 @@ impl View {
             core.s.sculpt_ctx.frozen.insert(st.shape, fr);
             return;
         }
+        if ctx.tool == "maskTarget" {
+            let (shape, mesh, world, unmask) = (st.shape, st.mesh.clone(), st.world, st.invert);
+            let _ = aztek_scene::sculpt::mask_target(&mut core.s, shape, &mesh, &world, wp, unmask);
+            core.version += 1;
+            return;
+        }
         let pull = st.last.map(|l| wp - l).unwrap_or(DVec3::ZERO);
         let frozen = ctx.frozen.get(&st.shape).map(|v| v.as_slice());
         aztek_scene::sculpt::dab(&mut st.pos, &st.base, &st.mesh, &st.world, wp, n, pull, &ctx, frozen, st.invert, st.smooth);
@@ -2605,6 +2642,8 @@ impl View {
                     "appendPolygon" => Tool::AppendPolygon,
                     "quadDraw" => Tool::QuadDraw,
                     "cutSewUv" => Tool::CutSew,
+                    "curvePencil" => Tool::CurvePencil,
+                    "trim" => Tool::Trim,
                     "camBoxDolly" => Tool::CamBoxDolly,
                     "camWalk" => Tool::CamWalk,
                     "modelTime" => Tool::ModelTime,

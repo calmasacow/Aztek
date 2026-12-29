@@ -1,6 +1,6 @@
 // doCreateNclothCache: creates the cache of the nCloth, nParticle, nRigid and hair objects the scene simulates, with the
-// time range, distribution, file name, action, rate and format the option box collected. The host has no cache file
-// command, so the settings are kept and the shapes reported when the command is absent.
+// time range, distribution, file name, action, rate and format the option box collected. Cloth
+// gets a cache file (dynCache), one for each; the rest keep their solved frames in memory.
 global proc string[] doCreateNclothCache(int $version, string $args[])
 {
     string $cacheFiles[];
@@ -87,19 +87,18 @@ global proc string[] doCreateNclothCache(int $version, string $args[])
     optionVar -floatValue nClothCacheRate $simRate;
     optionVar -intValue nClothCacheSamples $sampleMult;
     optionVar -stringValue nClothCacheObjects (stringArrayToString($objects, " "));
-    if (!`exists cacheFile`) {
-        warning "The cache file command is not available; the settings are kept.";
-        return $cacheFiles;
-    }
+    // Cloth is cached to a file of Aztek's own, one for each cloth; particles and hair keep their frames in memory.
     for ($object in $objects) {
-        string $cmd = "cacheFile -createCacheNode -fileName \"" + $fileName + "\"";
+        if (`nodeType $object` != "cloth") {
+            warning ($object + " keeps its frames in memory; there is no cache file for it.");
+            continue;
+        }
+        string $file = `internalVar -userTmpDir`;
         if ($directory != "")
-            $cmd += " -directory \"" + $directory + "\"";
-        $cmd += " -cacheFormat \"" + $format + "\" -cnm \"" + $object + "\"";
-        string $made = "";
-        catchQuiet($made = `eval($cmd)`);
-        if ($made != "")
-            $cacheFiles[size($cacheFiles)] = $made;
+            $file = $directory + "/";
+        $file += ($fileName == "" ? $object : ($useAsPrefix || size($objects) > 1 ? $fileName + "_" + $object : $fileName)) + ".azdc";
+        dynCache -create -startTime $start -endTime $end -file $file $object;
+        $cacheFiles[size($cacheFiles)] = $file;
     }
     return $cacheFiles;
 }

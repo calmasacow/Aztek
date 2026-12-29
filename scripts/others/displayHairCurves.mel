@@ -1,9 +1,36 @@
-// displayHairCurves: shows or hides the curves of a hair system and its follicles.
+// displayHairCurves: shows one state of the hair's curves and hides the others: "current", "start", "rest", or
+// "currentAndRest". With $entireSystems, every curve of the selected hair systems (all of them when none is selected);
+// without, only the selected curves.
+
+proc displayHairCurves_show(string $plug, int $source, int $on)
+{
+	string $curves[];
+	catchQuiet($curves = `listConnections -source $source -destination (!$source) -shapes true $plug`);
+	for ($curve in $curves) {
+		if (`nodeType $curve` != "nurbsCurve")
+			continue;
+		string $parents[] = `listRelatives -parent -path $curve`;
+		if (size($parents))
+			catchQuiet(`setAttr ($parents[0] + ".visibility") $on`);
+	}
+}
+
 global proc int displayHairCurves(string $element, int $entireSystems)
 {
-    optionVar -intValue "displayHairCurves_built" 1;
-    optionVar -intValue "displayHairCurves_visible" $entireSystems;
-    if ($element != "" && `objExists $element`)
-        catchQuiet(`setAttr ($element + ".visibility") $entireSystems`);
-    return $entireSystems != 0;
+	string $follicles[];
+	if (!$entireSystems)
+		$follicles = getSelectedHairCurves();
+	if (!size($follicles)) {
+		string $systems[] = getSelectedHairSystems();
+		if (!size($systems))
+			$systems = `ls -type hairSystem`;
+		for ($system in $systems)
+			$follicles = stringArrayCatenate($follicles, `listConnections -shapes true -type follicle ($system + ".inputHair")`);
+	}
+	for ($follicle in $follicles) {
+		displayHairCurves_show($follicle + ".startPosition", 1, $element == "start");
+		displayHairCurves_show($follicle + ".restPosition", 1, $element == "rest" || $element == "currentAndRest");
+		displayHairCurves_show($follicle + ".outCurve", 0, $element == "current" || $element == "currentAndRest");
+	}
+	return size($follicles) > 0 || $entireSystems != 0;
 }

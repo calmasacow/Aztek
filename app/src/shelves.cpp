@@ -171,12 +171,32 @@ QWidget* icon_field(QWidget* parent, QLineEdit* field) {
 }
 const char* kLangMime = "application/x-aztek-script-language";
 
-QJsonObject rendering_shelf() {
+QJsonObject former_rendering_shelf() {
     QJsonArray items{
         item("Render", "renderFrame", "RenderIntoNewWindow;"), item("IPR", "renderIpr", "IPRRenderIntoNewWindow;"), item("Render Settings", "renderSettings", "RenderGlobalsWindow;"),
         item("Render View", "renderView", "RenderViewWindow;"), item("Render to Texture", "renderToTexture", "RenderToTextureWindow;"),
         item("Sky Dome Light", "skyDome", "shadingNode -asLight aiSkyDomeLight;"),
         item("Area Light", "haroldAreaLight", "shadingNode -asLight aiAreaLight;"), item("Standard Surface", "standardSurface", "shadingNode -asShader standardSurface;")};
+    return shelf("Rendering", items);
+}
+
+QJsonObject rendering_shelf() {
+    QJsonArray items{
+        item("Ambient Light", "ambientLight", "CreateAmbientLight;"), item("Directional Light", "directionalLight", "CreateDirectionalLight;"), item("Point Light", "pointLight", "CreatePointLight;"),
+        item("Spot Light", "spotLight", "CreateSpotLight;"), item("Area Light", "areaLight", "CreateAreaLight;"), item("Volume Light", "volumeLight", "CreateVolumeLight;"),
+        item("Camera", "camera", "CreateCameraOnly;"), item("Edit Material Attributes", "materialAttributes", "ShowShadingGroupAttributeEditor;")};
+    struct M { const char* label; const char* icon; const char* type; };
+    for (M m : {M{"Standard Surface Material", "standardSurface", "standardSurface"}, M{"OpenPBR Surface Material", "matOpenPbr", "openPBRSurface"}, M{"Anisotropic Material", "matAnisotropic", "anisotropic"},
+                M{"Blinn Material", "matBlinn", "blinn"}, M{"Lambert Material", "matLambert", "lambert"}, M{"Phong Material", "matPhong", "phong"}, M{"Phong E Material", "matPhongE", "phongE"},
+                M{"Layered Shader", "matLayered", "layeredShader"}, M{"Ramp Shader", "matRamp", "rampShader"}, M{"Shading Map", "matShadingMap", "shadingMap"}, M{"Surface Shader", "matSurface", "surfaceShader"},
+                M{"Use Background", "matUseBackground", "useBackground"}})
+        items.append(QJsonObject{{"label", m.label}, {"icon", m.icon}, {"command", QString("createAndAssignShader %1 \"\";").arg(m.type)}, {"language", "mel"}});
+    for (const QJsonObject& o : {item("Render Current Frame", "renderFrame", "RenderIntoNewWindow;"), item("IPR Render", "renderIpr", "IPRRenderIntoNewWindow;"), item("Render Settings", "renderSettings", "RenderGlobalsWindow;"),
+                                 item("Render Diagnostics", "renderDiagnostics", "RenderDiagnostics;"), item("Batch Render", "batchRender", "BatchRender;"), item("Cancel Batch Render", "batchCancel", "CancelBatchRender;"),
+                                 item("Show Batch Render", "batchShow", "ShowBatchRender;"), item("Render Sequence", "renderSequence", "RenderSequence;"),
+                                 item("Render View", "renderView", "RenderViewWindow;"), item("Render to Texture", "renderToTexture", "RenderToTextureWindow;"),
+                                 item("Sky Dome Light", "skyDome", "shadingNode -asLight aiSkyDomeLight;"), item("Harold Area Light", "haroldAreaLight", "shadingNode -asLight aiAreaLight;")})
+        items.append(o);
     return shelf("Rendering", items);
 }
 
@@ -192,9 +212,8 @@ QJsonObject hair_shelf() {
     return shelf("Hair", items);
 }
 
-} // namespace
-
-QJsonArray ShelfBar::defaults() {
+// The shelves as they were up to 28/12/2026, to know the saved ones nobody changed.
+QJsonArray former_defaults() {
     QJsonArray poly{
         item("Sphere", "sphere", "polySphere;"), item("Cube", "cube", "polyCube;"), item("Cylinder", "cylinder", "polyCylinder;"), item("Cone", "cone", "polyCone;"),
         item("Torus", "torus", "polyTorus;"), item("Plane", "plane", "polyPlane;"), item("Disc", "disc", "polyDisc;"), item("Pipe", "pipe", "polyPipe;"),
@@ -239,7 +258,134 @@ QJsonArray ShelfBar::defaults() {
         item("Locator", "locator", "spaceLocator;"), item("Group", "group", "group;"), item("Delete History", "history", "DeleteHistory;"), item("Freeze", "transform", "freezeTransforms;"),
         item("Center Pivot", "frameSel", "centerPivot;"), item("New Layer", "layer", "createDisplayLayer;")};
     return QJsonArray{shelf("Poly Modeling", poly), shelf("Curves / Surfaces", curves), shelf("Sculpting", sculpt), shelf("Rigging", rig), shelf("Animation", anim),
-                      shelf("UV Editing", uv), shelf("Dynamics", dyn), hair_shelf(), rendering_shelf(), shelf("General", general), shelf("Custom", QJsonArray())};
+                      shelf("UV Editing", uv), shelf("Dynamics", dyn), hair_shelf(), former_rendering_shelf(), shelf("General", general), shelf("Custom", QJsonArray())};
+}
+
+QString shelf_file(QString name) {
+    return "shelf_" + name.replace(QRegularExpression("[^A-Za-z0-9_]"), "_") + ".mel";
+}
+
+QJsonArray migrate_shelves(const QJsonArray& saved, const QDir& dir) {
+    QJsonArray current = ShelfBar::defaults();
+    QStringList occupied = dir.entryList(QDir::Files);
+    if (saved.isEmpty()) {
+        // Leave existing files for the prefs folder importer, including FX_Caching.
+        for (int i = current.size() - 1; i >= 0; --i) {
+            const QString name = current.at(i)["name"].toString();
+            if ((name == "FX" || name == "FX Caching") && occupied.contains(shelf_file(name), Qt::CaseInsensitive)) current.removeAt(i);
+        }
+        return current;
+    }
+    const QJsonArray former = former_defaults();
+    for (const QJsonValue& tab : saved) occupied << shelf_file(tab["name"].toString());
+    // Keep Dynamics if splitting it would shadow a user shelf or overwrite a loose MEL file.
+    const bool split = !occupied.contains(shelf_file("FX"), Qt::CaseInsensitive)
+                    && !occupied.contains(shelf_file("FX Caching"), Qt::CaseInsensitive);
+    if (split && saved == former) return current;
+
+    QHash<QString, QJsonObject> now;
+    for (const QJsonValue& tab : current) now[tab["name"].toString()] = tab.toObject();
+    QJsonArray updated;
+    for (const QJsonValue& tab : saved) {
+        const QString name = tab["name"].toString();
+        if (!former.contains(tab)) updated.append(tab);
+        else if (name != "Dynamics") updated.append(now.value(name, tab.toObject()));
+        else if (split) {
+            updated.append(now["FX"]);
+            updated.append(now["FX Caching"]);
+        } else updated.append(tab);
+    }
+    return updated;
+}
+
+} // namespace
+
+QJsonArray ShelfBar::defaults() {
+    // The reference's shelves in its order, then what Aztek has besides.
+    QJsonArray curves{
+        item("NURBS Circle", "circle", "CreateNURBSCircle;"), item("NURBS Square", "square", "CreateNURBSSquare;"), item("EP Curve Tool", "curveEp", "EPCurveTool;"),
+        item("Pencil Curve Tool", "pencilCurve", "PencilCurveTool;"), item("Three Point Circular Arc", "arcThree", "ThreePointArcTool;"), item("Attach Curves", "attachCurve", "AttachCurve;"),
+        item("Detach Curves", "detachCurve", "DetachCurve;"), item("Insert Knot", "insertKnot", "InsertKnot;"), item("Extend Curve", "extendCurve", "ExtendCurve;"),
+        item("Offset Curve", "offsetCurve", "OffsetCurve;"), item("Rebuild Curve", "rebuildCurve", "RebuildCurve;"), item("Add Points Tool", "addPoints", "AddPointsTool;"),
+        item("Bezier Curve Tool", "bezierCurve", "CreateBezierCurveTool;"),
+        item("NURBS Sphere", "nurbsSphere", "CreateNURBSSphere;"), item("NURBS Cube", "nurbsCube", "CreateNURBSCube;"), item("NURBS Cylinder", "nurbsCylinder", "CreateNURBSCylinder;"),
+        item("NURBS Cone", "nurbsCone", "CreateNURBSCone;"), item("NURBS Plane", "nurbsPlane", "CreateNURBSPlane;"), item("NURBS Torus", "nurbsTorus", "CreateNURBSTorus;"),
+        item("Revolve", "revolve", "Revolve;"), item("Loft", "loft", "Loft;"), item("Planar", "planarSurface", "Planar;"), item("Extrude", "extrudeCurve", "extrude;"),
+        item("Birail 1 Tool", "birail", "Birail1;"), item("Bevel Plus", "bevelPlus", "BevelPlus;"), item("Project Curve on Surface", "projectCurve", "ProjectCurveOnSurface;"),
+        item("Intersect Surfaces", "intersectSurfaces", "IntersectSurfaces;"), item("Trim Tool", "trim", "TrimTool;"), item("Untrim Surfaces", "untrim", "UntrimSurfaces;"),
+        item("Attach Surfaces", "attachSurface", "AttachSurfaces;"), item("Detach Surfaces", "detachSurface", "DetachSurfaces;"), item("Open/Close Surfaces", "openCloseSurface", "OpenCloseSurfaces;"),
+        item("Insert Isoparms", "insertIsoparm", "InsertIsoparms;"), item("Extend Surfaces", "extendSurface", "ExtendSurfaces;"), item("Rebuild Surfaces", "rebuildSurface", "RebuildSurfaces;"),
+        item("CV Curve Tool", "curveCv", "CVCurveTool;"), item("Reverse Curve", "reverseCurve", "reverseCurve;")};
+    QJsonArray poly{
+        item("Polygon Sphere", "sphere", "CreatePolygonSphere;"), item("Polygon Cube", "cube", "CreatePolygonCube;"), item("Polygon Cylinder", "cylinder", "CreatePolygonCylinder;"),
+        item("Polygon Cone", "cone", "CreatePolygonCone;"), item("Polygon Torus", "torus", "CreatePolygonTorus;"), item("Polygon Plane", "plane", "CreatePolygonPlane;"),
+        item("Polygon Disc", "disc", "CreatePolygonDisc;"), item("Platonic Solid", "platonic", "CreatePolygonPlatonic;"), item("Super Ellipse", "superEllipse", "CreatePolygonSuperEllipse;"),
+        item("Sweep Mesh", "sweepMesh", "CreateSweepMesh;"), item("Type", "typeMesh", "CreatePolygonType;"), item("SVG", "svgMesh", "CreatePolygonSVG;"),
+        item("Content Browser", "contentBrowser", "OpenContentBrowser;"), item("Center Pivot", "centerPivot", "CenterPivot;"), item("Delete History", "history", "DeleteHistory;"),
+        item("Freeze Transformations", "freezeTransform", "FreezeTransformations;"), item("Difference (A-B)", "boolean", "PolygonBooleanDifference;"), item("Combine", "combine", "CombinePolygons;"),
+        item("Extract", "extract", "ExtractFace;"), item("Mirror", "mirror", "MirrorPolygonGeometry;"), item("Smooth", "smooth", "SmoothPolygon;"), item("Reduce", "reduce", "ReducePolygon;"),
+        item("Remesh", "remesh", "PolyRemesh;"), item("Retopologize", "retopologize", "PolyRetopo;"), item("Extrude", "extrude", "PolyExtrude;"), item("Smart Extrude", "smartExtrude", "SmartExtrude;"),
+        item("Bridge", "bridge", "BridgeOrFill;"), item("Bevel", "bevel", "BevelPolygon;"), item("Merge", "merge", "PolyMerge;"), item("Merge to Center", "mergeCenter", "MergeToCenter;"),
+        item("Flip Triangle Edge", "flipEdge", "FlipTriangleEdge;"), item("Duplicate", "duplicateFace", "DuplicateFace;"), item("Collapse", "polyCollapse", "PolygonCollapse;"),
+        item("Circularize", "circularize", "PolyCircularize;"), item("Multi-Cut Tool", "multiCut", "MultiCutTool;"), item("Target Weld Tool", "targetWeld", "MergeVertexTool;"),
+        item("Quad Draw Tool", "quadDraw", "QuadDrawTool;"),
+        item("Separate", "separate", "SeparatePolygon;"), item("Insert Edge Loop", "insertLoop", "SplitEdgeRingTool;"), item("Offset Edge Loop", "offsetLoop", "OffsetEdgeLoopTool;")};
+    QJsonArray sculpt;
+    for (const char* b : {"Sculpt", "Smooth", "Relax", "Grab", "Pinch", "Flatten", "Foamy", "Spray", "Repeat", "Imprint", "Wax", "Scrape", "Fill", "Knife", "Smear", "Bulge", "Amplify", "Freeze"})
+        sculpt.append(QJsonObject{{"label", QString(b) + " Tool"}, {"icon", QString("brush") + b}, {"command", QString("SetMesh%1Tool;").arg(b)}, {"language", "mel"}});
+    for (const QJsonObject& o : {item("Convert to Frozen", "convertFrozen", "ConvertToFrozen;"), item("Shape Editor", "blendShape", "ShapeEditor;"),
+                                 item("Smooth Target Tool", "smoothTarget", "SetMeshSmoothTargetTool;"), item("Clone Target Tool", "cloneTarget", "SetMeshCloneTargetTool;"),
+                                 item("Mask Target Tool", "maskTarget", "SetMeshMaskTool;"), item("Erase Target Tool", "eraseTarget", "SetMeshEraseTool;")})
+        sculpt.append(o);
+    QJsonArray uv{
+        item("Planar Mapping", "uvPlanar", "performPolyProjection Planar 0;"), item("Cylindrical Mapping", "uvCylindrical", "performPolyProjection Cylindrical 0;"),
+        item("Spherical Mapping", "uvSpherical", "performPolyProjection Spherical 0;"), item("Automatic Mapping", "uvAuto", "performPolyAutoProj 0;"),
+        item("Contour Stretch Mapping", "uvContour", "UVContourStretchProjection;"), item("Auto Seams", "uvAutoSeam", "performPolyAutoSeamUV 0;"),
+        item("Cut UV Edges", "uvCut", "polyPerformAction polyMapCut e 0;"), item("Delete UVs", "uvDelete", "polyPerformAction polyMapDel f 0;"),
+        item("3D Grab UV Tool", "uvGrab", "SetMeshGrabUVTool;"), item("3D Cut and Sew UV Tool", "uvCutSew", "SetCutSewUVTool;"), item("UV Editor", "uvEditor", "TextureViewWindow;"),
+        item("UV Set Editor", "uv", "uvSetEditor;"),
+        item("Unfold", "uvUnfold", "u3dUnfold;"), item("Layout", "uvLayout", "u3dLayout;"), item("Sew UV Edges", "uvSew", "polyMapSew;")};
+    QJsonArray constraints{
+        item("Parent Constraint", "parentCon", "ParentConstraint;"), item("Point Constraint", "pointCon", "PointConstraint;"), item("Orient Constraint", "orientCon", "OrientConstraint;"),
+        item("Scale Constraint", "scaleCon", "ScaleConstraint;"), item("Aim Constraint", "aimCon", "AimConstraint;"), item("Pole Vector Constraint", "poleVector", "PoleVectorConstraint;")};
+    QJsonArray rig{
+        item("Locator", "locator", "CreateLocator;"), item("Create Joints", "joint", "JointTool;"), item("Create IK Handle", "ik", "IKHandleTool;"), item("Bind Skin", "skin", "SmoothBindSkin;"),
+        item("Humanoid IK", "humanIK", "HIKCharacterControlsTool;"), item("Paint Skin Weights", "paintSkin", "ArtPaintSkinWeightsTool;"), item("Blend Shape", "blendShape", "CreateBlendShape;"),
+        item("Lattice", "lattice", "CreateLattice;"), item("Cluster", "cluster", "CreateCluster;")};
+    for (const QJsonValue& c : std::as_const(constraints)) rig.append(c);
+    rig.append(item("Set Key", "key", "SetKey;"));
+    rig.append(item("Set Driven Key", "drivenKey", "SetDrivenKey;"));
+    rig.append(item("Group", "group", "group;"));
+    QJsonArray anim{
+        item("Playblast", "playblast", "PlayblastWindow;"), item("Motion Trail", "motionTrail", "CreateMotionTrail;"), item("Motion Trail Editor", "motionTrailEditor", "OpenMotionTrailEditor;"),
+        item("Ghost Selected", "ghost", "GhostSelected;"), item("Unghost Selected", "unghost", "UnghostSelected;"), item("Ghosting Editor", "ghostEditor", "OpenGhostEditor;"),
+        item("Bake Animation", "bakeAnimation", "BakeSimulation;"), item("Set Key", "key", "SetKey;"), item("Set Key on Animated", "keyAnimated", "SetKeyAnimated;"),
+        item("Set Key on Translate", "keyMove", "SetKeyTranslate;"), item("Set Key on Rotate", "keyRotate", "SetKeyRotate;"), item("Set Key on Scale", "keyScale", "SetKeyScale;")};
+    for (const QJsonValue& c : std::as_const(constraints)) anim.append(c);
+    for (const QJsonObject& o : {item("Delete Keys", "cutKey", "cutKey;"), item("Graph Editor", "graph", "GraphEditor;"), item("Dope Sheet", "dopeSheet", "DopeSheetEditor;")}) anim.append(o);
+    QJsonArray fx{
+        item("Create Emitter", "emitter", "NCreateEmitter;"), item("Add Emitter", "emitFromObject", "NEmitFromObject;"), item("Create Passive Collider", "collider", "MakeCollideNCloth;"),
+        item("Create Hair", "createHair", "CreateHairOptions;"), item("Make Selected Curves Dynamic", "dynamicCurves", "MakeCurvesDynamic;"),
+        item("Display Current Position", "hairCurrent", "displayHairCurves \"current\" 1;"), item("Display Start Position", "hairStart", "displayHairCurves \"start\" 1;"),
+        item("Display Rest Position", "hairRest", "displayHairCurves \"rest\" 1;"), item("Display Current and Rest", "hairCurrentRest", "displayHairCurves \"currentAndRest\" 1;"),
+        item("Convert Selection to Hair Systems", "hairSelectSystem", "convertHairSelection \"hairSystems\";"), item("Convert Selection to Follicles", "hairSelect", "convertHairSelection \"follicles\";"),
+        item("Convert Selection to Start Curves", "hairSelectStart", "convertHairSelection \"startCurves\";"), item("Convert Selection to Rest Curves", "hairSelectRest", "convertHairSelection \"restCurves\";"),
+        item("Scale Hair Tool", "scaleHair", "scaleHairCtx;"),
+        item("Convert Selection to Start Curve End CVs", "hairSelectStartEnd", "convertHairSelection \"startCurveEndCvs\";"),
+        item("Convert Selection to Rest Curve End CVs", "hairSelectRestEnd", "convertHairSelection \"restCurveEndCvs\";"),
+        item("Set Start Position from Current", "hairStartFrom", "setSelectedHairCurves \"current\" \"start\";"), item("Set Rest Position from Current", "hairRestFrom", "setSelectedHairCurves \"current\" \"rest\";"),
+        item("Create Cloth", "cloth", "CreateNCloth;"), item("Remove Cloth", "removeCloth", "removeNCloth \"selected\";"),
+        item("Display Input Mesh", "clothInput", "displayNClothMesh \"input\";"), item("Display Current Mesh", "clothCurrent", "displayNClothMesh \"current\";"),
+        item("Interactive Playback", "playDyn", "InteractivePlayback;"),
+        item("Particles", "particles", "particle -p 0 0 0;"), item("Active Rigid Body", "rigid", "rigidBody -active;"), item("Passive Rigid Body", "rigidPassive", "rigidBody -passive;"),
+        item("Gravity", "gravity", "gravity;"), item("Turbulence", "turbulence", "turbulence;"), item("Air", "air", "air;")};
+    QJsonArray caching{
+        item("Set Initial State", "initialState", "SetInitialState;"), item("Clear Initial State", "clearInitialState", "ClearInitialState;"), item("Create New Cache", "cache", "dynCache -create;"),
+        item("Delete Cache", "deleteCache", "deleteNclothCache;"), item("Enable All Caches", "enableCache", "setCacheEnable 1 0 {};"), item("Disable All Caches", "disableCache", "setCacheEnable 0 0 {};"),
+        item("Replace Cache Frames", "replaceCache", "dynCache -replaceFrames;")};
+    QJsonArray general{item("New Layer", "layer", "createDisplayLayer;")};
+    return QJsonArray{shelf("Curves / Surfaces", curves), shelf("Poly Modeling", poly), shelf("Sculpting", sculpt), shelf("UV Editing", uv), shelf("Rigging", rig), shelf("Animation", anim),
+                      rendering_shelf(), shelf("FX", fx), shelf("FX Caching", caching), shelf("Custom", QJsonArray()), hair_shelf(), shelf("General", general)};
 }
 
 // One shelf's buttons: takes dropped scripts, and buttons dragged with the middle button.
@@ -372,7 +518,7 @@ ShelfBar::ShelfBar(std::function<void(const QString&, const QString&)> run, QWid
     lay->addWidget(tabs_);
     QSettings s;
     QJsonDocument d = QJsonDocument::fromJson(s.value("shelves/json").toByteArray());
-    shelves_ = d.isArray() && !d.array().isEmpty() ? d.array() : defaults();
+    shelves_ = d.isArray() && !d.array().isEmpty() ? d.array() : migrate_shelves({}, QDir(shelves_folder()));
     for (int i = 0; i < shelves_.size(); ++i) {
         QJsonObject tab = shelves_[i].toObject();
         if (tab["name"] != "Rigging" || tab.contains("shared")) continue;
@@ -445,6 +591,19 @@ ShelfBar::ShelfBar(std::function<void(const QString&, const QString&)> run, QWid
         s.setValue("shelves/hasHair", true);
         if ((renamed || !there) && d.isArray() && !d.array().isEmpty()) save();
     }
+    // Shelves saved before the reference's were filled in: each one nobody changed takes its new buttons, once, Dynamics
+    // as FX and FX Caching. With none changed the order is the reference's too; a changed shelf stays as it is.
+    if (!s.value("shelves/hasReferenceOrder", false).toBool()) {
+        if (d.isArray() && !d.array().isEmpty()) {
+            QString open = shelves_.at(s.value("shelves/current", 0).toInt()).toObject()["name"].toString();
+            shelves_ = migrate_shelves(shelves_, QDir(shelves_folder()));
+            const QStringList names = shelf_names();
+            if (open == "Dynamics" && !names.contains(open)) open = "FX";
+            if (names.contains(open)) s.setValue("shelves/current", names.indexOf(open));
+            save();
+        }
+        s.setValue("shelves/hasReferenceOrder", true);
+    }
     // Shelf files put in the prefs shelves folder by hand, or kept from another machine: the ones not saved here are
     // read in (#117).
     {
@@ -475,7 +634,10 @@ ShelfBar::ShelfBar(std::function<void(const QString&, const QString&)> run, QWid
         shelves_.append(shelf);
     }
     rebuild();
-    tabs_->setCurrentIndex(s.value("shelves/current", 0).toInt());
+    int first = 0;
+    for (int i = 0; i < shelves_.size(); ++i)
+        if (shelves_.at(i).toObject()["name"] == "Poly Modeling") first = i;
+    tabs_->setCurrentIndex(s.value("shelves/current", first).toInt());
     connect(tabs_, &QTabWidget::currentChanged, this, [](int i) { QSettings().setValue("shelves/current", i); });
 }
 
@@ -504,6 +666,8 @@ void ShelfBar::place_corner() {
         corner_gap_->setFixedSize(size.width() + 8, 1);
         tabs_->setCornerWidget(corner_gap_, Qt::TopRightCorner);  // the tab row takes the new width
     }
+    // The buttons stop short of it too; those with no room go in the shelf's >> list.
+    for (int i = 0; i < tabs_->count(); ++i) tabs_->widget(i)->setContentsMargins(0, 0, size.width() + 8, 0);
 }
 
 void ShelfBar::resizeEvent(QResizeEvent* e) {
@@ -532,7 +696,7 @@ void ShelfBar::save() const {
     QStringList written;
     for (const QJsonValue& v : own) {
         const QJsonObject shelf = v.toObject();
-        const QString file = "shelf_" + shelf["name"].toString().replace(QRegularExpression("[^A-Za-z0-9_]"), "_") + ".mel";
+        const QString file = shelf_file(shelf["name"].toString());
         if (write_mel(QDir(dir).filePath(file), shelf)) written << file;
     }
     for (const QString& old : settings.value("shelves/files").toStringList())
@@ -583,6 +747,7 @@ void ShelfBar::rebuild() {
             const QString image = image_file(name);
             b->setIcon(image.isEmpty() ? az::icon(name.isEmpty() ? label : name) : QIcon(image));
             b->setIconSize(QSize(32, 32));
+            b->setFixedWidth(37);
             b->setAutoRaise(true);
             b->setToolTip(label + "\n" + it["command"].toString());
             b->setStatusTip(label);
@@ -599,6 +764,7 @@ void ShelfBar::rebuild() {
     }
     tabs_->setCurrentIndex(qBound(0, cur, int(tabs_->count()) - 1));
     tabs_->blockSignals(false);
+    place_corner();
     emit shelves_changed();
 }
 

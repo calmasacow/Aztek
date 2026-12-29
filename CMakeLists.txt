@@ -139,6 +139,7 @@ add_executable(aztek WIN32
   app/src/tearoff.cpp
   app/src/hotbox.cpp
   app/src/shelves.cpp
+  app/src/shelftools.cpp
   app/src/panelmenus.cpp
   app/src/appmenus.cpp
   app/src/dynmenus.cpp
@@ -156,6 +157,7 @@ add_executable(aztek WIN32
   app/src/outlinerpanel.cpp
   app/src/icons_more.cpp
   app/src/icons_render.cpp
+  app/src/icons_shelf.cpp
   app/src/renderview.cpp
   app/src/rendersettings.cpp
   app/src/rendertotexture.cpp

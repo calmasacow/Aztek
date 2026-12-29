@@ -543,6 +543,21 @@ impl Solver {
         &self.pt.x[body.start..body.start + body.count]
     }
 
+    /// After a reset: a body's points put where given, moving as given (at rest when `velocities` is short).
+    pub fn start_from(&mut self, b: usize, points: &[DVec3], velocities: &[DVec3]) {
+        let Some(body) = self.bodies.get(b) else { return };
+        if points.len() != body.count || !points.iter().all(|p| finite(*p)) {
+            return;
+        }
+        for (i, p) in points.iter().enumerate() {
+            let at = body.start + i;
+            self.pt.x[at] = *p;
+            self.pt.p[at] = *p;
+            self.pt.v[at] = velocities.get(i).copied().filter(|v| finite(*v)).unwrap_or(DVec3::ZERO);
+        }
+        self.learn_all_sides();
+    }
+
     pub fn velocities(&self, b: usize) -> &[DVec3] {
         let body = &self.bodies[b];
         &self.pt.v[body.start..body.start + body.count]

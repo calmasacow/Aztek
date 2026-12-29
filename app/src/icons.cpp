@@ -18,6 +18,7 @@ bool draw_sculpt_icon(QPainter& p, const QString& tool);
 
 bool draw_more(const QString& name, QPainter& p);
 bool draw_render_icon(const QString& name, QPainter& p);
+bool draw_shelf_icon(const QString& name, QPainter& p);
 
 namespace {
 
@@ -449,7 +450,7 @@ QPixmap draw(const QString& name, int size) {
         p.drawLine(QPointF(15, 15.5), QPointF(28, 15.5));
         p.setPen(QPen(kInk, 2));
         p.drawLine(QPointF(18, 6), QPointF(28, 26));
-    } else if (name.startsWith("uv")) {
+    } else if (name == "uvEditor" || name == "uvCut" || name == "uvSew" || name == "uvUnfold" || name == "uvAuto" || name == "uvPlanar" || name == "uvLayout") {
         p.setPen(QPen(QColor(110, 110, 110), 1));
         p.setBrush(QColor(78, 78, 78));
         p.drawRect(QRectF(3, 3, 26, 26));
@@ -950,6 +951,8 @@ QPixmap draw(const QString& name, int size) {
         // Drawn in icons_more.cpp.
     } else if (draw_render_icon(name, p)) {
         // Drawn in icons_render.cpp.
+    } else if (draw_shelf_icon(name, p)) {
+        // Drawn in icons_shelf.cpp.
     } else {
         // Fallback: the name's initials in a box.
         p.setBrush(QColor(80, 80, 80));

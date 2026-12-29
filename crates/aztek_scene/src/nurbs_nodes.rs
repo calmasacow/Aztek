@@ -167,6 +167,11 @@ struct UvHit {
     bary: [f64; 3],
 }
 
+/// Whether a mesh has a face at a UV of its first map.
+pub(crate) fn mesh_has_uv(m: &Mesh, u: f64, v: f64) -> bool {
+    Follicle::find_uv(m, u, v).is_some_and(|(_, w)| w.iter().all(|x| *x > -1e-9))
+}
+
 #[derive(Default)]
 struct Follicle {
     hit: Option<UvHit>,
@@ -185,6 +190,8 @@ impl Follicle {
     const SIM: usize = Shape::COUNT + 10;
     const OUT_CURVE: usize = Shape::COUNT + 11;
     const OUT_HAIR: usize = Shape::COUNT + 12;
+    const REST: usize = Shape::COUNT + 13;
+    const OUT_REST: usize = Shape::COUNT + 14;
 
     /// Which triangle of the mesh holds a UV, nearest when it falls outside them all, as a follicle stays on the mesh.
     fn find_uv(m: &Mesh, u: f64, v: f64) -> Option<([u32; 3], [f64; 3])> {
@@ -249,16 +256,7 @@ impl Follicle {
 impl NodeBehavior for Follicle {
     fn compute(&mut self, _ctx: &EvalContext, d: &mut NodeData) {
         Shape::compute_matrices(d);
-        // Hair: the start curve goes to the hair system; the curve out is the one it moved, when the follicle is
-        // dynamic and has one, else the start curve.
-        let start = curves::curve_value(d.value(Self::START)).cloned();
-        let current = curves::curve_value(d.value(Self::CURRENT)).cloned();
-        d.set_output(Self::OUT_HAIR, start.clone().map_or(PlugValue::Data(None), curves::to_value));
-        let out = match (d.int(Self::SIM), current) {
-            (2, Some(c)) => Some(c),
-            _ => start,
-        };
-        d.set_output(Self::OUT_CURVE, out.map_or(PlugValue::Data(None), curves::to_value));
+        // The hair curves only pass through (`mirrors`): the start curve rides on what this moves.
         let (u, v) = (d.float(Self::PARAM_U), d.float(Self::PARAM_V));
         let frame = if let Some(s) = surfaces::surface_value(d.value(Self::IN_SURFACE)) {
             let (ulo, uhi) = s.domain_u();
@@ -346,10 +344,14 @@ pub fn register_types() {
                 AttrDef { short_name: "sim".into(), flags: flags::INPUT | flags::STORABLE, ..crate::attr_defs::enum_attr("simulationMethod", &["Static", "Passive", "Dynamic"], 2, "Hair: whether the curve moves.") },
                 curves::curve_attr("outCurve", "ocr", HIDDEN_OUT, "Hair: the curve to draw, world space."),
                 curves::curve_attr("outHair", "oh", HIDDEN_OUT, "Hair: the start curve, to the hair system."),
+                curves::curve_attr("restPosition", "rsp", HIDDEN_IN, "Hair: the rest curve, whose lengths and bends the strand keeps, world space."),
+                curves::curve_attr("outRest", "ors", HIDDEN_OUT, "Hair: the rest curve, to the hair system."),
             ],
             create: Some(Arc::new(|| Box::<Follicle>::default())),
             free_of_parent: true,
-            mirrors: vec![(Follicle::OUT_HAIR, Follicle::START)],
+            mirrors: vec![(Follicle::OUT_HAIR, Follicle::START), (Follicle::OUT_REST, Follicle::REST)],
+            mirror_either: Some((Follicle::OUT_CURVE, Follicle::CURRENT, Follicle::SIM, 2, Follicle::START)),
+            late_inputs: vec![Follicle::START, Follicle::CURRENT, Follicle::REST],
             ..Default::default()
         });
     });

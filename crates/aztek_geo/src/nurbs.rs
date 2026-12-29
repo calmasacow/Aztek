@@ -1272,11 +1272,14 @@ impl NurbsSurface {
         let n = (per_span.max(1) * 24).max(48);
         let (ulo, uhi) = self.domain_u();
         let (vlo, vhi) = self.domain_v();
+        let (size, step) = (glam::DVec2::new(uhi - ulo, vhi - vlo), 1e-4);
+        // Asked just inside the surface: on its border a loop closed along it is neither in nor out.
+        let inner = |p: glam::DVec2| p.clamp(glam::DVec2::new(ulo, vlo) + size * step, glam::DVec2::new(uhi, vhi) - size * step);
         let mut runs = |param: &dyn Fn(f64) -> glam::DVec2| {
             let mut run: Vec<DVec3> = Vec::new();
             for k in 0..=n {
                 let p = param(k as f64 / n as f64);
-                if self.trim_keeps(p) {
+                if self.trim_keeps(inner(p)) {
                     run.push(self.eval(p.x, p.y));
                 } else if !run.is_empty() {
                     out.push(std::mem::take(&mut run));
@@ -1292,13 +1295,32 @@ impl NurbsSurface {
         for v in vs {
             runs(&|t| glam::DVec2::new(ulo + (uhi - ulo) * t, v));
         }
+        // Only where something is kept beside the edge: a loop closed along the surface's border may run round what's gone.
+        let beside = |a: glam::DVec2, b: glam::DVec2| {
+            let along = ((b - a) / size).normalize_or_zero();
+            let off = glam::DVec2::new(-along.y, along.x) * step * size;
+            let mid = (a + b) * 0.5;
+            [mid + off, mid - off].iter().any(|p| (ulo..=uhi).contains(&p.x) && (vlo..=vhi).contains(&p.y) && self.trim_keeps(*p))
+        };
         for region in &self.trim {
             for l in &region.loops {
-                let mut line: Vec<DVec3> = l.iter().map(|p| self.eval(p.x, p.y)).collect();
-                if let Some(&f) = line.first() {
-                    line.push(f);
+                let mut line: Vec<DVec3> = Vec::new();
+                for (k, &a) in l.iter().enumerate() {
+                    let b = l[(k + 1) % l.len()];
+                    if beside(a, b) {
+                        if line.is_empty() {
+                            line.push(self.eval(a.x, a.y));
+                        }
+                        // An edge along the surface's border is one step in (u, v) and a curve in space.
+                        let steps = (((b - a) / size).abs().max_element() * n as f64).ceil().max(1.0) as usize;
+                        line.extend((1..=steps).map(|k| a.lerp(b, k as f64 / steps as f64)).map(|p| self.eval(p.x, p.y)));
+                    } else if !line.is_empty() {
+                        out.push(std::mem::take(&mut line));
+                    }
                 }
-                out.push(line);
+                if !line.is_empty() {
+                    out.push(line);
+                }
             }
         }
         out

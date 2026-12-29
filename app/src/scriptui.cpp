@@ -3,6 +3,7 @@
 #include "aztek.h"
 #include "host.h"
 #include "viewport.h"
+#include "shelftools.h"
 #include "widgets.h"
 #include "panels.h"
 #include "grapheditor.h"
@@ -5135,6 +5136,11 @@ void ScriptUi::playblast(const QJsonObject& p) {
             else log(QString("// Warning: playblast: could not write %1 //").arg(path), 4);
             QApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
         }
+    }
+    if (p["viewer"].toBool()) {
+        QStringList files;
+        for (const QJsonValue& f : std::as_const(written)) files << f.toString();
+        show_pictures("Playblast", files, ask("playbackOptions", QJsonObject{{"query", true}, {"queried", QJsonArray{"framesPerSecond"}}}).toDouble(24.0));
     }
     answer(written);
 }

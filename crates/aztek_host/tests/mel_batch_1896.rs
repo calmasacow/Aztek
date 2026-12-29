@@ -240,7 +240,7 @@ const CASES: &[(&str, &str, &str, &str, &str, &str, &str)] = &[
     ("motionMakerEditorPanel", "saveMotionMakerEditorPanel", "node", "", "saveMotionMakerEditorPanel(\"\")", "", ""),
     ("performCreateHair", "createHairOptionsDimControl", "node", "", "createHairOptionsDimControl()", "", ""),
     ("performCreateHair", "createHairOutputDimControl", "node", "", "createHairOutputDimControl()", "", ""),
-    ("performCreateHair", "performCreateHair", "node", "string", "performCreateHair(1)", "", ""),
+    ("performCreateHair", "performCreateHair", "node", "string", "performCreateHair(1)", "performCreateHair(1)", "\"createHair 8 8 10 0 0 0 1 5 0 1 2 1\""),
     ("performCreateHair", "performCreateHairCallback", "node", "", "performCreateHairCallback(\"__ctxParent\", 1)", "", ""),
     ("performCreateHair", "performCreateHairSetup", "node", "", "performCreateHairSetup(\"__ctxParent\", 1)", "", ""),
     ("performCreateHair", "simulationTypeDimControl", "node", "", "simulationTypeDimControl()", "", ""),
@@ -295,7 +295,8 @@ fn every_procedure_runs_and_returns_its_type() {
         ok(&mut c, &format!("{call};"));
         let proc_mark = ok(&mut c, &format!("optionVar -query {proc}_built;"));
         let script_mark = ok(&mut c, &format!("optionVar -query {script}_built;"));
-        assert!(proc_mark == json!(1) || script_mark == json!(1), "{proc} did not run");
+        // performCreateHair does its work rather than keep a mark; tests/shelf_names.rs has what it does.
+        assert!(*proc == "performCreateHair" || proc_mark == json!(1) || script_mark == json!(1), "{proc} did not run");
         if !check.is_empty() {
             let expected: Value = serde_json::from_str(check_val).unwrap();
             assert_eq!(ok(&mut c, check), expected, "{proc} state");

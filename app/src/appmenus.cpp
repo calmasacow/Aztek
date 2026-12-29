@@ -16,6 +16,7 @@
 #include "shelves.h"
 #include "toolsettings.h"
 #include "viewport.h"
+#include "shelftools.h"
 #include "widgets.h"
 
 #include <QHash>
@@ -1875,11 +1876,11 @@ void MainWindow::marking_menu(QPoint global, int mods) {
             prim("Helix", -1, "polyHelix", "torus"),
             with_icon(none("Gear", -1, true), "options"),
             prim("Soccer Ball", -1, "polySoccerBall", "sphere"),
-            sep(with_icon(none("Super Ellipse", -1, true), "sphere")),
+            sep(with_icon(act("Super Ellipse", -1, [this] { run_command("CreatePolygonSuperEllipse"); }), "superEllipse")),
             with_icon(none("Spherical Harmonics", -1, true), "sphere"),
             prim("Ultra Shape", -1, "polySuperShape", "sphere"),
-            with_icon(none("Type", -1), "script"),
-            with_icon(none("SVG", -1), "script"),
+            with_icon(act("Type", -1, [this] { run_command("CreatePolygonType"); }), "typeMesh"),
+            with_icon(act("SVG", -1, [this] { run_command("CreatePolygonSVG"); }), "svgMesh"),
             with_icon(tool("Quad Draw Tool", -1, "quadDraw"), "quadDraw"),
             sep({"Interactive Creation", -1, [interactive] { QSettings().setValue("prefs/interactiveCreation", !interactive); }, true, interactive, true}),
             {"Exit On Completion", -1, {}, false, true, true},
@@ -1894,7 +1895,7 @@ void MainWindow::marking_menu(QPoint global, int mods) {
                                               com("Conform Normals", 3, "polyNormal", {{"normalMode", 2}}), act("Toggle Face Normal Display", 4, flip("fn", "displayNormal", QJsonObject{{"facet", true}}))}),
                      com("Extrude Face", 4, "polyExtrude", {}, true), com("Wedge Face", 5, "polyWedgeFace", {}, true), tool("Multi-Cut", 6, "multiCut"),
                      tool("Paint Select Faces", 7, "paintSelect", false),
-                     none("Smart Extrude", -1), com("Smooth Faces", -1, "polySmooth", {}, true), com("Assign Invisible Faces", -1, "polyHole", {}, true),
+                     act("Smart Extrude", -1, [] { smart_extrude(); }), com("Smooth Faces", -1, "polySmooth", {}, true), com("Assign Invisible Faces", -1, "polyHole", {}, true),
                      com("Add Divisions To Faces", -1, "polySubdivideFacet", {}, true), com("Circularize Components", -1, "polyCircularize", {}, true),
                      com("Connect Components", -1, "polyConnectComponents", {}, true), melc("Detach Components", -1, "DetachComponent;"),
                      com("Triangulate Faces", -1, "polyTriangulate"), com("Quadrangulate Faces", -1, "polyQuadrangulate", {}, true),

@@ -253,6 +253,15 @@ static void menu_title(QMenu* m, const QString& title) {
     m->addAction(a);
 }
 
+// A menu item that runs a runtime command, whose name goes on the shelf with Ctrl+Shift+click.
+QAction* MainWindow::named(QMenu* m, const QString& label, const QString& name) {
+    QAction* a = m->addAction(label);
+    connect(a, &QAction::triggered, this, [this, name] { run_command(name); });
+    a->setProperty("melCommand", name + ";");
+    a->setStatusTip(QString("%1: %2").arg(label, name));
+    return a;
+}
+
 QAction* MainWindow::cmd(QMenu* m, const QString& label, const QString& command, const QJsonObject& call, const QString& shortcut, bool options) {
     bool ok = has_command(command);
     auto run = [this, command, call, options, label] {
@@ -305,12 +314,16 @@ QMenu* MainWindow::create_menu() {
                 P{"Plane", "polyPlane"}, P{"Disc", "polyDisc"}, P{"Pipe", "polyPipe"}, P{"Capsule", "polyCapsule"}, P{"Platonic Solid", "polyIcoSphere"},
                 P{"Quad Sphere", "polyQuadSphere"}, P{"Pyramid", "polyPyramid"}, P{"Prism", "polyPrism"}, P{"Helix", "polyHelix"}, P{"Soccer Ball", "polySoccerBall"}})
         cmd(polys, p.label, p.cmd, {}, QString(), true);
+    named(polys, "Super Ellipse", "CreatePolygonSuperEllipse");
     polys->addSeparator();
     // With this on, the primitive menu items start a drag in the view instead of making one at the origin.
     auto* interactive = polys->addAction("Interactive Creation");
     interactive->setCheckable(true);
     interactive->setChecked(QSettings().value("prefs/interactiveCreation", false).toBool());
     connect(interactive, &QAction::toggled, this, [](bool on) { QSettings().setValue("prefs/interactiveCreation", on); });
+    named(m, "Type...", "CreatePolygonType");
+    named(m, "SVG...", "CreatePolygonSVG");
+    cmd(m, "Sweep Mesh", "sweepMeshFromCurve", {}, QString(), true);
     cmd(m, "Text", "textCurves", QJsonObject{{"text", "Text"}});
     QMenu* nurbs = m->addMenu("NURBS Primitives");
     const QJsonArray up{0, 1, 0};
@@ -469,6 +482,14 @@ QMenu* MainWindow::mesh_tools_menu() {
             set_tool("sculpt");
         });
     }
+    named(sculpt, "3D Grab UV Tool", "SetMeshGrabUVTool");
+    sculpt->addSeparator();
+    named(sculpt, "Smooth Target Tool", "SetMeshSmoothTargetTool");
+    named(sculpt, "Clone Target Tool", "SetMeshCloneTargetTool");
+    named(sculpt, "Mask Target Tool", "SetMeshMaskTool");
+    named(sculpt, "Erase Target Tool", "SetMeshEraseTool");
+    sculpt->addSeparator();
+    named(sculpt, "Convert to Frozen", "ConvertToFrozen");
     m->addSeparator();
     m->addAction("Make Live", [this] { exec("makeLive"); sync_status_line(); });
     m->addAction("Make Not Live", [this] { exec("makeLive", QJsonObject{{"none", true}}); sync_status_line(); });
@@ -604,15 +625,22 @@ QMenu* MainWindow::surfaces_menu() {
     cmd(m, "Planar", "planar");
     cmd(m, "Revolve", "revolve", {}, QString(), true);
     cmd(m, "Birail", "singleProfileBirailSurface", {}, QString(), true);
+    cmd(m, "Bevel Plus", "bevelPlus", {}, QString(), true);
     cmd(m, "Extrude", "extrude", {}, QString(), true);
     cmd(m, "Boundary", "boundary", {}, QString(), true);
     cmd(m, "Square", "square", {}, QString(), true);
     cmd(m, "Sweep Mesh", "sweepMeshFromCurve", {}, QString(), true);
     m->addSeparator();
+    named(m, "Project Curve on Surface", "ProjectCurveOnSurface");
+    cmd(m, "Intersect", "intersect", {}, QString(), true);
+    named(m, "Trim Tool", "TrimTool");
+    cmd(m, "Untrim", "untrim", {}, QString(), true);
+    m->addSeparator();
     cmd(m, "Attach", "attachSurface", {}, QString(), true);
     cmd(m, "Detach", "detachSurface", {}, QString(), true);
     cmd(m, "Open/Close", "closeSurface", {}, QString(), true);
     cmd(m, "Insert Isoparms", "insertKnotSurface", {}, QString(), true);
+    cmd(m, "Extend", "extendSurface", {}, QString(), true);
     cmd(m, "Offset", "offsetSurface", {}, QString(), true);
     cmd(m, "Rebuild", "rebuildSurface", {}, QString(), true);
     cmd(m, "Reverse Direction", "reverseSurface", {}, QString(), true);
@@ -640,6 +668,7 @@ QMenu* MainWindow::uv_menu() {
     cmd(m, "Merge UVs", "polyMergeUV", {}, QString(), true);
     cmd(m, "Delete UVs", "polyMapDel");
     menu_title(m, "Modify");
+    named(m, "3D Grab UV Tool", "SetMeshGrabUVTool");
     cmd(m, "Unfold", "u3dUnfold", {}, QString(), true);
     cmd(m, "Layout", "u3dLayout", {}, QString(), true);
     cmd(m, "Optimize", "polyOptUvs", {}, QString(), true);
@@ -1010,6 +1039,7 @@ QMenu* MainWindow::control_menu() {
 QMenu* MainWindow::key_menu() {
     auto* m = new QMenu("Key", this);
     cmd(m, "Set Key", "setKeyframe", {}, "S", true);
+    cmd(m, "Set Key on Animated", "setKeyframe", QJsonObject{{"animated", true}});
     cmd(m, "Hold Current Keys", "setKeyframe", QJsonObject{{"hierarchy", "none"}});
     auto* tk = m->addMenu("Set Transform Keys");
     cmd(tk, "Translate", "setKeyframe", QJsonObject{{"attribute", "translate"}}, "Shift+W");
@@ -1075,6 +1105,9 @@ QMenu* MainWindow::visualize_menu() {
     cmd(vis, "Ghost Selected", "GhostSelected");
     cmd(vis, "Unghost Selected", "UnghostSelected");
     cmd(vis, "Unghost All", "UnghostAll");
+    vis->addSeparator();
+    named(vis, "Motion Trail Editor...", "OpenMotionTrailEditor");
+    named(vis, "Ghosting Editor...", "OpenGhostEditor");
     return vis;
 }
 
@@ -2019,6 +2052,8 @@ void MainWindow::set_tool(QString tool) {
         {"camWalk", "Walk Tool: left drag looks round, middle drag walks: up and down forward and back, sideways to the side."},
         {"modelTime", "Time Drag: drag in the view to change the current time."},
         {"curveAddPt", "Add Points Tool: click to add points to the end of the selected curve, Enter adds them."},
+        {"curvePencil", "Pencil Curve Tool: drag in the view to draw a curve."},
+        {"trim", "Trim Tool: click the regions of the surface to keep, Enter trims away the rest."},
         {"curveBezier", "Bezier Curve Tool: click for a sharp point, drag out for a smooth one. Backspace takes the last back, Enter makes the curve."},
         {"arcTwo", "Two Point Arc: click the two ends."},
         {"arcThree", "Three Point Arc: click the start, a point on the arc, and the end."},

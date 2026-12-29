@@ -8,6 +8,7 @@
 #include "icons.h"
 #include "panels.h"
 #include "toolsettings.h"
+#include "shelftools.h"
 #include "viewport.h"
 
 #include <QButtonGroup>
@@ -637,12 +638,7 @@ void MainWindow::show_modeling_toolkit() {
                       {"Boolean", "boolean", [] { exec("polyCBoolOp", QJsonObject{{"operation", 1}}); Host::get()->poke(); }}});
         grid("Components", {{"Extrude", "extrude", run("polyExtrude")},
                             {"Bevel", "bevel", run("polyBevel")},
-                            {"Smart Extrude", "extrude", [this] {
-                                 // Extruded and straight into the move manipulator, to drag out.
-                                 exec("polyExtrude");
-                                 set_tool("move");
-                                 Host::get()->poke();
-                             }},
+                            {"Smart Extrude", "extrude", [] { smart_extrude(); }},
                             {"Add Divisions", "insertLoop", run("polySubdivideFacet")},
                             {"Bridge", "bridge", run("polyBridge")}});
         // Tools: Multi-Cut and Quad Draw are mode tools, their buttons lit while they are on, with their options below

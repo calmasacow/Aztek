@@ -69,6 +69,8 @@ public:
     // The window's size and panels as they were last closed; before the window is shown (#225).
     void restore_saved_window();
     void open_file(const QString& path);
+    // Whether to go on: asks what to do with changes not saved.
+    bool confirm_unsaved();
     void show_reference_editor();
     void dragEnterEvent(QDragEnterEvent* e) override;
     void dropEvent(QDropEvent* e) override;
@@ -126,6 +128,7 @@ private:
     QMenu* visualize_menu();
     QMenu* cache_menu();
     QAction* cmd(QMenu* m, const QString& label, const QString& command, const QJsonObject& call = QJsonObject(), const QString& shortcut = QString(), bool options = false);
+    QAction* named(QMenu* m, const QString& label, const QString& name);
     QAction* todo(QMenu* m, const QString& label);
 
     // Bars and panels.
@@ -159,7 +162,6 @@ private:
     void open_scene();
     void new_scene();
     /// True when the scene saved, or when it can be thrown away: asks if it has changes. False: stay where you are.
-    bool confirm_unsaved();
     bool save_scene(bool as);
     bool no_prompts_ = false;
     bool hotkey(QKeyEvent* k, bool press, bool only_hotbox = false);

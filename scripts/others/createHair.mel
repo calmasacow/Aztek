@@ -1,6 +1,6 @@
-// createHair: builds a hair system over the selected mesh or curves: the follicle grid, rest curves, clump and
-// collision settings, length and randomization, and the output and simulation modes. The settings are the system's
-// option variables, and the hairSystem node is made when the scene has the type.
+// createHair: Hair > Create Hair on the selected surfaces: a hair system with a grid of follicles, a start curve and a
+// dynamic curve on each. The settings are kept in option variables. $equalize is kept and not used, $outputMode and
+// $hairCreateType too: the output is always curves, on a new system or the selected one. $simulationType 0 is static.
 
 global proc createHair(int $uCount, int $vCount, int $numCvs, int $restCurves, int $passiveFill,
 	int $edgeBounded, int $equalize, float $length, float $randomization, int $outputMode,
@@ -18,18 +18,17 @@ global proc createHair(int $uCount, int $vCount, int $numCvs, int $restCurves, i
 	optionVar -intValue createHairOutputMode $outputMode;
 	optionVar -intValue createHairSimulationType $simulationType;
 	optionVar -intValue createHairCreateType $hairCreateType;
-	string $system = "";
-	catchQuiet($system = `createNode hairSystem`);
-	if ($system == "") {
-		optionVar -intValue createHairRequest 1;
+	string $surfaces[] = `ls -selection -dag -type mesh -type nurbsSurface`;
+	if (!size($surfaces)) {
+		warning "Select the meshes or NURBS surfaces to grow hair on.";
 		return;
 	}
-	catchQuiet(`connectAttr time1.outTime ($system + ".currentTime")`);
-	catchQuiet(`setAttr ($system + ".hairCount") ($uCount * $vCount)`);
-	catchQuiet(`setAttr ($system + ".numCvs") $numCvs`);
-	catchQuiet(`setAttr ($system + ".length") $length`);
-	catchQuiet(`setAttr ($system + ".randomization") $randomization`);
-	catchQuiet(`setAttr ($system + ".restCurves") ($restCurves != 0)`);
-	catchQuiet(`setAttr ($system + ".simulationMethod") $simulationType`);
-	optionVar -stringValue createHairLast $system;
+	string $made[] = `createHairSystem -uCount $uCount -vCount $vCount -pointsPerHair $numCvs -length $length
+		-randomization $randomization -edgeBounded $edgeBounded -passiveFill $passiveFill -static ($simulationType == 0)`;
+	if ($restCurves && size($made)) {
+		string $follicles[] = `listConnections -shapes true -type follicle ($made[0] + ".inputHair")`;
+		select -replace $follicles;
+		setSelectedHairCurves "start" "rest";
+		select -replace `listRelatives -parent $made[0]`;
+	}
 }

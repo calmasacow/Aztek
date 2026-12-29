@@ -944,6 +944,27 @@ pub fn register(c: &mut Commands<Session>) {
         );
     }
     c.register(
+        Cmd::new("haroldDiagnostics", "Render Diagnostics: what in the scene Harold can't render as it stands, or renders another way. Returns a line for each.", |s, _a| {
+            s.graph.evaluate();
+            let mut tr = std::mem::take(&mut s.extras.harold.translator);
+            let r = super::translate(s, &mut tr, &Request::default());
+            s.extras.harold.translator = tr;
+            let mut lines = match r {
+                Ok((scene, _)) => scene.warnings.clone(),
+                Err(e) => vec![e],
+            };
+            lines.dedup();
+            if lines.is_empty() {
+                log::info!("Render Diagnostics: nothing to report.");
+            }
+            for l in &lines {
+                log::warn!("Render Diagnostics: {l}");
+            }
+            Ok(json!(lines))
+        })
+        .undoable(false),
+    );
+    c.register(
         common(Cmd::new("haroldExportHss", "Writes the scene as Harold renders it to a Harold scene file (.hss) for the harold program; a file per frame with -startFrame and -endFrame. Returns the files written.", export_hss))
             .flag(f("filename", "f", ArgType::String, "The file; .hss is added when it has no extension."))
             .flag(f("startFrame", "sf", ArgType::Float, "First frame; the current frame without it."))

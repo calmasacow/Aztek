@@ -129,7 +129,7 @@ fn vec(g: &Graph, id: NodeId, name: &str, default: DVec3) -> DVec3 {
     attr(g, id, name).map_or(default, |v| v.as_vec3())
 }
 
-fn text(g: &Graph, id: NodeId, name: &str) -> String {
+pub(crate) fn text(g: &Graph, id: NodeId, name: &str) -> String {
     attr(g, id, name).map(|v| v.as_str().to_string()).unwrap_or_default()
 }
 
@@ -606,7 +606,7 @@ fn outputs(g: &mut Graph, st: &State, rest: bool, mpu: f64) -> Frame {
     for b in &st.bodies {
         match b.kind {
             Kind::Cloth => {
-                if rest {
+                if rest && floats(g, b.node, "startPositions").is_none_or(|p| p.is_empty()) {
                     out.push((b.node, Out::Cloth(None)));
                     continue;
                 }
@@ -679,7 +679,7 @@ fn publish(g: &mut Graph, frame: &Frame) {
 fn from_disk(g: &mut Graph, st: &mut State, frame_no: f64, frame: &mut Frame) {
     for b in st.bodies.clone() {
         let path = text(g, b.node, "diskCache");
-        if path.is_empty() || b.kind != Kind::Cloth {
+        if path.is_empty() || b.kind != Kind::Cloth || !flag(g, b.node, "cacheEnable", true) {
             continue;
         }
         if !st.disk.contains_key(&path) {
@@ -767,10 +767,22 @@ fn run(g: &mut Graph, s: NodeId) {
         // Particles made with the particle command are there from the start.
         for b in st.bodies.iter().filter(|b| b.kind == Kind::Particles) {
             if let Some(p) = floats(g, b.node, "startPositions") {
-                let pts: Vec<(DVec3, DVec3)> = p.chunks_exact(3).map(|c| (DVec3::new(c[0], c[1], c[2]) * mpu, DVec3::ZERO)).collect();
+                let v = floats(g, b.node, "startVelocities").unwrap_or_default();
+                let vel = |i: usize| v.get(i * 3..i * 3 + 3).map_or(DVec3::ZERO, |c| DVec3::new(c[0], c[1], c[2]) * mpu);
+                let pts: Vec<(DVec3, DVec3)> = p.chunks_exact(3).enumerate().map(|(i, c)| (DVec3::new(c[0], c[1], c[2]) * mpu, vel(i))).collect();
                 solver.add_particles_now(b.index, &pts);
                 solver.layout_now();
             }
+        }
+        // Cloth with an initial state starts there; its rest shape is still the incoming mesh's.
+        for b in st.bodies.iter().filter(|b| b.kind == Kind::Cloth) {
+            let Some(p) = floats(g, b.node, "startPositions") else { continue };
+            let v = floats(g, b.node, "startVelocities").unwrap_or_default();
+            let m = pulled(g, b.node, "geomMatrix").map_or(DMat4::IDENTITY, |v| v.as_matrix());
+            let read = |list: &[f64]| -> Vec<DVec3> { list.chunks_exact(3).map(|c| DVec3::new(c[0], c[1], c[2])).collect() };
+            let points: Vec<DVec3> = read(&p).into_iter().map(|x| m.transform_point3(x) * mpu).collect();
+            let velocities: Vec<DVec3> = read(&v).into_iter().map(|x| m.transform_vector3(x) * mpu).collect();
+            solver.start_from(b.index, &points, &velocities);
         }
         // Particles emit added here are added again, after those, in the same order and so with the same ids.
         for b in st.bodies.iter().filter(|b| b.kind == Kind::Particles) {
@@ -938,6 +950,34 @@ pub fn with_state<R>(g: &Graph, s: NodeId, f: impl FnOnce(&State) -> R) -> Optio
     let n = g.node(s)?.behavior().as_any().downcast_ref::<SolverNode>()?;
     let st = n.state.lock().unwrap();
     Some(f(&st))
+}
+
+/// Sets a body's initial state to where it is now, or with `on` off takes it away: cloth goes back to starting on its
+/// incoming mesh, particles to none at the start. False when the body isn't solved yet.
+pub(crate) fn initial_state(g: &mut Graph, body: NodeId, on: bool) -> Result<bool, aztek_ops::CommandError> {
+    let Some(sv) = crate::dyn_cmds::solver_of(g, body) else { return Ok(false) };
+    let mut values: [Vec<f64>; 2] = Default::default();
+    if on {
+        g.evaluate();
+        let mpu = metres(g, sv);
+        let cloth = kind_of(g, body) == Some(Kind::Cloth);
+        let inv = if cloth { pulled(g, body, "geomMatrix").map_or(DMat4::IDENTITY, |v| v.as_matrix()).inverse() } else { DMat4::IDENTITY };
+        let Some(node) = g.node(sv).and_then(|n| n.behavior().as_any().downcast_ref::<SolverNode>()) else { return Ok(false) };
+        let st = node.state.lock().unwrap();
+        let (Some(solver), Some(b)) = (st.solver.as_ref(), st.bodies.iter().find(|b| b.node == body)) else { return Ok(false) };
+        values[0] = crate::deform::flat(&solver.positions(b.index).iter().map(|p| inv.transform_point3(*p / mpu)).collect::<Vec<_>>());
+        values[1] = crate::deform::flat(&solver.velocities(b.index).iter().map(|v| inv.transform_vector3(*v / mpu)).collect::<Vec<_>>());
+    }
+    for (name, v) in ["startPositions", "startVelocities"].into_iter().zip(values) {
+        let Some(a) = g.node(body).and_then(|n| n.ty().attr_index(name)) else { return Ok(false) };
+        if v.is_empty() {
+            g.set_value(PlugRef::new(body, a as i32), PlugValue::Data(None))?;
+        } else {
+            crate::deform::set_floats(g, body, a, v)?;
+        }
+    }
+    invalidate(g, sv);
+    Ok(true)
 }
 
 /// Throws away the frames a body's solver keeps, so they are solved again (particle -deleteCache).

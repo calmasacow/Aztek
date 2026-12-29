@@ -1,8 +1,25 @@
-// The names the drawn icons answer to, for the Shelf Editor's icon browser. Made from icons.cpp and
+// The names the drawn icons answer to, for the Shelf Editor's icon browser. Made from icons.cpp, icons_shelf.cpp and
 // icons_more.cpp: a name added there and not here still draws, it is only missing from the browser.
 #pragma once
 
 static const char* const kIconNames[] = {
+    "air", "cache", "cloth", "collider", "emitter", "gravity", "playDyn", "rigid", "rigidPassive", "turbulence",
+    "addPoints", "arcThree", "attachSurface", "bakeAnimation", "batchCancel", "batchRender", "batchShow",
+    "bevelPlus", "birail", "centerPivot", "circularize", "clearInitialState", "cloneTarget", "clothCurrent",
+    "clothInput", "contentBrowser", "convertFrozen", "createHair", "deleteCache", "detachSurface", "disableCache",
+    "duplicateFace", "dynamicCurves", "emitFromObject", "enableCache", "eraseTarget", "extendCurve",
+    "extendSurface", "extract", "flipEdge", "freezeTransform", "ghost", "ghostEditor", "hairCurrent",
+    "hairCurrentRest", "hairRest", "hairRestFrom", "hairSelect", "hairSelectRest", "hairSelectRestEnd",
+    "hairSelectStart", "hairSelectStartEnd", "hairSelectSystem", "hairStart", "hairStartFrom", "initialState",
+    "insertIsoparm", "insertKnot", "intersectSurfaces", "keyAnimated", "lattice", "maskTarget", "matAnisotropic",
+    "matBlinn", "matLambert", "matLayered", "matOpenPbr", "matPhong", "matPhongE", "matRamp", "matShadingMap",
+    "matSurface", "matUseBackground", "materialAttributes", "mergeCenter", "motionTrail", "motionTrailEditor",
+    "nurbsCone", "nurbsCube", "nurbsCylinder", "nurbsPlane", "nurbsSphere", "nurbsTorus", "openCloseSurface",
+    "pencilCurve", "platonic", "playblast", "poleVector", "polyCollapse", "projectCurve", "rebuildSurface",
+    "reduce", "remesh", "removeCloth", "renderDiagnostics", "renderSequence", "replaceCache", "retopologize",
+    "scaleHair", "smartExtrude", "smoothTarget", "superEllipse", "svgMesh", "sweepMesh", "targetWeld", "trim",
+    "typeMesh", "unghost", "untrim", "uvAutoSeam", "uvContour", "uvCutSew", "uvCylindrical", "uvDelete", "uvGrab",
+    "uvSpherical",
     "absolute", "aimCon", "ambientLight", "ambientOcclusion", "annotationShape", "antiAlias", "areaLight", "attachCurve", "attrEditor", "autokey",
     "backface", "bevel", "bezierCurve", "blendShape", "bookmark", "boolean", "bounceLight", "bridge", "brushAmplify", "brushBulge",
     "brushFill", "brushFlatten", "brushFoamy", "brushFreeze", "brushGrab", "brushImprint", "brushKnife",

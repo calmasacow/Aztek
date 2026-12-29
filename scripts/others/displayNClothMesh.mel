@@ -1,9 +1,28 @@
-// displayNClothMesh: keeps the settings this procedure receives and passes them to the matching host operation when one
-// is present; the values stay in option variables so a later call reads them back.
+// displayNClothMesh: shows the mesh a cloth started from ("input") or the mesh it is now ("current"), for the selected
+// cloth, or for every cloth when none is selected. The cloth keeps being solved either way.
+
+proc string[] displayNClothMesh_cloths()
+{
+	string $all[] = `ls -type nCloth`;
+	string $selected[] = `ls -selection -objectsOnly`;
+	if (!size($selected))
+		return $all;
+	string $result[] = `ls -selection -type nCloth`;
+	string $history[];
+	catchQuiet($history = `listHistory $selected`);
+	for ($cloth in $all)
+		if (stringArrayContains($cloth, $history) && !stringArrayContains($cloth, $result))
+			$result[size($result)] = $cloth;
+	return $result;
+}
 
 global proc displayNClothMesh(string $mType)
 {
-    optionVar -intValue "displayNClothMesh_built" 1;
-    optionVar -stringValue "displayNClothMesh_mType" $mType;
-    optionVar -stringValue "displayNClothMesh_last" "displayNClothMesh";
+	string $cloths[] = displayNClothMesh_cloths();
+	if (!size($cloths)) {
+		warning "There is no cloth to show the meshes of.";
+		return;
+	}
+	for ($cloth in $cloths)
+		setAttr ($cloth + ".envelope") ($mType == "input" ? 0 : 1);
 }

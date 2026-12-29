@@ -9,6 +9,7 @@
 #include "themes.h"
 #include "icons.h"
 #include "panels.h"
+#include "shelftools.h"
 #include "markingmenu.h"
 #include "viewport.h"
 
@@ -1215,6 +1216,12 @@ QMenu* render_menu(QWidget* parent) {
     m->addAction(icon("renderIpr", 16), "IPR Render Current Frame", [parent] { render_ipr(parent); });
     m->addSeparator();
     m->addAction("Render Sequence...", [parent] { render_sequence_dialog(parent); });
+    m->addSeparator();
+    m->addAction(icon("batchRender", 16), "Batch Render", [] { batch_render(); });
+    m->addAction(icon("batchCancel", 16), "Cancel Batch Render", [] { cancel_batch_render(); });
+    m->addAction(icon("batchShow", 16), "Show Batch Render", [] { show_batch_render(); });
+    m->addSeparator();
+    m->addAction("Render Diagnostics", [] { exec("haroldDiagnostics"); });
     m->addSeparator();
     m->addAction(icon("renderView", 16), "Harold RenderView", [parent] { show_render_view(parent); });
     m->addAction(icon("renderSettings", 16), "Render Settings...", [parent] { show_render_settings(parent); });

@@ -459,6 +459,9 @@ fn feeds_of(inputs: &BTreeMap<PlugRef, PlugRef>, p: &PlugRef) -> Vec<PlugRef> {
 /// An input of a DAG node that nothing it computes uses: an attribute added to it, its visibility and display settings. The reference's
 /// worldMatrix doesn't depend on these, so what drives them may depend on the node. They are filled in once everything has computed.
 fn computes_nothing(ty: &NodeType, attr: i32) -> bool {
+    if ty.late_inputs.contains(&(attr as usize)) {
+        return true;
+    }
     let added = ty.attrs[attr as usize].has(flags::USER);
     (ty.dag && ((added && !ty.reads_added_attrs) || ((attr as usize) < crate::transform::DagNode::COUNT && attr as usize != Transform::PARENT_MATRIX))) || (added && ty.ignores_added_attrs)
 }
@@ -469,9 +472,23 @@ fn from_pivots(n: &Node, attr: i32) -> bool {
     attr as usize == Transform::TRANS_MINUS_ROTATE_PIVOT && n.data.ty.is_a("transform")
 }
 
-/// The plug an output mirrors (see `NodeType::mirrors`), if it is one.
-fn mirror_of(n: &Node, p: &PlugRef) -> Option<PlugRef> {
-    n.data.ty.mirrors.iter().find(|(o, _)| *o as i32 == p.attr).map(|&(_, i)| PlugRef { attr: i as i32, element: -1, component: p.component, ..*p })
+/// The plug an output mirrors (see `NodeType::mirrors` and `mirror_either`), if it is one.
+fn mirror_of(n: &Node, inputs: &BTreeMap<PlugRef, PlugRef>, p: &PlugRef) -> Option<PlugRef> {
+    let at = |i: usize| PlugRef { attr: i as i32, element: -1, component: p.component, ..*p };
+    if let Some((_, first, attr, value, other)) = n.data.ty.mirror_either.filter(|e| e.0 as i32 == p.attr) {
+        let on = n.data.int(attr) == value && inputs.contains_key(&PlugRef { component: -1, ..at(first) });
+        return Some(at(if on { first } else { other }));
+    }
+    n.data.ty.mirrors.iter().find(|(o, _)| *o as i32 == p.attr).map(|&(_, i)| at(i))
+}
+
+/// Every plug an output may mirror, whatever the node's settings are now: what orders and cycles go by.
+fn mirrors_of(n: &Node, p: &PlugRef) -> Vec<PlugRef> {
+    let at = |i: usize| PlugRef { attr: i as i32, element: -1, component: p.component, ..*p };
+    match n.data.ty.mirror_either.filter(|e| e.0 as i32 == p.attr) {
+        Some((_, a, _, _, b)) => vec![at(a), at(b)],
+        None => n.data.ty.mirrors.iter().filter(|(o, _)| *o as i32 == p.attr).map(|&(_, i)| at(i)).collect(),
+    }
 }
 
 fn pivot_plugs(p: &PlugRef) -> [PlugRef; 2] {
@@ -493,8 +510,12 @@ fn read_after(nodes: &IdMap<Box<Node>>, rel: &IdMap<Relations>, inputs: &BTreeMa
         }
         return;
     }
-    if let Some(q) = mirror_of(n, p).filter(|_| depth <= 64) {
-        return read_after(nodes, rel, inputs, &q, out, depth + 1);
+    let mirrored = mirrors_of(n, p);
+    if !mirrored.is_empty() && depth <= 64 {
+        for q in mirrored {
+            read_after(nodes, rel, inputs, &q, out, depth + 1);
+        }
+        return;
     }
     let pass = n.data.ty.attrs.get(p.attr as usize).is_some_and(passes_through);
     if !pass || depth > 64 {
@@ -535,7 +556,7 @@ fn resolve_input(nodes: &IdMap<Box<Node>>, rel: &IdMap<Relations>, inputs: &BTre
             (x, y) => PlugValue::Vec3(-(x.as_vec3() + y.as_vec3())),
         };
     }
-    if let Some(q) = mirror_of(n, p).filter(|_| depth <= 64) {
+    if let Some(q) = mirror_of(n, inputs, p).filter(|_| depth <= 64) {
         return resolve_input(nodes, rel, inputs, held, &q, depth + 1);
     }
     let a = &n.data.ty.attrs[p.attr as usize];
@@ -2877,8 +2898,9 @@ impl Graph {
                 stack.extend(pivot_plugs(&p).map(|q| (q, direct)));
                 continue;
             }
-            if let Some(q) = mirror_of(n, &p) {
-                stack.push((q, direct));
+            let mirrored = mirrors_of(n, &p);
+            if !mirrored.is_empty() {
+                stack.extend(mirrored.into_iter().map(|q| (q, direct)));
                 continue;
             }
             let a = &n.ty().attrs[p.attr as usize];
@@ -4026,7 +4048,7 @@ impl Graph {
             let mut passed = HashMap::new();
             for id in level {
                 for (_, src) in inputs_of(&self.inputs, *id) {
-                    let pass = self.nodes.get(&src.node).is_some_and(|n| from_parent(n, src.attr) || from_pivots(n, src.attr) || mirror_of(n, src).is_some() || passes_through(&n.data.ty.attrs[src.attr as usize]));
+                    let pass = self.nodes.get(&src.node).is_some_and(|n| from_parent(n, src.attr) || from_pivots(n, src.attr) || mirror_of(n, &self.inputs, src).is_some() || passes_through(&n.data.ty.attrs[src.attr as usize]));
                     if pass && !passed.contains_key(src) {
                         passed.insert(*src, resolve_input(&self.nodes, &self.rel, &self.inputs, &self.held, src, 0));
                     }
@@ -4095,6 +4117,17 @@ impl Graph {
                 *slot = v;
             } else if let Some(s) = v.scalar() {
                 slot.assign_scalar(s);
+            }
+        }
+        // What those nodes mirror, for whoever asks the node itself.
+        for &id in &plan.dirty {
+            let Some(n) = self.nodes.get(&id).filter(|n| !n.data.ty.late_inputs.is_empty()) else { continue };
+            let outs: Vec<usize> = n.data.ty.mirrors.iter().map(|m| m.0).chain(n.data.ty.mirror_either.map(|e| e.0)).collect();
+            for o in outs {
+                let v = resolve_input(&self.nodes, &self.rel, &self.inputs, &self.held, &PlugRef::new(id, o as i32), 0);
+                if let Some(n) = self.nodes.get_mut(&id) {
+                    n.data.values[o] = v;
+                }
             }
         }
         self.plans.insert(0, plan);

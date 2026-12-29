@@ -372,6 +372,16 @@ impl MatBuilder<'_, '_> {
                 let n = self.nb.node(id).unwrap_or(0);
                 Material::Flat { color: Input::Link(n, Out::Rgb), opacity: Input::c(1.0) }
             }
+            "useBackground" => {
+                if self.nb.num(id, "reflectivity", 0.8) > 0.0 {
+                    self.nb.warn(format!("{name} ({ty}): catches shadows; reflectivity not honoured"));
+                }
+                Material::ShadowMatte { shadow_color: Input::c(0.0), background: false }
+            }
+            "shadingMap" => {
+                self.nb.warn(format!("{name} ({ty}): its map colour is lit as it is, without looking the shaded colour up in it"));
+                Material::Standard(Box::new(Standard { base: Input::c(1.0), base_color: self.nb.input(id, "shadingMapColor"), specular: Input::c(0.0), ..Default::default() }))
+            }
             "aiShadowMatte" => Material::ShadowMatte { shadow_color: self.nb.input(id, "shadowColor"), background: get_b(self.nb.g, id, "background", false) },
             "aiMixShader" => {
                 let a = self.upstream_material(id, "shader1").unwrap_or(0);

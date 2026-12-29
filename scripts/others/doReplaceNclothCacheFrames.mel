@@ -34,22 +34,14 @@ global proc doReplaceNclothCacheFrames(int $timeMode, float $startTime, float $e
     if (size($objects) > 0)
         optionVar -stringValue nClothCacheReplaceObjects (stringArrayToString($objects, " "));
 
-    if (!`exists cacheFile`) {
-        warning "The cache file command is not available; the replacement is kept.";
-        return;
+    // Cloth's cache takes the frames solved again; a warning when nothing selected has one.
+    int $replaced = 0;
+    for ($object in $objects) {
+        if (`nodeType $object` != "cloth" || `getAttr ($object + ".diskCache")` == "")
+            continue;
+        dynCache -replaceFrames -startTime $startTime -endTime $endTime $object;
+        $replaced++;
     }
-    string $command = "cacheFile -refresh -replaceCachedFrame";
-    for ($object in $objects)
-        $command += ($replaceWithSimulation ? " -cacheableNode " : " -points ") + $object;
-    if ($interpType != 1) {
-        $command += " -interpStartTime " + $interpStart + " -interpEndTime " + $interpEnd
-            + " -inTangent \"" + $inTangent + "\" -outTangent \"" + $outTangent + "\"";
-        if ($interpType == 3)
-            $command += " -fileName \"" + $rename + "\"";
-    }
-    $command += " -startTime " + $startTime + " -endTime " + $endTime
-        + " -simulationRate " + $simRate + " -sampleMultiplier " + $sampleMult;
-    if ($noBackups)
-        $command += " -noBackup";
-    catchQuiet(`eval $command`);
+    if (!$replaced)
+        warning "Select cloth with a cache to replace frames in.";
 }

@@ -3331,6 +3331,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/doCreateHair.mel", include_str!("../../../../scripts/others/doCreateHair.mel")),
     ("others/doCreateNCloth.mel", include_str!("../../../../scripts/others/doCreateNCloth.mel")),
     ("others/doCreateNclothCache.mel", include_str!("../../../../scripts/others/doCreateNclothCache.mel")),
+    ("others/deleteNclothCache.mel", include_str!("../../../../scripts/others/deleteNclothCache.mel")),
     ("others/doCreateNConstraint.mel", include_str!("../../../../scripts/others/doCreateNConstraint.mel")),
     ("others/doCreatePointOnPolyConstraintArgList.mel", include_str!("../../../../scripts/others/doCreatePointOnPolyConstraintArgList.mel")),
     ("others/doCreatePoseArgList.mel", include_str!("../../../../scripts/others/doCreatePoseArgList.mel")),

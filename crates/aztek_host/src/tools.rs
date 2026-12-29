@@ -60,6 +60,8 @@ pub struct ToolState {
     pub weld_source: Option<(NodeId, Index, bool)>,
     /// 3D Cut and Sew: the mesh and the edges dragged over so far.
     pub cut_sew: Option<(NodeId, Vec<Index>)>,
+    /// 3D Grab UV: the stroke under way.
+    pub uv_grab: Option<UvGrab>,
     /// Quad Draw's and Multi-Cut's options, from the Modeling Toolkit (#140).
     pub qd: crate::tools_quad::QuadOpts,
     pub mc: crate::tools_quad::CutOpts,
@@ -80,6 +82,18 @@ pub struct ToolState {
     /// IK Handle and IK Spline Handle tools: the start joint clicked, then the end joint.
     pub ik_start: Option<NodeId>,
     pub ik_end: Option<NodeId>,
+}
+
+/// A stroke of the 3D Grab UV Tool: where on the surface it began, and how UVs change along that face.
+pub struct UvGrab {
+    mesh: NodeId,
+    face: Index,
+    at: DVec3,
+    normal: DVec3,
+    /// How much U and V rise per world unit, along the face.
+    du: DVec3,
+    dv: DVec3,
+    uv: [f64; 2],
 }
 
 /// Screen-space hit on any drawn mesh.
@@ -256,6 +270,8 @@ impl View {
             Tool::CreatePolygon => Some(self.create_polygon(core, kind, button, px, items)),
             Tool::AppendPolygon => Some(self.append_polygon(kind, button, px, items)),
             Tool::QuadDraw => Some(self.quad_draw(core, kind, button, px, mods, items)),
+            Tool::CurvePencil => Some(self.pencil(core, kind, button, px)),
+            Tool::Trim => Some(self.trim_tool(core, kind, button, px, items)),
             Tool::CutSew => Some(self.cut_sew(core, kind, button, px, mods, items)),
             Tool::Dragger => Some(self.dragger(core, kind, button, px, mods)),
             _ => None,
@@ -284,6 +300,17 @@ impl View {
                     crate::tools_quad::snap_new_points_to_live(core, shape, from);
                     let _ = core.exec_silent("undoInfo", json!({"closeChunk": true}));
                 }
+            }
+            Tool::Trim => {
+                let world: Vec<DVec3> = self.ts.cut_world.drain(..).collect();
+                self.vp.tool_points.clear();
+                let Some(shape) = self.ts.cut_mesh.take() else { return };
+                let Some(surf) = aztek_scene::surfaces::world_surface(&mut core.s.graph, shape).filter(|_| !world.is_empty()) else { return };
+                let ((u0, u1), (v0, v1)) = (surf.domain_u(), surf.domain_v());
+                let at: Vec<(f64, f64)> = world.iter().map(|p| surf.closest_point(*p)).collect();
+                let lu: Vec<f64> = at.iter().map(|p| (p.0 - u0) / (u1 - u0)).collect();
+                let lv: Vec<f64> = at.iter().map(|p| (p.1 - v0) / (v1 - v0)).collect();
+                let _ = core.exec("trim", json!({"args": [core.s.graph.path(shape)], "locatorU": lu, "locatorV": lv}));
             }
             Tool::CreatePolygon => {
                 let pts: Vec<[f64; 3]> = self.ts.cut_world.drain(..).map(|p| p.to_array()).collect();
@@ -316,6 +343,9 @@ impl View {
         self.ts.cut_world.pop();
         self.ts.dots.pop();
         self.tool_preview_clear();
+        if self.vp.tool == Tool::Trim {
+            self.vp.tool_points = self.ts.cut_world.iter().map(|p| (*p, [255, 255, 60, 255])).collect();
+        }
     }
 
     /// IK Handle Tool and IK Spline Handle Tool (#317): a click on the start joint, then one on the end joint makes the
@@ -613,6 +643,138 @@ impl View {
             }
             _ => false,
         }
+    }
+
+    /// Pencil Curve Tool: a drag draws, and the release fits a cubic through it.
+    fn pencil(&mut self, core: &mut Core, kind: i32, button: i32, px: DVec2) -> bool {
+        match kind {
+            0 if button == 1 => {
+                self.tool_preview_clear();
+                self.ts.press = Some(px);
+                self.ts.cut_world = vec![self.vp.place_point(px)];
+                true
+            }
+            1 => {
+                // A point for every few pixels drawn, so a slow hand doesn't pile them up.
+                if self.ts.press.is_some_and(|l| (px - l).length() >= 6.0) {
+                    let at = self.vp.place_point(px);
+                    if let Some(&last) = self.ts.cut_world.last() {
+                        self.vp.tool_lines.push((last, at, [255, 255, 255, 255]));
+                    }
+                    self.ts.cut_world.push(at);
+                    self.ts.press = Some(px);
+                }
+                self.ts.press.is_some()
+            }
+            2 if button == 1 => {
+                self.tool_preview_clear();
+                let Some(last) = self.ts.press.take() else { return false };
+                let mut pts: Vec<DVec3> = self.ts.cut_world.drain(..).collect();
+                if (px - last).length() >= 2.0 {
+                    pts.push(self.vp.place_point(px));
+                }
+                pts.dedup_by(|a, b| (*a - *b).length() < 1e-9);
+                if pts.len() >= 2 {
+                    let pts: Vec<[f64; 3]> = pts.iter().map(|p| p.to_array()).collect();
+                    let _ = core.exec("curve", json!({"degree": 3, "editPoint": pts}));
+                }
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// Trim Tool: the first click picks the surface, unless it is selected, the clicks after it the regions to keep; Enter trims.
+    fn trim_tool(&mut self, core: &mut Core, kind: i32, button: i32, px: DVec2, items: &[DrawItem]) -> bool {
+        if kind != 0 || button != 1 {
+            return false;
+        }
+        let on: Vec<DrawItem> = items
+            .iter()
+            .filter(|i| aztek_scene::surfaces::is_surface(&core.s.graph, i.shape) && self.ts.cut_mesh.is_none_or(|m| m == i.shape))
+            .map(|i| DrawItem { shape: i.shape, xf: i.xf, world: i.world, mesh: i.mesh.clone(), smooth: 0 })
+            .collect();
+        let Some((i, _, at)) = self.vp.raycast(&on, px) else { return false };
+        let shape = on[i].shape;
+        if self.ts.cut_mesh.is_none() {
+            if aztek_scene::nurbs_ops::curves_on(&core.s.graph, shape).is_empty() {
+                crate::script_jobs::warn("Trim: the surface has no curves on it. Project a curve on it or intersect it with another surface first.");
+                return true;
+            }
+            self.ts.cut_mesh = Some(shape);
+            // A surface selected before the click is picked already: the click marks its first region.
+            if !core.s.graph.is_selected(on[i].xf) {
+                let _ = core.exec("select", json!({"args": [core.s.graph.path(on[i].xf)], "replace": true}));
+                return true;
+            }
+        }
+        self.ts.cut_world.push(at);
+        self.vp.tool_points = self.ts.cut_world.iter().map(|p| (*p, [255, 255, 60, 255])).collect();
+        true
+    }
+
+    /// 3D Grab UV Tool: the press finds the face under the brush and how its UVs run over it.
+    pub(crate) fn uv_grab_begin(&mut self, core: &mut Core, items: &[DrawItem], px: DVec2) -> Option<UvGrab> {
+        let (i, at, _) = self.vp.brush_hit(&core.s, items, px)?;
+        let one = [DrawItem { shape: items[i].shape, xf: items[i].xf, world: items[i].world, mesh: items[i].mesh.clone(), smooth: items[i].smooth }];
+        let (_, face, _) = self.vp.raycast(&one, px)?;
+        let (m, world): (&Mesh, _) = (&one[0].mesh, one[0].world);
+        let uvs = m.corner_attrs().get::<[f32; 2]>(aztek_scene::uv_ops::UV);
+        let corners: Vec<(DVec3, DVec2)> = m
+            .face_corners(face)
+        .into_iter()
+            .map(|c| (world.transform_point3(m.position(m.corner_point(c))), uvs.get(c as usize).map_or(DVec2::ZERO, |u| DVec2::new(u[0] as f64, u[1] as f64))))
+            .collect();
+        // The fan triangle under the pointer, or the biggest when the hit is on none of them (a bent face).
+        let tris = (1..corners.len().saturating_sub(1)).map(|k| [corners[0], corners[k], corners[k + 1]]);
+        let (mut best, mut best_score) = (None, f64::NEG_INFINITY);
+        for t in tris {
+            let (e1, e2) = (t[1].0 - t[0].0, t[2].0 - t[0].0);
+            let n = e1.cross(e2);
+            let area = n.length();
+            if area < 1e-12 {
+                continue;
+            }
+            let q = at - t[0].0;
+            let (b, c) = (q.cross(e2).dot(n) / (area * area), e1.cross(q).dot(n) / (area * area));
+            let score = b.min(c).min(1.0 - b - c).min(0.0) * 1e6 + area;
+            if score > best_score {
+                best_score = score;
+                best = Some((t, n / area, b, c));
+            }
+        }
+        let (t, normal, b, c) = best?;
+        let (e1, e2) = (t[1].0 - t[0].0, t[2].0 - t[0].0);
+        let (w1, w2) = (t[1].1 - t[0].1, t[2].1 - t[0].1);
+        // Along the face, a step d is x e1 + y e2; these give x and y.
+        let twice = e1.cross(e2).dot(normal);
+        let (gx, gy) = (e2.cross(normal) / twice, normal.cross(e1) / twice);
+        let uv = t[0].1 + w1 * b + w2 * c;
+        self.vp.brush = Some((at, normal));
+        Some(UvGrab { mesh: one[0].shape, face, at, normal, du: gx * w1.x + gy * w2.x, dv: gx * w1.y + gy * w2.y, uv: uv.to_array() })
+    }
+
+    /// The drag moves the UVs the other way, so the texture under the pointer follows it.
+    pub(crate) fn uv_grab_drag(&mut self, core: &mut Core, px: DVec2) {
+        let Some(g) = &self.ts.uv_grab else { return };
+        let Some((to, eye)) = self.vp.grab_hit(px, g.at) else { return };
+        // On the face's plane under the pointer; seen edge on, the drag as it crosses the screen.
+        let facing = eye.dot(g.normal);
+        let mut d = to - g.at;
+        if facing.abs() > 0.2 {
+            let (o, ray) = self.vp.cam.ray(px, self.vp.size());
+            let den = ray.dot(g.normal);
+            if den.abs() > 1e-3 {
+                d = o + ray * ((g.at - o).dot(g.normal) / den) - g.at;
+            }
+        }
+        let call = json!({
+            "args": [components::display_path(&core.s.graph, g.mesh)], "mode": "grab", "radius": core.s.sculpt_ctx.size,
+            "center": g.at.to_array(), "face": g.face, "samples": [g.uv[0], g.uv[1], -d.dot(g.du), -d.dot(g.dv)],
+        });
+        self.vp.brush = Some((g.at + d, g.normal));
+        self.apply_preview(core, "texBrushUVs", call);
+        core.version += 1;
     }
 
     fn insert_loop(&mut self, core: &mut Core, kind: i32, button: i32, px: DVec2, items: &[DrawItem]) -> bool {

@@ -152,7 +152,7 @@ QWidget* ToolSettings::build_sculpt_page() {
         Host::get()->poke();
     };
     sculpt_tool_ = new QComboBox(w);
-    sculpt_tool_->addItems({"sculpt", "smooth", "relax", "grab", "pinch", "flatten", "foamy", "spray", "repeat", "imprint", "wax", "scrape", "fill", "knife", "smear", "bulge", "amplify", "freeze"});
+    sculpt_tool_->addItems({"sculpt", "smooth", "relax", "grab", "pinch", "flatten", "foamy", "spray", "repeat", "imprint", "wax", "scrape", "fill", "knife", "smear", "bulge", "amplify", "freeze", "grabUV", "smoothTarget", "cloneTarget", "maskTarget", "eraseTarget"});
     connect(sculpt_tool_, &QComboBox::currentTextChanged, this, [set](const QString& t) { set("sculptTool", t); });
     form->addRow("Brush:", sculpt_tool_);
     sculpt_size_ = slider_row(form, "Size:", 0.001, 20.0, 0.05, [set](double x) { set("size", x); });
@@ -163,6 +163,11 @@ QWidget* ToolSettings::build_sculpt_page() {
     sculpt_sym_ = new QCheckBox("Symmetry across X", w);
     connect(sculpt_sym_, &QCheckBox::toggled, this, [set](bool on) { set("symmetry", on); });
     form->addRow("", sculpt_sym_);
+    auto* source = new QLineEdit(w);
+    source->setPlaceholderText("the first other target");
+    source->setToolTip("Clone Target: the blend shape target it copies from");
+    connect(source, &QLineEdit::editingFinished, this, [set, source] { set("cloneSource", source->text().trimmed()); });
+    form->addRow("Clone Source:", source);
     auto* clear = new QPushButton("Unfreeze All", w);
     connect(clear, &QPushButton::clicked, this, [] { exec_quiet("sculptMeshCacheCtx", QJsonObject{{"edit", true}, {"clearFreeze", true}}); });
     form->addRow("", clear);

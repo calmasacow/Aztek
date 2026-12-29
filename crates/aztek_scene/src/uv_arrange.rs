@@ -1270,6 +1270,13 @@ fn brush(s: &mut Session, a: &Args) -> CmdResult {
         "pin" | "unpin" => "Pin UVs",
         o => fail!("texBrushUVs: -mode is grab, pinch, smear, smooth, optimize, unfold, pin or unpin, not {o}"),
     };
+    // -center: the brush sits on the surface, so the radius and falloff are world distances from it, and only the
+    // shell of -face moves.
+    let center = a.vec3("center").map(glam::DVec3::from_array);
+    if center.is_some() && mode != "grab" {
+        fail!("texBrushUVs: -center is for -mode grab");
+    }
+    let shell_face = a.int("face", -1);
     let falloff = |d: f64| {
         let x = (d / radius).min(1.0);
         let w = 1.0 - x * x;
@@ -1311,6 +1318,15 @@ fn brush(s: &mut Session, a: &Args) -> CmdResult {
         let value = if values.len() == 1 { serde_json::json!(values[0]) } else { serde_json::json!(values) };
         return s.run("polyPinUV", serde_json::json!({"args": names, "value": value}));
     }
+    let mut center_local: Option<(glam::DMat4, glam::DVec3, Vec<glam::DVec3>)> = None;
+    if let Some(c) = center {
+        let mut targets = uv_ops::targets(s, a, "texBrushUVs")?;
+        let (Some((mesh, _)), true) = (targets.pop_first(), targets.is_empty()) else { fail!("texBrushUVs: -center works on one mesh") };
+        // Where the points are drawn, so a deformed mesh is measured as it looks.
+        let points = s.graph.value(&crate::plug::PlugRef::new(mesh, crate::mesh_nodes::MeshNode::OUT_MESH as i32)).ok().and_then(|v| v.as_mesh().map(|m| m.positions().to_vec()));
+        let xf = crate::dag::transform_of(&s.graph, mesh);
+        center_local = Some((crate::rig::world(&mut s.graph, xf), c, points.unwrap_or_default()));
+    }
     each(s, a, "texBrushUVs", label, "polyTweakUV", |m, _t, tp| {
         let n = tp.maps.len();
         let pinned: Vec<bool> = {
@@ -1334,8 +1350,19 @@ fn brush(s: &mut Session, a: &Args) -> CmdResult {
                 // The UVs under the brush where the stroke began, carried the whole way.
                 let start = DVec2::new(samples[0][0], samples[0][1]);
                 let total: DVec2 = samples.iter().map(|x| DVec2::new(x[2], x[3])).sum();
+                if let Some((world, c, points)) = &center_local {
+                    let shell = tp.face_shell.get(shell_face.max(0) as usize).copied().filter(|_| shell_face >= 0);
+                    for (i, cs) in tp.maps.iter().enumerate() {
+                        let p = m.corner_point(cs[0]);
+                        if pinned[i] || shell.is_some_and(|sh| tp.face_shell.get(m.corner_face(cs[0]) as usize) != Some(&sh)) {
+                            continue;
+                        }
+                        let at = points.get(p as usize).copied().unwrap_or_else(|| m.position(p));
+                        pos[i] += total * falloff((world.transform_point3(at) - *c).length());
+                    }
+                }
                 for i in 0..n {
-                    if !pinned[i] {
+                    if center_local.is_none() && !pinned[i] {
                         let w = falloff((pos[i] - start).length());
                         pos[i] += total * w;
                     }
@@ -1524,6 +1551,8 @@ pub fn register_more(c: &mut Commands<Session>) {
             .flag(f("mode", "m", S, "grab, pinch, smear, smooth, optimize, unfold, pin or unpin.").choices(&["grab", "pinch", "smear", "smooth", "optimize", "unfold", "pin", "unpin"]))
             .flag(f("radius", "r", Fl, "The brush's radius in UV units (0.05)."))
             .flag(f("strength", "st", Fl, "0 to 1 (1)."))
+            .flag(f("center", "c", ArgType::Vec3, "Grab on the surface: the brush's world centre, with -radius in world units."))
+            .flag(f("face", "fa", I, "With -center, the face the brush sits on: only its shell moves."))
             .flag(f("samples", "sm", ArgType::List, "The stroke: u v du dv for each step.")),
     );
     c.register(poly_flag(Cmd::new("polyRotateUVsByVertex", "Cycle: each face's UVs move on one corner round it. Returns the nodes.", cycle_uvs)));

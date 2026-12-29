@@ -113,6 +113,7 @@ fn body_file() -> Vec<AttrDef> {
         s("diskCache", "dkc", "A cache file the body plays from instead of being solved, where it has the frame."),
         s("fileType", "fty", "The type the node had in the file it was read from, when that was another system's."),
         s("fileAttributes", "fat", "What the file set on it that is not used here, kept to be written back."),
+        b("cacheEnable", "cen", true, "Off: the cache is kept and not played; the body is solved."),
     ]
 }
 
@@ -160,6 +161,8 @@ pub(crate) fn register_cloth(gf: Arc<NodeType>) {
         data_attr("inputAttractPerVertex", "iapv", "Per point attraction to the incoming mesh, painted."),
         data_attr("massPerVertex", "mpv", "Per point mass scale, painted."),
         data_attr("pinPerVertex", "pnpv", "Per point pins: 1 follows the incoming mesh exactly."),
+        data_attr("startPositions", "spns", "The initial state: where each point starts, x y z each in the mesh's space. Empty, the incoming mesh."),
+        data_attr("startVelocities", "svls", "The initial state's velocities, units a second."),
     ]);
     own.extend(resolve_attrs());
     own.extend(body_file());
@@ -239,6 +242,7 @@ pub(crate) fn register_types() {
             s("creationExpression", "cexp", "Run once for each new particle."),
             s("runtimeExpression", "rexp", "Run for each particle every frame."),
             data_attr("startPositions", "spns", "Particles made with the particle command, there from the start: x y z each."),
+            data_attr("startVelocities", "svls", "Their velocities at the start, units a second."),
             out_int("count", "cnt", "How many particles there are."),
         ]);
         // Collision events (the event command): one element of each array per event.
@@ -447,7 +451,10 @@ impl NodeBehavior for ClothNode {
         let oos = d.ty().attr_index("outOfSimulation");
         match out {
             Some(o) if o.points.len() == input.point_capacity() as usize => {
-                d.set_output(OUT, PlugValue::Mesh(Some(Arc::new(input.with_positions(o.points.to_vec())))));
+                // The envelope shows the incoming mesh, the solved one or a blend; the solve goes on either way.
+                let env = d.ty().attr_index("envelope").map_or(1.0, |a| d.float(a)).clamp(0.0, 1.0);
+                let points = if env < 1.0 { input.positions().iter().zip(o.points.iter()).map(|(i, p)| i.lerp(*p, env)).collect() } else { o.points.to_vec() };
+                d.set_output(OUT, PlugValue::Mesh(Some(Arc::new(input.with_positions(points)))));
                 if let Some(a) = oos {
                     d.set_output(a, PlugValue::Int(o.weights.iter().filter(|&&w| w < 1.0).count() as i64));
                 }

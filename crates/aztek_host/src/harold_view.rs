@@ -122,10 +122,12 @@ pub extern "C" fn aztek_render_batch(argc: i32, argv: *const *const c_char) -> i
         set(&mut s, "defaultHaroldRenderOptions.AASamples", json!(n));
     }
     if let Some(d) = &dir {
-        // The output folder by way of the prefix: an absolute prefix keeps it.
+        // The output folder by way of the prefix. A prefix that is a whole path stays as it is.
         let (_, common, _) = aztek_scene::harold::settings::read(&mut s.graph, &mut Vec::new());
         let p = if common.prefix.is_empty() { "<Scene>".to_string() } else { common.prefix };
-        set(&mut s, "defaultRenderGlobals.imageFilePrefix", json!(format!("{}/{p}", d.trim_end_matches('/'))));
+        if !aztek_scene::harold::settings::is_whole_path(&p) {
+            set(&mut s, "defaultRenderGlobals.imageFilePrefix", json!(format!("{}/{p}", d.trim_end_matches('/'))));
+        }
     }
     let fps = aztek_scene::anim::fps();
     let frames: Vec<f64> = match (start, end) {

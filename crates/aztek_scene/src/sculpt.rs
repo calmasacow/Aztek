@@ -27,15 +27,65 @@ pub struct SculptCtx {
     pub frozen: HashMap<NodeId, Vec<f32>>,
     /// The mesh's own symmetry, for this stroke: its plane rather than the object's YZ.
     pub mirror: Option<aztek_geo::symmetry::SymmetrySpec>,
+    /// Clone Target: the target copied from, by name; empty takes the first other one.
+    pub clone_source: String,
+    /// The target brushes' points, for this stroke.
+    pub target: Option<std::sync::Arc<TargetPoints>>,
 }
 
 impl Default for SculptCtx {
     fn default() -> Self {
-        SculptCtx { tool: "sculpt".into(), size: 1.0, strength: 0.25, invert: false, symmetry: false, mirror: None, frozen: HashMap::new() }
+        SculptCtx { tool: "sculpt".into(), size: 1.0, strength: 0.25, invert: false, symmetry: false, mirror: None, frozen: HashMap::new(), clone_source: String::new(), target: None }
     }
 }
 
-pub const TOOLS: &[&str] = &["sculpt", "smooth", "relax", "grab", "pinch", "flatten", "foamy", "spray", "repeat", "imprint", "wax", "scrape", "fill", "knife", "smear", "bulge", "amplify", "freeze"];
+pub const TOOLS: &[&str] = &["sculpt", "smooth", "relax", "grab", "pinch", "flatten", "foamy", "spray", "repeat", "imprint", "wax", "scrape", "fill", "knife", "smear", "bulge", "amplify", "freeze", "grabUV", "smoothTarget", "cloneTarget", "maskTarget", "eraseTarget"];
+
+/// The brushes that work on the blend shape target being edited.
+pub fn is_target_brush(tool: &str) -> bool {
+    tool.ends_with("Target")
+}
+
+/// What those brushes need for one stroke: the points with none of the target, and the target cloned from.
+#[derive(Debug, Clone, Default)]
+pub struct TargetPoints {
+    pub without: Vec<DVec3>,
+    pub clone: Vec<DVec3>,
+}
+
+/// The target points for a stroke on `mesh`, or why there are none.
+pub fn target_points(s: &mut Session, mesh: NodeId) -> CmdResult<TargetPoints> {
+    let from = s.sculpt_ctx.clone_source.clone();
+    let Some(t) = crate::deform_blend::edited_target(&mut s.graph, mesh, Some(&from)) else {
+        fail!("The target brushes work on a blend shape target being edited: turn on Edit for one in the Shape Editor");
+    };
+    if s.sculpt_ctx.tool == "cloneTarget" && t.clone.is_empty() {
+        fail!("Clone Target: there is no other target to clone from");
+    }
+    Ok(TargetPoints { without: t.without, clone: t.clone })
+}
+
+/// A dab of the Mask Target brush: the target shows less where it passes, or more again with Ctrl.
+pub fn mask_target(s: &mut Session, mesh: NodeId, m: &Mesh, world: &DMat4, center: DVec3, unmask: bool) -> CmdResult<usize> {
+    let Some(t) = crate::deform_blend::edited_target(&mut s.graph, mesh, None) else {
+        fail!("The target brushes work on a blend shape target being edited: turn on Edit for one in the Shape Editor");
+    };
+    let mut w = crate::deform_blend::edited_mask(&s.graph, &t);
+    let mut n = 0;
+    for p in 0..m.point_capacity().min(w.len() as u32) {
+        let d = (world.transform_point3(m.position(p)) - center).length();
+        if m.point_valid(p) && d < s.sculpt_ctx.size {
+            let by = falloff(d / s.sculpt_ctx.size) * s.sculpt_ctx.strength;
+            let x = &mut w[p as usize];
+            *x = if unmask { *x + (1.0 - *x) * by } else { *x * (1.0 - by) };
+            n += 1;
+        }
+    }
+    if n > 0 {
+        crate::deform_blend::set_edited_mask(&mut s.graph, mesh, &t, w)?;
+    }
+    Ok(n)
+}
 
 /// A smooth falloff: 1 at the centre, 0 at the rim.
 fn falloff(t: f64) -> f64 {
@@ -45,6 +95,29 @@ fn falloff(t: f64) -> f64 {
         let u = 1.0 - t * t;
         u * u * (3.0 - 2.0 * u).max(0.0)
     }
+}
+
+/// Convert to Frozen: the points of the selected components freeze, on every mesh they are on.
+fn freeze_selection(s: &mut Session) -> CmdResult<()> {
+    let names: Vec<Value> = s.run("ls", json!({"selection": true}))?.as_array().cloned().unwrap_or_default().into_iter().filter(|n| n.as_str().is_some_and(|t| t.ends_with(']'))).collect();
+    let points = if names.is_empty() { Value::Null } else { s.run("polyListComponentConversion", json!({"args": names, "toVertex": true}))? };
+    let points = points.as_array().cloned().unwrap_or_default();
+    if points.is_empty() {
+        fail!("sculptMeshCacheCtx: select vertices, edges, faces or UVs to freeze");
+    }
+    let flat = s.run("ls", json!({"args": points, "flatten": true}))?;
+    for name in flat.as_array().into_iter().flatten().filter_map(Value::as_str) {
+        let Some((obj, rest)) = name.rsplit_once(".vtx[") else { continue };
+        let Ok(i) = rest.trim_end_matches(']').parse::<usize>() else { continue };
+        let Some(id) = s.graph.find(obj)? else { continue };
+        let Some(shape) = components::as_mesh(&s.graph, id) else { continue };
+        let fr = s.sculpt_ctx.frozen.entry(shape).or_default();
+        if fr.len() <= i {
+            fr.resize(i + 1, 0.0);
+        }
+        fr[i] = 1.0;
+    }
+    Ok(())
 }
 
 fn neighbour_average(m: &Mesh, pos: &[DVec3], p: u32) -> Option<DVec3> {
@@ -175,6 +248,21 @@ fn dab_one(pos: &mut [DVec3], base: &[DVec3], m: &Mesh, center: DVec3, normal: D
             "repeat" => normal * step * (0.5 + 0.5 * (here.dot(DVec3::ONE) * 8.0 / radius).sin()) * w,
             // Away from the neighbours' average: details stand out.
             "amplify" => (here - neighbour_average(m, pos, p).unwrap_or(here)) * strength * w * sign,
+            // The target alone: smoother, gone, or another's.
+            "smoothTarget" | "eraseTarget" | "cloneTarget" => match ctx.target.as_deref().and_then(|t| Some((t, *t.without.get(p as usize)?))) {
+                Some((t, without)) => {
+                    let goal = match tool {
+                        "smoothTarget" => {
+                            let rest_mean = neighbour_average(m, &t.without, p).unwrap_or(without);
+                            without + neighbour_average(m, pos, p).map_or(here - without, |mean| mean - rest_mean)
+                        }
+                        "cloneTarget" => without + t.clone.get(p as usize).copied().unwrap_or(DVec3::ZERO),
+                        _ => without,
+                    };
+                    (goal - here) * strength * w
+                }
+                None => DVec3::ZERO,
+            },
             _ => DVec3::ZERO,
         };
         pos[p as usize] = here + delta;
@@ -216,7 +304,8 @@ pub fn register(c: &mut Commands<Session>) {
         Cmd::new(
             "sculptMeshCacheCtx",
             "The sculpting tools' settings. -st the brush (sculpt, smooth, relax, grab, pinch, flatten, foamy, spray, repeat, imprint, wax, \
-             scrape, fill, knife, smear, bulge, amplify, freeze), -sz size, -str strength, -inv invert, -sym symmetry, -q to ask. \
+             scrape, fill, knife, smear, bulge, amplify, freeze; grabUV moves UVs; smoothTarget, cloneTarget, maskTarget and eraseTarget work \
+             on the blend shape target being edited), -sz size, -str strength, -inv invert, -sym symmetry, -q to ask. \
              -cf clears the freeze.",
             |s, a| {
                 let asked = |n: &str| a.bool(n) || a.get("queried").and_then(Value::as_array).is_some_and(|q| q.iter().any(|x| x == n));
@@ -233,6 +322,9 @@ pub fn register(c: &mut Commands<Session>) {
                     }
                     if asked("invert") {
                         return Ok(json!(c.invert));
+                    }
+                    if asked("cloneSource") {
+                        return Ok(json!(c.clone_source));
                     }
                     if asked("symmetry") {
                         return Ok(json!(c.symmetry));
@@ -257,8 +349,14 @@ pub fn register(c: &mut Commands<Session>) {
                 if a.has("symmetry") {
                     s.sculpt_ctx.symmetry = a.bool("symmetry");
                 }
+                if a.has("cloneSource") {
+                    s.sculpt_ctx.clone_source = a.string("cloneSource", "");
+                }
                 if a.bool("clearFreeze") {
                     s.sculpt_ctx.frozen.clear();
+                }
+                if a.bool("freezeSelection") {
+                    freeze_selection(s)?;
                 }
                 Ok(Value::Null)
             },
@@ -270,6 +368,8 @@ pub fn register(c: &mut Commands<Session>) {
         .flag(f("strength", "str", ArgType::Float, "Strength, 0 to 1."))
         .flag(f("invert", "inv", ArgType::Bool, "Push the other way."))
         .flag(f("symmetry", "sym", ArgType::Bool, "Mirror across the object's YZ plane."))
+        .flag(f("freezeSelection", "fs", ArgType::Bool, "Freeze the points of the selected components."))
+        .flag(f("cloneSource", "cs", ArgType::String, "Clone Target: the target copied from; empty for the first other one."))
         .flag(f("clearFreeze", "cf", ArgType::Bool, "Unfreeze everything."))
         .flag(f("query", "q", ArgType::Bool, "Query mode."))
         .flag(f("edit", "e", ArgType::Bool, "Edit mode."))
@@ -291,7 +391,7 @@ pub fn register(c: &mut Commands<Session>) {
                 let Some(m) = crate::modifiers::cage(&mut s.graph, shape) else { fail!("sculptStamp: no mesh") };
                 let xf = crate::dag::transform_of(&s.graph, shape);
                 let world = crate::rig::world(&mut s.graph, xf);
-                let ctx = s.sculpt_ctx.clone();
+                let mut ctx = s.sculpt_ctx.clone();
                 let nrm = a.vec3("normal").map(DVec3::from_array).unwrap_or(DVec3::Y);
                 let drag = a.vec3("drag").map(DVec3::from_array).unwrap_or(DVec3::ZERO);
                 let center = DVec3::from_array(at);
@@ -301,6 +401,12 @@ pub fn register(c: &mut Commands<Session>) {
                     paint_freeze(&mut fr, &m, &world, center, &ctx, a.bool("invert"));
                     s.sculpt_ctx.frozen.insert(shape, fr);
                     return Ok(json!(0));
+                }
+                if ctx.tool == "maskTarget" {
+                    return Ok(json!(mask_target(s, shape, &m, &world, center, a.bool("invert"))?));
+                }
+                if is_target_brush(&ctx.tool) {
+                    ctx.target = Some(std::sync::Arc::new(target_points(s, shape)?));
                 }
                 let mut pos = m.positions().to_vec();
                 let base = pos.clone();

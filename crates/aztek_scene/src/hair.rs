@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use aztek_geo::nurbs::NurbsCurve;
-use aztek_ops::{fail, Args, CmdResult, CommandDef, Commands};
+use aztek_ops::{fail, ArgType, Args, CmdResult, CommandDef, Commands};
 use glam::DVec3;
 use serde_json::{json, Value};
 
@@ -50,6 +50,7 @@ const H_DRAG: usize = Shape::COUNT + 9;
 const H_GRAVITY: usize = Shape::COUNT + 10;
 const H_SUBSTEPS: usize = Shape::COUNT + 11;
 const H_ITERATIONS: usize = Shape::COUNT + 12;
+const H_REST: usize = Shape::COUNT + 13;
 
 fn hair_attrs() -> Vec<AttrDef> {
     vec![
@@ -66,6 +67,7 @@ fn hair_attrs() -> Vec<AttrDef> {
         float_attr("gravity", "grv", 9.8, "Gravity, scene units a second squared, down Y."),
         AttrDef { name: "substeps".into(), short_name: "sbs".into(), ty: PlugType::Int, default_value: PlugValue::Int(4), flags: IN, doc: "Steps a frame.".into(), ..Default::default() },
         AttrDef { name: "iterations".into(), short_name: "itr".into(), ty: PlugType::Int, default_value: PlugValue::Int(8), flags: IN, doc: "Constraint passes a step.".into(), ..Default::default() },
+        array(curves::curve_attr("inputRest", "irs", HIDDEN_IN, "Each follicle's rest curve, for the lengths and bends its strand keeps; none, the start curve.")),
     ]
 }
 
@@ -98,13 +100,14 @@ struct Settings {
 
 /// Moves a strand from where it was to the next frame. `from` and `to` are its start curve at the frame before and
 /// this one: the locked points ride between them.
-fn step(s: &mut Strand, from: &[DVec3], to: &[DVec3], lock: i64, k: &Settings, dt: f64) {
+/// `shape` is the curve whose lengths and bends it keeps.
+fn step(s: &mut Strand, from: &[DVec3], to: &[DVec3], shape: &[DVec3], lock: i64, k: &Settings, dt: f64) {
     let n = s.pos.len().min(to.len()).min(from.len());
     if n == 0 {
         return;
     }
-    let rest: Vec<f64> = (1..n).map(|i| (to[i] - to[i - 1]).length()).collect();
-    let rest2: Vec<f64> = (2..n).map(|i| (to[i] - to[i - 2]).length()).collect();
+    let rest: Vec<f64> = (1..n).map(|i| (shape[i] - shape[i - 1]).length()).collect();
+    let rest2: Vec<f64> = (2..n).map(|i| (shape[i] - shape[i - 2]).length()).collect();
     let pinned = |i: usize| (lock == 1 || lock == 3) && i == 0 || (lock == 2 || lock == 3) && i + 1 == n;
     let h = dt / k.substeps as f64;
     // Resistances 0 to 10 and more map to how much of the error each pass takes.
@@ -171,6 +174,7 @@ impl NodeBehavior for HairSystem {
         let locks: BTreeMap<i32, i64> = d.elements(H_LOCK).iter().map(|(k, v)| (*k, v.scalar().unwrap_or(1.0) as i64)).collect();
         let lock_of = |k: i32| locks.get(&k).copied().unwrap_or(1);
         let starts: Vec<Vec<DVec3>> = inputs.iter().map(|(_, c)| c.as_ref().map(|c| c.cvs.clone()).unwrap_or_default()).collect();
+        let rests: BTreeMap<i32, Vec<DVec3>> = d.elements(H_REST).iter().filter_map(|(k, v)| curves::curve_value(v).map(|c| (*k, c.cvs.clone()))).collect();
         let write = |d: &mut NodeData, strands: &[Vec<DVec3>]| {
             let els: Vec<(i32, PlugValue)> = inputs
                 .iter()
@@ -201,6 +205,7 @@ impl NodeBehavior for HairSystem {
         key.extend([k.substeps as u64, k.iterations as u64]);
         key.extend(inputs.iter().map(|(i, _)| (*i as u64) << 32 | lock_of(*i) as u64));
         key.extend(starts.iter().map(|s| s.len() as u64));
+        key.extend(rests.iter().flat_map(|(k, r)| std::iter::once(*k as u64).chain(r.iter().flat_map(|p| p.to_array()).map(f64::to_bits))));
         if key != self.key {
             self.frames.clear();
             self.key = key;
@@ -231,7 +236,8 @@ impl NodeBehavior for HairSystem {
                     let a: Vec<DVec3> = was.iter().zip(now).map(|(p, q)| *p + (*q - *p) * t0).collect();
                     let b: Vec<DVec3> = was.iter().zip(now).map(|(p, q)| *p + (*q - *p) * t1).collect();
                     let lock = lock_of(inputs[i].0);
-                    step(s, &a, &b, lock, &k, dt);
+                    let shape = rests.get(&inputs[i].0).filter(|r| r.len() == now.len()).unwrap_or(now);
+                    step(s, &a, &b, shape, lock, &k, dt);
                     s.target = if n + 1 == steps { now.clone() } else { was };
                 }
             }
@@ -319,6 +325,33 @@ fn make_curves_dynamic(s: &mut Session, a: &Args) -> CmdResult {
     }
     s.graph.open_chunk("Make Curves Dynamic");
     let r = (|| -> CmdResult {
+        let mut hair = System::open(s, system)?;
+        for c in curves_in {
+            let curve_shape = s.graph.path(c);
+            let curve_t = s.graph.path(crate::dag::transform_of(&s.graph, c));
+            let (ft, fs) = hair.follicle(s)?;
+            // The start curve goes under its follicle, keeping where it is, as the reference puts it.
+            let _ = run(s, "parent", json!({"args": [curve_t, ft]}));
+            let curve_shape = s.graph.find(&curve_shape)?.map(|id| s.graph.path(id)).unwrap_or(curve_shape);
+            hair.attach(s, &fs, &curve_shape)?;
+        }
+        Ok(json!([hair.shape]))
+    })();
+    s.graph.close_chunk();
+    r
+}
+
+/// A hair system being filled: its shape, the groups its follicles and output curves go in, and its next free strand.
+struct System {
+    shape: String,
+    follicles: String,
+    outputs: String,
+    next: i32,
+}
+
+impl System {
+    /// The system given, or a new one.
+    fn open(s: &mut Session, system: Option<NodeId>) -> CmdResult<System> {
         let (hs_shape, hs_name) = match system {
             Some(h) => {
                 let t = crate::dag::transform_of(&s.graph, h);
@@ -341,29 +374,139 @@ fn make_curves_dynamic(s: &mut Session, a: &Args) -> CmdResult {
         };
         let follicles = group(s, format!("{hs_name}Follicles"))?;
         let outputs = group(s, format!("{hs_name}OutputCurves"))?;
-        let hs_id = s.graph.find(&hs_shape)?.ok_or_else(|| aztek_ops::CommandError::new("makeCurvesDynamic: the hair system went"))?;
-        let mut next = s.graph.node(hs_id).map(|n| n.data().elements(H_INPUT).iter().map(|(k, _)| *k + 1).max().unwrap_or(0)).unwrap_or(0);
-        for c in curves_in {
-            let curve_shape = s.graph.path(c);
-            let curve_t = s.graph.path(crate::dag::transform_of(&s.graph, c));
-            let fname = unique(&s.graph, "follicle");
-            let ft = first_name(&run(s, "createNode", json!({"args": ["transform"], "name": fname, "parent": follicles}))?);
-            let fs = first_name(&run(s, "createNode", json!({"args": [crate::nurbs_nodes::FOLLICLE], "name": fname.replace("follicle", "follicleShape"), "parent": ft}))?);
-            // The start curve goes under its follicle, keeping where it is, as the reference puts it.
-            let _ = run(s, "parent", json!({"args": [curve_t, ft]}));
-            let curve_shape = s.graph.find(&curve_shape)?.map(|id| s.graph.path(id)).unwrap_or(curve_shape);
-            run(s, "connectAttr", json!({"args": [format!("{curve_shape}.worldSpace"), format!("{fs}.startPosition")]}))?;
-            run(s, "connectAttr", json!({"args": [format!("{fs}.outHair"), format!("{hs_shape}.inputHair[{next}]")]}))?;
-            run(s, "connectAttr", json!({"args": [format!("{fs}.pointLock"), format!("{hs_shape}.inputHairPin[{next}]")]}))?;
-            run(s, "connectAttr", json!({"args": [format!("{hs_shape}.outputHair[{next}]"), format!("{fs}.currentPosition")]}))?;
-            run(s, "setAttr", json!({"args": [format!("{fs}.pointLock"), 1]}))?;
-            let oname = unique(&s.graph, "curve");
-            let ot = first_name(&run(s, "createNode", json!({"args": ["transform"], "name": oname, "parent": outputs}))?);
-            let os = first_name(&run(s, "createNode", json!({"args": [curves::SHAPE_TYPE], "name": format!("{oname}Shape"), "parent": ot}))?);
-            run(s, "connectAttr", json!({"args": [format!("{fs}.outCurve"), format!("{os}.create")]}))?;
-            next += 1;
+        let hs_id = s.graph.find(&hs_shape)?.ok_or_else(|| aztek_ops::CommandError::new("the hair system went"))?;
+        let next = s.graph.node(hs_id).map(|n| n.data().elements(H_INPUT).iter().map(|(k, _)| *k + 1).max().unwrap_or(0)).unwrap_or(0);
+        Ok(System { shape: hs_shape, follicles, outputs, next })
+    }
+
+    /// A new follicle: its transform and shape.
+    fn follicle(&self, s: &mut Session) -> CmdResult<(String, String)> {
+        let fname = unique(&s.graph, "follicle");
+        let ft = first_name(&run(s, "createNode", json!({"args": ["transform"], "name": fname, "parent": self.follicles}))?);
+        let fs = first_name(&run(s, "createNode", json!({"args": [crate::nurbs_nodes::FOLLICLE], "name": fname.replace("follicle", "follicleShape"), "parent": ft}))?);
+        Ok((ft, fs))
+    }
+
+    /// Joins a follicle and its start curve to the system, and makes the curve that shows the strand as it moves.
+    fn attach(&mut self, s: &mut Session, fs: &str, curve_shape: &str) -> CmdResult<()> {
+        let (hs, next) = (&self.shape, self.next);
+        for (from, to) in [
+            (format!("{curve_shape}.worldSpace"), format!("{fs}.startPosition")),
+            (format!("{fs}.outHair"), format!("{hs}.inputHair[{next}]")),
+            (format!("{fs}.pointLock"), format!("{hs}.inputHairPin[{next}]")),
+            (format!("{fs}.outRest"), format!("{hs}.inputRest[{next}]")),
+            (format!("{hs}.outputHair[{next}]"), format!("{fs}.currentPosition")),
+        ] {
+            run(s, "connectAttr", json!({"args": [from, to]}))?;
         }
-        Ok(json!([hs_shape]))
+        run(s, "setAttr", json!({"args": [format!("{fs}.pointLock"), 1]}))?;
+        let oname = unique(&s.graph, "curve");
+        let ot = first_name(&run(s, "createNode", json!({"args": ["transform"], "name": oname, "parent": self.outputs}))?);
+        let os = first_name(&run(s, "createNode", json!({"args": [curves::SHAPE_TYPE], "name": format!("{oname}Shape"), "parent": ot}))?);
+        run(s, "connectAttr", json!({"args": [format!("{fs}.outCurve"), format!("{os}.create")]}))?;
+        self.next += 1;
+        Ok(())
+    }
+}
+
+/// A number from 0 to 1 that depends only on where it is asked for, so making the same hair twice gives the same hair.
+fn scatter(i: u64) -> f64 {
+    let mut x = i.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    x = (x ^ (x >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    x = (x ^ (x >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    ((x ^ (x >> 31)) >> 11) as f64 / (1u64 << 53) as f64
+}
+
+/// Create Hair: a grid of follicles over each surface, each with a start curve standing on it and a dynamic curve.
+fn create_hair(s: &mut Session, a: &Args) -> CmdResult {
+    enum Skin {
+        Mesh(NodeId),
+        Surface(NodeId),
+    }
+    let mut names = a.named();
+    if names.is_empty() {
+        names = s.graph.selection().iter().map(|&id| s.graph.path(id)).collect();
+    }
+    let (mut skins, mut system) = (Vec::new(), None);
+    for n in &names {
+        let Some(id) = s.graph.find(n)? else { fail!("createHairSystem: no object {n}") };
+        let shapes = crate::dag::shapes(&s.graph, id, false);
+        let is = |id: NodeId, ty: &str| s.graph.node(id).is_some_and(|x| x.ty().name == ty);
+        let all = || std::iter::once(id).chain(shapes.iter().copied());
+        if let Some(h) = hair_shape_of(&s.graph, id) {
+            system = Some(h);
+        } else if let Some(m) = all().find(|&x| is(x, "mesh")) {
+            skins.push(Skin::Mesh(m));
+        } else if let Some(m) = all().find(|&x| is(x, crate::surfaces::SHAPE_TYPE)) {
+            skins.push(Skin::Surface(m));
+        }
+    }
+    if skins.is_empty() {
+        fail!("createHairSystem: select a mesh with UVs or a NURBS surface");
+    }
+    let (us, vs) = (a.int("uCount", 8).clamp(1, 200), a.int("vCount", 8).clamp(1, 200));
+    let points = a.int("pointsPerHair", 10).clamp(2, 200) as usize;
+    let (length, random) = (a.float("length", 5.0), a.float("randomization", 0.0).clamp(0.0, 1.0));
+    let (bounded, passive, still) = (a.bool("edgeBounded"), a.int("passiveFill", 0).max(0), a.bool("static"));
+    s.graph.open_chunk("Create Hair");
+    let r = (|| -> CmdResult {
+        let mut hair = System::open(s, system)?;
+        let mut made = 0;
+        for skin in skins {
+            let (path, plugs) = match skin {
+                Skin::Mesh(m) => (s.graph.path(m), ("outMesh", "inputMesh")),
+                Skin::Surface(m) => (s.graph.path(m), ("local", "inputSurface")),
+            };
+            let mesh = match skin {
+                Skin::Mesh(m) => crate::components::mesh_of(&mut s.graph, m),
+                Skin::Surface(_) => None,
+            };
+            for i in 0..us {
+                for j in 0..vs {
+                    let along = |k: i64, n: i64| if bounded && n > 1 { k as f64 / (n - 1) as f64 } else { (k as f64 + 0.5) / n as f64 };
+                    let seed = (i * vs + j) as u64 * 4;
+                    let shake = |k: u64, n: i64| if random > 0.0 { (scatter(seed + k) - 0.5) * random / n as f64 } else { 0.0 };
+                    let u = (along(i, us) + shake(0, us)).clamp(0.0, 1.0);
+                    let v = (along(j, vs) + shake(1, vs)).clamp(0.0, 1.0);
+                    if let Skin::Mesh(_) = skin {
+                        // A UV no face has grows nothing.
+                        if !mesh.as_ref().is_some_and(|m| crate::nurbs_nodes::mesh_has_uv(m, u, v)) {
+                            continue;
+                        }
+                    }
+                    let (ft, fs) = hair.follicle(s)?;
+                    run(s, "setAttr", json!({"args": [format!("{fs}.parameterU"), u]}))?;
+                    run(s, "setAttr", json!({"args": [format!("{fs}.parameterV"), v]}))?;
+                    for (from, to) in [
+                        (format!("{path}.{}", plugs.0), format!("{fs}.{}", plugs.1)),
+                        (format!("{path}.worldMatrix"), format!("{fs}.inputWorldMatrix")),
+                        (format!("{fs}.outTranslate"), format!("{ft}.translate")),
+                        (format!("{fs}.outRotate"), format!("{ft}.rotate")),
+                    ] {
+                        run(s, "connectAttr", json!({"args": [from, to]}))?;
+                    }
+                    let tall = length * (1.0 - random * 0.5 * scatter(seed + 2));
+                    let cvs: Vec<[f64; 3]> = (0..points).map(|k| [0.0, 0.0, tall * k as f64 / (points - 1) as f64]).collect();
+                    let curve = first_name(&run(s, "curve", json!({"degree": if points > 3 { 3 } else { 1 }, "point": cvs}))?);
+                    let curve = first_name(&run(s, "parent", json!({"args": [curve, ft], "relative": true}))?);
+                    let Some(shape) = s.graph.find(&curve)?.and_then(|id| curves::as_curve(&s.graph, id)) else { fail!("createHairSystem: the start curve went") };
+                    let shape = s.graph.path(shape);
+                    hair.attach(s, &fs, &shape)?;
+                    // Static hair holds its start curve; of a passive fill, one follicle in so many is dynamic.
+                    let how = if still { Some(0) } else if passive > 0 && made % (passive + 1) != 0 { Some(1) } else { None };
+                    if let Some(how) = how {
+                        run(s, "setAttr", json!({"args": [format!("{fs}.simulationMethod"), how]}))?;
+                    }
+                    made += 1;
+                }
+            }
+        }
+        if made == 0 {
+            fail!("createHairSystem: the mesh has no UVs from 0 to 1 to put follicles at");
+        }
+        let top = s.graph.find(&hair.shape)?.map(|h| s.graph.path(crate::dag::transform_of(&s.graph, h))).unwrap_or_default();
+        run(s, "select", json!({"args": [top], "replace": true}))?;
+        Ok(json!([hair.shape]))
     })();
     s.graph.close_chunk();
     r
@@ -377,5 +520,22 @@ pub fn register(c: &mut Commands<Session>) {
             make_curves_dynamic,
         )
         .positional("the reference's options, curves or a hair system (the selection when none)"),
+    );
+    let f = crate::deform::f;
+    c.register(
+        CommandDef::<Session>::new(
+            "createHairSystem",
+            "Create Hair: a grid of follicles over the selected meshes (by their UVs) or NURBS surfaces, each with a start curve standing on it, on a new hair system or the one selected. Returns the hair system.",
+            create_hair,
+        )
+        .positional("meshes or NURBS surfaces, and a hair system to add to (the selection when none)")
+        .flag(f("uCount", "uc", ArgType::Int, "Follicles across U (8)."))
+        .flag(f("vCount", "vc", ArgType::Int, "Follicles across V (8)."))
+        .flag(f("pointsPerHair", "pph", ArgType::Int, "Points on each start curve (10)."))
+        .flag(f("length", "len", ArgType::Float, "How long the hair is (5)."))
+        .flag(f("randomization", "rnd", ArgType::Float, "0 to 1: how far follicles stray from the grid, and how uneven the lengths are."))
+        .flag(f("edgeBounded", "eb", ArgType::Bool, "Follicles along the edges of U and V too."))
+        .flag(f("passiveFill", "pf", ArgType::Int, "Follicles held to their start curves between each two that move."))
+        .flag(f("static", "sta", ArgType::Bool, "Every follicle holds its start curve.")),
     );
 }

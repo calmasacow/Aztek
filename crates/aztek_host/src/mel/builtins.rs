@@ -411,7 +411,7 @@ fn run(it: &mut Interp, name: &str, a: &mut Vec<Value>) -> R<Value> {
         "exists" => {
             need(1)?;
             let w = s(&a[0]);
-            Ok(Value::Int((it.is_proc(&w) || it.is_command(&w) || NAMES.contains(&w.as_str()) || super::builtins_sys::NAMES.contains(&w.as_str()) || find_script(&w).is_some() || super::bundled::script(&w).is_some()) as i32))
+            Ok(Value::Int((it.is_proc(&w) || it.is_command(&w) || NAMES.contains(&w.as_str()) || super::builtins_sys::NAMES.contains(&w.as_str()) || find_script(&w).is_some() || super::bundled::script(&w).is_some() || crate::runtime_names::find(&w).is_some()) as i32))
         }
         // A script of the reference's, here a built-in: the version as a number, for tools that branch on it.
         "getApplicationVersionAsFloat" => Ok(Value::Float(aztek_core::REFERENCE_VERSION.parse().unwrap_or(0.0))),

@@ -819,6 +819,35 @@ fn dyn_expression(s: &mut Session, a: &Args) -> CmdResult {
     Ok(json!(g.path(p)))
 }
 
+fn initial_states(s: &mut Session, a: &Args, on: bool) -> CmdResult {
+    const KINDS: &[&str] = &[dy::CLOTH, dy::PARTICLES];
+    let g = &mut s.graph;
+    let mut bodies = Vec::new();
+    if a.bool("all") {
+        bodies = g.nodes().into_iter().filter(|&n| g.node(n).is_some_and(|x| KINDS.contains(&x.ty().name.as_str()))).collect();
+    } else {
+        let named = a.named();
+        let names = if named.is_empty() { g.selection().iter().map(|&id| g.path(id)).collect() } else { named };
+        for n in names {
+            match resolve(g, &n, KINDS) {
+                Some(b) => bodies.push(b),
+                None if a.named().is_empty() => {}
+                None => fail!("{n} is not cloth or particles"),
+            }
+        }
+    }
+    if bodies.is_empty() {
+        fail!("Select cloth or particles whose initial state can be {}", if on { "set" } else { "cleared" });
+    }
+    let mut done = Vec::new();
+    for b in bodies {
+        if crate::dyn_solve::initial_state(g, b, on)? {
+            done.push(g.path(b));
+        }
+    }
+    Ok(json!(done))
+}
+
 /// Disk caches: -create solves the bodies from the start frame to the end and writes every frame; -append adds frames
 /// from the end of the cache to the current frame; -replace writes a new cache over the old; -delete removes it.
 fn dyn_cache(s: &mut Session, a: &Args) -> CmdResult {
@@ -842,8 +871,6 @@ fn dyn_cache(s: &mut Session, a: &Args) -> CmdResult {
     let g = &mut s.graph;
     if a.bool("delete") {
         for &b in &bodies {
-            let path = crate::dyn_solve::num(g, b, "", 0.0);
-            let _ = path;
             let file = g.node(b).unwrap().value(g.node(b).unwrap().ty().attr_index("diskCache").unwrap()).as_str().to_string();
             if !file.is_empty() && a.bool("deleteFile") {
                 let _ = std::fs::remove_file(&file);
@@ -853,6 +880,16 @@ fn dyn_cache(s: &mut Session, a: &Args) -> CmdResult {
         crate::dyn_solve::forget_disk(g);
         return Ok(json!(bodies.iter().map(|&b| g.path(b)).collect::<Vec<_>>()));
     }
+    if a.has("enable") {
+        for &b in &bodies {
+            set(g, b, "cacheEnable", PlugValue::Bool(a.bool("enable")))?;
+            if let Some(sv) = crate::dyn_cmds::solver_of(g, b) {
+                crate::dyn_solve::invalidate(g, sv);
+            }
+        }
+        return Ok(json!(bodies.iter().map(|&b| g.path(b)).collect::<Vec<_>>()));
+    }
+    let frames_only = a.bool("replaceFrames");
     let (lo, hi) = crate::dyn_cmds::playback_range();
     let start = a.float("startTime", lo);
     let end = a.float("endTime", hi);
@@ -864,19 +901,36 @@ fn dyn_cache(s: &mut Session, a: &Args) -> CmdResult {
         let dir = std::env::temp_dir();
         dir.join(format!("{}.azdc", g.node(b).unwrap().name())).to_string_lossy().into_owned()
     };
-    let files: Vec<(NodeId, String)> = bodies.iter().map(|&b| (b, file_for(g, b))).collect();
+    let cached = |g: &Graph, b: NodeId| -> String { crate::dyn_solve::text(g, b, "diskCache") };
+    let mut files: Vec<(NodeId, String)> = Vec::new();
+    for &b in &bodies {
+        let own = cached(g, b);
+        if frames_only && own.is_empty() {
+            fail!("dynCache: {} has no cache to replace frames in", g.path(b));
+        }
+        files.push((b, if (frames_only || append) && !own.is_empty() && !a.has("file") { own } else { file_for(g, b) }));
+    }
     // Solving to write: the bodies play live while the cache is made.
     for (b, _) in &files {
         set(g, *b, "diskCache", PlugValue::String(String::new()))?;
     }
     crate::dyn_solve::forget_disk(g);
-    if !append {
+    if !append && !frames_only {
         for (_, f) in &files {
             let _ = std::fs::remove_file(f);
         }
     }
     let first = if append { crate::anim::frame(g).max(start) } else { start };
     let was = crate::anim::frame(g);
+    if frames_only {
+        // Solved from the playback start, so the frames written are what the simulation gives there now.
+        let mut f = lo;
+        while f < first - 1e-6 {
+            crate::anim::set_frame(g, f);
+            g.evaluate();
+            f += 1.0;
+        }
+    }
     let mut frame = first;
     let mut written = 0;
     while frame <= end + 1e-6 {
@@ -1029,11 +1083,31 @@ pub fn register(c: &mut Commands<Session>) {
             .flag(f("query", "q", ArgType::Bool, "Read it back.")),
     );
     c.register(
+        Cmd::new("saveInitialState", "Set Initial State: the named or selected cloth and particles start from where they are now. Returns them.", |s, a| initial_states(s, a, true))
+            .positional("cloth or particles (the selection when none)")
+            .flag(f("all", "all", ArgType::Bool, "Every one in the scene."))
+            .flag(f("attribute", "atr", ArgType::Any, "Accepted: the positions and velocities are saved together.")),
+    );
+    c.register(
+        Cmd::new("nBase", "Edits cloth and particles: -stuffStart makes where they are now their initial state, -clearStart takes the initial state away.", |s, a| {
+            if a.bool("stuffStart") == a.bool("clearStart") {
+                fail!("nBase: give -stuffStart or -clearStart");
+            }
+            initial_states(s, a, a.bool("stuffStart"))
+        })
+        .positional("cloth or particles (the selection when none)")
+        .flag(f("edit", "e", ArgType::Bool, "Edit."))
+        .flag(f("stuffStart", "ss", ArgType::Bool, "Start from where they are now."))
+        .flag(f("clearStart", "cs", ArgType::Bool, "Take the initial state away.")),
+    );
+    c.register(
         Cmd::new("dynCache", "Disk caches for cloth: -create (cr) solves the range and writes it, -append (ap) adds frames to the current one, -replace (rp) writes over, -delete (d) stops using it.", dyn_cache)
             .positional("cloth")
             .flag(f("create", "cr", ArgType::Bool, "Make a cache over the range."))
             .flag(f("replace", "rp", ArgType::Bool, "Write a new cache over the old."))
             .flag(f("append", "ap", ArgType::Bool, "Add frames from the cache's end to now."))
+            .flag(f("replaceFrames", "rf", ArgType::Bool, "Solve again and write over -st to -et in the cache; its other frames stay."))
+            .flag(f("enable", "en", ArgType::Bool, "Play the cache, or with 0 keep it and solve instead."))
             .flag(f("delete", "d", ArgType::Bool, "Stop using the cache."))
             .flag(f("deleteFile", "df", ArgType::Bool, "With -d: remove the file too."))
             .flag(f("file", "f", ArgType::String, "The file (in the temporary folder by default)."))

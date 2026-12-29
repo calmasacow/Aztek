@@ -13,8 +13,15 @@ global proc projectCurvePreset(int $doHistory, int $curvePartial, int $viewDir, 
         string $panel = `getPanel -withFocus`;
         if ($panel != "" && `getPanel -typeOf $panel` == "modelPanel") {
             string $camera = `modelPanel -query -camera $panel`;
-            if ($camera != "")
-                $d = `camera -query -viewDirection -worldSpace $camera`;
+            if ($camera != "" && `nodeType $camera` == "camera") {
+                string $parents[] = `listRelatives -parent -path $camera`;
+                $camera = $parents[0];
+            }
+            if ($camera != "") {
+                // A camera looks down its own -Z.
+                float $m[] = `xform -query -worldSpace -matrix $camera`;
+                $d = {-$m[8], -$m[9], -$m[10]};
+            }
         }
         $dir = " -useNormal 0 -directionX " + $d[0] + " -directionY " + $d[1] + " -directionZ " + $d[2];
     }

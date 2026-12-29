@@ -29,6 +29,7 @@ mod python_api;
 pub mod query;
 mod post;
 mod render;
+pub mod runtime_names;
 pub mod textures;
 pub mod lighting;
 pub mod script_jobs;
@@ -252,15 +253,17 @@ pub extern "C" fn aztek_free(p: *mut c_char) {
 /// caller gives it back to `aztek_image_free` with the same size.
 #[no_mangle]
 pub extern "C" fn aztek_image_load(path: *const c_char, width: *mut i32, height: *mut i32) -> *mut u8 {
-    let Ok(d) = textures::decode(&cstr(path)) else { return std::ptr::null_mut() };
+    let path = cstr(path);
+    let read = textures::decode(&path).map(|d| (d.width, d.height, d.rgba)).or_else(|_| aztek_render::texture::picture_rgba8(std::path::Path::new(&path)));
+    let Ok((w, h, rgba)) = read else { return std::ptr::null_mut() };
     if width.is_null() || height.is_null() {
         return std::ptr::null_mut();
     }
     unsafe {
-        *width = d.width as i32;
-        *height = d.height as i32;
+        *width = w as i32;
+        *height = h as i32;
     }
-    Box::into_raw(d.rgba.into_boxed_slice()) as *mut u8
+    Box::into_raw(rgba.into_boxed_slice()) as *mut u8
 }
 
 #[no_mangle]
@@ -538,6 +541,7 @@ pub extern "C" fn aztek_query(what: *const c_char, arg: *const c_char) -> *mut c
             }
             "nodeGraph" => query::node_graph(c, &arg),
             "uiRequests" => core::take_ui_requests(),
+            "runtimeNames" => runtime_names::table(),
             "registerUiNames" => {
                 let list: Value = serde_json::from_str(&arg).unwrap_or(json!([]));
                 ui_cmds::register_ui_names(&mut c.s, &list);

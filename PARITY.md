@@ -4112,8 +4112,8 @@ near opacity fading to the far opacity at the farthest. The frames are the objec
 `ghosting -en false` hides them all. Visualize > Ghost Selected, Unghost Selected and Unghost All were there; now
 they show. Ghosts are worked out again only when the scene changes. Checked under Xvfb (`docs/ghosts.png`).
 Not done: joints, locators and curves as ghosts (meshes only), ghosts of a driver object (`-useDriver`), the
-reference's per-object ghost colours (`ghostColorPre` and the like, which these nodes don't have yet), the
-Ghosting Editor window. The reference's ghost colours and opacities by default were not checked; the defaults here
+reference's per-object ghost colours (`ghostColorPre` and the like, which these nodes don't have yet). The
+Ghosting Editor window is there since 28/12/2026. The reference's ghost colours and opacities by default were not checked; the defaults here
 are blue before, red after, 0.5 to 0.1.
 
 ### Display toggles on the node (16/11/2026)
@@ -7875,3 +7875,34 @@ operations, UV Sets list refresh safety, direction/Step Snap/Retain semantics, f
 selection HUD/counters, resets and icon collisions. Verified by `aztek_scene`/`aztek_host` UV tests (including
 `crates/aztek_host/tests/uv_sets.rs`) and the offscreen UI suite `tools/ui_checks/uv_editor.py build/aztek`, with the
 reference software scripts and live captures.
+
+## Shelves (28/12/2026)
+
+The default shelves are the reference's, in its order: Curves / Surfaces, Poly Modeling, Sculpting, UV Editing, Rigging,
+Animation, Rendering, FX, FX Caching, Custom, then Aztek's Hair and General. A shelf's Aztek extras come after the
+reference's buttons. Buttons run the reference's runtime command names (`crates/aztek_host/src/runtime_names.rs`), which
+work with no window too. Saved shelves nobody changed take the new buttons once; a changed one is left as it is.
+
+New behind the buttons:
+
+- Modelling: Super Ellipse, Type, SVG (`polyOutline`), Content Browser, Smart Extrude.
+- Curves and surfaces: Pencil Curve Tool, Trim Tool, `trim` with several regions and with curves from edge to edge. Project
+  Curve on Surface projects along the view in use by default, and what it projects reaches the surface's edges.
+- Sculpting: Convert to Frozen (`sculptMeshCacheCtx -freezeSelection`), the Smooth, Clone, Mask and Erase Target tools on
+  the blend shape target being edited.
+- UVs: 3D Grab UV Tool.
+- Animation: Playblast with a viewer, Motion Trail Editor, Ghosting Editor.
+- Rendering: Shading Map and Use Background materials, Render Diagnostics (`haroldDiagnostics`), Batch Render, Cancel Batch
+  Render, Show Batch Render.
+- FX: Create Hair (`createHairSystem`), Scale Hair Tool, rest curves (`follicle.restPosition`), the hair and cloth display items,
+  Set and Clear Initial State, enabling and disabling caches, replacing a cache's frames.
+
+A follicle's start curve may sit under the transform the follicle moves: its hair curves only pass through the node, so
+they no longer order it.
+
+How they differ: Type and SVG make a plain mesh, with no live text or file behind it. Shading Map lights its colour and does
+not look it up in the shading map colour by hue and brightness. Use Background catches shadows; its reflections are not
+rendered. Smart Extrude is Extrude followed by the Move Tool, with no merging into the faces it is pushed through.
+
+Not there: Base Meshes, the Pose Editor window, Quick Rig, the Curve Editing, Surface Editing and Sculpt Geometry tools,
+Paint Hair Follicles and the 3D Paint Tool. The fluid buttons are out of scope.

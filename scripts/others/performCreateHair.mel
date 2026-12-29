@@ -14,14 +14,25 @@ global proc createHairOutputDimControl()
     optionVar -intValue "performCreateHair_built" 1;
 }
 
-// performCreateHair: keeps the settings this procedure receives and passes them to the matching host operation when one
-// is present; the values stay in option variables so a later call reads them back.
+// performCreateHair: Create Hair. $action 0 makes hair on the selected surfaces with the option box's settings; 1 is the
+// option box, which the CreateHairOptions item opens; the command is returned.
 
 global proc string performCreateHair(int $action)
 {
-    optionVar -intValue "performCreateHair_built" 1;
-    optionVar -intValue "performCreateHair_action" $action;
-    return "";
+    optionVar -init 0 -category "Hair.Create Hair" -intValue createHairUCount 8 -intValue createHairVCount 8
+        -intValue createHairNumCvs 10 -intValue createHairRestCurves 0 -intValue createHairPassiveFill 0
+        -intValue createHairEdgeBounded 0 -intValue createHairEqualize 1 -floatValue createHairLength 5.0
+        -floatValue createHairRandomization 0.0 -intValue createHairOutputMode 1 -intValue createHairSimulationType 2
+        -intValue createHairCreateType 1;
+    string $command = "createHair " + `optionVar -query createHairUCount` + " " + `optionVar -query createHairVCount`
+        + " " + `optionVar -query createHairNumCvs` + " " + `optionVar -query createHairRestCurves`
+        + " " + `optionVar -query createHairPassiveFill` + " " + `optionVar -query createHairEdgeBounded`
+        + " " + `optionVar -query createHairEqualize` + " " + `optionVar -query createHairLength`
+        + " " + `optionVar -query createHairRandomization` + " " + `optionVar -query createHairOutputMode`
+        + " " + `optionVar -query createHairSimulationType` + " " + `optionVar -query createHairCreateType`;
+    if ($action == 0)
+        evalEcho $command;
+    return $command;
 }
 
 // performCreateHairCallback: keeps the settings this procedure receives and passes them to the matching host operation when one

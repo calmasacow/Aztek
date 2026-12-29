@@ -1,0 +1,13 @@
+// deleteNclothCache: stops the selected cloth playing its cache and removes the cache's file.
+global proc deleteNclothCache()
+{
+	int $done = 0;
+	for ($object in getNclothObjectsToCache(0)) {
+		if (`nodeType $object` != "cloth" || `getAttr ($object + ".diskCache")` == "")
+			continue;
+		dynCache -delete -deleteFile $object;
+		$done = 1;
+	}
+	if (!$done)
+		warning "Select cloth with a cache to delete.";
+}

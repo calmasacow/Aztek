@@ -299,6 +299,19 @@ impl Image {
     }
 }
 
+/// A picture as 8 bit pixels for showing: OpenEXR through the view transform.
+pub fn picture_rgba8(path: &Path) -> Result<(u32, u32, Vec<u8>), String> {
+    let (level, ..) = read_level(path)?;
+    let texels: Vec<[u8; 4]> = match level.texels {
+        Texels::U8(t) => t,
+        Texels::F32(t) => {
+            let px: Vec<Vec4> = t.into_iter().map(Vec4::from_array).collect();
+            crate::color::current().view(&px, 0.0).iter().map(|p| p.to_array().map(|c| (c.clamp(0.0, 1.0) * 255.0 + 0.5) as u8)).collect()
+        }
+    };
+    Ok((level.w, level.h, texels.into_iter().flatten().collect()))
+}
+
 /// Reads an image file into its finest level. Eight bit images stay eight bit; others become floats.
 fn read_level(path: &Path) -> Result<(Level, bool, bool), String> {
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();

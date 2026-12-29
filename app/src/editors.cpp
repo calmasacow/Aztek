@@ -1,5 +1,6 @@
 #include "editors.h"
 #include "shapeeditor.h"
+#include "shelftools.h"
 #include "host.h"
 extern "C" {
 #include "aztek.h"
@@ -1261,7 +1262,7 @@ QWidget* make_editor_window(const QString& id, QWidget* parent) {
     if (id == "deleteAttribute") return attribute_list(parent, false);
     if (id == "gridOptions") return grid_options(parent);
     if (id == "uvSetEditor") return uv_set_editor(parent);
-    return nullptr;
+    return make_shelf_window(id, parent);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

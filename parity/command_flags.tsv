@@ -20163,12 +20163,12 @@ mute	f	done	auto
 mute	force	done	auto
 nBase	cct	missing	
 nBase	clearCachedTextureMap	missing	
-nBase	clearStart	missing	
-nBase	cs	missing	
-nBase	e	missing	
-nBase	edit	missing	
-nBase	ss	missing	
-nBase	stuffStart	missing	
+nBase	clearStart	done	auto
+nBase	cs	done	auto
+nBase	e	done	auto
+nBase	edit	done	auto
+nBase	ss	done	auto
+nBase	stuffStart	done	auto
 nBase	textureToVertex	missing	
 nBase	ttv	missing	
 nParticle	at	done	auto
@@ -30351,9 +30351,9 @@ saveImage	visible	missing
 saveImage	visibleChangeCommand	missing	
 saveImage	w	missing	
 saveImage	width	missing	
-saveInitialState	all	missing	
-saveInitialState	atr	missing	
-saveInitialState	attribute	missing	
+saveInitialState	all	done	auto
+saveInitialState	atr	done	auto
+saveInitialState	attribute	done	auto
 saveInitialState	saveall	missing	
 savePrefs	c	done	auto
 savePrefs	colors	done	auto
@@ -31467,7 +31467,7 @@ sculptMeshCacheCtx	fl	missing
 sculptMeshCacheCtx	flood	missing	
 sculptMeshCacheCtx	floodFreeze	missing	
 sculptMeshCacheCtx	frame	missing	
-sculptMeshCacheCtx	freezeSelection	missing	
+sculptMeshCacheCtx	freezeSelection	done	auto
 sculptMeshCacheCtx	frm	missing	
 sculptMeshCacheCtx	fsl	missing	
 sculptMeshCacheCtx	ft	missing	

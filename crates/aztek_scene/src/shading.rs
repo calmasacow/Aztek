@@ -305,6 +305,8 @@ fn table() -> Vec<Spec> {
         Spec("phongE", "reflect", "A phong with a rough highlight.", vec![fl01("roughness", "rn", 0.5), fl01("highlightSize", "hs", 0.5), col("whiteness", "wn", ["wnr", "wng", "wnb"], 0.5)], Some(pass_color)),
         Spec("anisotropic", "reflect", "A material with a stretched highlight.", vec![fl("angle", "a", 0.0), fl("spreadX", "sx", 13.0), fl("spreadY", "sy", 3.0), fl01("roughness", "rn", 0.7), fl("fresnelRefractiveIndex", "fri", 6.0)], Some(pass_color)),
         Spec("surfaceShader", "", "A flat colour, not lit.", vec![col("outColor", "oc", ["ocr", "ocg", "ocb"], 0.0), col("outTransparency", "ot", ["otr", "otg", "otb"], 0.0), col("outGlowColor", "ogc", ["ogr", "ogg", "ogb"], 0.0), col("outMatteOpacity", "omo", ["omor", "omog", "omob"], 1.0), message()], Some(no_compute)),
+        Spec("useBackground", "", "Invisible but for the shadows and reflections it catches, for putting renders over a plate.", vec![col("specularColor", "sc", ["sr", "sg", "sb"], 1.0), fl01("reflectivity", "rfl", 0.8), base("reflectionLimit", "fll", PlugType::Int, PlugValue::Int(1), STORE), fl01("shadowMask", "sm", 1.0), base("matteOpacityMode", "mom", PlugType::Int, PlugValue::Int(2), STORE), fl("matteOpacity", "mog", 1.0), col_out("outColor", "oc", ["ocr", "ocg", "ocb"]), col_out("outTransparency", "ot", ["otr", "otg", "otb"]), message()], Some(no_compute)),
+        Spec("shadingMap", "", "Another shader's result looked up in a colour or a texture: hue picks U, brightness V.", vec![col("color", "c", ["cr", "cg", "cb"], 0.5), col("shadingMapColor", "smc", ["scr", "scg", "scb"], 0.5), col("glowColor", "gc", ["gr", "gg", "gb"], 0.0), base("matteOpacityMode", "mom", PlugType::Int, PlugValue::Int(2), STORE), fl("matteOpacity", "mog", 1.0), col_out("outColor", "oc", ["ocr", "ocg", "ocb"]), col_out("outGlowColor", "ogc", ["ogr", "ogg", "ogb"]), message()], Some(no_compute)),
         Spec("standardSurface", "", "A physically based material; the viewport draws its base colour.", crate::harold_nodes::standard_attrs(false), Some(standard_surface)),
         Spec("file", "", "An image on disk as a texture.", file, Some(file_out)),
         // A file texture on a Photoshop document, showing one of its layer sets (#108).
@@ -318,7 +320,7 @@ fn table() -> Vec<Spec> {
 /// A node type's classification: for shadingNode and getClassification. shadingEngine has none: files read it apart.
 pub fn classification(type_name: &str) -> Option<&'static str> {
     match type_name {
-        "lambert" | "phong" | "blinn" | "phongE" | "anisotropic" | "surfaceShader" | "standardSurface" => Some("shader/surface"),
+        "lambert" | "phong" | "blinn" | "phongE" | "anisotropic" | "surfaceShader" | "standardSurface" | "useBackground" | "shadingMap" => Some("shader/surface"),
         "file" | "psdFileTex" => Some("texture/2d"),
         "place2dTexture" | "bump2d" => Some("utility/general"),
         "materialInfo" => Some("utility/shading"),
@@ -327,7 +329,7 @@ pub fn classification(type_name: &str) -> Option<&'static str> {
 }
 
 pub fn is_material_type(t: &NodeType) -> bool {
-    t.is_a("lambert") || matches!(t.name.as_str(), "surfaceShader" | "standardSurface" | "openPBRSurface") || crate::harold_nodes::classification(&t.name) == Some("shader/surface")
+    t.is_a("lambert") || matches!(t.name.as_str(), "surfaceShader" | "standardSurface" | "openPBRSurface" | "useBackground" | "shadingMap") || crate::harold_nodes::classification(&t.name) == Some("shader/surface")
 }
 
 /// Nodes whose attributes a texture can drive from the Attribute Editor: materials, textures, lights and the
@@ -1580,6 +1582,7 @@ pub fn draw_material(g: &mut Graph, sg: NodeId, scene: Option<&str>, project: Op
         "standardSurface" => ("baseColor", "opacity", false),
         "aiStandardSurface" => ("base_color", "opacity", false),
         "openPBRSurface" => ("baseColor", "", false),
+        "shadingMap" => ("shadingMapColor", "", true),
         _ => ("color", "transparency", false),
     };
     let mut color = value_v(g, material, color_attr).unwrap_or(DVec3::splat(0.5));

@@ -7,6 +7,7 @@
 #include <QMenu>
 
 #include "host.h"
+#include "widgets.h"
 
 namespace az {
 
@@ -20,7 +21,14 @@ QList<QMenu*> MainWindow::dynamics_menus() {
 
     auto* cloth = new QMenu("Cloth", this);
     cmd(cloth, "Create Cloth", "createCloth", {}, QString(), true);
-    cmd(cloth, "Create Collider", "collider", {}, QString(), true);
+    cmd(cloth, "Create Passive Collider", "collider", {}, QString(), true);
+    cloth->addAction("Remove Cloth", [] { mel_action("removeNCloth \"selected\";"); });
+    cloth->addSeparator();
+    cloth->addAction("Display Input Mesh", [] { mel_action("displayNClothMesh \"input\";"); });
+    cloth->addAction("Display Current Mesh", [] { mel_action("displayNClothMesh \"current\";"); });
+    cloth->addSeparator();
+    named(cloth, "Set Initial State", "SetInitialState");
+    named(cloth, "Clear Initial State", "ClearInitialState");
     cloth->addSeparator();
     QMenu* presets = cloth->addMenu("Material Presets");
     struct P { const char* label; const char* name; };
@@ -41,7 +49,26 @@ QList<QMenu*> MainWindow::dynamics_menus() {
 
     // Hair: curves on follicles of a hair system (no nucleus or collisions yet; docs/DYNAMICS.md, Hair).
     auto* hair = new QMenu("Hair", this);
+    cmd(hair, "Create Hair", "createHairSystem", {}, QString(), true);
+    named(hair, "Scale Hair Tool", "ScaleHairTool");
     cmd(hair, "Make Selected Curves Dynamic", "makeCurvesDynamic", {}, QString(), true);
+    hair->addSeparator();
+    struct H { const char* label; const char* mel; };
+    QMenu* display = hair->addMenu("Display");
+    for (H h : {H{"Current Position", "displayHairCurves \"current\" 1;"}, H{"Start Position", "displayHairCurves \"start\" 1;"}, H{"Rest Position", "displayHairCurves \"rest\" 1;"},
+                H{"Current and Rest", "displayHairCurves \"currentAndRest\" 1;"}})
+        display->addAction(h.label, [h] { mel_action(h.mel); });
+    QMenu* convert = hair->addMenu("Convert Selection");
+    for (H h : {H{"To Hair Systems", "convertHairSelection \"hairSystems\";"}, H{"To Follicles", "convertHairSelection \"follicles\";"}, H{"To Start Curves", "convertHairSelection \"startCurves\";"},
+                H{"To Rest Curves", "convertHairSelection \"restCurves\";"}, H{"To Current Positions", "convertHairSelection \"current\";"}, H{"To Start Curve End CVs", "convertHairSelection \"startCurveEndCvs\";"},
+                H{"To Rest Curve End CVs", "convertHairSelection \"restCurveEndCvs\";"}})
+        convert->addAction(h.label, [h] { mel_action(h.mel); });
+    QMenu* start = hair->addMenu("Set Start Position");
+    start->addAction("From Current", [] { mel_action("setSelectedHairCurves \"current\" \"start\";"); });
+    start->addAction("From Rest", [] { mel_action("setSelectedHairCurves \"rest\" \"start\";"); });
+    QMenu* rest = hair->addMenu("Set Rest Position");
+    rest->addAction("From Start", [] { mel_action("setSelectedHairCurves \"start\" \"rest\";"); });
+    rest->addAction("From Current", [] { mel_action("setSelectedHairCurves \"current\" \"rest\";"); });
     out << hair;
 
     auto* rigid = new QMenu("Rigid Bodies", this);
@@ -78,6 +105,10 @@ QList<QMenu*> MainWindow::dynamics_menus() {
     cmd(cache, "Append to Cache", "dynCache", QJsonObject{{"append", true}});
     cmd(cache, "Replace Cache", "dynCache", QJsonObject{{"replace", true}, {"create", true}});
     cmd(cache, "Delete Cache", "dynCache", QJsonObject{{"delete", true}});
+    cache->addSeparator();
+    cache->addAction("Replace Frames...", [] { OptionsDialog::open("dynCache", "Replace Cache Frames", QJsonObject{{"replaceFrames", true}}); });
+    cmd(cache, "Enable All Caches", "dynCache", QJsonObject{{"enable", true}});
+    cmd(cache, "Disable All Caches", "dynCache", QJsonObject{{"enable", false}});
     out << cache;
 
     auto* solver = new QMenu("Solver", this);

@@ -47,6 +47,13 @@ pub struct NodeType {
     /// (output, input) pairs: the output holds what the input does, so reading it waits only for what drives the input. A
     /// follicle's outHair is its startPosition, which lets its hair system drive its currentPosition, as in the reference.
     pub mirrors: Vec<(usize, usize)>,
+    /// One more output that mirrors one of two inputs: (output, input, attr, value, other input). It holds the first input
+    /// while attr is value and something drives that input, else the other. A follicle's outCurve is the curve its hair
+    /// system moved while it is dynamic, and its start curve otherwise.
+    pub mirror_either: Option<(usize, usize, usize, i64, usize)>,
+    /// Inputs the compute doesn't read, only mirrored: what drives them may depend on the node. A follicle's start curve
+    /// rides on the transform its outTranslate moves.
+    pub late_inputs: Vec<usize>,
     /// A DAG type whose compute reads attrs added to its nodes (a constraint's target weights), so connections to them
     /// order it as its own inputs do.
     pub reads_added_attrs: bool,

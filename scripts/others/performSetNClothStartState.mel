@@ -1,25 +1,17 @@
-// performSetNClothStartState: save or clear the initial state of the selected nCloth objects.
+// performSetNClothStartState: makes where the selected cloth and particles are now their initial state, or clears it.
 global proc performSetNClothStartState(int $setStartState)
 {
-    int $found = 0;
-    string $parts[] = `ls -sl -dag -exactType nParticle`;
-    for ($p in $parts) {
-        $found = 1;
-        if ($setStartState) catchQuiet(`saveInitialState $p`);
-        else if (`exists "clearParticleStartState"`) catchQuiet(`clearParticleStartState $p`);
+    string $bodies[] = `ls -selection -dag -type nCloth -type nParticle`;
+    string $history[];
+    string $selected[] = `ls -selection -objectsOnly`;
+    if (size($selected))
+        catchQuiet($history = `listHistory $selected`);
+    if (size($history))
+        $bodies = stringArrayRemoveDuplicates(stringArrayCatenate($bodies, `ls -type nCloth $history`));
+    if (!size($bodies)) {
+        if ($setStartState) error "Select cloth or particles whose initial state can be set.";
+        else error "Select cloth or particles whose initial state can be cleared.";
     }
-    string $meshes[] = `ls -sl -dag -type mesh -visible -noIntermediate`;
-    for ($m in $meshes) {
-        string $cloth = "";
-        if (`exists "findTypeInHistory"`) catchQuiet($cloth = `findTypeInHistory $m "nCloth" 1 1`);
-        if ($cloth != "") {
-            $found = 1;
-            catchQuiet(`nBase -e ($setStartState ? "-stuffStart" : "-clearStart") $cloth`);
-            if (!$setStartState) { catchQuiet(`dgdirty($cloth + ".outputMesh")`); catchQuiet(`refresh -f`); }
-        }
-    }
-    if (!$found) {
-        if ($setStartState) error "Select an nCloth whose initial state can be saved."
-        else error "Select an nCloth whose initial state can be cleared.";
-    }
+    if ($setStartState) nBase -edit -stuffStart $bodies;
+    else nBase -edit -clearStart $bodies;
 }

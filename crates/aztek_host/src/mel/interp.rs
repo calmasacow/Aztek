@@ -1073,6 +1073,10 @@ impl Interp<'_> {
     }
 
     fn run_command(&mut self, name: &str, toks: &[Tok]) -> R<Value> {
+        // The shell's named actions wait for the script to end. A shelf name that is plain MEL runs in its turn.
+        if let Some(x) = crate::runtime_names::find(name).filter(|x| toks.is_empty() && matches!(x.run, crate::runtime_names::Run::Mel(_))) {
+            return self.run_name(x);
+        }
         // hotkeySet -import: the file is MEL, run here; the command then reports the set it made current.
         if name == "hotkeySet" {
             if let Some(k) = toks.iter().position(|t| matches!(t, Tok::Word(w) if w == "-import" || w == "-ip")) {
@@ -1193,6 +1197,9 @@ impl Interp<'_> {
             if self.auto_source(name)? {
                 return self.call_proc(name, vals, targets);
             }
+            if let Some(x) = crate::runtime_names::find(name) {
+                return self.run_name(x);
+            }
             return err(format!("Cannot find procedure \"{name}\"."));
         };
         let out = r?;
@@ -1205,6 +1212,26 @@ impl Interp<'_> {
         }
         self.st().last_raw = None;
         Ok(out)
+    }
+
+    /// One of the shelves' names, run without the shell: with it, the shell's own action comes first for all but plain MEL.
+    fn run_name(&mut self, x: &crate::runtime_names::Name) -> R<Value> {
+        use crate::runtime_names::Run;
+        match x.run {
+            Run::Cmd(command, args) => {
+                let call = if args.is_empty() { serde_json::json!({}) } else { serde_json::from_str(args).unwrap_or_default() };
+                let j = self.core.exec(command, call).map_err(|e| Flow::Error(e.to_string()))?;
+                Ok(Value::from_json(&j))
+            }
+            Run::Mel(code) => self.run_quiet(code, None),
+            Run::Brush(b) => {
+                self.run_quiet(&format!("sculptMeshCacheCtx -e -sculptTool \"{b}\"; SculptMeshActivateBrushSculpt;"), None)
+            }
+            Run::Tool(_) | Run::Shell => {
+                crate::core::push_ui_request(x.name.to_string());
+                Ok(Value::Void)
+            }
+        }
     }
 
     /// An unknown name found as name.mel on the script path is sourced, as the reference does.

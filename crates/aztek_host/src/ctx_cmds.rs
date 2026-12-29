@@ -68,6 +68,8 @@ const BUILT_IN: &[(&str, &str)] = &[
     ("curveCVContext", "curveCVCtx"),
     ("curveEPContext", "curveEPCtx"),
     ("curveContextBezier", "curveBezierCtx"),
+    ("curveSketchContext", "curveSketchCtx"),
+    ("trimContext", "trimCtx"),
     ("insertJointContext", "insertJointCtx"),
     ("polyCutContext", "polyCutCtx"),
     ("PolyCutUVCtx", "polyCutUVCtx"),
@@ -157,6 +159,8 @@ fn tool_of(kind: &str) -> Option<&'static str> {
         "texMoveUVShellContext" => "uv:shell",
         "texCutContext" => "uv:cut",
         "polyCutUVCtx" => "cutSewUv",
+        "curveSketchCtx" => "curvePencil",
+        "trimCtx" => "trim",
         "texSmoothContext" => "uv:smooth",
         "texTweakUVContext" => "uv:tweak",
         "texSelectShortestPathCtx" => "uv:path",
@@ -192,6 +196,8 @@ fn context_of_tool(tool: &str) -> &'static str {
         "appendPolygon" => "polyAppendFacetContext",
         "targetWeld" => "targetWeldContext",
         "shortestPath" => "polyShortestPathContext",
+        "curvePencil" => "curveSketchContext",
+        "trim" => "trimContext",
         _ => "selectSuperContext",
     }
 }

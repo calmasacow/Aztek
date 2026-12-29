@@ -21,6 +21,7 @@
 #include "shelves.h"
 #include "toolsettings.h"
 #include "viewport.h"
+#include "shelftools.h"
 #include "widgets.h"
 
 #include <QApplication>
@@ -214,12 +215,6 @@ void MainWindow::build_runtime() {
     r("DeletePolyElements", "Polygons", "Delete Edge/Vertex", [] { delete_edge_vertex(); });
     // As the reference's menu items: the emitter, particles for it to emit into, and the two connected (#96). The
     // emitter command alone makes only the emitter.
-    m("CreateEmitter", "Dynamics", "Create Emitter",
-      "{ string $e[] = `emitter -type omni`; string $p[] = `nParticle`; connectDynamic -em $e[0] $p[0]; select -r $e[0]; }");
-    m("EmitFromObject", "Dynamics", "Emit from Object",
-      "{ string $s[] = `ls -sl -tr`; if (size($s) == 0) error \"Emit from Object: select the objects to emit from\"; "
-      "string $p[] = `nParticle`; string $made[]; for ($o in $s) { string $e[] = `emitter -type surface $o`; "
-      "string $one = $e[size($e) - 1]; connectDynamic -em $one $p[0]; $made[size($made)] = $one; } select -r $made; }");
     // The reference's names for windows Aztek has, so scripts and hotkeys that open them work (#88).
     r("ExpressionEditor", "Windows", "Expression Editor", [this] { show_named_window("expressionEditor"); });
     r("ComponentEditor", "Windows", "Component Editor", [this] { show_named_window("componentEditor"); });
@@ -546,7 +541,6 @@ void MainWindow::build_runtime() {
     };
     add_if("GrowPolygonSelectionRegion", "Select", "Grow Selection", "growSelection;");
     add_if("ShrinkPolygonSelectionRegion", "Select", "Shrink Selection", "shrinkSelection;");
-    add_if("FreezeTransformations", "Modify", "Freeze Transformations", "makeIdentity -apply true -t 1 -r 1 -s 1;");
     add_if("ResetTransformations", "Modify", "Reset Transformations",
            "string $rt[] = `ls -sl -type transform`; for ($o in $rt) { setAttr ($o + \".t\") 0 0 0; setAttr ($o + \".r\") 0 0 0; setAttr ($o + \".s\") 1 1 1; }");
     add_if("SelectHierarchy", "Select", "Select Hierarchy", "string $hs[] = `ls -sl`; select -hi $hs;");
@@ -559,8 +553,6 @@ void MainWindow::build_runtime() {
     add_if("SnapToGrid", "Modify", "Snap to grids on or off", "snapMode -grid (!`snapMode -q -grid`);");
     add_if("MatchPivots", "Modify", "Match Pivots", "matchTransform -pivots;");
     add_if("BakeCustomPivot", "Modify", "Bake Pivot", "bakeCustomToolPivot;");
-    add_if("PolyExtrude", "Mesh", "Extrude", "polyExtrudeFacet;");
-    add_if("BevelPolygon", "Mesh", "Bevel", "polyBevel3;");
     add_if("ReversePolygonNormals", "Mesh Display", "Reverse normals", "polyNormal -normalMode 0;");
     add_if("ToggleBackfaceCulling", "Display", "Backface culling on or off",
            "string $bp = `getPanel -wf`; modelEditor -e -backfaceCulling (!`modelEditor -q -backfaceCulling $bp`) $bp;");
@@ -571,7 +563,6 @@ void MainWindow::build_runtime() {
     add_if("ToggleAutoKey", "Animation", "Auto Key on or off", "autoKeyframe -state (!`autoKeyframe -q -state`);");
     add_if("Ungroup", "Edit", "Ungroup", "ungroup;");
     add_if("Hypershade", "Windows", "UberShade", "HypershadeWindow;");
-    add_if("CreateNURBSCircle", "Create", "NURBS Circle", "circle -nr 0 1 0;");
     add_if("CreateImagePlane", "Create", "Free Image Plane", "imagePlane;");
     // Cut, Copy and Paste of objects: the selection written to a scene file in the user's temp folder and imported
     // back with the pasted_ prefix, so pasted__pCube1, as the reference names them; a paste survives the originals
@@ -645,8 +636,66 @@ void MainWindow::build_runtime() {
            " if ($l > 0) setAttr ($x + \".smoothLevel\") ($l - 1); }");
     if (!runtime_.contains("DuplicateSpecial")) r("DuplicateSpecial", "Edit", "Duplicate Special", [] { exec("duplicate", OptionsDialog::saved("duplicate")); });
     if (!runtime_.contains("InsertEdgeLoopTool")) tool("InsertEdgeLoopTool", "insertLoop", "Insert Edge Loop Tool");
-    if (!runtime_.contains("MergeVertexTool")) tool("MergeVertexTool", "targetWeld", "Merge Vertex Tool");
     if (!runtime_.contains("PlayblastOptions")) r("PlayblastOptions", "Windows", "Playblast options", [] { OptionsDialog::open("playblast", "Playblast"); });
+
+    // The rest of the reference's names for its shelves' buttons (runtime_names.rs), each as its menu item runs it.
+    static const QHash<QString, std::function<void(MainWindow*)>> shells{
+        {"PlayblastWindow", [](MainWindow*) {
+             QJsonObject c = OptionsDialog::saved("playblast");
+             if (!c.contains("viewer")) c["viewer"] = true;
+             if (!c.contains("filename")) c["forceOverwrite"] = true;
+             exec("playblast", c);
+         }},
+        {"OpenMotionTrailEditor", [](MainWindow* w) { w->show_named_window("motionTrailEditor"); }},
+        {"OpenGhostEditor", [](MainWindow* w) { w->show_named_window("ghostEditor"); }},
+        {"OpenContentBrowser", [](MainWindow* w) { w->show_named_window("contentBrowser"); }},
+        {"CreatePolygonType", [](MainWindow* w) { w->show_named_window("typeMesh"); }},
+        {"CreatePolygonSVG", [](MainWindow* w) { create_svg_mesh(w); }},
+        {"ShowShadingGroupAttributeEditor", [](MainWindow* w) {
+             exec("hyperShade", QJsonObject{{"shaderNetworksSelectMaterialNodes", true}});
+             w->show_attribute_editor();
+         }},
+        {"BatchRender", [](MainWindow*) { batch_render(); }},
+        {"BatchRenderOptions", [](MainWindow* w) { show_render_settings(w); }},
+        {"CancelBatchRender", [](MainWindow*) { cancel_batch_render(); }},
+        {"ShowBatchRender", [](MainWindow*) { show_batch_render(); }},
+        {"SmartExtrude", [](MainWindow*) { smart_extrude(); }},
+        {"CreateHairOptions", [](MainWindow*) { OptionsDialog::open("createHairSystem", "Create Hair"); }},
+    };
+    for (const QJsonValue& v : query("runtimeNames").toArray()) {
+        const QString name = v["name"].toString(), kind = v["kind"].toString(), what = v["run"].toString();
+        const QJsonObject args = v["args"].toObject();
+        if (runtime_.contains(name)) continue;
+        std::function<void()> fn;
+        if (kind == "command") {
+            fn = [this, what, args] {
+                static const QHash<QString, QString> drawn{{"polyCube", "createCube"}, {"polyPlane", "createPlane"}, {"polySphere", "createSphere"}, {"polyCylinder", "createCylinder"}, {"polyCone", "createCone"}, {"polyTorus", "createTorus"}};
+                if (drawn.contains(what) && QSettings().value("prefs/interactiveCreation", false).toBool()) {
+                    set_tool(drawn[what]);
+                    return;
+                }
+                QJsonObject c = args;
+                const QJsonObject saved = OptionsDialog::saved(what);
+                for (auto it = saved.begin(); it != saved.end(); ++it)
+                    if (!c.contains(it.key())) c[it.key()] = it.value();
+                exec(what, c);
+            };
+        } else if (kind == "mel") {
+            fn = [what] { mel(what); };
+        } else if (kind == "tool") {
+            fn = [this, what] { set_tool(what); };
+        } else if (kind == "brush") {
+            fn = [this, what] {
+                exec_quiet("sculptMeshCacheCtx", QJsonObject{{"edit", true}, {"sculptTool", what}});
+                set_tool("sculpt");
+            };
+        } else if (shells.contains(name)) {
+            fn = [this, name] { shells[name](this); };
+        } else {
+            continue;
+        }
+        add_runtime(name, v["category"].toString(), v["label"].toString(), fn);
+    }
 
     // Scripts can call all of these by name, as the reference's runtime commands.
     QJsonArray names;

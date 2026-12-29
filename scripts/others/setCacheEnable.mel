@@ -19,6 +19,14 @@ global proc int setCacheEnable(int $val, int $silent, string $shapes[])
 	}
 	string $done[] = {};
 	for ($shape in $shapes) {
+		if (`objExists $shape` && `nodeType $shape` == "cloth") {
+			if (!stringArrayContains($shape, $done) && `getAttr ($shape + ".diskCache")` != "") {
+				$done[size($done)] = $shape;
+				dynCache -enable $val $shape;
+				$count++;
+			}
+			continue;
+		}
 		string $caches[] = {};
 		if (`exists findExistingCaches`)
 			catchQuiet($caches = `findExistingCaches $shape`);

@@ -185,6 +185,11 @@ pub fn read(g: &mut Graph, warnings: &mut Vec<String>) -> (Options, Common, Moti
     (o, common, motion)
 }
 
+/// Whether a file name prefix is a whole path already, `C:/...` included, and used as it is.
+pub fn is_whole_path(prefix: &str) -> bool {
+    prefix.starts_with('/') || std::path::Path::new(prefix).is_absolute()
+}
+
 /// The output path for a frame: the prefix with its tokens filled, the frame number padded, the extension.
 pub fn output_path(common: &Common, scene: &str, camera: &str, layer: &str, aov: Option<&str>, frame: Option<f64>, dir: &str) -> String {
     let mut p = if common.prefix.is_empty() { "<Scene>".to_string() } else { common.prefix.clone() };
@@ -208,8 +213,7 @@ pub fn output_path(common: &Common, scene: &str, camera: &str, layer: &str, aov:
         p = format!("{p}.{:0width$}", f.round() as i64, width = common.padding);
     }
     let ext = &common.format;
-    // A prefix that is a whole path already, `C:/...` included, is used as it is.
-    if dir.is_empty() || p.starts_with('/') || std::path::Path::new(&p).is_absolute() {
+    if dir.is_empty() || is_whole_path(&p) {
         format!("{p}.{ext}")
     } else {
         format!("{dir}/{p}.{ext}")
