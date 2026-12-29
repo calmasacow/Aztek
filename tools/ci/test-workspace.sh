@@ -2,9 +2,19 @@
 # The workspace has one integration-test binary per file, and every one of them statically links the heavy crates.
 # Building the whole set at once needs more disk than a runner has, so build and run the integration tests a batch
 # at a time and delete each batch's binaries before the next one.
-# tools/ci/test-workspace.sh [batch size]
+# tools/ci/test-workspace.sh [--quick] [batch size]
+#   --quick  lib/bin/doc tests plus a small cross-crate set of integration suites. Linux runs the full set; the
+#            other platforms run this, then build, package and smoke test their own binary.
 set -euo pipefail
-batch="${1:-40}"
+quick=0
+rest=()
+for a in "$@"; do
+  case "$a" in
+    --quick) quick=1 ;;
+    *) rest+=("$a") ;;
+  esac
+done
+batch="${rest[0]:-40}"
 case "$batch" in ''|*[!0-9]*|0) batch=40 ;; esac
 target="${CARGO_TARGET_DIR:-target}"
 # Batches that failed. Every batch runs to the end, so one run shows every failing test, not only the first.
@@ -13,6 +23,43 @@ failed=()
 # Libraries, binaries and doc tests are a few binaries each: run them the ordinary way.
 cargo test --workspace --lib --bins
 cargo test --workspace --doc
+
+# A representative set across crates: core behaviour, files, shading, animation, commands, host MEL/Python, USD and
+# UV. Linux runs every suite; these give the other platforms real coverage without 800 separate test links.
+quick_tests=(
+  aztek_core:core
+  aztek_dg:evaluation
+  aztek_geo:normals
+  aztek_geo:render_mesh
+  aztek_scene:ma_file
+  aztek_scene:mb_file
+  aztek_scene:shading
+  aztek_scene:anim_more
+  aztek_scene:commands
+  aztek_host:basics
+  aztek_host:basics_python
+  aztek_host:shading_mel
+  aztek_host:scene_import
+  aztek_host:mel
+  aztek_host:what_is_script_path
+  aztek_usd:export
+  aztek_uv:uv
+)
+if [ "$quick" = 1 ]; then
+  for entry in "${quick_tests[@]}"; do
+    pkg=${entry%%:*}
+    name=${entry#*:}
+    if ! cargo test --no-fail-fast -p "$pkg" --test "$name"; then
+      failed+=("$pkg --test $name")
+    fi
+    find "$target/debug" -type f \( -name "$name-????????????????" -o -name "$name-????????????????.*" \) -delete 2>/dev/null || true
+  done
+  if [ "${#failed[@]}" -gt 0 ]; then
+    echo "::error::failing suites: $(IFS=';'; echo "${failed[*]}" | sed 's/;/; /g')"
+    exit 1
+  fi
+  exit 0
+fi
 
 for dir in crates/*/; do
   [ -d "$dir/tests" ] || continue

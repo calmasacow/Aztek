@@ -12,7 +12,11 @@ run by hand.
 The workflow trades speed for builds that finish (from 14/11/2026):
 
 - Two jobs at a time everywhere (`CARGO_BUILD_JOBS`, `CMAKE_BUILD_PARALLEL_LEVEL`, `RUST_TEST_THREADS`), no
-  incremental builds and no debug info in test builds, so a build stays within the runner's memory.
+  incremental builds and no debug info in test builds, so a build stays within the runner's memory. The two
+  single-threaded syntax checks (`tools/check_kit.sh`, `tools/check_app.sh`) run two files at a time.
+- Linux links with `ld.lld` where the runner has it (Ubuntu, Rocky 9); Rocky 8's GCC toolset keeps its own binutils.
+- Linux runs the whole test suite (`tools/ci/test-workspace.sh`); the other platforms run its `--quick` set of
+  cross-crate suites and still build, package and smoke test their own binary.
 - Every package download (apt, dnf, Homebrew, pip, Qt, crates) is tried again before it fails.
 - What the build downloads and runs is pinned and checked: Python against its SHA-256 (`tools/python/fetch-python.sh`),
   appimagetool 1.9.1 against its SHA-256 (`tools/appimage/fetch-appimagetool.sh`), and aqtinstall with everything it

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Compiles the shell's C++ (app/src) with clang and GCC as strict C++20, in a few minutes and without building Rust:
 # what MSVC, AppleClang or GCC would stop on shows here before the long Windows, macOS and Linux builds reach it.
+# Two files at a time, so a syntax check stays light on runner memory.
 # tools/check_app.sh. Needs Qt 6 development files and CMake; Ninja when it is there.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -39,11 +40,16 @@ for e in json.load(open(sys.argv[1])):
         out.append(a)
     print("cd " + shlex.quote(e["directory"]) + " && " + shlex.join(out + ["-fsyntax-only"]))
 EOF
-  while IFS= read -r line; do
-    if ! out=$(bash -c "$line" 2>&1); then
-      echo "$cxx:"; echo "$out" | grep -E "error" | head -8; fail=1
+  # Two files at a time: -fsyntax-only keeps memory low, and the check catches the same errors.
+  check_cmd() {
+    local out
+    if ! out=$(bash -c "$1" 2>&1); then
+      printf '%s\n' "$out" | grep -E "error" | head -8
+      return 1
     fi
-  done <"$dir/commands.sh"
+  }
+  export -f check_cmd
+  tr '\n' '\0' <"$dir/commands.sh" | xargs -0 -P2 -n1 bash -c 'check_cmd "$@"' _ || fail=1
   rm -rf "$dir"
 done
 [ $fail = 0 ] && echo "app: no errors under clang or GCC"

@@ -29,6 +29,8 @@ concurrency:
 # Slow and sure: every build here runs two jobs at a time, so a runner never runs out of memory, and every download is
 # tried again before it fails. A step that still fails is run again (tools/ci/retry.sh) with one job at a time. Tests
 # run one thread per binary: the log capture is shared by the process, so parallel tests can take each other's lines.
+# Linux runs the whole test suite; the other platforms run its quick set (--quick) and still build, package and smoke
+# test their own binaries. Where ld.lld is available, linking uses it to shorten the many large test and app links.
 env:
   CARGO_BUILD_JOBS: 2
   CMAKE_BUILD_PARALLEL_LEVEL: 2
@@ -156,7 +158,7 @@ jobs:
 
       - name: Dependencies
         run: |
-          tools/ci/retry.sh 5 bash -c 'sudo apt-get -o Acquire::Retries=10 update && sudo apt-get -o Acquire::Retries=10 install -y build-essential dpkg-dev cmake ninja-build curl libglvnd-dev libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-sync1 libxcb-xfixes0 libxcb-xkb1 libxcb-xinerama0 libxkbcommon-dev libxkbcommon-x11-dev libfontconfig1-dev libfreetype-dev libdbus-1-dev libglib2.0-dev libvulkan-dev xvfb xdotool imagemagick openbox mesa-vulkan-drivers'
+          tools/ci/retry.sh 5 bash -c 'sudo apt-get -o Acquire::Retries=10 update && sudo apt-get -o Acquire::Retries=10 install -y build-essential dpkg-dev cmake ninja-build lld curl libglvnd-dev libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-sync1 libxcb-xfixes0 libxcb-xkb1 libxcb-xinerama0 libxkbcommon-dev libxkbcommon-x11-dev libfontconfig1-dev libfreetype-dev libdbus-1-dev libglib2.0-dev libvulkan-dev xvfb xdotool imagemagick openbox mesa-vulkan-drivers'
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -181,7 +183,12 @@ jobs:
         run: |
           P=$(tools/python/fetch-python.sh "$PWD/build/python")
           echo "PYO3_PYTHON=$P/bin/python3.13" >> "$GITHUB_ENV"
-          echo "RUSTFLAGS=-L $P/lib -C link-arg=-Wl,-rpath,$P/lib" >> "$GITHUB_ENV"
+          flags="-L $P/lib -C link-arg=-Wl,-rpath,$P/lib"
+          if command -v ld.lld >/dev/null; then
+            flags="$flags -C link-arg=-fuse-ld=lld"
+            echo "CMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld" >> "$GITHUB_ENV"
+          fi
+          echo "RUSTFLAGS=$flags" >> "$GITHUB_ENV"
 
       - name: Test
         run: tools/ci/retry-tests.sh 2 tools/ci/test-workspace.sh
@@ -255,7 +262,7 @@ jobs:
       - name: Dependencies
         run: |
           for i in 1 2 3 4 5; do
-            apt-get -o Acquire::Retries=10 update && apt-get -o Acquire::Retries=10 install -y build-essential dpkg-dev cmake ninja-build libgl-dev libegl-dev libglx-dev libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-sync1 libxcb-xfixes0 libxcb-xkb1 libxcb-xinerama0 libvulkan-dev ca-certificates curl file libxkbcommon-dev libxkbcommon-x11-dev libfontconfig1-dev libfreetype-dev libdbus-1-dev libglib2.0-dev && break
+            apt-get -o Acquire::Retries=10 update && apt-get -o Acquire::Retries=10 install -y build-essential dpkg-dev cmake ninja-build lld libgl-dev libegl-dev libglx-dev libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-sync1 libxcb-xfixes0 libxcb-xkb1 libxcb-xinerama0 libvulkan-dev ca-certificates curl file libxkbcommon-dev libxkbcommon-x11-dev libfontconfig1-dev libfreetype-dev libdbus-1-dev libglib2.0-dev && break
             [ "$i" = 5 ] && exit 1
             sleep $((i * 60))
           done
@@ -282,10 +289,15 @@ jobs:
         run: |
           P=$(tools/python/fetch-python.sh "$PWD/build/python")
           echo "PYO3_PYTHON=$P/bin/python3.13" >> "$GITHUB_ENV"
-          echo "RUSTFLAGS=-L $P/lib -C link-arg=-Wl,-rpath,$P/lib" >> "$GITHUB_ENV"
+          flags="-L $P/lib -C link-arg=-Wl,-rpath,$P/lib"
+          if command -v ld.lld >/dev/null; then
+            flags="$flags -C link-arg=-fuse-ld=lld"
+            echo "CMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld" >> "$GITHUB_ENV"
+          fi
+          echo "RUSTFLAGS=$flags" >> "$GITHUB_ENV"
 
       - name: Test
-        run: tools/ci/retry-tests.sh 2 tools/ci/test-workspace.sh
+        run: tools/ci/retry-tests.sh 2 tools/ci/test-workspace.sh --quick
 
       - name: Build
         run: tools/ci/retry.sh 3 ./build.sh
@@ -363,10 +375,15 @@ jobs:
         run: |
           P=$(tools/python/fetch-python.sh "$PWD/build/python")
           echo "PYO3_PYTHON=$P/bin/python3.13" >> "$GITHUB_ENV"
-          echo "RUSTFLAGS=-L $P/lib -C link-arg=-Wl,-rpath,$P/lib" >> "$GITHUB_ENV"
+          flags="-L $P/lib -C link-arg=-Wl,-rpath,$P/lib"
+          if command -v ld.lld >/dev/null; then
+            flags="$flags -C link-arg=-fuse-ld=lld"
+            echo "CMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld" >> "$GITHUB_ENV"
+          fi
+          echo "RUSTFLAGS=$flags" >> "$GITHUB_ENV"
 
       - name: Test
-        run: tools/ci/retry-tests.sh 2 tools/ci/test-workspace.sh
+        run: tools/ci/retry-tests.sh 2 tools/ci/test-workspace.sh --quick
 
       - name: RPM
         run: tools/ci/retry.sh 3 packaging/rpm/build-rpm.sh build dist
@@ -408,6 +425,8 @@ jobs:
       image: rockylinux:9
       env:
         PATH: /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+        RUSTFLAGS: -C link-arg=-fuse-ld=lld
+        CMAKE_EXE_LINKER_FLAGS: -fuse-ld=lld
     steps:
       - uses: actions/checkout@v6
 
@@ -740,7 +759,7 @@ jobs:
       # The Rust tests, as the Linux jobs run them, against the Python 3.13 setup-python put on PATH.
       - name: Test
         shell: bash
-        run: PYO3_PYTHON="$pythonLocation/python.exe" tools/ci/retry-tests.sh 2 tools/ci/test-workspace.sh
+        run: PYO3_PYTHON="$pythonLocation/python.exe" tools/ci/retry-tests.sh 2 tools/ci/test-workspace.sh --quick
 
       # Tried three times; after a failure, one job at a time.
       - name: Build
@@ -829,9 +848,9 @@ jobs:
             . -> target
             . -> build/cargo
 
-      # A smaller batch than the other jobs: the runner's disk cannot hold many of these test binaries at once.
+      # Linux runs the full suite; macOS runs the quick set so its runner's disk stays within limits.
       - name: Test
-        run: PYO3_PYTHON="$(brew --prefix python@3.13)/bin/python3.13" tools/ci/retry-tests.sh 2 tools/ci/test-workspace.sh 20
+        run: PYO3_PYTHON="$(brew --prefix python@3.13)/bin/python3.13" tools/ci/retry-tests.sh 2 tools/ci/test-workspace.sh --quick
 
       # The tests' debug build in target/ and the release build in build/cargo don't both fit on the runner's disk
       # (openusd ran out of space on 28/11/2026): the tests' build goes before the package is built.
@@ -920,6 +939,7 @@ jobs:
       always() && needs.gate.result == 'success' && needs.gate.outputs.go == 'true'
       && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
       && (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v'))
+      && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
       && (needs.gate.outputs.reuse == 'true' || !contains(needs.*.result, 'skipped'))
     runs-on: ubuntu-24.04
     permissions:

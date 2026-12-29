@@ -20,6 +20,8 @@ fi
 # The tools. Python 3.13 is not in AppStream: the build and `cargo test` use the one tools/python/fetch-python.sh fetches.
 BASE="git-core tar gzip xz findutils which file rpm-build cmake ninja-build desktop-file-utils
       gcc gcc-c++ make xcb-util-cursor xcb-util-image xcb-util-keysyms xcb-util-renderutil xcb-util-wm vulkan-loader-devel"
+# Rocky 9 has lld; Rocky 8's GCC toolset stays on its own binutils.
+[ "$EL" = 8 ] || BASE="$BASE lld"
 # What Qt's own kit asks for when CMake looks at it.
 AQT="libglvnd-devel libxkbcommon-devel libxkbcommon-x11 fontconfig freetype dbus-libs glib2
      xcb-util-cursor xcb-util-image xcb-util-keysyms xcb-util-renderutil xcb-util-wm"
