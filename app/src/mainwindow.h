@@ -347,6 +347,7 @@ private:
     QDockWidget* outliner_dock_ = nullptr;
     QDockWidget* channel_dock_ = nullptr;
     QDockWidget* attr_dock_ = nullptr;
+    bool restoring_dock_width_ = false;
     QPointer<Hotbox> hotbox_;
     QString tool_ = "select";
     /// What G does again, and what it's called. Only what changed the scene counts: opening a window or selecting doesn't.

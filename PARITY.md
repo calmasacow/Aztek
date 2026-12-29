@@ -1734,6 +1734,9 @@ The Channel Box and the Attribute Editor share a side but no longer a width: the
 Attribute Editor at twice that, and Ctrl+A between them changes the side's width with the tab. Each keeps the width it
 was last dragged to, from one session to the next.
 
+28/12/2026 (#2128). When the Attribute Editor sits beside the Channel Box, narrowing the window can squeeze the
+editor. Widening the window restores the saved width as space allows.
+
 ### Deleting a node in the middle of the history (19/11/2026, #173)
 
 Deleting a history node that sits between others, from the Channel Box's Delete Node or with `delete`, closes the chain
