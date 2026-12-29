@@ -1345,6 +1345,8 @@ Still missing from that list, as commands: `commandPort`, `fileInfo`, `lsUI`, `l
 
 Edit Pivot (issue 23):
 
+- 28/12/2026 (#2141). Middle-drag in Edit Pivot moves the pivot even with a channel selected in the Channel Box.
+  Leaving Edit Pivot restores the channel drag.
 - A drag in Edit Pivot mode did nothing: the command it sends, `movePivot` with both pivots named, asked `xform` a
   question in a form `xform` refuses. It moves the pivot now.
 - D and Insert: a tap turns Edit Pivot on or off, as the reference's do; D held through a drag edits the pivot only

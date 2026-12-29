@@ -413,7 +413,8 @@ void ViewportWidget::mousePressEvent(QMouseEvent* e) {
         emit rightClick(e->globalPosition().toPoint(), mods_of(e->modifiers()));
         return;
     }
-    if (e->button() == Qt::MiddleButton && !(e->modifiers() & Qt::AltModifier) && !selected_channels().isEmpty()) {
+    if (e->button() == Qt::MiddleButton && !(e->modifiers() & Qt::AltModifier) && !selected_channels().isEmpty()
+        && get("pivotMode") != "true") {
         QJsonArray sel = state()["selection"].toArray();
         slide_plugs_.clear();
         QStringList inputs = selected_input_plugs();

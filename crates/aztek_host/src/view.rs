@@ -2957,6 +2957,7 @@ impl View {
         match key {
             "camera" => json!(self.cam_node),
             "tool" => json!(format!("{:?}", self.vp.tool).to_lowercase()),
+            "pivotMode" => json!(self.vp.pivot_mode),
             "wireframe" => json!(self.vp.wireframe),
             "wireOnShaded" => json!(self.vp.wire_on_shaded),
             "renderer" => json!(self.renderer.name()),
