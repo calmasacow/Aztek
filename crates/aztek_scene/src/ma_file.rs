@@ -6925,6 +6925,17 @@ fn file_command(s: &mut Session, a: &Args) -> CmdResult {
     Ok(Value::Null)
 }
 
+fn import_file(s: &mut Session, a: &Args, path: &str, command: &str, call: Value) -> CmdResult {
+    if a.bool("open") {
+        if !a.bool("force") && s.is_modified() {
+            fail!("file: Unsaved changes.");
+        }
+        s.run("newScene", json!({}))?;
+        s.scene_path = None;
+    }
+    s.read_translated(command, |s| s.run(command, call)).map(|_| json!(path))
+}
+
 /// FBX files go to the FBX plug-in's commands, as the reference's file command hands them to its translator: the
 /// types FBX (reading) and "FBX export" (writing), or a .fbx name with no type. The plug-in's settings apply, not
 /// -options. Without the plug-in the type is not known.
@@ -6941,15 +6952,7 @@ fn fbx_file(s: &mut Session, a: &Args, path: Option<&str>, ty: Option<&str>) -> 
         return Some(Err(aztek_ops::CommandError::new(format!("file: unknown file type {t}: the fbx plug-in is not loaded"))));
     }
     Some(match *moving {
-        "open" => {
-            if !a.bool("force") && s.is_modified() {
-                return Some(Err(aztek_ops::CommandError::new("file: Unsaved changes.")));
-            }
-            let _ = s.run("newScene", json!({}));
-            s.scene_path = None;
-            s.run("FBXImport", json!({"file": path})).map(|_| json!(path))
-        }
-        "import" => s.run("FBXImport", json!({"file": path})).map(|_| json!(path)),
+        "open" | "import" => import_file(s, a, path, "FBXImport", json!({"file": path})),
         sel => s.run("FBXExport", json!({"file": path, "selected": sel == "exportSelected"})).map(|_| json!(path)),
     })
 }
@@ -6985,15 +6988,7 @@ fn abc_file(s: &mut Session, a: &Args, path: Option<&str>, ty: Option<&str>) -> 
         return Some(Err(aztek_ops::CommandError::new("file: unknown file type Alembic: the aztekAbcImport plug-in is not loaded")));
     }
     Some(match *moving {
-        "open" => {
-            if !a.bool("force") && s.is_modified() {
-                return Some(Err(aztek_ops::CommandError::new("file: Unsaved changes.")));
-            }
-            let _ = s.run("newScene", json!({}));
-            s.scene_path = None;
-            s.run("AbcImport", json!({"args": [path]})).map(|_| json!(path))
-        }
-        "import" => s.run("AbcImport", json!({"args": [path]})).map(|_| json!(path)),
+        "open" | "import" => import_file(s, a, path, "AbcImport", json!({"args": [path]})),
         _ => Err(aztek_ops::CommandError::new("file: the Alembic type reads only; write with AbcExport")),
     })
 }
@@ -7011,15 +7006,7 @@ fn gltf_file(s: &mut Session, a: &Args, path: Option<&str>, ty: Option<&str>) ->
         return Some(Err(aztek_ops::CommandError::new("file: unknown file type glTF: the gltf plug-in is not loaded")));
     }
     Some(match *moving {
-        "open" => {
-            if !a.bool("force") && s.is_modified() {
-                return Some(Err(aztek_ops::CommandError::new("file: Unsaved changes.")));
-            }
-            let _ = s.run("newScene", json!({}));
-            s.scene_path = None;
-            s.run("importGltf", json!({"args": [path]})).map(|_| json!(path))
-        }
-        "import" => s.run("importGltf", json!({"args": [path]})).map(|_| json!(path)),
+        "open" | "import" => import_file(s, a, path, "importGltf", json!({"args": [path]})),
         _ => Err(aztek_ops::CommandError::new("file: the glTF type reads only; write with exportGltf")),
     })
 }
@@ -7041,15 +7028,7 @@ fn mesh_file(s: &mut Session, a: &Args, path: Option<&str>, ty: Option<&str>) ->
     };
     s.commands.find(read)?;
     Some(match *moving {
-        "open" => {
-            if !a.bool("force") && s.is_modified() {
-                return Some(Err(aztek_ops::CommandError::new("file: Unsaved changes.")));
-            }
-            let _ = s.run("newScene", json!({}));
-            s.scene_path = None;
-            s.run(read, json!({"args": [path]})).map(|_| json!(path))
-        }
-        "import" => s.run(read, json!({"args": [path]})).map(|_| json!(path)),
+        "open" | "import" => import_file(s, a, path, read, json!({"args": [path]})),
         sel => {
             let mut args = vec![json!(path)];
             if sel == "exportAll" {
@@ -7146,7 +7125,9 @@ fn plugin_translator_file(s: &mut Session, a: &Args, path: Option<&str>, ty: Opt
         s.scene_path = None;
     }
     let options = a.get("options").and_then(Value::as_str).map(str::to_string).unwrap_or_else(|| t.default_options.clone());
-    Some(hook(s, &t.name, mode, path, &options).map(|_| json!(path)))
+    let run = |s: &mut Session| hook(s, &t.name, mode, path, &options);
+    let result = if writing { run(s) } else { s.read_translated(&t.name, run) };
+    Some(result.map(|_| json!(path)))
 }
 
 /// OBJ files go to the objExport plug-in's commands, as the reference's file command hands the OBJ (reading) and
@@ -7164,15 +7145,7 @@ fn obj_file(s: &mut Session, a: &Args, path: Option<&str>, ty: Option<&str>) -> 
         return Some(Err(aztek_ops::CommandError::new(format!("file: unknown file type {t}: the aztekObj plug-in is not loaded"))));
     }
     Some(match *moving {
-        "open" => {
-            if !a.bool("force") && s.is_modified() {
-                return Some(Err(aztek_ops::CommandError::new("file: Unsaved changes.")));
-            }
-            let _ = s.run("newScene", json!({}));
-            s.scene_path = None;
-            s.run("importObj", json!({"args": [path]})).map(|_| json!(path))
-        }
-        "import" => s.run("importObj", json!({"args": [path]})).map(|_| json!(path)),
+        "open" | "import" => import_file(s, a, path, "importObj", json!({"args": [path]})),
         sel => {
             let mut args = vec![json!(path)];
             if sel == "exportAll" {

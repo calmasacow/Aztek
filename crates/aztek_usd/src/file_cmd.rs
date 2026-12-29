@@ -48,7 +48,7 @@ fn run_file(s: &mut Session, a: &Args) -> CmdResult {
         }
         let mut flags = keep_known(s, "mayaUSDImport", std::mem::take(&mut opts));
         flags.insert("file".into(), json!(path));
-        s.run("mayaUSDImport", J::Object(flags))?;
+        s.read_translated("mayaUSDImport", |s| s.run("mayaUSDImport", J::Object(flags)))?;
         return Ok(json!(path));
     }
     // The export UI's animation switch and range.

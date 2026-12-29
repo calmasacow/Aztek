@@ -296,6 +296,23 @@ impl Session {
         r
     }
 
+    /// A file translator can run several commands or create nodes directly. Adopt unassigned
+    /// meshes only after it has finished assigning materials, in the same undo step.
+    pub fn read_translated(&mut self, label: &str, read: impl FnOnce(&mut Self) -> aztek_ops::CmdResult) -> aztek_ops::CmdResult {
+        if self.new_nodes_from.is_some() {
+            return read(self);
+        }
+        // Opening a file cleared the scene, including the default material.
+        crate::cameras::make_defaults(&mut self.graph);
+        self.new_nodes_from = Some(self.graph.next_node_id());
+        self.graph.open_chunk(label);
+        let result = read(self);
+        crate::display_layers::adopt_new_nodes(self);
+        crate::shading::adopt_new_meshes(self);
+        self.graph.close_chunk();
+        result
+    }
+
     /// Undoes a step, keeping the last op in step with the stack.
     pub fn undo(&mut self) -> bool {
         let r = self.graph.undo();
