@@ -559,13 +559,17 @@ fn replace_in_window(k: &Keys, lo: f64, hi: f64, samples: &[(f64, f64)]) -> Keys
 }
 
 /// Keys that stick out: the median of the keys around is further from them than `tol`. Their removal closes the spike.
-fn remove_peaks(k: &Keys, tol: f64, lo: f64, hi: f64) -> Keys {
+fn remove_peaks(k: &Keys, tol: f64, lo: f64, hi: f64, selection: Option<&[f64]>) -> Keys {
     let vals: Vec<f64> = k.keys.iter().map(|x| x.v).collect();
     let mut out = k.clone();
     out.keys.clear();
     for (i, key) in k.keys.iter().enumerate() {
         let keep_end = i == 0 || i + 1 == vals.len() || key.t < lo - 1e-6 || key.t > hi + 1e-6;
-        if !keep_end {
+        let unselected = selection.is_some_and(|times| {
+            let j = times.partition_point(|t| *t < key.t - 1e-6);
+            times.get(j).is_none_or(|t| (*t - key.t).abs() >= 1e-6)
+        });
+        if !keep_end && !unselected {
             let from = i.saturating_sub(2);
             let to = (i + 3).min(vals.len());
             let mut w: Vec<f64> = (from..to).filter(|j| *j != i).map(|j| vals[j]).collect();
@@ -715,10 +719,10 @@ fn filter_each(s: &mut Session, a: &Args, kind: &str, curves: &[(PlugRef, NodeId
         if k.keys.is_empty() {
             continue;
         }
-        let sel: Vec<f64> = s.key_selection.iter().filter(|x| x.0 == *c).map(|x| x.1).collect();
+        let mut sel: Vec<f64> = s.key_selection.iter().filter(|x| x.0 == *c).map(|x| x.1).collect();
         let (kl, kh) = (k.keys[0].t, k.keys[k.keys.len() - 1].t);
         let (mut lo, mut hi) = window.unwrap_or((kl, kh));
-        if selected && sel.is_empty() && matches!(kind, "butterworth" | "gaussian") {
+        if selected && sel.is_empty() && matches!(kind, "butterworth" | "gaussian" | "peakRemover") {
             continue;
         }
         if selected && !sel.is_empty() {
@@ -726,7 +730,7 @@ fn filter_each(s: &mut Session, a: &Args, kind: &str, curves: &[(PlugRef, NodeId
             hi = sel.iter().copied().fold(f64::NEG_INFINITY, f64::max);
         }
         let (lo, hi) = (lo.max(kl), hi.min(kh));
-        if hi <= lo {
+        if hi <= lo && !(selected && kind == "peakRemover" && hi == lo) {
             continue;
         }
         let new = match kind {
@@ -749,7 +753,10 @@ fn filter_each(s: &mut Session, a: &Args, kind: &str, curves: &[(PlugRef, NodeId
             "peakRemover" => {
                 let span = k.keys.iter().map(|x| x.v).fold(f64::NEG_INFINITY, f64::max) - k.keys.iter().map(|x| x.v).fold(f64::INFINITY, f64::min);
                 let tol = a.get("tolerance").and_then(Value::as_f64).map(value_tol).unwrap_or(0.1 * span);
-                remove_peaks(&k, tol, lo, hi)
+                if selected {
+                    sel.sort_by(f64::total_cmp);
+                }
+                remove_peaks(&k, tol, lo, hi, selected.then_some(&sel))
             }
             "keyReducer" => {
                 let span = k.keys.iter().map(|x| x.v).fold(f64::NEG_INFINITY, f64::max) - k.keys.iter().map(|x| x.v).fold(f64::INFINITY, f64::min);
@@ -1003,7 +1010,7 @@ pub fn register(c: &mut Commands<Session>) {
         .flag(f("timeTolerance", "tto", ArgType::Float, "Simplify: time tolerance."))
         .flag(f("startTime", "s", ArgType::Float, "Start of the part filtered (the first key)."))
         .flag(f("endTime", "e", ArgType::Float, "End of the part filtered (the last key)."))
-        .flag(f("selectedKeys", "sk", ArgType::Bool, "Only between the selected keys."))
+        .flag(f("selectedKeys", "sk", ArgType::Bool, "Use the key selection instead of the time range. Peak Removal only deletes selected peaks."))
         .flag(f("minTimeStep", "mns", ArgType::Float, "Accepted for existing scripts."))
         .flag(f("maxTimeStep", "mxs", ArgType::Float, "Accepted for existing scripts."))
         .flag(f("positionTolerance", "pot", ArgType::Float, "Accepted for existing scripts."))

@@ -9992,7 +9992,7 @@ Arguments: curves, objects or plugs (the selection when none)
 | `timeTolerance` | `tto` | Simplify: time tolerance. |
 | `startTime` | `s` | Start of the part filtered (the first key). |
 | `endTime` | `e` | End of the part filtered (the last key). |
-| `selectedKeys` | `sk` | Only between the selected keys. |
+| `selectedKeys` | `sk` | Use the key selection instead of the time range. Peak Removal only deletes selected peaks. |
 | `minTimeStep` | `mns` | Accepted for existing scripts. |
 | `maxTimeStep` | `mxs` | Accepted for existing scripts. |
 | `positionTolerance` | `pot` | Accepted for existing scripts. |

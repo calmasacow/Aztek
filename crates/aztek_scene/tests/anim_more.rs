@@ -1409,3 +1409,30 @@ fn smoothing_distinguishes_empty_selection_from_whole_curves() {
     assert_eq!(run(&mut s, "filterCurve", args), json!(3));
     assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.rx", "timeChange")), vec![1., 2., 3., 4., 5.]);
 }
+
+#[test]
+fn peak_removal_only_deletes_selected_peaks() {
+    for selected in [vec![5], vec![2, 8], vec![]] {
+        let mut s = Session::new();
+        cube(&mut s);
+        let times: Vec<f64> = (0..=10).map(f64::from).collect();
+        for &t in &times {
+            for plug in ["pCube1.tx", "pCube1.ty"] {
+                key(&mut s, plug, t, if [2., 5., 8.].contains(&t) { 10. } else { 0. });
+            }
+        }
+        for &t in &selected {
+            run(&mut s, "selectKey", json!({"args": ["pCube1.tx"], "time": t, "addTo": true}));
+        }
+        let count = run(&mut s, "filterCurve", json!({"args": ["pCube1"], "filter": "peakRemover",
+            "selectedKeys": true, "startTime": 0, "endTime": 3, "tolerance": 1.}));
+        let expected: Vec<_> = times.iter().copied().filter(|t| !selected.contains(&(*t as i32))).collect();
+        assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.tx", "timeChange")), expected);
+        assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.ty", "timeChange")), times);
+        assert_eq!(count, json!(usize::from(!selected.is_empty())));
+        if !selected.is_empty() {
+            s.undo();
+            assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.tx", "timeChange")), times);
+        }
+    }
+}
