@@ -15,6 +15,9 @@ use crate::history::{self, INPUT_POLYMESH};
 /// A node a mesh's chain is made with as history here: a modelling or UV edit with a node type of its own.
 pub(super) fn history_type(ty: &str) -> Option<Arc<NodeType>> {
     let t = types::find(ty)?;
+    if ty == "typeExtrude" {
+        return Some(t);
+    }
     let edit = t.is_a(history::BASE_TYPE) || crate::uv_ops::is_uv_node(ty);
     (edit && t.attr_index("inputPolymesh").is_some() && t.attr_index("output").is_some()).then_some(t)
 }
@@ -22,7 +25,25 @@ pub(super) fn history_type(ty: &str) -> Option<Arc<NodeType>> {
 /// A node that makes a mesh from nothing: polyCube, polyPipe, polyPlatonicSolid...
 pub(super) fn creator_type(ty: &str) -> bool {
     creator_attrs(ty).is_some()
+        || matches!(ty, "type" | "svgToPoly")
         || (ty.starts_with("poly") && types::find(ty).is_some_and(|t| !t.dag && t.attr_index("outMesh").is_some() && t.attr_index("inputPolymesh").is_none() && !t.is_a(history::BASE_TYPE)))
+}
+
+/// The attributes a mesh goes into and comes out of a history node by; for a creator, only the second is there. Text's
+/// nodes have names of their own for them.
+pub(super) fn mesh_ports(t: &NodeType) -> (Option<usize>, Option<usize>) {
+    let first = |names: &[&str]| names.iter().find_map(|n| t.attr_index(n));
+    (first(&["inputPolymesh", "inputMesh"]), first(&["output", "outMesh", "outputMesh"]))
+}
+
+/// The short name a file has for the mesh a history node or creator gives, or takes.
+fn port_name(t: &NodeType, out: bool) -> &'static str {
+    match (t.attr_index("outputMesh").is_some() && t.attr_index("outMesh").is_none(), out) {
+        (true, true) => "outputMesh",
+        (true, false) => "inputMesh",
+        (false, true) => "out",
+        (false, false) => "ip",
+    }
 }
 
 /// One step of a mesh's chain, source first.
@@ -118,8 +139,8 @@ impl Build<'_> {
         let parent = self.s.graph.parent(shape);
         let start = if let Some(c) = o.creator {
             self.create_generator(c).map(|gen| {
-                let out = self.s.graph.node(gen).unwrap().ty().attr_index("outMesh").unwrap();
-                PlugRef::new(gen, out as i32)
+                let out = self.s.graph.node(gen).unwrap().ty();
+                PlugRef::new(gen, mesh_ports(out).1.unwrap() as i32)
             })
         } else if let Some(b) = o.base {
             self.used[b] = true;
@@ -183,7 +204,7 @@ impl Build<'_> {
             } else if t.is_a("mesh") {
                 (Some(MeshNode::IN_MESH), Some(MeshNode::OUT_MESH))
             } else {
-                (t.attr_index("inputPolymesh"), t.attr_index("output"))
+                mesh_ports(&t)
             };
             let (Some(ip), Some(out)) = (ip, out) else { break };
             if let Err(e) = self.s.graph.connect(&prev, &PlugRef::new(id, ip as i32), false) {
@@ -426,7 +447,7 @@ impl Writer<'_> {
             }
             if history_type(&t.name).is_some() || t.name == history::TWEAK_TYPE {
                 steps.push(id);
-                p = PlugRef::new(id, INPUT_POLYMESH as i32);
+                p = PlugRef::new(id, mesh_ports(&t).0.unwrap_or(INPUT_POLYMESH) as i32);
             } else if t.name == "transformGeometry" {
                 steps.push(id);
                 p = PlugRef::new(id, t.attr_index("inputGeometry").unwrap() as i32);
@@ -460,14 +481,15 @@ impl Writer<'_> {
     /// The chain as the reference's nodes, into `dest`. DAG lines (intermediate meshes) go out now under `parent`; the
     /// other nodes after the DAG.
     pub(super) fn write_history(&mut self, chain: &Chain, shape_path: &str, parent: NodeId, dest: &str) {
+        let out_of = |w: &Self, id: NodeId| format!("{}.{}", w.s.graph.path(id), port_name(w.s.graph.node(id).unwrap().ty(), true));
         let mut prev = match &chain.base {
             // A creator feeding more than one mesh is written once.
-            Base::Creator(id) if self.history_written.contains(id) => format!("{}.out", self.s.graph.path(*id)),
+            Base::Creator(id) if self.history_written.contains(id) => out_of(self, *id),
             Base::Creator(id) => {
                 let text = self.creator_text(*id);
                 self.pending_nodes_push(text);
                 self.history_written.insert(*id);
-                format!("{}.out", self.s.graph.path(*id))
+                out_of(self, *id)
             }
             Base::Stored(id, _) if self.history_written.contains(id) => format!("{}.o", self.s.graph.path(*id)),
             Base::Stored(id, m) => {
@@ -497,7 +519,7 @@ impl Writer<'_> {
                 } else if t.name == "transformGeometry" {
                     format!("{path}.og")
                 } else {
-                    format!("{path}.out")
+                    out_of(self, id)
                 };
                 continue;
             }
@@ -535,11 +557,11 @@ impl Writer<'_> {
             } else {
                 let text = self.history_text(id);
                 self.pending_nodes_push(text);
-                self.conn(&prev, &format!("{path}.ip"));
+                self.conn(&prev, &format!("{path}.{}", port_name(&t, false)));
                 if t.attr_index("worldInverse").is_some() {
                     self.conn(&format!("{shape_path}.wm"), &format!("{path}.mp"));
                 }
-                prev = format!("{path}.out");
+                prev = out_of(self, id);
             }
         }
         self.conn(&prev, dest);
@@ -589,6 +611,10 @@ impl Writer<'_> {
     fn reference_name(&self, t: &NodeType, a: &AttrDef) -> Option<String> {
         if NODE_ATTRS.contains(&a.name.as_str()) {
             return Some(if a.short_name.is_empty() { a.name.clone() } else { a.short_name.clone() });
+        }
+        // Text's nodes go by the reference's own names, long ones all.
+        if matches!(t.name.as_str(), "type" | "svgToPoly" | "typeExtrude") {
+            return Some(a.name.clone());
         }
         if let Some((short, _)) = creator_attrs(&t.name).and_then(|c| c.iter().find(|(_, ours)| *ours == a.name)) {
             return Some(short.to_string());

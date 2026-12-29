@@ -7,7 +7,7 @@ use serde_json::json;
 #[test]
 fn the_references_names_find_aztek_plugins() {
     let mut c = Core::new();
-    for (reference, aztek) in [("mtoa", "harold"), ("mayaHIK", "humanoidIK"), ("xgenToolkit", "xjenToolkit"), ("ngSkinTools2", "azSkinTools2"), ("Unfold3D", "unwrap3D"), ("matrixNodes", "aztekMatrixNodes"), ("AbcImport", "aztekAbcImport"), ("bullet", "aztekDynamics")] {
+    for (reference, aztek) in [("mtoa", "harold"), ("mayaHIK", "humanoidIK"), ("xgenToolkit", "xjenToolkit"), ("ngSkinTools2", "azSkinTools2"), ("Unfold3D", "unwrap3D"), ("matrixNodes", "aztekMatrixNodes"), ("AbcImport", "aztekAbcImport"), ("bullet", "aztekDynamics"), ("Type", "aztekType")] {
         assert_eq!(c.mel(&format!("pluginInfo -q -loaded {reference};")), json!(true), "{reference}");
         assert_eq!(c.mel(&format!("pluginInfo -q -loaded {aztek};")), json!(true), "{aztek}");
         // Loading by the reference's name gives that name back, as a script expects.

@@ -4,8 +4,14 @@ global proc string[] getPoseEditorTreeviewSelection(int $scope)
 {
 	string $selection[] = {};
 	string $tree = "poseEditorTreeView";
-	if (!`treeView -exists $tree`)
+	if (!`treeView -exists $tree`) {
+		// The Pose Editor keeps what is picked in option variables: 1 interpolators, 2 poses as interpolator.index, 3 what
+		// an interpolator's own actions work on.
+		string $key = ($scope == 2) ? "poseEditorPosesSelected" : "poseEditorPISelected";
+		if ($scope > 0 && `optionVar -exists $key`)
+			$selection = stringToStringArray(`optionVar -query $key`, ",");
 		return $selection;
+	}
 	catchQuiet($selection = `treeView -query -selectItem $tree`);
 	return $selection;
 }

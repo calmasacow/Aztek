@@ -30,7 +30,6 @@ extern "C" {
 #include <QListWidget>
 #include <QMenu>
 #include <QPainter>
-#include <QPainterPath>
 #include <QPlainTextEdit>
 #include <QPointer>
 #include <QProcess>
@@ -43,10 +42,8 @@ extern "C" {
 #include <QTableWidget>
 #include <QTemporaryDir>
 #include <QTimer>
-#include <QTransform>
 #include <QTreeWidget>
 #include <QVBoxLayout>
-#include <QXmlStreamReader>
 #include <algorithm>
 #include <cmath>
 #include <memory>
@@ -70,351 +67,147 @@ void keep_up(QWidget* w, std::function<void()> fn) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Outlines: a path's closed loops as polyOutline takes them, Y up.
-
-QJsonArray loops_of(const QPainterPath& path, double scale, QPointF origin, int steps) {
-    QJsonArray loops, loop;
-    QPointF at;
-    auto add = [&](QPointF p) {
-        loop.append((p.x() - origin.x()) * scale);
-        loop.append((origin.y() - p.y()) * scale);
-        at = p;
-    };
-    auto close = [&] {
-        if (loop.size() >= 6) loops.append(loop);
-        loop = QJsonArray();
-    };
-    for (int i = 0; i < path.elementCount(); ++i) {
-        const QPainterPath::Element e = path.elementAt(i);
-        if (e.type == QPainterPath::MoveToElement) {
-            close();
-            add(e);
-        } else if (e.type == QPainterPath::LineToElement) {
-            add(e);
-        } else if (e.type == QPainterPath::CurveToElement && i + 2 < path.elementCount()) {
-            const QPointF a = at, b = e, c = path.elementAt(i + 1), d = path.elementAt(i + 2);
-            for (int k = 1; k <= steps; ++k) {
-                const double t = double(k) / steps, u = 1.0 - t;
-                add(u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d);
-            }
-            i += 2;
-        }
-    }
-    close();
-    return loops;
-}
-
-// A path's loops that bound what is filled: by the winding rule a loop inside another that turns the same way is no hole.
-// Curves stay curves, which QPainterPath::simplified would make into short lines.
-QPainterPath filled_loops(const QPainterPath& path, bool even_odd) {
-    QList<QPainterPath> parts;
-    for (int i = 0; i < path.elementCount(); ++i) {
-        const QPainterPath::Element e = path.elementAt(i);
-        if (e.type == QPainterPath::MoveToElement) parts.append(QPainterPath(e));
-        else if (e.type == QPainterPath::LineToElement) parts.last().lineTo(e);
-        else if (e.type == QPainterPath::CurveToElement && i + 2 < path.elementCount()) {
-            parts.last().cubicTo(e, path.elementAt(i + 1), path.elementAt(i + 2));
-            i += 2;
-        }
-    }
-    QList<QPolygonF> shape;
-    QList<int> turn;
-    for (const QPainterPath& p : parts) {
-        const QPolygonF q = p.toFillPolygon(QTransform::fromScale(16, 16));
-        double area = 0;
-        for (int i = 0; i + 1 < q.size(); ++i) area += q[i].x() * q[i + 1].y() - q[i + 1].x() * q[i].y();
-        shape << q;
-        turn << (area > 0 ? 1 : area < 0 ? -1 : 0);
-    }
-    QPainterPath out;
-    for (int i = 0; i < parts.size(); ++i) {
-        if (!turn[i]) continue;
-        int outside = 0;
-        for (int j = 0; j < parts.size(); ++j)
-            if (j != i && turn[j] && shape[j].containsPoint(shape[i].first(), Qt::OddEvenFill)) outside += turn[j];
-        if (!even_odd && (outside == 0) == (outside + turn[i] == 0)) continue;
-        parts[i].closeSubpath();
-        out.addPath(parts[i]);
-    }
-    out.setFillRule(Qt::OddEvenFill);
-    return out;
-}
-
-void make_outline_mesh(const QJsonArray& loops, double depth, const QString& name) {
-    if (loops.isEmpty()) {
-        log("// Warning: there is no closed outline to make a mesh from //", 4);
-        return;
-    }
-    exec("polyOutline", QJsonObject{{"loops", loops}, {"depth", depth}, {"name", name}});
-}
+// The Type window: the selected type or SVG mesh, followed as it is edited here.
 
 QWidget* type_window(QWidget* parent) {
-    auto* win = shell(parent, "Type", 340, 320);
+    auto* win = shell(parent, "Type", 340, 360);
     win->setObjectName("typeMesh");
     auto* v = new QVBoxLayout(win);
-    auto* text = new QPlainTextEdit("3D Type", win);
+    auto* which = new QLabel(win);
+    v->addWidget(which);
+    auto* letters = new QWidget(win);
+    auto* lv = new QVBoxLayout(letters);
+    lv->setContentsMargins(0, 0, 0, 0);
+    auto* text = new QPlainTextEdit(letters);
     text->setMaximumHeight(90);
-    v->addWidget(text);
-    auto* form = new QFormLayout();
-    auto* font = new QFontComboBox(win);
+    lv->addWidget(text);
+    auto* lf = new QFormLayout();
+    auto* font = new QFontComboBox(letters);
     font->setFontFilters(QFontComboBox::ScalableFonts);
-    form->addRow("Font:", font);
-    auto* style = new QHBoxLayout();
-    auto* bold = new QCheckBox("Bold", win);
-    auto* italic = new QCheckBox("Italic", win);
-    style->addWidget(bold);
-    style->addWidget(italic);
-    style->addStretch(1);
-    form->addRow("Style:", style);
-    auto* align = new QComboBox(win);
-    align->addItems({"Left", "Centre", "Right"});
-    form->addRow("Alignment:", align);
-    auto number = [win, form](const QString& label, double lo, double hi, double value) {
-        auto* s = new QDoubleSpinBox(win);
-        s->setRange(lo, hi);
+    lf->addRow("Font:", font);
+    auto* style = new QComboBox(letters);
+    lf->addRow("Style:", style);
+    auto* align = new QComboBox(letters);
+    align->addItem("Left", "left");
+    align->addItem("Centre", "center");
+    align->addItem("Right", "right");
+    lf->addRow("Alignment:", align);
+    lv->addLayout(lf);
+    v->addWidget(letters);
+    auto* drawing = new QWidget(win);
+    auto* df = new QHBoxLayout(drawing);
+    df->setContentsMargins(0, 0, 0, 0);
+    auto* file = new QLineEdit(drawing);
+    auto* browse = new QPushButton("Browse...", drawing);
+    auto* again = new QPushButton("Reload", drawing);
+    df->addWidget(new QLabel("SVG File:", drawing));
+    df->addWidget(file, 1);
+    df->addWidget(browse);
+    df->addWidget(again);
+    v->addWidget(drawing);
+    auto* both = new QWidget(win);
+    auto* form = new QFormLayout(both);
+    form->setContentsMargins(0, 0, 0, 0);
+    auto number = [both, form](const QString& label, double lo) {
+        auto* s = new QDoubleSpinBox(both);
+        s->setRange(lo, 10000);
         s->setDecimals(3);
-        s->setValue(value);
+        s->setKeyboardTracking(false);
         form->addRow(label, s);
         return s;
     };
-    auto* size = number("Font Size:", 0.001, 10000, 10);
-    auto* depth = number("Extrude Distance:", 0, 10000, 1.8);
-    auto* steps = new QSpinBox(win);
-    steps->setRange(1, 32);
-    steps->setValue(4);
+    auto* size = number("Size:", 0.001);
+    auto* depth = number("Extrude Distance:", -10000);
+    auto* steps = new QSpinBox(both);
+    steps->setRange(1, 64);
+    steps->setKeyboardTracking(false);
     form->addRow("Curve Resolution:", steps);
-    v->addLayout(form);
+    v->addWidget(both);
     v->addStretch(1);
     auto* row = new QHBoxLayout();
     row->addStretch(1);
-    auto* go = new QPushButton("Create", win);
+    auto* fresh = new QPushButton("New Type", win);
     auto* shut = new QPushButton("Close", win);
-    row->addWidget(go);
+    row->addWidget(fresh);
     row->addWidget(shut);
     v->addLayout(row);
-    QObject::connect(shut, &QPushButton::clicked, win, &QWidget::close);
-    QObject::connect(go, &QPushButton::clicked, win, [=] {
-        // Drawn large, so the font's hinting doesn't show, and scaled to the size asked for.
-        QFont f = font->currentFont();
-        f.setPixelSize(400);
-        f.setBold(bold->isChecked());
-        f.setItalic(italic->isChecked());
-        f.setHintingPreference(QFont::PreferNoHinting);
-        const QFontMetricsF fm(f);
-        QPainterPath path;
-        double y = 0;
-        for (const QString& line : text->toPlainText().split('\n')) {
-            const double w = fm.horizontalAdvance(line);
-            path.addText(QPointF(align->currentIndex() == 0 ? 0 : align->currentIndex() == 1 ? -w / 2 : -w, y), f, line);
-            y += fm.lineSpacing();
+
+    // The node shown: the selected mesh's, or the last one's while something else is selected.
+    auto node = std::make_shared<QString>();
+    auto fill = [=] {
+        QJsonObject o = ask("aztekType", QJsonObject{{"query", true}}).toObject();
+        if (o.isEmpty() && !node->isEmpty() && ask("objExists", QJsonObject{{"args", QJsonArray{*node}}}).toVariant().toBool())
+            o = ask("aztekType", QJsonObject{{"query", true}, {"args", QJsonArray{*node}}}).toObject();
+        *node = o["node"].toString();
+        const bool svg = o.contains("svg");
+        which->setText(node->isEmpty() ? QString("Select a type or SVG mesh.") : *node);
+        letters->setVisible(!svg);
+        drawing->setVisible(svg);
+        letters->setEnabled(!node->isEmpty());
+        both->setEnabled(!node->isEmpty());
+        if (node->isEmpty()) return;
+        const QSignalBlocker b1(text), b2(font), b3(style), b4(align), b5(size), b6(depth), b7(steps);
+        if (svg) {
+            if (!file->hasFocus()) file->setText(o["svg"].toString());
+        } else {
+            if (text->toPlainText() != o["text"].toString()) text->setPlainText(o["text"].toString());
+            const QString name = o["font"].toString();
+            if (font->currentFont().family() != name) font->setCurrentFont(QFont(name));
+            if (style->property("font").toString() != name || style->count() == 0) {
+                style->clear();
+                for (const QJsonValue& x : ask("aztekType", QJsonObject{{"query", true}, {"styles", true}, {"font", name}}).toArray()) style->addItem(x.toString());
+                style->setProperty("font", name);
+            }
+            if (style->findText(o["style"].toString()) < 0) style->addItem(o["style"].toString());
+            style->setCurrentText(o["style"].toString());
+            align->setCurrentIndex(std::max(0, align->findData(o["alignment"].toString())));
         }
-        make_outline_mesh(loops_of(filled_loops(path, false), size->value() / 400.0, QPointF(), steps->value()), depth->value(), "typeMesh1");
+        size->setValue(o["size"].toDouble());
+        depth->setValue(o["depth"].toDouble());
+        steps->setValue(o["curveResolution"].toInt());
+    };
+    auto set = [node](const QString& flag, const QJsonValue& x) {
+        if (!node->isEmpty()) exec("aztekType", QJsonObject{{"args", QJsonArray{*node}}, {"edit", true}, {flag, x}});
+    };
+    // The text goes to the node once the typing pauses.
+    auto* wait = new QTimer(win);
+    wait->setSingleShot(true);
+    wait->setInterval(200);
+    QObject::connect(text, &QPlainTextEdit::textChanged, wait, [wait] { wait->start(); });
+    QObject::connect(wait, &QTimer::timeout, win, [=] { set("text", text->toPlainText()); });
+    QObject::connect(font, &QFontComboBox::currentFontChanged, win, [=](const QFont& f) {
+        // A style the new font has too stays; if not, its plain one.
+        const QJsonArray has = ask("aztekType", QJsonObject{{"query", true}, {"styles", true}, {"font", f.family()}}).toArray();
+        const QString now = style->currentText();
+        if (node->isEmpty()) return;
+        exec("aztekType", QJsonObject{{"args", QJsonArray{*node}}, {"edit", true}, {"font", f.family()}, {"style", has.contains(now) || has.isEmpty() ? now : has.at(0).toString()}});
+    });
+    QObject::connect(style, &QComboBox::currentTextChanged, win, [set](const QString& x) { set("style", x); });
+    QObject::connect(align, &QComboBox::currentIndexChanged, win, [=] { set("alignment", align->currentData().toString()); });
+    QObject::connect(size, &QDoubleSpinBox::valueChanged, win, [set](double x) { set("size", x); });
+    QObject::connect(depth, &QDoubleSpinBox::valueChanged, win, [set](double x) { set("depth", x); });
+    QObject::connect(steps, &QSpinBox::valueChanged, win, [set](int x) { set("curveResolution", x); });
+    QObject::connect(file, &QLineEdit::editingFinished, win, [=] { set("svg", file->text()); });
+    QObject::connect(again, &QPushButton::clicked, win, [=] { set("svg", file->text()); });
+    QObject::connect(browse, &QPushButton::clicked, win, [=] {
+        const QString f = QFileDialog::getOpenFileName(win, "SVG", file->text(), "SVG (*.svg)");
+        if (f.isEmpty()) return;
+        file->setText(f);
+        set("svg", f);
+    });
+    QObject::connect(fresh, &QPushButton::clicked, win, [] { exec("aztekType"); });
+    QObject::connect(shut, &QPushButton::clicked, win, &QWidget::close);
+    fill();
+    keep_up(win, [=] {
+        if (!wait->isActive()) fill();
     });
     return win;
 }
-
-// ---------------------------------------------------------------------------------------------------------------------
-// SVG: the filled shapes of a file. Paths, rectangles, circles, ellipses and polygons, with their groups' transforms.
 
 QList<double> numbers(const QString& s) {
     static const QRegularExpression re("[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?");
     QList<double> out;
     for (auto it = re.globalMatch(s); it.hasNext();) out << it.next().captured().toDouble();
-    return out;
-}
-
-QTransform svg_transform(const QString& s) {
-    static const QRegularExpression re("(\\w+)\\s*\\(([^)]*)\\)");
-    QTransform out;
-    for (auto it = re.globalMatch(s); it.hasNext();) {
-        const auto m = it.next();
-        const QString kind = m.captured(1);
-        QList<double> n = numbers(m.captured(2));
-        if (n.isEmpty()) continue;
-        QTransform t;
-        if (kind == "matrix" && n.size() >= 6) t = QTransform(n[0], n[1], n[2], n[3], n[4], n[5]);
-        else if (kind == "translate") t.translate(n[0], n.value(1, 0));
-        else if (kind == "scale") t.scale(n[0], n.value(1, n[0]));
-        else if (kind == "rotate") {
-            t.translate(n.value(1, 0), n.value(2, 0));
-            t.rotate(n[0]);
-            t.translate(-n.value(1, 0), -n.value(2, 0));
-        } else if (kind == "skewX") t.shear(std::tan(n[0] * std::numbers::pi / 180.0), 0);
-        else if (kind == "skewY") t.shear(0, std::tan(n[0] * std::numbers::pi / 180.0));
-        out = t * out;
-    }
-    return out;
-}
-
-// An elliptical arc from the path's end, by the SVG specification's endpoint to centre form.
-void svg_arc(QPainterPath& p, double rx, double ry, double turn, bool large, bool sweep, QPointF to) {
-    const QPointF from = p.currentPosition();
-    rx = std::abs(rx);
-    ry = std::abs(ry);
-    if (rx == 0 || ry == 0 || from == to) {
-        p.lineTo(to);
-        return;
-    }
-    const double phi = turn * std::numbers::pi / 180.0, c = std::cos(phi), s = std::sin(phi);
-    const QPointF d = (from - to) / 2;
-    const double x = c * d.x() + s * d.y(), y = -s * d.x() + c * d.y();
-    const double over = x * x / (rx * rx) + y * y / (ry * ry);
-    if (over > 1) {
-        rx *= std::sqrt(over);
-        ry *= std::sqrt(over);
-    }
-    const double below = rx * rx * y * y + ry * ry * x * x;
-    double k = std::sqrt(std::max(0.0, (rx * rx * ry * ry - below) / below));
-    if (large == sweep) k = -k;
-    const double cx = k * rx * y / ry, cy = -k * ry * x / rx;
-    const QPointF mid = (from + to) / 2 + QPointF(c * cx - s * cy, s * cx + c * cy);
-    const double a0 = std::atan2((y - cy) / ry, (x - cx) / rx), a1 = std::atan2((-y - cy) / ry, (-x - cx) / rx);
-    double sweep_by = a1 - a0;
-    if (sweep && sweep_by < 0) sweep_by += 2 * std::numbers::pi;
-    if (!sweep && sweep_by > 0) sweep_by -= 2 * std::numbers::pi;
-    const int parts = std::max(1, int(std::ceil(std::abs(sweep_by) / (std::numbers::pi / 2) - 1e-9)));
-    const double step = sweep_by / parts, h = 4.0 / 3.0 * std::tan(step / 4);
-    auto at = [&](double u, double w) { return mid + QPointF(c * rx * u - s * ry * w, s * rx * u + c * ry * w); };
-    for (int i = 0; i < parts; ++i) {
-        const double a = a0 + i * step, b = a + step;
-        p.cubicTo(at(std::cos(a) - h * std::sin(a), std::sin(a) + h * std::cos(a)), at(std::cos(b) + h * std::sin(b), std::sin(b) - h * std::cos(b)),
-                  i + 1 == parts ? to : at(std::cos(b), std::sin(b)));
-    }
-}
-
-QPainterPath svg_path(const QString& d) {
-    QPainterPath p;
-    int i = 0;
-    const int n = d.size();
-    auto skip = [&] {
-        while (i < n && (d[i].isSpace() || d[i] == ',')) ++i;
-    };
-    static const QRegularExpression re("[+-]?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?");
-    bool ok = true;
-    auto num = [&]() -> double {
-        skip();
-        const auto m = re.match(d, i, QRegularExpression::NormalMatch, QRegularExpression::AnchorAtOffsetMatchOption);
-        if (!m.hasMatch()) {
-            ok = false;
-            return 0;
-        }
-        i += m.capturedLength();
-        return m.captured().toDouble();
-    };
-    // An arc's flags are one digit each, and may have nothing between them and the next number.
-    auto flag = [&]() -> bool {
-        skip();
-        if (i >= n || (d[i] != '0' && d[i] != '1')) {
-            ok = false;
-            return false;
-        }
-        return d[i++] == '1';
-    };
-    QChar cmd, last;
-    QPointF control, start;
-    while (ok) {
-        skip();
-        if (i >= n) break;
-        if (d[i].isLetter()) cmd = d[i++];
-        else if (cmd.isNull() || cmd.toUpper() == 'Z') break;
-        const bool rel = cmd.isLower();
-        const QPointF at = p.currentPosition();
-        auto point = [&] {
-            const double x = num(), y = num();
-            return rel ? at + QPointF(x, y) : QPointF(x, y);
-        };
-        const char up = cmd.toUpper().toLatin1();
-        const char before = last.toUpper().toLatin1();
-        QPointF c = at;
-        if (up == 'Z') {
-            p.closeSubpath();
-            p.moveTo(start);
-        } else if (up == 'M') {
-            const QPointF q = point();
-            if (!ok) break;
-            p.moveTo(q);
-            start = q;
-            // More pairs after a move are lines.
-            cmd = rel ? 'l' : 'L';
-        } else if (up == 'L') {
-            const QPointF q = point();
-            if (ok) p.lineTo(q);
-        } else if (up == 'H' || up == 'V') {
-            const double x = num();
-            if (ok) p.lineTo(up == 'H' ? QPointF(rel ? at.x() + x : x, at.y()) : QPointF(at.x(), rel ? at.y() + x : x));
-        } else if (up == 'C' || up == 'S') {
-            const QPointF a = up == 'C' ? point() : before == 'C' || before == 'S' ? 2 * at - control : at;
-            const QPointF b = point(), q = point();
-            if (ok) p.cubicTo(a, b, q);
-            c = b;
-        } else if (up == 'Q' || up == 'T') {
-            const QPointF a = up == 'Q' ? point() : before == 'Q' || before == 'T' ? 2 * at - control : at;
-            const QPointF q = point();
-            if (ok) p.quadTo(a, q);
-            c = a;
-        } else if (up == 'A') {
-            const double rx = num(), ry = num(), turn = num();
-            const bool large = flag(), sweep = flag();
-            const QPointF q = point();
-            if (ok) svg_arc(p, rx, ry, turn, large, sweep, q);
-        } else {
-            break;
-        }
-        control = c;
-        last = QChar(up);
-    }
-    return p;
-}
-
-// Every filled shape in the file as one path. Shapes that overlap are joined.
-QPainterPath read_svg(QIODevice* file, QString* error) {
-    QXmlStreamReader x(file);
-    QPainterPath out;
-    struct Level { QTransform t; bool filled, even; };
-    QList<Level> levels{{QTransform(), true, false}};
-    static const QStringList kNotDrawn{"defs", "clipPath", "mask", "symbol", "pattern", "marker", "metadata", "style", "title", "desc"};
-    while (!x.atEnd()) {
-        x.readNext();
-        if (x.isEndElement() && levels.size() > 1) levels.removeLast();
-        if (!x.isStartElement()) continue;
-        const QString name = x.name().toString();
-        if (kNotDrawn.contains(name)) {
-            x.skipCurrentElement();
-            continue;
-        }
-        const QXmlStreamAttributes a = x.attributes();
-        auto style = [&a](const QString& key) {
-            for (const QString& part : a.value("style").toString().split(';'))
-                if (part.section(':', 0, 0).trimmed() == key) return part.section(':', 1).trimmed();
-            return a.value(key).toString();
-        };
-        auto num = [&a](const char* key) { return numbers(a.value(QString(key)).toString()).value(0, 0.0); };
-        Level l = levels.last();
-        l.t = svg_transform(a.value("transform").toString()) * l.t;
-        const QString fill = style("fill"), rule = style("fill-rule");
-        if (!fill.isEmpty()) l.filled = fill != "none";
-        if (!rule.isEmpty()) l.even = rule == "evenodd";
-        levels << l;
-        QPainterPath p;
-        if (name == "path") p = svg_path(a.value("d").toString());
-        else if (name == "rect") {
-            const QRectF r(num("x"), num("y"), num("width"), num("height"));
-            const double rx = a.hasAttribute("rx") ? num("rx") : num("ry"), ry = a.hasAttribute("ry") ? num("ry") : rx;
-            if (rx > 0 && ry > 0) p.addRoundedRect(r, rx, ry);
-            else p.addRect(r);
-        } else if (name == "circle") p.addEllipse(QPointF(num("cx"), num("cy")), num("r"), num("r"));
-        else if (name == "ellipse") p.addEllipse(QPointF(num("cx"), num("cy")), num("rx"), num("ry"));
-        else if (name == "polygon" || name == "polyline") {
-            const QList<double> n = numbers(a.value("points").toString());
-            QPolygonF poly;
-            for (int i = 0; i + 1 < n.size(); i += 2) poly << QPointF(n[i], n[i + 1]);
-            p.addPolygon(poly);
-            p.closeSubpath();
-        }
-        if (p.isEmpty() || !l.filled || style("display") == "none") continue;
-        out = out.united(l.t.map(filled_loops(p, l.even)));
-    }
-    if (x.hasError()) *error = x.errorString();
     return out;
 }
 
@@ -651,11 +444,12 @@ private:
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
-// The Content Browser: the project's files and the examples. Double-click brings one into the scene.
+// The Content Browser: the project's files and the examples. Double-click brings one into the scene. A file with a
+// picture of the same name beside it shows it. Opened for the base meshes, it starts in their folder.
 
-QWidget* content_browser(QWidget* parent) {
+QWidget* content_browser(QWidget* parent, bool base_meshes) {
     auto* win = shell(parent, "Content Browser", 760, 460);
-    win->setObjectName("contentBrowser");
+    win->setObjectName(base_meshes ? "baseMeshes" : "contentBrowser");
     auto* v = new QVBoxLayout(win);
     auto* bar = new QHBoxLayout();
     auto* where = new QComboBox(win);
@@ -674,6 +468,7 @@ QWidget* content_browser(QWidget* parent) {
     auto* tree = new QTreeWidget(split);
     tree->setHeaderHidden(true);
     auto* list = new QListWidget(split);
+    list->setIconSize({128, 128});
     split->setSizes({220, 540});
     static const QStringList kKinds{"*.ma", "*.mb", "*.obj", "*.fbx", "*.gltf", "*.glb", "*.abc", "*.usd", "*.usda", "*.usdc", "*.usdz", "*.ply", "*.stl"};
     // A folder's own folders are read when it is opened.
@@ -692,14 +487,24 @@ QWidget* content_browser(QWidget* parent) {
         // With something to search for, the folders below too.
         const QString words = search->text().trimmed();
         QDirIterator files(tree->currentItem()->data(0, Qt::UserRole).toString(), kKinds, QDir::Files, words.isEmpty() ? QDirIterator::NoIteratorFlags : QDirIterator::Subdirectories);
+        bool pictures = false;
         while (files.hasNext() && list->count() < 2000) {
             const QFileInfo f(files.next());
             if (!f.fileName().contains(words, Qt::CaseInsensitive)) continue;
             auto* it = new QListWidgetItem(f.fileName(), list);
             it->setData(Qt::UserRole, f.absoluteFilePath());
             it->setToolTip(f.absoluteFilePath());
+            const QString picture = f.absolutePath() + "/" + f.completeBaseName() + ".png";
+            if (!QFileInfo::exists(picture)) continue;
+            it->setIcon(QIcon(picture));
+            pictures = true;
         }
         list->sortItems();
+        // Side by side when there are pictures, one below the other when there are only names.
+        list->setViewMode(pictures ? QListView::IconMode : QListView::ListMode);
+        list->setMovement(QListView::Static);
+        list->setResizeMode(QListView::Adjust);
+        list->setGridSize(pictures ? QSize(150, 160) : QSize());
     };
     auto root = [tree, where, read_folders, read_files] {
         QSignalBlocker block(tree);
@@ -712,6 +517,12 @@ QWidget* content_browser(QWidget* parent) {
         read_files();
     };
     root();
+    if (base_meshes && !examples_folder().isEmpty())
+        for (int i = 0; QTreeWidgetItem* it = tree->topLevelItem(0)->child(i); ++i)
+            if (it->text(0) == "base_meshes") {
+                tree->setCurrentItem(it);
+                read_files();
+            }
     auto* wait = new QTimer(win);
     wait->setSingleShot(true);
     wait->setInterval(250);
@@ -758,25 +569,15 @@ QWidget* make_shelf_window(const QString& id, QWidget* parent) {
     if (id == "typeMesh") return type_window(parent);
     if (id == "motionTrailEditor") return motion_trail_editor(parent);
     if (id == "ghostEditor") return ghost_editor(parent);
-    if (id == "contentBrowser") return content_browser(parent);
+    if (id == "contentBrowser") return content_browser(parent, false);
+    if (id == "baseMeshes") return content_browser(parent, true);
     return nullptr;
 }
 
 void create_svg_mesh(QWidget* parent) {
     const QString file = QFileDialog::getOpenFileName(parent, "SVG", QString(), "SVG (*.svg)");
     if (file.isEmpty()) return;
-    QFile f(file);
-    if (!f.open(QIODevice::ReadOnly)) {
-        log(QString("// Error: %1 can't be read //").arg(file), 2);
-        return;
-    }
-    QString error;
-    const QPainterPath path = read_svg(&f, &error);
-    if (!error.isEmpty()) log(QString("// Warning: %1: %2 //").arg(file, error), 4);
-    const QRectF box = path.boundingRect();
-    const double size = std::max(box.width(), box.height());
-    // Ten units on its longer side, centred, a tenth of that deep.
-    make_outline_mesh(size > 0 ? loops_of(path, 10.0 / size, box.center(), 6) : QJsonArray(), 1.0, "svgMesh1");
+    exec("aztekType", QJsonObject{{"svg", file}});
 }
 
 void show_pictures(const QString& title, const QStringList& files, double fps) {

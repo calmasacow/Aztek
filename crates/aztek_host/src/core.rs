@@ -1037,6 +1037,7 @@ pub const UI_COMMANDS: &[(&str, &str)] = &[
     ("ArtPaintAttrToolOptions", "The paint attribute tool and its settings."),
     ("EditMembershipTool", "The edit membership tool: which points a deformer holds."),
     ("ShapeEditor", "The Shape Editor: blend shapes and their targets."),
+    ("PoseEditor", "The Pose Editor: pose interpolators, their poses and pose shapes."),
     ("HumanIK", "The Humanoid IK window: characters, sources, definitions and controls."),
     ("SkinToolsWindow", "The Skin Tools window: skin layers, their masks and the layer tools."),
     ("HIKCharacterControlsTool", "The Humanoid IK window."),

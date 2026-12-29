@@ -41,6 +41,8 @@ struct Entry {
     size: (u32, u32),
     /// The colour management it was converted under.
     color: u64,
+    /// The version of the 3D Paint picture it shows, when that isn't the file.
+    painted: Option<u64>,
 }
 
 /// What a material needs of a texture.
@@ -186,7 +188,8 @@ impl TextureCache {
     pub fn get(&mut self, gpu: &Gpu, path: &str, srgb: bool) -> Option<Loaded> {
         let key = (path.to_string(), srgb);
         let cm = aztek_render::color::current();
-        if self.entries.get(&key).is_some_and(|e| e.color != cm.generation) {
+        let painted = aztek_scene::paint3d::held_version(path);
+        if self.entries.get(&key).is_some_and(|e| e.color != cm.generation || (painted.is_some() && e.painted != painted)) {
             let old = self.entries.remove(&key).unwrap();
             self.destroy(gpu, old);
         }
@@ -205,7 +208,8 @@ impl TextureCache {
         if self.failed.get(&key).is_some_and(|t| *t == mtime) {
             return None;
         }
-        let decoded = match decode(path) {
+        let held = painted.and_then(|_| aztek_scene::paint3d::held(path)).map(|c| Decoded { width: c.width, height: c.height, has_alpha: c.rgba.chunks_exact(4).any(|p| p[3] != 255), rgba: c.rgba.to_vec() });
+        let decoded = match held.map_or_else(|| decode(path), Ok) {
             Ok(d) => d,
             Err(e) => {
                 self.failed.insert(key, mtime);
@@ -225,6 +229,7 @@ impl TextureCache {
         }
         let mut entry = self.upload(gpu, &decoded, srgb_now, mtime)?;
         entry.color = cm.generation;
+        entry.painted = painted;
         let loaded = Loaded { set: entry.set, has_alpha: entry.has_alpha, size: entry.size };
         self.entries.insert(key, entry);
         Some(loaded)
@@ -375,7 +380,7 @@ impl TextureCache {
                 vk::WriteDescriptorSet::default().dst_set(set).dst_binding(1).descriptor_type(vk::DescriptorType::SAMPLER).image_info(&sampler_info),
             ];
             dev.update_descriptor_sets(&writes, &[]);
-            Some(Entry { image, view, alloc: Some(alloc), set, mtime, checked: Instant::now(), has_alpha: source.has_alpha, size: (source.width, source.height), color: 0 })
+            Some(Entry { image, view, alloc: Some(alloc), set, mtime, checked: Instant::now(), has_alpha: source.has_alpha, size: (source.width, source.height), color: 0, painted: None })
         }
     }
 }

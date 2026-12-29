@@ -136,3 +136,97 @@ connectAttr "elbow.m" "elbow_poseInterpolatorShape.driver[0].driverMatrix";
     assert!((w(&mut s, "elbow_poseInterpolatorShape", 1) - 1.0).abs() < 1e-6);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Two arms either side of X = 0 with a skinned bar along each, and an interpolator on the left elbow.
+fn arms(s: &mut Session) -> String {
+    for (side, x) in [("left", 1.0), ("right", -1.0)] {
+        run(s, "select", json!({"clear": true}));
+        run(s, "joint", json!({"name": format!("{side}Shoulder"), "position": [2.0 * x, 0.0, 0.0]}));
+        run(s, "joint", json!({"name": format!("{side}Elbow"), "position": [6.0 * x, 0.0, 0.0]}));
+        run(s, "joint", json!({"name": format!("{side}Wrist"), "position": [10.0 * x, 0.0, 0.0]}));
+    }
+    run(s, "polyCube", json!({"name": "body", "width": 20, "height": 1, "depth": 1, "subdivisionsX": 20}));
+    run(s, "skinCluster", json!({"args": ["leftShoulder", "leftElbow", "rightShoulder", "rightElbow", "body"], "toSelectedBones": true, "maximumInfluences": 1}));
+    run(s, "select", json!({"clear": true}));
+    run(s, "createPoseInterpolator", json!({"args": ["leftElbow"]}))[0].as_str().unwrap().to_string()
+}
+
+fn at(s: &mut Session, k: usize) -> [f64; 3] {
+    let v = run(s, "pointPosition", json!({"args": [format!("body.vtx[{k}]")], "world": true}));
+    [0, 1, 2].map(|i| v[i].as_f64().unwrap())
+}
+
+fn near(a: [f64; 3], b: [f64; 3]) -> bool {
+    a.iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-4)
+}
+
+#[test]
+fn a_pose_shape_is_sculpted_at_the_pose_and_mirrors() {
+    let mut s = Session::new();
+    let sh = arms(&mut s);
+    // A point beyond the left elbow.
+    let v = (0..84).find(|&k| at(&mut s, k)[0] > 7.0).unwrap();
+    let rest = at(&mut s, v);
+    run(&mut s, "setAttr", json!({"args": ["leftElbow.rotateZ", 90.0]}));
+    run(&mut s, "poseInterpolator", json!({"args": [sh.clone()], "addPose": "leftBend", "poseType": 0}));
+    // Found by the skin the driver is in, with nothing selected.
+    let w = run(&mut s, "poseInterpolator", json!({"args": [sh.clone()], "addShape": "leftBend"}));
+    let weight = w[0].as_str().unwrap().to_string();
+    let blend = weight.split('.').next().unwrap().to_string();
+    assert_eq!(run(&mut s, "poseInterpolator", json!({"args": [sh.clone()], "query": true, "shapes": true, "pose": "leftBend"})), w);
+    assert!((run(&mut s, "getAttr", json!({"args": [weight]})).as_f64().unwrap() - 1.0).abs() < 1e-6);
+    // Sculpted as it is seen: up in the world, though the forearm is turned a quarter round.
+    let bent = at(&mut s, v);
+    run(&mut s, "sculptTarget", json!({"args": [blend], "edit": true, "target": 0}));
+    run(&mut s, "move", json!({"args": [0, 0.5, 0, format!("body.vtx[{v}]")], "relative": true, "worldSpace": true}));
+    run(&mut s, "sculptTarget", json!({"args": [blend], "edit": true, "target": -1}));
+    let now = at(&mut s, v);
+    assert!(near(now, [bent[0], bent[1] + 0.5, bent[2]]), "{bent:?} {now:?}");
+    // Straight again, the shape is off.
+    run(&mut s, "setAttr", json!({"args": ["leftElbow.rotateZ", 0.0]}));
+    let back = at(&mut s, v);
+    assert!(near(back, rest), "{rest:?} {back:?}");
+    // The other side: the same bend and shape in the mirror.
+    let made = run(&mut s, "poseInterpolator", json!({"args": [sh.clone()], "mirror": true})).as_str().unwrap().to_string();
+    assert_eq!(made, "rightElbow_poseInterpolatorShape");
+    assert_eq!(run(&mut s, "poseInterpolator", json!({"args": [made.clone()], "query": true, "poseNames": true})), json!(["neutral", "neutralSwing", "neutralTwist", "rightBend"]));
+    run(&mut s, "poseInterpolator", json!({"args": [sh.clone()], "goToPose": "leftBend"}));
+    run(&mut s, "poseInterpolator", json!({"args": [made.clone()], "goToPose": "rightBend"}));
+    let left = at(&mut s, v);
+    let other = (0..84).find(|&k| {
+        let p = at(&mut s, k);
+        near([-p[0], p[1], p[2]], left)
+    });
+    assert!(other.is_some(), "no point mirrors {left:?}");
+    assert!((w_of(&mut s, &made, 3) - 1.0).abs() < 1e-6);
+    // Made again, it takes the place of the first.
+    run(&mut s, "poseInterpolator", json!({"args": [sh], "mirror": true}));
+    assert_eq!(run(&mut s, "ls", json!({"type": "poseInterpolator"})).as_array().unwrap().len(), 2);
+    let targets = run(&mut s, "blendShape", json!({"args": [blend], "query": true, "queried": ["weightCount"]}));
+    assert_eq!(targets, json!(2));
+}
+
+fn w_of(s: &mut Session, sh: &str, k: i32) -> f64 {
+    w(s, sh, k)
+}
+
+#[test]
+fn poses_go_to_a_file_and_back() {
+    let mut s = Session::new();
+    let sh = elbow(&mut s);
+    run(&mut s, "setAttr", json!({"args": ["elbow.rotateZ", 90.0]}));
+    run(&mut s, "poseInterpolator", json!({"args": [sh.clone()], "addPose": "bend", "poseType": 1}));
+    run(&mut s, "setAttr", json!({"args": [format!("{sh}.interpolation"), 1]}));
+    let path = std::env::temp_dir().join("aztek_poses.pose");
+    run(&mut s, "poseInterpolator", json!({"export": path.to_string_lossy()}));
+    run(&mut s, "delete", json!({"args": ["elbow_poseInterpolator"]}));
+    let back = run(&mut s, "poseInterpolator", json!({"import": path.to_string_lossy()}));
+    assert_eq!(back, json!(["elbow_poseInterpolatorShape"]));
+    let sh = back[0].as_str().unwrap().to_string();
+    assert_eq!(run(&mut s, "poseInterpolator", json!({"args": [sh.clone()], "query": true, "poseNames": true})), json!(["neutral", "neutralSwing", "neutralTwist", "bend"]));
+    assert_eq!(run(&mut s, "getAttr", json!({"args": [format!("{sh}.interpolation")]})), json!(1));
+    assert!((w(&mut s, &sh, 3) - 1.0).abs() < 1e-6);
+    // Read again onto the one that is there: no pose twice.
+    run(&mut s, "poseInterpolator", json!({"import": path.to_string_lossy()}));
+    assert_eq!(run(&mut s, "poseInterpolator", json!({"args": [sh], "query": true, "poseNames": true})).as_array().unwrap().len(), 4);
+}

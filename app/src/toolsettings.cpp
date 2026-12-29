@@ -1,4 +1,5 @@
 #include "toolsettings.h"
+#include "brushsettings.h"
 #include <QSettings>
 #include "host.h"
 
@@ -1213,6 +1214,15 @@ void ToolSettings::set_tool(const QString& tool) {
     } else if (tool == "groom") {
         title_->setText("Interactive Groom Tools");
         stack_->setCurrentWidget(groom_page_);
+    } else if (const QString brush = brush_title(tool); !brush.isEmpty()) {
+        if (!brush_pages_.contains(tool)) {
+            std::function<void()> again;
+            brush_pages_[tool] = brush_page(tool, this, &again);
+            brush_refresh_[tool] = again;
+            stack_->addWidget(brush_pages_[tool]);
+        }
+        title_->setText(brush);
+        stack_->setCurrentWidget(brush_pages_[tool]);
     } else if (tool == "joint") {
         title_->setText("Joint Tool");
         stack_->setCurrentWidget(joint_page_);
@@ -1239,6 +1249,7 @@ void ToolSettings::refresh() {
     else if (tool_ == "paintSkin") refresh_paint();
     else if (tool_ == "sculpt") refresh_sculpt();
     else if (tool_ == "groom") refresh_groom();
+    else if (brush_refresh_.contains(tool_)) brush_refresh_[tool_]();
     else if (stack_->currentWidget() == transform_page_) refresh_transform();
 }
 

@@ -26,6 +26,12 @@ miniz_oxide = "0.8"
 regex-lite = "0.1"
 # Reads the Ptex maps of XJEN collections.
 ptex-rust = "0.5.1"
+# Type and SVG: finding fonts, laying a line of text out, their outlines, SVG files, and joining overlapping shapes.
+fontdb = "0.23"
+rustybuzz = "0.20"
+kurbo = "0.13"
+roxmltree = "0.21"
+clipper2-rust = "1.2"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "tga", "bmp", "tiff"] }
 
 [dev-dependencies]

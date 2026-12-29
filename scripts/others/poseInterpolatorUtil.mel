@@ -1,0 +1,196 @@
+// Procedures over the poseInterpolator command, by the names scripts call them. A pose is given by its name or its index.
+// They answer with nothing, or -1 for an index, when the pose interpolator isn't there.
+
+proc int poseInterpolatorThere(string $tpl)
+{
+	return ($tpl != "" && `objExists $tpl`);
+}
+
+global proc string[] poseInterpolatorPoseNames(string $tpl)
+{
+	if (!poseInterpolatorThere($tpl))
+		return {};
+	string $names[] = `poseInterpolator -q -poseNames $tpl`;
+	return $names;
+}
+
+global proc int[] poseInterpolatorPoseIndices(string $tpl)
+{
+	int $indices[];
+	string $name;
+	for ($name in poseInterpolatorPoseNames($tpl))
+		$indices[size($indices)] = `poseInterpolator -q -index -pose $name $tpl`;
+	return $indices;
+}
+
+// The index of a pose, -1 when there is none of that name.
+global proc int poseInterpolatorPoseIndex(string $tpl, string $pose)
+{
+	string $names[] = poseInterpolatorPoseNames($tpl);
+	if (stringArrayContains($pose, $names))
+		return `poseInterpolator -q -index -pose $pose $tpl`;
+	return -1;
+}
+
+// The name of the pose at an index, "" when there is none.
+global proc string poseInterpolatorPoseName(string $tpl, string $index)
+{
+	string $names[] = poseInterpolatorPoseNames($tpl);
+	int $indices[] = poseInterpolatorPoseIndices($tpl);
+	int $i;
+	for ($i = 0; $i < size($names); $i++)
+		if ((string)$indices[$i] == $index)
+			return $names[$i];
+	return "";
+}
+
+proc string poseGiven(string $tpl, string $pose)
+{
+	if (poseInterpolatorPoseIndex($tpl, $pose) != -1)
+		return $pose;
+	string $name = poseInterpolatorPoseName($tpl, $pose);
+	if ($name == "")
+		error ("There is no pose " + $pose + " on " + $tpl + ".");
+	return $name;
+}
+
+global proc string poseInterpolatorPoseDefaultName(string $tpl)
+{
+	if (!poseInterpolatorThere($tpl))
+		return "";
+	return `poseInterpolator -q -defaultName $tpl`;
+}
+
+global proc string[] poseInterpolatorDrivers(string $tpl)
+{
+	if (!poseInterpolatorThere($tpl))
+		return {};
+	string $drivers[] = `poseInterpolator -q -drivers $tpl`;
+	return $drivers;
+}
+
+global proc string[] poseInterpolatorConnectedShapeDeformers(string $tpl)
+{
+	if (!poseInterpolatorThere($tpl))
+		return {};
+	string $blends[] = `poseInterpolator -q -shapeDeformers $tpl`;
+	return $blends;
+}
+
+// Adds a pose of the drivers as they are now. The type is swing, twist or swingandtwist. Returns its index.
+global proc int poseInterpolatorAddPose(string $tpl, string $pose, string $type)
+{
+	if (!poseInterpolatorThere($tpl))
+		return -1;
+	string $kind = tolower($type);
+	int $k = ($kind == "swing") ? 1 : (($kind == "twist") ? 2 : 0);
+	return `poseInterpolator -addPose $pose -poseType $k $tpl`;
+}
+
+// The same, with a target on each blendShape that the pose drives, open for sculpting when edit is on.
+global proc int poseInterpolatorAddShapePose(string $tpl, string $pose, string $type, string $blendShapes[], int $edit)
+{
+	int $index = poseInterpolatorAddPose($tpl, $pose, $type);
+	if ($index < 0)
+		return $index;
+	string $name = poseInterpolatorPoseName($tpl, (string)$index);
+	string $blend;
+	for ($blend in $blendShapes) {
+		string $made[] = `poseInterpolator -addShape $name -blendShape $blend $tpl`;
+		if ($edit && size($made)) {
+			string $target = `match "[0-9]+\\]$" $made[0]`;
+			int $at = (int)`substitute "\\]" $target ""`;
+			sculptTarget -e -target $at $blend;
+		}
+	}
+	return $index;
+}
+
+global proc poseInterpolatorUpdatePose(string $tpl, string $pose)
+{
+	string $name = poseGiven($tpl, $pose);
+	poseInterpolator -updatePose $name $tpl;
+}
+
+global proc poseInterpolatorDeletePose(string $tpl, string $pose)
+{
+	string $name = poseGiven($tpl, $pose);
+	poseInterpolator -deletePose $name $tpl;
+}
+
+global proc poseInterpolatorRenamePose(string $tpl, string $pose, string $newName)
+{
+	string $name = poseGiven($tpl, $pose);
+	if ($name != $newName)
+		poseInterpolator -rename $name $newName $tpl;
+}
+
+global proc poseInterpolatorGoToPose(string $tpl, string $pose)
+{
+	string $name = poseGiven($tpl, $pose);
+	poseInterpolator -goToPose $name $tpl;
+}
+
+global proc int createNeutralPoses(string $tpl)
+{
+	if (!poseInterpolatorThere($tpl))
+		return 0;
+	poseInterpolator -neutralPoses $tpl;
+	return 1;
+}
+
+global proc deletePoseInterpolatorNode(string $tpl)
+{
+	if (!poseInterpolatorThere($tpl))
+		return;
+	string $parents[] = (`nodeType $tpl` == "poseInterpolator") ? `listRelatives -parent -path $tpl` : {$tpl};
+	delete $parents[0];
+}
+
+// Mirrors onto the interpolator of the joints whose names have replace where this one's have search. The axis is 1 X, 2 Y, 3 Z.
+global proc string poseInterpolatorMirror(string $tpl, string $poses[], string $search, string $replace, int $mirrorShapes, int $axis, int $storeEdges)
+{
+	if (!poseInterpolatorThere($tpl))
+		return "";
+	string $axes[] = {"x", "y", "z"};
+	string $along = $axes[clamp(0, 2, $axis - 1)];
+	string $made;
+	if ($search == "")
+		$made = `poseInterpolator -mirror -mirrorAxis $along $tpl`;
+	else
+		$made = `poseInterpolator -mirror -mirrorAxis $along -searchFor $search -replaceWith $replace $tpl`;
+	return $made;
+}
+
+proc string poseFile(int $mode)
+{
+	string $picked[] = `fileDialog2 -fileMode $mode -caption (($mode == 0) ? "Export Poses" : "Import Poses") -fileFilter "Pose files (*.pose)"`;
+	return size($picked) ? $picked[0] : "";
+}
+
+global proc poseInterpolatorExportAll()
+{
+	string $file = poseFile(0);
+	if ($file != "")
+		poseInterpolator -export $file;
+}
+
+// The interpolators picked in the Pose Editor.
+global proc poseInterpolatorExportSelectedNodes()
+{
+	string $tpls[] = getPoseEditorTreeviewSelection(1);
+	if (!size($tpls)) {
+		warning "Select pose interpolators in the Pose Editor to export.";
+		return;
+	}
+	string $file = poseFile(0);
+	if ($file != "")
+		eval ("poseInterpolator -export \"" + encodeString($file) + "\" " + stringArrayToString($tpls, " "));
+}
+
+global proc poseInterpolatorImportPoses()
+{
+	string $file = poseFile(1);
+	if ($file != "")
+		poseInterpolator -import $file;
+}

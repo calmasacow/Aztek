@@ -9,7 +9,7 @@ class QWidget;
 
 namespace az {
 
-// Editors by the ids make_editor_window takes: typeMesh, motionTrailEditor, ghostEditor, contentBrowser. Null for another.
+// Editors by the ids make_editor_window takes: typeMesh, motionTrailEditor, ghostEditor, contentBrowser, baseMeshes. Null for another.
 QWidget* make_shelf_window(const QString& id, QWidget* parent);
 
 // Create > SVG: asks for a file and makes its shapes a mesh.

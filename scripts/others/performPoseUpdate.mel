@@ -61,13 +61,13 @@ global proc string assemblePoseUpdateCmd()
     string $tpl = $parts[0];
     string $name = $pose;
     if (size($parts) > 1) {
+        // The index stands for a pose with no name.
+        $name = $parts[1];
         if (`exists poseInterpolatorPoseNames`) {
             string $names[] = `poseInterpolatorPoseNames $tpl`;
             int $index = $parts[1];
             if ($index >= 0 && $index < size($names))
                 $name = $names[$index];
-        } else {
-            $name = $parts[1];
         }
     }
     string $cmd = "poseInterpolatorUpdatePose " + $tpl + " " + $name;

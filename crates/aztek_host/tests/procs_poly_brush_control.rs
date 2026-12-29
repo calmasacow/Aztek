@@ -162,8 +162,8 @@ fn operations_and_tools() {
     );
     ok(&mut c, "pbSculpt(0);");
     assert_eq!(
-        ok(&mut c, "optionVar -exists meshSculptToolSettings;"),
-        json!(true)
+        ok(&mut c, "currentCtx;"),
+        json!("artPuttyContext")
     );
     ok(
         &mut c,

@@ -219,7 +219,7 @@ fn the_3d_paint_values_page_reads_its_stored_values() {
     let mut c = Core::new();
     ok(&mut c, "source art3dPaintValues; source art3dPaintProperties;");
     ok(&mut c, "optionVar -stringValue art3dAlphaBlend \"Multiply\"; optionVar -stringValue art3dAttributeToPaint \"transparency\"; optionVar -intValue art3dUpdateOnStroke 1; optionVar -intValue art3dScreenSpaceStroke 1;");
-    ok(&mut c, "optionVar -floatValue art3dPaintValue_radius_art3dPaintCtx 3.0; optionVar -floatValue art3dPaintValue_lowerRadius_art3dPaintCtx 0.4;");
+    ok(&mut c, "setToolTo art3dPaintContext; art3dPaintCtx -edit -radius 3.0 -lowerradius 0.4 art3dPaintContext;");
     ok(&mut c, "art3dPaintProperties();");
     ok(&mut c, "art3dPaintValues(\"art3dPaintContext\");");
     // The page this host builds takes the saved blend, paint attribute and stroke switches.

@@ -1264,6 +1264,7 @@ QMenu* MainWindow::windows_menu() {
     anim_ed->addAction("Dope Sheet", this, &MainWindow::show_dope_sheet);
     anim_ed->addAction("Trax Editor", this, &MainWindow::show_trax_editor);
     named(anim_ed, "Shape Editor", "shapeEditor");
+    named(anim_ed, "Pose Editor", "poseEditor");
     if (has_command_named("expression")) named(anim_ed, "Expression Editor", "expressionEditor");
     else todo(anim_ed, "Expression Editor");
     QMenu* render_ed = m->addMenu("Rendering Editors");
@@ -2192,8 +2193,8 @@ void MainWindow::object_marking_items(const QString& hit, QPoint, QList<MarkItem
 
         QList<MarkItem> paint = {
             leaf("Paint Selection Tool", [this] { set_tool("paintSelect"); }),
-            leaf("3D Paint Tool...", {}, false),
-            leaf("Sculpt Geometry Tool", {}, false),
+            leaf("3D Paint Tool...", [this] { set_tool("paint3d"); show_tool_settings(); }),
+            leaf("Sculpt Geometry Tool", [this] { set_tool("putty"); show_tool_settings(); }),
         };
         items.append(menu("Paint", paint));
 

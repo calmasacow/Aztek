@@ -34,20 +34,28 @@ global proc ModSceneAssemblySubMenuItems(string $parent)
     optionVar -stringValue "ModCreateMenu_parent" $parent;
 }
 
-// createSVGCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
-// is present; the values stay in option variables so a later call reads them back.
+// createSVGCallback: asks for an SVG file and makes its shapes a mesh.
 
 global proc createSVGCallback()
 {
     optionVar -intValue "ModCreateMenu_built" 1;
+    if (`about -batch`) {
+        warning "Name an SVG file: aztekType -svg does its work without the interface.";
+        return;
+    }
+    CreatePolygonSVG;
 }
 
-// createTypeCallback: keeps the settings this procedure receives and passes them to the matching host operation when one
-// is present; the values stay in option variables so a later call reads them back.
+// createTypeCallback: makes a type mesh and opens the Type window.
 
 global proc createTypeCallback()
 {
     optionVar -intValue "ModCreateMenu_built" 1;
+    if (`about -batch`) {
+        aztekType;
+        return;
+    }
+    CreatePolygonType;
 }
 
 // defineCharacter: keeps the settings this procedure receives and passes them to the matching host operation when one

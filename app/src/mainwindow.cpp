@@ -767,6 +767,7 @@ QMenu* MainWindow::deform_menu() {
     m->addAction("Display Intermediate Objects", intermediates(true));
     m->addAction("Hide Intermediate Objects", intermediates(false));
     m->addAction("Shape Editor", [this] { show_named_window("shapeEditor"); });
+    m->addAction("Pose Editor", [this] { show_named_window("poseEditor"); });
     return m;
 }
 
@@ -802,6 +803,7 @@ QMenu* MainWindow::skeleton_menu() {
     cmd(m, "Assume Preferred Angle", "joint", QJsonObject{{"edit", true}, {"assumePreferredAngles", true}, {"children", true}});
     m->addSeparator();
     m->addAction("Humanoid IK", [this] { show_named_window("humanIK"); });
+    m->addAction("Quick Rig", [this] { show_named_window("quickRig"); });
     QMenu* hik = m->addMenu("Humanoid IK Tools");
     cmd(hik, "Create Skeleton", "hikCreateSkeleton", QJsonObject{{"character", true}}, QString(), true);
     cmd(hik, "Define Character from Selection", "hikCreateCharacter");
@@ -2054,6 +2056,11 @@ void MainWindow::set_tool(QString tool) {
         {"curveAddPt", "Add Points Tool: click to add points to the end of the selected curve, Enter adds them."},
         {"curvePencil", "Pencil Curve Tool: drag in the view to draw a curve."},
         {"trim", "Trim Tool: click the regions of the surface to keep, Enter trims away the rest."},
+        {"putty", "Sculpt Geometry Tool: drag over the selected surface. Ctrl swaps push and pull, Shift smooths, B-drag sizes the brush."},
+        {"paint3d", "3D Paint Tool: drag over the selected surface to paint its texture. Ctrl erases, Shift blurs, B-drag sizes the brush."},
+        {"follicles", "Paint Hair Follicles: drag over the selected surface. B-drag sizes the brush."},
+        {"curveEdit", "Curve Editing Tool: click a point on a curve, then drag its handles."},
+        {"surfaceEdit", "Surface Editing Tool: click a point on a surface, then drag its handles."},
         {"curveBezier", "Bezier Curve Tool: click for a sharp point, drag out for a smooth one. Backspace takes the last back, Enter makes the curve."},
         {"arcTwo", "Two Point Arc: click the two ends."},
         {"arcThree", "Three Point Arc: click the start, a point on the arc, and the end."},

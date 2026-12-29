@@ -13,12 +13,14 @@ pub enum Run {
     Mel(&'static str),
     /// A tool of the views.
     Tool(&'static str),
+    /// A tool of the views, with Tool Settings open for it.
+    Options(&'static str),
     /// A sculpting brush.
     Brush(&'static str),
     /// The shell's own: a window or a dialog.
     Shell,
 }
-use Run::{Brush, Cmd, Mel, Shell, Tool};
+use Run::{Brush, Cmd, Mel, Options, Shell, Tool};
 
 pub struct Name {
     pub name: &'static str,
@@ -48,6 +50,8 @@ pub const NAMES: &[Name] = &[
     n("CreatePolygonType", "Create", "Type", Shell),
     n("CreatePolygonSVG", "Create", "SVG", Shell),
     n("OpenContentBrowser", "Windows", "Content Browser", Shell),
+    n("OpenVisorForMeshes", "Windows", "Base Meshes", Shell),
+    n("QuickRigEditor", "Skeleton", "Quick Rig", Shell),
     n("CreateSweepMesh", "Create", "Sweep Mesh", Cmd("sweepMeshFromCurve", "")),
     n("FreezeTransformations", "Modify", "Freeze Transformations", Mel("makeIdentity -apply true -t 1 -r 1 -s 1;")),
     // Mesh and Edit Mesh.
@@ -80,6 +84,8 @@ pub const NAMES: &[Name] = &[
     n("CreateBezierCurveTool", "Create", "Bezier Curve Tool", Tool("curveBezier")),
     n("TwoPointArcTool", "Create", "Two Point Circular Arc", Tool("arcTwo")),
     n("ThreePointArcTool", "Create", "Three Point Circular Arc", Tool("arcThree")),
+    n("CurveEditTool", "Curves", "Curve Editing Tool", Tool("curveEdit")),
+    n("CurveEditToolOptions", "Curves", "Curve Editing Tool options", Options("curveEdit")),
     n("AddPointsTool", "Curves", "Add Points Tool", Tool("curveAddPt")),
     n("AttachCurve", "Curves", "Attach Curves", Cmd("attachCurve", "")),
     n("DetachCurve", "Curves", "Detach Curves", Cmd("detachCurve", "")),
@@ -109,6 +115,10 @@ pub const NAMES: &[Name] = &[
     n("InsertIsoparms", "Surfaces", "Insert Isoparms", Cmd("insertKnotSurface", "")),
     n("ExtendSurfaces", "Surfaces", "Extend Surfaces", Cmd("extendSurface", "")),
     n("RebuildSurfaces", "Surfaces", "Rebuild Surfaces", Cmd("rebuildSurface", "")),
+    n("SculptGeometryTool", "Surfaces", "Sculpt Geometry Tool", Tool("putty")),
+    n("SculptGeometryToolOptions", "Surfaces", "Sculpt Geometry Tool options", Options("putty")),
+    n("SurfaceEditingTool", "Surfaces", "Surface Editing Tool", Tool("surfaceEdit")),
+    n("SurfaceEditingToolOptions", "Surfaces", "Surface Editing Tool options", Options("surfaceEdit")),
     // Mesh Tools > Sculpting Tools.
     n("SetMeshSculptTool", "Sculpting", "Sculpt Tool", Brush("sculpt")),
     n("SetMeshSmoothTool", "Sculpting", "Smooth Tool", Brush("smooth")),
@@ -158,6 +168,8 @@ pub const NAMES: &[Name] = &[
     n("CreateCameraOnly", "Create", "Camera", Cmd("camera", "")),
     n("ShowShadingGroupAttributeEditor", "Rendering", "Edit Material Attributes", Shell),
     n("RenderDiagnostics", "Rendering", "Render Diagnostics", Cmd("haroldDiagnostics", "")),
+    n("Art3dPaintTool", "Rendering", "3D Paint Tool", Tool("paint3d")),
+    n("Art3dPaintToolOptions", "Rendering", "3D Paint Tool options", Options("paint3d")),
     n("BatchRender", "Rendering", "Batch Render", Shell),
     n("BatchRenderOptions", "Rendering", "Batch Render options", Shell),
     n("CancelBatchRender", "Rendering", "Cancel Batch Render", Shell),
@@ -169,6 +181,7 @@ pub const NAMES: &[Name] = &[
     n("NEmitFromObject", "Dynamics", "Add Emitter", Mel("EmitFromObject;")),
     n("CreateHair", "Dynamics", "Create Hair", Cmd("createHairSystem", "")),
     n("CreateHairOptions", "Dynamics", "Create Hair options", Shell),
+    n("PaintHairFollicles", "Dynamics", "Paint Hair Follicles", Options("follicles")),
     n("ScaleHairTool", "Dynamics", "Scale Hair Tool", Mel("scaleHairCtx;")),
     n("MakeCurvesDynamic", "Dynamics", "Make Selected Curves Dynamic", Cmd("makeCurvesDynamic", "")),
     n("CreateNCloth", "Dynamics", "Create Cloth", Cmd("createCloth", "")),
@@ -191,6 +204,7 @@ pub fn table() -> Value {
                     Cmd(c, a) => ("command", c, serde_json::from_str(a).unwrap_or(json!({}))),
                     Mel(m) => ("mel", m, json!({})),
                     Tool(t) => ("tool", t, json!({})),
+                    Options(t) => ("toolOptions", t, json!({})),
                     Brush(b) => ("brush", b, json!({})),
                     Shell => ("shell", "", json!({})),
                 };

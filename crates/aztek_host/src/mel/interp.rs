@@ -1227,7 +1227,7 @@ impl Interp<'_> {
             Run::Brush(b) => {
                 self.run_quiet(&format!("sculptMeshCacheCtx -e -sculptTool \"{b}\"; SculptMeshActivateBrushSculpt;"), None)
             }
-            Run::Tool(_) | Run::Shell => {
+            Run::Tool(_) | Run::Options(_) | Run::Shell => {
                 crate::core::push_ui_request(x.name.to_string());
                 Ok(Value::Void)
             }

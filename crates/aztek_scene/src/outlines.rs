@@ -1,18 +1,11 @@
-//! Meshes from flat outlines: the letters of Create > Type and the shapes of an SVG file, which the interface reads as closed
-//! loops of points. A loop inside another is a hole in it, and one inside that a shape again.
-
-use std::sync::Arc;
+//! Meshes from flat outlines: the letters of Create > Type and the shapes of an SVG file, read as closed loops
+//! of points. A loop inside another is a hole in it, and one inside that a shape again.
 
 use aztek_geo::Mesh;
-use aztek_ops::{fail, ArgType, Args, CmdResult, Commands};
 use glam::DVec2;
-use serde_json::{json, Value};
-
-use crate::deform::{f, Cmd};
-use crate::graph::SelectMode;
-use crate::mesh_nodes::MeshNode;
-use crate::plug::{PlugRef, PlugValue};
-use crate::session::Session;
+use manifold_rust::linalg::Vec2;
+use manifold_rust::polygon::triangulate_idx;
+use manifold_rust::types::{PolyVert, PolygonsIdx};
 
 fn area(l: &[DVec2]) -> f64 {
     (0..l.len()).map(|i| l[i].perp_dot(l[(i + 1) % l.len()])).sum::<f64>() * 0.5
@@ -29,104 +22,26 @@ fn inside(p: DVec2, l: &[DVec2]) -> bool {
     odd
 }
 
-/// The loops as shapes: the outer one of each, counterclockwise, then its holes, clockwise. As indices into `loops`,
-/// which are turned round where they need it.
-fn shapes(loops: &mut [Vec<DVec2>]) -> Vec<Vec<usize>> {
+/// The loops turned so that what is outside runs counterclockwise and the holes in it clockwise.
+fn turn(loops: &mut [Vec<DVec2>]) {
     let n = loops.len();
     let holds = |i: usize, j: usize| -> bool { i != j && area(&loops[i]).abs() > area(&loops[j]).abs() && inside(loops[j][0], &loops[i]) };
-    let parents: Vec<Vec<usize>> = (0..n).map(|j| (0..n).filter(|&i| holds(i, j)).collect()).collect();
-    let mut out: Vec<Vec<usize>> = (0..n).filter(|&j| parents[j].len() % 2 == 0).map(|j| vec![j]).collect();
-    for s in &mut out {
-        let depth = parents[s[0]].len();
-        let outer = s[0];
-        s.extend((0..n).filter(|&j| parents[j].len() == depth + 1 && parents[j].contains(&outer)));
-    }
-    for (j, l) in loops.iter_mut().enumerate() {
-        if (area(l) > 0.0) != (parents[j].len() % 2 == 0) {
+    let hole: Vec<bool> = (0..n).map(|j| (0..n).filter(|&i| holds(i, j)).count() % 2 == 1).collect();
+    for (l, hole) in loops.iter_mut().zip(hole) {
+        if (area(l) > 0.0) == hole {
             l.reverse();
         }
     }
-    out
-}
-
-fn crosses(a: DVec2, b: DVec2, c: DVec2, d: DVec2) -> bool {
-    let side = |p: DVec2, q: DVec2, r: DVec2| (q - p).perp_dot(r - p);
-    side(a, b, c) * side(a, b, d) < 0.0 && side(c, d, a) * side(c, d, b) < 0.0
-}
-
-/// One outline with its holes joined into it by cuts: indices into the points, some of them twice.
-fn joined(shape: &[usize], loops: &[Vec<DVec2>], starts: &[usize], points: &[DVec2]) -> Vec<usize> {
-    let ring = |l: usize| -> Vec<usize> { (0..loops[l].len()).map(|k| starts[l] + k).collect() };
-    let mut out = ring(shape[0]);
-    let mut holes: Vec<Vec<usize>> = shape[1..].iter().map(|&h| ring(h)).collect();
-    // From the right, so each cut can't meet a hole not joined yet on its way.
-    let right = |h: &Vec<usize>| h.iter().map(|&i| points[i].x).fold(f64::MIN, f64::max);
-    holes.sort_by(|a, b| right(b).total_cmp(&right(a)));
-    for (at, hole) in holes.iter().enumerate() {
-        let from = (0..hole.len()).max_by(|&a, &b| points[hole[a]].x.total_cmp(&points[hole[b]].x)).unwrap();
-        let p = points[hole[from]];
-        let clear = |to: usize| -> bool {
-            let q = points[out[to]];
-            let free = |r: &[usize]| (0..r.len()).all(|i| !crosses(p, q, points[r[i]], points[r[(i + 1) % r.len()]]));
-            if !free(&out) || !holes[at..].iter().all(|h| free(h)) {
-                return false;
-            }
-            // The cut leaves the outline's corner on its inner side: a point already on a cut has two.
-            let (a, b) = (points[out[(to + out.len() - 1) % out.len()]], points[out[(to + 1) % out.len()]]);
-            let (into, away, cut) = (q - a, b - q, p - q);
-            if into.perp_dot(away) >= 0.0 {
-                into.perp_dot(cut) >= 0.0 && away.perp_dot(cut) >= 0.0
-            } else {
-                into.perp_dot(cut) > 0.0 || away.perp_dot(cut) > 0.0
-            }
-        };
-        let mut near: Vec<usize> = (0..out.len()).collect();
-        near.sort_by(|&a, &b| points[out[a]].distance_squared(p).total_cmp(&points[out[b]].distance_squared(p)));
-        let to = near.iter().copied().find(|&i| clear(i)).unwrap_or(near[0]);
-        let mut cut: Vec<usize> = out[..=to].to_vec();
-        cut.extend((0..=hole.len()).map(|k| hole[(from + k) % hole.len()]));
-        cut.extend_from_slice(&out[to..]);
-        out = cut;
-    }
-    out
-}
-
-/// The triangles of a counterclockwise outline, by cutting off its corners.
-fn triangles(mut ring: Vec<usize>, points: &[DVec2]) -> Vec<[usize; 3]> {
-    let mut out = Vec::with_capacity(ring.len());
-    while ring.len() > 3 {
-        let n = ring.len();
-        let corner = |i: usize| [ring[(i + n - 1) % n], ring[i], ring[(i + 1) % n]];
-        let turn = |t: [usize; 3]| (points[t[1]] - points[t[0]]).perp_dot(points[t[2]] - points[t[1]]);
-        let is_ear = |i: usize| -> bool {
-            let t = corner(i);
-            if turn(t) <= 1e-14 {
-                return false;
-            }
-            let [a, b, c] = t.map(|k| points[k]);
-            !ring.iter().any(|&k| {
-                let p = points[k];
-                p != a && p != b && p != c && (b - a).perp_dot(p - a) >= 0.0 && (c - b).perp_dot(p - b) >= 0.0 && (a - c).perp_dot(p - c) >= 0.0
-            })
-        };
-        // The ear with the shortest cut, for even triangles; a flat corner goes with no triangle.
-        if let Some(i) = (0..n).find(|&i| turn(corner(i)).abs() <= 1e-14) {
-            ring.remove(i);
-            continue;
-        }
-        let cut = |i: usize| { let t = corner(i); points[t[0]].distance_squared(points[t[2]]) };
-        let Some(i) = (0..n).filter(|&i| is_ear(i)).min_by(|&a, &b| cut(a).total_cmp(&cut(b))) else { break };
-        out.push(corner(i));
-        ring.remove(i);
-    }
-    if ring.len() == 3 {
-        out.push([ring[0], ring[1], ring[2]]);
-    }
-    out
 }
 
 /// The outlines as a mesh on the XY plane facing +Z, or with a depth a solid from Z 0 to it.
-pub fn outline_mesh(mut loops: Vec<Vec<DVec2>>, depth: f64) -> Mesh {
+pub fn outline_mesh(loops: Vec<Vec<DVec2>>, depth: f64) -> Mesh {
+    let flat = flat_mesh(loops);
+    if depth.abs() > 1e-12 { extrude_mesh(&flat, depth, 1) } else { flat }
+}
+
+/// The outlines filled in, on the XY plane facing +Z.
+pub fn flat_mesh(mut loops: Vec<Vec<DVec2>>) -> Mesh {
     for l in &mut loops {
         l.dedup_by(|a, b| a.distance_squared(*b) < 1e-16);
         while l.len() > 1 && l[0].distance_squared(l[l.len() - 1]) < 1e-16 {
@@ -134,86 +49,82 @@ pub fn outline_mesh(mut loops: Vec<Vec<DVec2>>, depth: f64) -> Mesh {
         }
     }
     loops.retain(|l| l.len() > 2 && area(l).abs() > 1e-12);
-    let shapes = shapes(&mut loops);
+    turn(&mut loops);
     let points: Vec<DVec2> = loops.iter().flatten().copied().collect();
-    let starts: Vec<usize> = loops.iter().scan(0, |at, l| { let s = *at; *at += l.len(); Some(s) }).collect();
     let (lo, hi) = points.iter().fold((DVec2::MAX, DVec2::MIN), |(a, b), p| (a.min(*p), b.max(*p)));
     let size = (hi - lo).max_element().max(1e-12);
-    let uv = |p: DVec2| -> [f32; 2] { ((p - lo) / size).as_vec2().to_array() };
     let mut m = Mesh::new();
     let mut uvs: Vec<[f32; 2]> = Vec::new();
-    let solid = depth.abs() > 1e-12;
-    let (back, front) = (depth.min(0.0), depth.max(0.0));
     for p in &points {
-        m.add_point(p.extend(front));
+        m.add_point(p.extend(0.0));
     }
-    if solid {
-        for p in &points {
-            m.add_point(p.extend(back));
-        }
+    let mut idx = 0..;
+    let rings: PolygonsIdx = loops.iter().map(|l| l.iter().map(|p| PolyVert { pos: Vec2::new(p.x, p.y), idx: idx.next().unwrap() }).collect()).collect();
+    for t in triangulate_idx(&rings, -1.0, true) {
+        let t = [t.x, t.y, t.z].map(|i| i as usize);
+        m.add_face(&t.map(|i| i as u32));
+        uvs.extend(t.map(|i| ((points[i] - lo) / size).as_vec2().to_array()));
     }
-    let n = points.len();
-    for s in &shapes {
-        for t in triangles(joined(s, &loops, &starts, &points), &points) {
-            m.add_face(&t.map(|i| i as u32));
-            uvs.extend(t.map(|i| uv(points[i])));
-            if solid {
-                let r = [t[2], t[1], t[0]];
-                m.add_face(&r.map(|i| (i + n) as u32));
-                uvs.extend(r.map(|i| uv(points[i])));
-            }
-        }
-    }
-    if solid {
-        for (l, &s) in loops.iter().zip(&starts) {
-            let mut along = 0.0;
-            for k in 0..l.len() {
-                let (a, b) = (s + k, s + (k + 1) % l.len());
-                let next = along + points[a].distance(points[b]) / size;
-                m.add_face(&[(a + n) as u32, (b + n) as u32, b as u32, a as u32]);
-                let v = (depth.abs() / size) as f32;
-                uvs.extend([[along as f32, -v], [next as f32, -v], [next as f32, 0.0], [along as f32, 0.0]]);
-                along = next;
-            }
-        }
-    }
-    for (dst, src) in m.corner_attrs_mut().get_or_add::<[f32; 2]>(&aztek_geo::attribute::names::uv(0)).iter_mut().zip(&uvs) {
+    finish(m, &uvs)
+}
+
+/// UVs in the order the corners were made. The rims and corners stay sharp, the curves around the sides smooth.
+fn finish(mut m: Mesh, uvs: &[[f32; 2]]) -> Mesh {
+    for (dst, src) in m.corner_attrs_mut().get_or_add::<[f32; 2]>(&aztek_geo::attribute::names::uv(0)).iter_mut().zip(uvs) {
         *dst = *src;
     }
-    // The rims and corners stay sharp, the curves around the sides smooth.
     aztek_geo::normals::set_hard_edges_by_angle(&mut m, 30.0, &[]);
     m
 }
 
-fn create(s: &mut Session, a: &Args) -> CmdResult {
-    let mut loops: Vec<Vec<DVec2>> = Vec::new();
-    for l in a.get("loops").and_then(Value::as_array).into_iter().flatten() {
-        let nums: Vec<f64> = l.as_array().into_iter().flatten().filter_map(Value::as_f64).collect();
-        loops.push(nums.chunks_exact(2).map(|c| DVec2::new(c[0], c[1])).collect());
+/// A flat mesh facing +Z made a solid reaching `depth` along Z, its sides in `divisions` rows.
+pub fn extrude_mesh(flat: &Mesh, depth: f64, divisions: usize) -> Mesh {
+    let rows = divisions.max(1);
+    let points = flat.positions();
+    let n = points.len();
+    let (lo, hi) = points.iter().fold((DVec2::MAX, DVec2::MIN), |(a, b), p| (a.min(p.truncate()), b.max(p.truncate())));
+    let size = (hi - lo).max_element().max(1e-12);
+    let mut m = Mesh::new();
+    let mut uvs: Vec<[f32; 2]> = Vec::new();
+    // Row 0 is the front, the last the back.
+    let (back, front) = (depth.min(0.0), depth.max(0.0));
+    for r in 0..=rows {
+        for p in points {
+            m.add_point(*p + glam::DVec3::Z * (front + (back - front) * r as f64 / rows as f64));
+        }
     }
-    let mesh = outline_mesh(loops, a.float("depth", 0.0));
-    if mesh.face_capacity() == 0 {
-        fail!("polyOutline: give -loops with at least three points that enclose something");
+    let uv_name = aztek_geo::attribute::names::uv(0);
+    let layer = flat.corner_attrs().get::<[f32; 2]>(&uv_name);
+    let faces: Vec<Vec<usize>> = (0..flat.num_faces()).map(|f| flat.face_points(f).iter().map(|&p| p as usize).collect()).collect();
+    let mut sides = std::collections::BTreeMap::new();
+    for (f, ring) in faces.iter().enumerate() {
+        let mut c = flat.face_corner(f as u32);
+        let mut uv = Vec::new();
+        for (k, &p) in ring.iter().enumerate() {
+            uv.push(layer.get(c as usize).copied().unwrap_or([0.0; 2]));
+            c = flat.corner_next(c);
+            sides.insert((p, ring[(k + 1) % ring.len()]), ());
+        }
+        m.add_face(&ring.iter().map(|&i| i as u32).collect::<Vec<_>>());
+        uvs.extend(&uv);
+        m.add_face(&ring.iter().rev().map(|&i| (i + n * rows) as u32).collect::<Vec<_>>());
+        uvs.extend(uv.iter().rev());
     }
-    let g = &mut s.graph;
-    g.open_chunk("Create Outline Mesh");
-    let r = (|| -> CmdResult {
-        let (xf, n) = crate::mesh_nodes::create_mesh_node(g, &a.string("name", "outline1"))?;
-        g.set_value(PlugRef::new(n, MeshNode::IN_MESH as i32), PlugValue::Mesh(Some(Arc::new(mesh))))?;
-        g.select(&[xf], SelectMode::Replace);
-        Ok(json!([g.path(xf), g.path(n)]))
-    })();
-    g.close_chunk();
-    r
-}
-
-pub fn register(c: &mut Commands<Session>) {
-    c.register(
-        Cmd::new("polyOutline", "A mesh from closed outlines on the XY plane, a loop inside another being a hole in it: how Create > Type and Create > SVG make theirs. Returns [transform, shape].", create)
-            .flag(f("loops", "lp", ArgType::List, "The outlines: a list of x, y, x, y... for each."))
-            .flag(f("depth", "d", ArgType::Float, "How deep to extrude them along Z; 0 for a flat mesh."))
-            .flag(f("name", "n", ArgType::String, "The mesh's name.")),
-    );
+    // An edge with a face on one side only is an outline's.
+    let mut next: std::collections::BTreeMap<usize, usize> = sides.keys().filter(|(a, b)| !sides.contains_key(&(*b, *a))).copied().collect();
+    while let Some((&start, _)) = next.iter().next() {
+        let (mut a, mut along) = (start, 0.0);
+        while let Some(b) = next.remove(&a) {
+            let to = along + points[a].distance(points[b]) / size;
+            for r in 0..rows {
+                let v = |r: usize| -(depth.abs() / size * r as f64 / rows as f64) as f32;
+                m.add_face(&[a + n * (r + 1), b + n * (r + 1), b + n * r, a + n * r].map(|i| i as u32));
+                uvs.extend([[along as f32, v(r + 1)], [to as f32, v(r + 1)], [to as f32, v(r)], [along as f32, v(r)]]);
+            }
+            (a, along) = (b, to);
+        }
+    }
+    finish(m, &uvs)
 }
 
 #[cfg(test)]

@@ -498,14 +498,7 @@ global proc pbColorPaint(int $mode)
 global proc pbSculpt(int $mode)
 {
     if ($mode == 0) {
-        if (`exists SculptGeometryTool`)
-            SculptGeometryTool;
-        else if (`exists setMeshSculptTool`)
-            setMeshSculptTool("sculpt");
-        else if (`exists SculptMeshActivateBrushSculpt`)
-            SculptMeshActivateBrushSculpt;
-        else
-            warning "The sculpting tool is not available here.";
+        setToolTo artPuttyContext;
     } else if ($mode == 1) {
         if (`exists SculptGeometryToolOptions`)
             SculptGeometryToolOptions;

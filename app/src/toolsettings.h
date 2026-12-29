@@ -90,6 +90,9 @@ private:
     QWidget* curve_page_ = nullptr;
     QWidget* sculpt_page_ = nullptr;
     QWidget* groom_page_ = nullptr;
+    // The pages of brushsettings.cpp, made as each tool is first used, and what reads each again.
+    QHash<QString, QWidget*> brush_pages_;
+    QHash<QString, std::function<void()>> brush_refresh_;
     QComboBox* groom_tool_ = nullptr;
     QDoubleSpinBox* groom_size_ = nullptr;
     QDoubleSpinBox* groom_strength_ = nullptr;

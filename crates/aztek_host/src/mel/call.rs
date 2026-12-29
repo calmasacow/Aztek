@@ -143,6 +143,7 @@ fn query_takes_value(cmd: &str, flag: &str) -> bool {
         (cmd, flag),
         ("skinPercent", "transform" | "ignoreBelow")
             | ("keyframe", "attribute" | "time" | "index")
+            | ("poseInterpolator", "pose")
             | ("keyTangent", "attribute" | "time")
             | ("hotkey", "keyShortcut" | "ctxClient" | "commandName")
             | ("animLayer", "affectedLayersAttribute")

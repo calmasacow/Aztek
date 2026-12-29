@@ -140,6 +140,14 @@ void mark(QPainter& p, char what) {
         p.drawLine(QPointF(21, 23), QPointF(28, 23));
         p.drawLine(QPointF(21, 26.5), QPointF(28, 26.5));
     }
+    if (what == 'b') {
+        // A brush: its handle and its head.
+        pen(p, kInk, 2.0);
+        p.drawLine(QPointF(25, 24), QPointF(28.6, 20.4));
+        p.setPen(Qt::NoPen);
+        p.setBrush(c);
+        p.drawPolygon(QPolygonF({{20.4, 28.6}, {21.4, 24.4}, {23.6, 22.8}, {26.2, 25.4}, {24.6, 27.6}}));
+    }
     if (what == '#') {
         pen(p, c, 1.3);
         p.drawRect(QRectF(20.5, 20.5, 8, 8));
@@ -191,7 +199,8 @@ bool draw_shelf_icon(const QString& name, QPainter& p) {
         {"batchRender", {'p', '>'}}, {"batchCancel", {'p', 'x'}}, {"batchShow", {'p', 'o'}}, {"renderSequence", {'p', '+'}}, {"renderDiagnostics", {'p', 'v'}}, {"playblast", {'p', 'k'}},
         {"extract", {'q', 'e'}}, {"smartExtrude", {'q', '>'}}, {"duplicateFace", {'q', '+'}}, {"polyCollapse", {'q', 'x'}}, {"targetWeld", {'q', 'o'}}, {"retopologize", {'q', '#'}},
         {"motionTrail", {'t', 'k'}}, {"motionTrailEditor", {'t', '#'}},
-        {"emitFromObject", {'m', '+'}}, {"materialAttributes", {'M', '#'}}};
+        {"emitFromObject", {'m', '+'}}, {"materialAttributes", {'M', '#'}},
+        {"curveEdit", {'c', 'o'}}, {"surfaceEdit", {'s', 'k'}}, {"sculptGeometry", {'s', 'b'}}, {"paint3d", {'M', 'b'}}, {"paintFollicles", {'h', 'b'}}};
     if (marked.contains(name)) {
         const Marked m = marked[name];
         switch (m.base) {
@@ -275,6 +284,43 @@ bool draw_shelf_icon(const QString& name, QPainter& p) {
     }
     if (name == "svgMesh") {
         letters(p, "SVG", kOrange, 14);
+        return true;
+    }
+    if (name == "poseEditor") {
+        // An arm at rest and the same arm bent.
+        pen(p, kDim, 3.2);
+        p.drawPolyline(QPolygonF({{5, 25}, {15, 21}, {27, 25}}));
+        pen(p, kOrange, 3.2);
+        p.drawPolyline(QPolygonF({{5, 25}, {15, 21}, {21, 7}}));
+        p.setPen(Qt::NoPen);
+        p.setBrush(kInk);
+        for (QPointF q : {QPointF(5, 25), QPointF(15, 21), QPointF(21, 7)}) p.drawEllipse(q, 2.3, 2.3);
+        return true;
+    }
+    if (name == "quickRig") {
+        // A figure with the joints it was given.
+        p.setPen(Qt::NoPen);
+        p.setBrush(kFill.darker(140));
+        p.drawEllipse(QPointF(16, 6), 3.6, 4);
+        p.drawRoundedRect(QRectF(12, 10.5, 8, 10), 2.5, 2.5);
+        pen(p, kFill.darker(140), 3.4);
+        p.drawPolyline(QPolygonF({{13, 12.5}, {8, 17}, {5, 22}}));
+        p.drawPolyline(QPolygonF({{19, 12.5}, {24, 17}, {27, 22}}));
+        p.drawLine(QPointF(14, 20), QPointF(12, 30));
+        p.drawLine(QPointF(18, 20), QPointF(20, 30));
+        p.setPen(Qt::NoPen);
+        p.setBrush(kOrange);
+        for (QPointF q : {QPointF(16, 11), QPointF(16, 19), QPointF(8, 17), QPointF(24, 17), QPointF(13, 25), QPointF(19, 25)}) p.drawEllipse(q, 1.9, 1.9);
+        return true;
+    }
+    if (name == "baseMeshes") {
+        // A head, in facets.
+        p.setPen(QPen(kInk, 1.0));
+        p.setBrush(kFill.darker(140));
+        p.drawPolygon(QPolygonF({{16, 3}, {24, 6}, {26, 14}, {23, 23}, {19, 29}, {13, 29}, {9, 23}, {6, 14}, {8, 6}}));
+        p.setBrush(kFill);
+        p.drawPolygon(QPolygonF({{16, 10}, {21, 13}, {19, 21}, {13, 21}, {11, 13}}));
+        for (auto [a, b] : {std::pair{QPointF(16, 3), QPointF(16, 10)}, std::pair{QPointF(26, 14), QPointF(21, 13)}, std::pair{QPointF(6, 14), QPointF(11, 13)}, std::pair{QPointF(19, 29), QPointF(19, 21)}, std::pair{QPointF(13, 29), QPointF(13, 21)}}) p.drawLine(a, b);
         return true;
     }
     if (name == "contentBrowser") {

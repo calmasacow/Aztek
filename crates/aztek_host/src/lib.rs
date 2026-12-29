@@ -42,6 +42,7 @@ pub mod command_line;
 pub mod completion;
 pub mod scriptui;
 pub mod tools;
+pub mod tools_nurbs;
 pub mod tools_quad;
 pub mod ui_cmds;
 pub mod hud;

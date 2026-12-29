@@ -910,90 +910,90 @@ arrayMapper	t	missing
 arrayMapper	target	missing	
 arrayMapper	ty	missing	
 arrayMapper	type	missing	
-art3dPaintCtx	abm	missing	
-art3dPaintCtx	accopacity	missing	
-art3dPaintCtx	aco	missing	
+art3dPaintCtx	abm	done	auto
+art3dPaintCtx	accopacity	done	auto
+art3dPaintCtx	aco	done	auto
 art3dPaintCtx	afterStrokeCmd	missing	
-art3dPaintCtx	alphablendmode	missing	
+art3dPaintCtx	alphablendmode	done	auto
 art3dPaintCtx	asc	missing	
-art3dPaintCtx	assigntxt	missing	
-art3dPaintCtx	ast	missing	
-art3dPaintCtx	atn	missing	
-art3dPaintCtx	attrnames	missing	
+art3dPaintCtx	assigntxt	done	auto
+art3dPaintCtx	ast	done	auto
+art3dPaintCtx	atn	done	auto
+art3dPaintCtx	attrnames	done	auto
 art3dPaintCtx	bd	missing	
 art3dPaintCtx	beforeStrokeCmd	missing	
 art3dPaintCtx	bra	missing	
 art3dPaintCtx	brf	missing	
-art3dPaintCtx	brt	missing	
+art3dPaintCtx	brt	done	auto
 art3dPaintCtx	brushalignment	missing	
 art3dPaintCtx	brushdepth	missing	
 art3dPaintCtx	brushfeedback	missing	
-art3dPaintCtx	brushtype	missing	
+art3dPaintCtx	brushtype	done	auto
 art3dPaintCtx	bsc	missing	
-art3dPaintCtx	cat	missing	
-art3dPaintCtx	ch	missing	
-art3dPaintCtx	clear	missing	
-art3dPaintCtx	clr	missing	
-art3dPaintCtx	commonattr	missing	
+art3dPaintCtx	cat	done	auto
+art3dPaintCtx	ch	done	auto
+art3dPaintCtx	clear	done	auto
+art3dPaintCtx	clr	done	auto
+art3dPaintCtx	commonattr	done	auto
 art3dPaintCtx	dcm	missing	
-art3dPaintCtx	dragSlider	missing	
+art3dPaintCtx	dragSlider	done	auto
 art3dPaintCtx	dsl	missing	
 art3dPaintCtx	dynclonemode	missing	
-art3dPaintCtx	e	missing	
-art3dPaintCtx	edit	missing	
+art3dPaintCtx	e	done	auto
+art3dPaintCtx	edit	done	auto
 art3dPaintCtx	eef	missing	
-art3dPaintCtx	efc	missing	
+art3dPaintCtx	efc	done	auto
 art3dPaintCtx	eff	missing	
-art3dPaintCtx	ex	missing	
-art3dPaintCtx	exists	missing	
+art3dPaintCtx	ex	done	auto
+art3dPaintCtx	exists	done	auto
 art3dPaintCtx	expandfilename	missing	
-art3dPaintCtx	extendFillColor	missing	
-art3dPaintCtx	fal	missing	
-art3dPaintCtx	far	missing	
-art3dPaintCtx	fc	missing	
-art3dPaintCtx	fileformat	missing	
-art3dPaintCtx	filetxtaspectratio	missing	
-art3dPaintCtx	filetxtsizex	missing	
-art3dPaintCtx	filetxtsizey	missing	
-art3dPaintCtx	floodOpacity	missing	
-art3dPaintCtx	floodall	missing	
-art3dPaintCtx	floodselect	missing	
-art3dPaintCtx	fop	missing	
-art3dPaintCtx	fsl	missing	
-art3dPaintCtx	ftx	missing	
-art3dPaintCtx	fty	missing	
-art3dPaintCtx	history	missing	
+art3dPaintCtx	extendFillColor	done	auto
+art3dPaintCtx	fal	done	auto
+art3dPaintCtx	far	done	auto
+art3dPaintCtx	fc	done	auto
+art3dPaintCtx	fileformat	done	auto
+art3dPaintCtx	filetxtaspectratio	done	auto
+art3dPaintCtx	filetxtsizex	done	auto
+art3dPaintCtx	filetxtsizey	done	auto
+art3dPaintCtx	floodOpacity	done	auto
+art3dPaintCtx	floodall	done	auto
+art3dPaintCtx	floodselect	done	auto
+art3dPaintCtx	fop	done	auto
+art3dPaintCtx	fsl	done	auto
+art3dPaintCtx	ftx	done	auto
+art3dPaintCtx	fty	done	auto
+art3dPaintCtx	history	done	auto
 art3dPaintCtx	hnm	missing	
-art3dPaintCtx	i1	missing	
-art3dPaintCtx	i2	missing	
-art3dPaintCtx	i3	missing	
-art3dPaintCtx	image1	missing	
-art3dPaintCtx	image2	missing	
-art3dPaintCtx	image3	missing	
-art3dPaintCtx	kar	missing	
-art3dPaintCtx	keepaspectratio	missing	
+art3dPaintCtx	i1	done	auto
+art3dPaintCtx	i2	done	auto
+art3dPaintCtx	i3	done	auto
+art3dPaintCtx	image1	done	auto
+art3dPaintCtx	image2	done	auto
+art3dPaintCtx	image3	done	auto
+art3dPaintCtx	kar	done	auto
+art3dPaintCtx	keepaspectratio	done	auto
 art3dPaintCtx	lastRecorderCmd	missing	
 art3dPaintCtx	lastStampName	missing	
-art3dPaintCtx	lowerradius	missing	
-art3dPaintCtx	lr	missing	
+art3dPaintCtx	lowerradius	done	auto
+art3dPaintCtx	lr	done	auto
 art3dPaintCtx	lrc	missing	
 art3dPaintCtx	lsn	missing	
 art3dPaintCtx	makeStroke	missing	
-art3dPaintCtx	mappressure	missing	
-art3dPaintCtx	mp	missing	
+art3dPaintCtx	mappressure	done	auto
+art3dPaintCtx	mp	done	auto
 art3dPaintCtx	mst	missing	
-art3dPaintCtx	n	missing	
-art3dPaintCtx	name	missing	
-art3dPaintCtx	o	missing	
-art3dPaintCtx	op	missing	
-art3dPaintCtx	opacity	missing	
-art3dPaintCtx	outline	missing	
+art3dPaintCtx	n	done	auto
+art3dPaintCtx	name	done	auto
+art3dPaintCtx	o	done	auto
+art3dPaintCtx	op	done	auto
+art3dPaintCtx	opacity	done	auto
+art3dPaintCtx	outline	done	auto
 art3dPaintCtx	outwhilepaint	missing	
 art3dPaintCtx	owp	missing	
 art3dPaintCtx	paintmode	missing	
-art3dPaintCtx	paintoperationtype	missing	
-art3dPaintCtx	painttxtattr	missing	
-art3dPaintCtx	painttxtattrname	missing	
+art3dPaintCtx	paintoperationtype	done	auto
+art3dPaintCtx	painttxtattr	done	auto
+art3dPaintCtx	painttxtattrname	done	auto
 art3dPaintCtx	pcm	missing	
 art3dPaintCtx	pcs	missing	
 art3dPaintCtx	pfxScale	missing	
@@ -1008,7 +1008,7 @@ art3dPaintCtx	pm	missing
 art3dPaintCtx	pm1	missing	
 art3dPaintCtx	pm2	missing	
 art3dPaintCtx	pm3	missing	
-art3dPaintCtx	pot	missing	
+art3dPaintCtx	pot	done	auto
 art3dPaintCtx	preserveclonesource	missing	
 art3dPaintCtx	pressureMapping1	missing	
 art3dPaintCtx	pressureMapping2	missing	
@@ -1027,43 +1027,43 @@ art3dPaintCtx	ps2	missing
 art3dPaintCtx	ps3	missing	
 art3dPaintCtx	psc	missing	
 art3dPaintCtx	psf	missing	
-art3dPaintCtx	pta	missing	
-art3dPaintCtx	ptn	missing	
+art3dPaintCtx	pta	done	auto
+art3dPaintCtx	ptn	done	auto
 art3dPaintCtx	pv	missing	
 art3dPaintCtx	pwd	missing	
 art3dPaintCtx	px1	missing	
 art3dPaintCtx	px2	missing	
 art3dPaintCtx	px3	missing	
-art3dPaintCtx	q	missing	
-art3dPaintCtx	query	missing	
-art3dPaintCtx	r	missing	
-art3dPaintCtx	ra	missing	
-art3dPaintCtx	radius	missing	
+art3dPaintCtx	q	done	auto
+art3dPaintCtx	query	done	auto
+art3dPaintCtx	r	done	auto
+art3dPaintCtx	ra	done	auto
+art3dPaintCtx	radius	done	auto
 art3dPaintCtx	rec	missing	
 art3dPaintCtx	record	missing	
-art3dPaintCtx	reflection	missing	
+art3dPaintCtx	reflection	done	auto
 art3dPaintCtx	reflectionaboutorigin	missing	
-art3dPaintCtx	reflectionaxis	missing	
-art3dPaintCtx	reloadtexfile	missing	
+art3dPaintCtx	reflectionaxis	done	auto
+art3dPaintCtx	reloadtexfile	done	auto
 art3dPaintCtx	resizeratio	missing	
-art3dPaintCtx	resizetxt	missing	
+art3dPaintCtx	resizetxt	done	auto
 art3dPaintCtx	rft	missing	
-art3dPaintCtx	rgb	missing	
-art3dPaintCtx	rgbcolor	missing	
-art3dPaintCtx	rgbflood	missing	
+art3dPaintCtx	rgb	done	auto
+art3dPaintCtx	rgbcolor	done	auto
+art3dPaintCtx	rgbflood	done	auto
 art3dPaintCtx	rn	missing	
 art3dPaintCtx	rno	missing	
 art3dPaintCtx	rr	missing	
-art3dPaintCtx	rtf	missing	
+art3dPaintCtx	rtf	done	auto
 art3dPaintCtx	sa	missing	
-art3dPaintCtx	saveTextureOnStroke	missing	
-art3dPaintCtx	saveonstroke	missing	
-art3dPaintCtx	savetexture	missing	
+art3dPaintCtx	saveTextureOnStroke	done	auto
+art3dPaintCtx	saveonstroke	done	auto
+art3dPaintCtx	savetexture	done	auto
 art3dPaintCtx	scR	missing	
 art3dPaintCtx	screenRadius	missing	
-art3dPaintCtx	scs	missing	
+art3dPaintCtx	scs	done	auto
 art3dPaintCtx	scv	missing	
-art3dPaintCtx	selectclonesource	missing	
+art3dPaintCtx	selectclonesource	done	auto
 art3dPaintCtx	shadernames	missing	
 art3dPaintCtx	shapeattr	missing	
 art3dPaintCtx	shapenames	missing	
@@ -1071,28 +1071,28 @@ art3dPaintCtx	shn	missing
 art3dPaintCtx	showactive	missing	
 art3dPaintCtx	sod	missing	
 art3dPaintCtx	soloAsDiffuse	missing	
-art3dPaintCtx	sos	missing	
+art3dPaintCtx	sos	done	auto
 art3dPaintCtx	spa	missing	
 art3dPaintCtx	ssm	missing	
 art3dPaintCtx	stD	missing	
-art3dPaintCtx	stP	missing	
+art3dPaintCtx	stP	done	auto
 art3dPaintCtx	stS	missing	
 art3dPaintCtx	stampDepth	missing	
-art3dPaintCtx	stampProfile	missing	
+art3dPaintCtx	stampProfile	done	auto
 art3dPaintCtx	stampSpacing	missing	
 art3dPaintCtx	strokesmooth	missing	
 art3dPaintCtx	sts	missing	
-art3dPaintCtx	stx	missing	
+art3dPaintCtx	stx	done	auto
 art3dPaintCtx	surfaceConformedBrushVertices	missing	
-art3dPaintCtx	tab	missing	
-art3dPaintCtx	tablet	missing	
+art3dPaintCtx	tab	done	auto
+art3dPaintCtx	tablet	done	auto
 art3dPaintCtx	tangentOutline	missing	
 art3dPaintCtx	textureFilenames	missing	
 art3dPaintCtx	tfn	missing	
 art3dPaintCtx	to	missing	
-art3dPaintCtx	uet	missing	
+art3dPaintCtx	uet	done	auto
 art3dPaintCtx	up	missing	
-art3dPaintCtx	updateEraseTex	missing	
+art3dPaintCtx	updateEraseTex	done	auto
 art3dPaintCtx	usepressure	missing	
 art3dPaintCtx	wlR	missing	
 art3dPaintCtx	worldRadius	missing	
@@ -1983,16 +1983,16 @@ artPuttyCtx	alphaclamplower	missing
 artPuttyCtx	alphaclampupper	missing	
 artPuttyCtx	asc	missing	
 artPuttyCtx	asl	missing	
-artPuttyCtx	asm	missing	
+artPuttyCtx	asm	done	auto
 artPuttyCtx	attrSelected	missing	
-artPuttyCtx	autosmooth	missing	
+artPuttyCtx	autosmooth	done	auto
 artPuttyCtx	beforeStrokeCmd	missing	
 artPuttyCtx	bra	missing	
 artPuttyCtx	brf	missing	
-artPuttyCtx	brushStrength	missing	
+artPuttyCtx	brushStrength	done	auto
 artPuttyCtx	brushalignment	missing	
 artPuttyCtx	brushfeedback	missing	
-artPuttyCtx	bs	missing	
+artPuttyCtx	bs	done	auto
 artPuttyCtx	bsc	missing	
 artPuttyCtx	cf	done	auto
 artPuttyCtx	cfo	missing	
@@ -2004,12 +2004,12 @@ artPuttyCtx	cl4	missing
 artPuttyCtx	clamp	done	auto
 artPuttyCtx	clamplower	done	auto
 artPuttyCtx	clampupper	done	auto
-artPuttyCtx	clc	missing	
-artPuttyCtx	clear	missing	
+artPuttyCtx	clc	done	auto
+artPuttyCtx	clear	done	auto
 artPuttyCtx	cll	done	auto
-artPuttyCtx	clr	missing	
+artPuttyCtx	clr	done	auto
 artPuttyCtx	clu	done	auto
-artPuttyCtx	collapsecvtol	missing	
+artPuttyCtx	collapsecvtol	done	auto
 artPuttyCtx	colorAlphaValue	missing	
 artPuttyCtx	colorRGBAValue	missing	
 artPuttyCtx	colorRGBValue	missing	
@@ -2041,8 +2041,8 @@ artPuttyCtx	edit	done	auto
 artPuttyCtx	eef	missing	
 artPuttyCtx	efm	missing	
 artPuttyCtx	eft	missing	
-artPuttyCtx	erasesrfupd	missing	
-artPuttyCtx	esf	missing	
+artPuttyCtx	erasesrfupd	done	auto
+artPuttyCtx	esf	done	auto
 artPuttyCtx	eut	missing	
 artPuttyCtx	ex	done	auto
 artPuttyCtx	exists	done	auto
@@ -2089,12 +2089,12 @@ artPuttyCtx	minvalue	done	auto
 artPuttyCtx	miv	missing	
 artPuttyCtx	mouldtypehead	done	auto
 artPuttyCtx	mouldtypemouse	done	auto
-artPuttyCtx	mouldtypetail	missing	
+artPuttyCtx	mouldtypetail	done	auto
 artPuttyCtx	mp	done	auto
 artPuttyCtx	mst	missing	
 artPuttyCtx	mth	done	auto
 artPuttyCtx	mtm	done	auto
-artPuttyCtx	mtt	missing	
+artPuttyCtx	mtt	done	auto
 artPuttyCtx	mxv	done	auto
 artPuttyCtx	n	done	auto
 artPuttyCtx	name	done	auto
@@ -2154,17 +2154,17 @@ artPuttyCtx	record	missing
 artPuttyCtx	reflection	done	auto
 artPuttyCtx	reflectionaboutorigin	missing	
 artPuttyCtx	reflectionaxis	done	auto
-artPuttyCtx	refsurface	missing	
+artPuttyCtx	refsurface	done	auto
 artPuttyCtx	refvector	done	auto
-artPuttyCtx	refvectoru	missing	
-artPuttyCtx	refvectorv	missing	
+artPuttyCtx	refvectoru	done	auto
+artPuttyCtx	refvectorv	done	auto
 artPuttyCtx	rmc	missing	
 artPuttyCtx	rn	missing	
 artPuttyCtx	rno	missing	
-artPuttyCtx	rs	missing	
+artPuttyCtx	rs	done	auto
 artPuttyCtx	rv	done	auto
-artPuttyCtx	rvu	missing	
-artPuttyCtx	rvv	missing	
+artPuttyCtx	rvu	done	auto
+artPuttyCtx	rvv	done	auto
 artPuttyCtx	rxc	missing	
 artPuttyCtx	sa	missing	
 artPuttyCtx	sao	missing	
@@ -2176,8 +2176,8 @@ artPuttyCtx	sef	missing
 artPuttyCtx	selectclonesource	missing	
 artPuttyCtx	selectedattroper	missing	
 artPuttyCtx	showactive	missing	
-artPuttyCtx	si	missing	
-artPuttyCtx	smoothiters	missing	
+artPuttyCtx	si	done	auto
+artPuttyCtx	smoothiters	done	auto
 artPuttyCtx	ssm	missing	
 artPuttyCtx	stD	missing	
 artPuttyCtx	stP	done	auto
@@ -2201,14 +2201,14 @@ artPuttyCtx	toolOffProc	missing
 artPuttyCtx	toolOnProc	missing	
 artPuttyCtx	top	missing	
 artPuttyCtx	ucr	missing	
-artPuttyCtx	ues	missing	
+artPuttyCtx	ues	done	auto
 artPuttyCtx	umc	missing	
 artPuttyCtx	und	missing	
 artPuttyCtx	unr	missing	
 artPuttyCtx	up	missing	
-artPuttyCtx	updateerasesrf	missing	
-artPuttyCtx	updaterefsrf	missing	
-artPuttyCtx	urs	missing	
+artPuttyCtx	updateerasesrf	done	auto
+artPuttyCtx	updaterefsrf	done	auto
+artPuttyCtx	urs	done	auto
 artPuttyCtx	useColorRamp	missing	
 artPuttyCtx	useMaxMinColor	missing	
 artPuttyCtx	useNumericColorRamp	missing	
@@ -2216,10 +2216,10 @@ artPuttyCtx	useNumericDisplay	missing
 artPuttyCtx	usepressure	missing	
 artPuttyCtx	val	done	auto
 artPuttyCtx	value	done	auto
-artPuttyCtx	whichTool	missing	
+artPuttyCtx	whichTool	done	auto
 artPuttyCtx	wlR	missing	
 artPuttyCtx	worldRadius	missing	
-artPuttyCtx	wst	missing	
+artPuttyCtx	wst	done	auto
 artSelectCtx	accopacity	missing	
 artSelectCtx	aco	missing	
 artSelectCtx	addselection	done	auto

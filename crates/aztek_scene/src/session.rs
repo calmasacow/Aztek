@@ -69,6 +69,12 @@ pub struct Session {
     pub poly_state: crate::mesh_edit::ref_poly::PolyState,
     /// The sculpting tools' settings.
     pub sculpt_ctx: crate::sculpt::SculptCtx,
+    /// The Sculpt Geometry Tool's settings (artPuttyCtx).
+    pub putty: crate::putty::PuttyCtx,
+    /// The 3D Paint Tool's settings (art3dPaintCtx).
+    pub paint3d: crate::paint3d::Paint3dCtx,
+    /// The Paint Hair Follicles tool's settings (hairFolliclePaint).
+    pub follicle_paint: crate::hair_paint::FolliclePaint,
     /// The scene's file, what `file -q -sn` returns. None while untitled.
     pub scene_path: Option<String>,
     /// The undo stack's state when the scene was last saved, opened or made; None until one of those.
@@ -112,6 +118,9 @@ impl Session {
             snap_modes: BTreeMap::new(),
             poly_state: Default::default(),
             sculpt_ctx: Default::default(),
+            putty: Default::default(),
+            paint3d: Default::default(),
+            follicle_paint: Default::default(),
             scene_path: None,
             saved_state: None,
             scene_type: None,
@@ -142,6 +151,7 @@ impl Session {
         crate::texel::register(&mut s.commands);
         crate::pins::register(&mut s.commands);
         crate::pose_interpolator::register(&mut s.commands);
+        crate::quick_rig::register(&mut s.commands);
         crate::optimize::register(&mut s.commands);
         crate::transfer_shading::register(&mut s.commands);
         crate::rig::register(&mut s.commands);
@@ -199,8 +209,9 @@ impl Session {
         crate::uv_misc::register(&mut s.commands);
         crate::uv_arrange::register(&mut s.commands);
         crate::hair::register(&mut s.commands);
+        crate::hair_paint::register(&mut s.commands);
         crate::nurbs_ops::register(&mut s.commands);
-        crate::outlines::register(&mut s.commands);
+        crate::type_nodes::register(&mut s.commands);
         crate::rig_extra::register(&mut s.commands);
         crate::general_cmds::register(&mut s.commands);
         crate::anim_extra::register(&mut s.commands);
@@ -257,6 +268,9 @@ impl Session {
             live_surface: Vec::new(),
             poly_state: Default::default(),
             sculpt_ctx: Default::default(),
+            putty: Default::default(),
+            paint3d: Default::default(),
+            follicle_paint: Default::default(),
             scene_path: Default::default(),
             saved_state: None,
             scene_type: Default::default(),

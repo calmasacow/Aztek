@@ -31,7 +31,7 @@ arcLenDimContext	missing
 arcLengthDimension	done	auto
 arclen	done	auto
 arrayMapper	missing	
-art3dPaintCtx	missing	
+art3dPaintCtx	done	auto
 artAttrCtx	done	auto
 artAttrPaintVertexCtx	done	auto
 artAttrSkinPaintCtx	done	auto

@@ -722,6 +722,14 @@ fn basis_ders(k: &[f64], span: usize, u: f64, p: usize) -> (Vec<f64>, Vec<f64>) 
     (n, d)
 }
 
+/// The CVs with a say at a parameter: index, wrapped ones counted on, weight and derivative.
+pub(crate) fn basis_at(knots: &[f64], degree: usize, form: Form, n: usize, u: f64) -> Vec<(usize, f64, f64)> {
+    let u = wrap_param(form, u, knots[degree - 1], knots[n - 1]);
+    let span = find_span(knots, n, degree, u);
+    let (b, d) = basis_ders(knots, span, u, degree);
+    (0..=degree).map(|i| (span - degree + i, b[i], d[i])).collect()
+}
+
 fn wrap_param(form: Form, u: f64, lo: f64, hi: f64) -> f64 {
     if form == Form::Periodic && hi > lo {
         if u >= lo && u <= hi {

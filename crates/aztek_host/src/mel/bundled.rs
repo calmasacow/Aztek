@@ -2509,6 +2509,7 @@ const SCRIPTS: &[(&str, &str)] = &[
     ("others/polyTetrahedron.mel", include_str!("../../../../scripts/others/polyTetrahedron.mel")),
     ("others/polygonConstraint.mel", include_str!("../../../../scripts/others/polygonConstraint.mel")),
     ("others/poseEditorNewConnectionWindow.mel", include_str!("../../../../scripts/others/poseEditorNewConnectionWindow.mel")),
+    ("others/poseInterpolatorUtil.mel", include_str!("../../../../scripts/others/poseInterpolatorUtil.mel")),
     ("others/poseEditorUtil.mel", include_str!("../../../../scripts/others/poseEditorUtil.mel")),
     ("others/prefAngleTabBasic.mel", include_str!("../../../../scripts/others/prefAngleTabBasic.mel")),
     ("others/prefWnd.mel", include_str!("../../../../scripts/others/prefWnd.mel")),
@@ -4018,7 +4019,7 @@ fn shown_root() -> PathBuf {
 /// its polygon UI sources MTprocs at start, Render View and file options procedures are run from its runtime commands,
 /// the Humanoid IK plug-in, loaded at start here, sources hikGlobalUtils, the views source createModelPanelMenu and the
 /// Channel Box layerEditor.
-const SOURCED_AT_START: &[&str] = &["others/MTprocs.mel", "others/renderWindowPanel.mel", "others/fileOptions.mel", "others/hikGlobalUtils.mel", "others/createModelPanelMenu.mel", "others/layerEditor.mel", "others/channelBoxCommand.mel", "others/art3dPaintCallback.mel", "others/hyperShadePanel.mel", "others/hikInputSourceUtils.mel", "others/showEditor.mel"];
+const SOURCED_AT_START: &[&str] = &["others/MTprocs.mel", "others/renderWindowPanel.mel", "others/fileOptions.mel", "others/hikGlobalUtils.mel", "others/createModelPanelMenu.mel", "others/layerEditor.mel", "others/channelBoxCommand.mel", "others/art3dPaintCallback.mel", "others/hyperShadePanel.mel", "others/hikInputSourceUtils.mel", "others/showEditor.mel", "others/poseInterpolatorUtil.mel", "others/poseEditorUtil.mel"];
 
 /// The global procedures each script sourced at start defines, by name: the reference has them all from the start,
 /// whatever file they sit in, so calling one finds its file.

@@ -250,6 +250,7 @@ void MainWindow::build_runtime() {
     window("NamespaceEditor", "namespaceEditor", "Namespace Editor");
     window("ChannelControlEditor", "channelControl", "Channel Control");
     window("ShapeEditor", "shapeEditor", "Shape Editor");
+    window("PoseEditor", "poseEditor", "Pose Editor");
     window("HumanIK", "humanIK", "Humanoid IK");
     window("SkinToolsWindow", "skinTools", "Skin Tools");
     window("HIKCharacterControlsTool", "humanIK", "Humanoid IK");
@@ -649,7 +650,12 @@ void MainWindow::build_runtime() {
         {"OpenMotionTrailEditor", [](MainWindow* w) { w->show_named_window("motionTrailEditor"); }},
         {"OpenGhostEditor", [](MainWindow* w) { w->show_named_window("ghostEditor"); }},
         {"OpenContentBrowser", [](MainWindow* w) { w->show_named_window("contentBrowser"); }},
-        {"CreatePolygonType", [](MainWindow* w) { w->show_named_window("typeMesh"); }},
+        {"OpenVisorForMeshes", [](MainWindow* w) { w->show_named_window("baseMeshes"); }},
+        {"QuickRigEditor", [](MainWindow* w) { w->show_named_window("quickRig"); }},
+        {"CreatePolygonType", [](MainWindow* w) {
+             exec("aztekType");
+             w->show_named_window("typeMesh");
+         }},
         {"CreatePolygonSVG", [](MainWindow* w) { create_svg_mesh(w); }},
         {"ShowShadingGroupAttributeEditor", [](MainWindow* w) {
              exec("hyperShade", QJsonObject{{"shaderNetworksSelectMaterialNodes", true}});
@@ -684,6 +690,11 @@ void MainWindow::build_runtime() {
             fn = [what] { mel(what); };
         } else if (kind == "tool") {
             fn = [this, what] { set_tool(what); };
+        } else if (kind == "toolOptions") {
+            fn = [this, what] {
+                set_tool(what);
+                show_tool_settings();
+            };
         } else if (kind == "brush") {
             fn = [this, what] {
                 exec_quiet("sculptMeshCacheCtx", QJsonObject{{"edit", true}, {"sculptTool", what}});

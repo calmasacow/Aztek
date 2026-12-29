@@ -52,6 +52,28 @@ elif _name == "maya.app.flux.core":
             px = px.scaled(pix(width or px.width()), pix(height or px.height()))
         return px
 
+elif _name == "maya.app.quickRig.quickRigUI":
+    def OpenQuickRigUI(*args):
+        import aztek.mel
+
+        aztek.mel.eval("openQuickRigUI")
+
+elif _name == "maya.app.type.typeToolSetup":
+    def createTypeTool(font=None, style=None, text=None, legacyExtrudeAndBevel=False):
+        import aztek.cmds
+
+        made = {k: v for k, v in (("font", font), ("style", style), ("text", text)) if v}
+        return aztek.cmds.aztekType(**made)[0]
+
+    def createTypeToolWithNode(font=None, style=None, text=None):
+        return createTypeTool(font, style, text)
+
+elif _name == "maya.app.type.svgSetup":
+    def createSVGTool():
+        import aztek.mel
+
+        aztek.mel.eval("source ModCreateMenu; createSVGCallback")
+
 elif _name == "maya.internal.nodes.proximitywrap.node_interface":
     class NodeInterface(object):
         def __init__(self, *args, **kwargs):

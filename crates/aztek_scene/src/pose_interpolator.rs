@@ -20,6 +20,7 @@ pub const TYPE: &str = "poseInterpolator";
 
 const STORE: u32 = flags::INPUT | flags::STORABLE;
 const KEY: u32 = STORE | flags::KEYABLE;
+const NEUTRAL: [(&str, i64); 3] = [("neutral", 0), ("neutralSwing", 1), ("neutralTwist", 2)];
 const POSE_TYPES: [&str; 3] = ["Swing and Twist", "Swing Only", "Twist Only"];
 
 fn a(name: &str, ty: PlugType, d: PlugValue, fl: u32, doc: &str) -> AttrDef {
@@ -277,7 +278,7 @@ fn points(v: &PlugValue) -> Vec<DVec3> {
 
 /// A matrix's rotation, scale taken out, and translation.
 pub fn rot_pos(m: &DMat4) -> (DQuat, DVec3) {
-    let (t, r, _) = crate::transform::decompose(m);
+    let (_, r, t) = crate::transform::decompose(m);
     (DQuat::from_mat3(&DMat3::from_cols(r.x_axis.normalize_or_zero(), r.y_axis.normalize_or_zero(), r.z_axis.normalize_or_zero())).normalize(), t)
 }
 
@@ -357,7 +358,7 @@ pub fn register_types() {
 // ---------------------------------------------------------------------------------------------------------------------
 // Commands
 
-fn shape_of(s: &mut Session, name: &str, cmd: &str) -> CmdResult<NodeId> {
+pub(crate) fn shape_of(s: &mut Session, name: &str, cmd: &str) -> CmdResult<NodeId> {
     let Some(id) = s.graph.find(name)? else { fail!("{cmd}: no {name}") };
     if s.graph.node(id).is_some_and(|n| n.ty().is_a(TYPE)) {
         return Ok(id);
@@ -378,7 +379,7 @@ fn indices(s: &mut Session, sh: NodeId, kids: &[&str]) -> CmdResult<Vec<i32>> {
 }
 
 /// (index, name) of each pose.
-fn poses(s: &mut Session, sh: NodeId) -> CmdResult<Vec<(i32, String)>> {
+pub(crate) fn poses(s: &mut Session, sh: NodeId) -> CmdResult<Vec<(i32, String)>> {
     let path = s.graph.path(sh);
     let mut out = Vec::new();
     for k in indices(s, sh, &["pose.poseName", "pose.poseRotation", "pose.poseType", "pose.isEnabled"])? {
@@ -393,7 +394,7 @@ fn pose_index(s: &mut Session, sh: NodeId, name: &str, cmd: &str) -> CmdResult<i
 }
 
 /// Each driver: (index, the node feeding driverMatrix, its matrix now).
-fn drivers(s: &mut Session, sh: NodeId) -> CmdResult<Vec<(i32, NodeId, DMat4)>> {
+pub(crate) fn drivers(s: &mut Session, sh: NodeId) -> CmdResult<Vec<(i32, NodeId, DMat4)>> {
     s.graph.evaluate();
     let path = s.graph.path(sh);
     let mut out = Vec::new();
@@ -406,12 +407,27 @@ fn drivers(s: &mut Session, sh: NodeId) -> CmdResult<Vec<(i32, NodeId, DMat4)>> 
     Ok(out)
 }
 
+/// The drivers' rotations at a pose.
+pub(crate) fn pose_rots(s: &mut Session, sh: NodeId, k: i32) -> CmdResult<Vec<DQuat>> {
+    let p = s.graph.plug(&format!("{}.pose[{k}].poseRotation", s.graph.path(sh)))?;
+    Ok(quats(&s.graph.value(&p)?))
+}
+
+/// The drivers' translations at a pose.
+pub(crate) fn pose_points(s: &mut Session, sh: NodeId, k: i32) -> CmdResult<Vec<DVec3>> {
+    let p = s.graph.plug(&format!("{}.pose[{k}].poseTranslation", s.graph.path(sh)))?;
+    Ok(points(&s.graph.value(&p)?))
+}
+
 /// Stores the drivers as they are now into pose k.
 fn store(s: &mut Session, sh: NodeId, k: i32) -> CmdResult<()> {
-    let ds = drivers(s, sh)?;
+    let (rots, pos): (Vec<DQuat>, Vec<DVec3>) = drivers(s, sh)?.iter().map(|(_, _, m)| rot_pos(m)).unzip();
+    store_pose(s, sh, k, &rots, &pos)
+}
+
+pub(crate) fn store_pose(s: &mut Session, sh: NodeId, k: i32, rots: &[DQuat], pos: &[DVec3]) -> CmdResult<()> {
     let (mut r, mut t) = (ArrayData::empty("doubleArray"), ArrayData::empty("doubleArray"));
-    for (_, _, m) in &ds {
-        let (q, p) = rot_pos(m);
+    for (q, p) in rots.iter().zip(pos) {
         r.nums.extend([q.x, q.y, q.z, q.w]);
         t.nums.extend([p.x, p.y, p.z]);
     }
@@ -466,8 +482,7 @@ fn go_to(s: &mut Session, sh: NodeId, k: i32) -> CmdResult<()> {
             continue;
         }
         let Some(q) = rots.get(j).copied() else { continue };
-        let (t, r, sc) = crate::transform::decompose(&m);
-        let _ = r;
+        let (sc, _, t) = crate::transform::decompose(&m);
         let t = if with_t { pos.get(j).copied().unwrap_or(t) } else { t };
         let mx = DMat4::from_scale_rotation_translation(sc, q, t);
         let sp = s.graph.path(src);
@@ -510,7 +525,7 @@ pub fn create(s: &mut Session, joint: NodeId, neutral: bool) -> CmdResult<NodeId
     let ro = s.run("getAttr", json!({"args": [format!("{jp}.rotateOrder")]})).ok().and_then(|v| v.as_i64()).unwrap_or(0);
     s.run("setAttr", json!({"args": [format!("{sp}.driver[0].driverRotateOrder"), ro]}))?;
     if neutral {
-        for (name, kind) in [("neutral", 0), ("neutralSwing", 1), ("neutralTwist", 2)] {
+        for (name, kind) in NEUTRAL {
             add_pose(s, sh, name, kind)?;
         }
     }
@@ -524,9 +539,30 @@ pub fn register(c: &mut Commands<Session>) {
             "poseInterpolator",
             "Works on a pose interpolator: -addPose name (the drivers as they are now; -poseType 0 swing and twist, 1 swing, \
              2 twist) returns the pose's index, -deletePose, -updatePose (stores the drivers now), -goToPose (sets the \
-             drivers to it), -rename old new. With -query: -poseNames, -drivers, -index with -pose name.",
+             drivers to it), -rename old new, -neutralPoses, -addShape (a corrective target the pose drives), -mirror, -export and \
+             -import. With -query: -poseNames, -drivers, -shapeDeformers, -defaultName, -index and -shapes with -pose name.",
             |s, a| {
                 let names = a.named();
+                if let Some(path) = a.get("export").and_then(Value::as_str) {
+                    let mut which = Vec::new();
+                    for n in &names {
+                        which.push(shape_of(s, n, "poseInterpolator")?);
+                    }
+                    if names.is_empty() {
+                        let g = &s.graph;
+                        which = g.nodes().into_iter().filter(|&x| g.node(x).is_some_and(|n| n.ty().is_a(TYPE))).collect();
+                    }
+                    crate::pose_shapes::export(s, &which, path)?;
+                    return Ok(json!(path));
+                }
+                if let Some(path) = a.get("import").and_then(Value::as_str) {
+                    let made = chunk(s, "Import Poses", |s| crate::pose_shapes::import(s, path))?;
+                    return Ok(json!(made.into_iter().map(|x| s.graph.path(x)).collect::<Vec<_>>()));
+                }
+                if names.is_empty() && a.bool("query") && a.get("queried").and_then(Value::as_array).is_some_and(|v| v.iter().any(|x| x == "listing")) {
+                    // What the Pose Editor shows.
+                    return Ok(crate::pose_shapes::listing(s));
+                }
                 let Some(n) = names.first().cloned() else { fail!("poseInterpolator: name a pose interpolator") };
                 let sh = shape_of(s, &n, "poseInterpolator")?;
                 let queried: Vec<String> = a.get("queried").and_then(Value::as_array).map(|v| v.iter().filter_map(Value::as_str).map(str::to_string).collect()).unwrap_or_default();
@@ -539,6 +575,16 @@ pub fn register(c: &mut Commands<Session>) {
                         let ds = drivers(s, sh)?;
                         return Ok(json!(ds.into_iter().filter(|x| x.1 != NO_NODE).map(|x| s.graph.path(x.1)).collect::<Vec<_>>()));
                     }
+                    if asked("shapes") {
+                        let k = pose_index(s, sh, &a.string("pose", ""), "poseInterpolator")?;
+                        return Ok(json!(crate::pose_shapes::shapes(s, sh, k).into_iter().map(|(b, i)| format!("{}.weight[{i}]", s.graph.path(b))).collect::<Vec<_>>()));
+                    }
+                    if asked("shapeDeformers") {
+                        return Ok(json!(crate::pose_shapes::deformers(s, sh)?.into_iter().map(|b| s.graph.path(b)).collect::<Vec<_>>()));
+                    }
+                    if asked("defaultName") {
+                        return Ok(json!(default_name(s, sh)?));
+                    }
                     if asked("index") {
                         let p = a.string("pose", "");
                         return Ok(json!(pose_index(s, sh, &p, "poseInterpolator")?));
@@ -549,6 +595,34 @@ pub fn register(c: &mut Commands<Session>) {
                     let name = if name.is_empty() { default_name(s, sh)? } else { name.to_string() };
                     let kind = a.int("poseType", 0).clamp(0, 2);
                     return Ok(json!(chunk(s, "Add Pose", |s| add_pose(s, sh, &name, kind))?));
+                }
+                if let Some(name) = a.get("addShape").and_then(Value::as_str) {
+                    let k = pose_index(s, sh, name, "poseInterpolator")?;
+                    let text = |f: &str| a.get(f).and_then(Value::as_str).filter(|x| !x.is_empty());
+                    let made = chunk(s, "Add Pose Shape", |s| crate::pose_shapes::add_shape(s, sh, k, name, text("mesh"), text("blendShape")))?;
+                    return Ok(json!(made.into_iter().map(|(b, i)| format!("{}.weight[{i}]", s.graph.path(b))).collect::<Vec<_>>()));
+                }
+                if a.bool("neutralPoses") {
+                    let have: Vec<String> = poses(s, sh)?.into_iter().map(|x| x.1).collect();
+                    chunk(s, "Add Neutral Poses", |s| {
+                        for (name, kind) in NEUTRAL {
+                            if !have.iter().any(|x| x == name) {
+                                add_pose(s, sh, name, kind)?;
+                            }
+                        }
+                        Ok(())
+                    })?;
+                    return Ok(Value::Null);
+                }
+                if a.bool("mirror") {
+                    let axis = match a.string("mirrorAxis", "x").to_lowercase().as_str() {
+                        "y" => 1,
+                        "z" => 2,
+                        _ => 0,
+                    };
+                    let (from, to) = (a.string("searchFor", "left"), a.string("replaceWith", "right"));
+                    let made = chunk(s, "Mirror Poses", |s| crate::pose_shapes::mirror(s, sh, &from, &to, axis))?;
+                    return Ok(json!(s.graph.path(made)));
                 }
                 if let Some(name) = a.get("deletePose").and_then(Value::as_str) {
                     let k = pose_index(s, sh, name, "poseInterpolator")?;
@@ -582,11 +656,24 @@ pub fn register(c: &mut Commands<Session>) {
         .flag(FlagDef::new("deletePose", "dp", ArgType::String, Value::Null, "Removes a pose."))
         .flag(FlagDef::new("updatePose", "up", ArgType::String, Value::Null, "Stores the drivers as they are now in a pose."))
         .flag(FlagDef::new("goToPose", "gtp", ArgType::String, Value::Null, "Sets the drivers to a pose."))
-        .flag(FlagDef::new("rename", "rn", ArgType::List, Value::Null, "Renames a pose: old new."))
+        .flag(FlagDef::new("rename", "rn", ArgType::Any, Value::Null, "Renames a pose: old new.").multi(2))
         .flag(FlagDef::new("poseNames", "pn", ArgType::Bool, Value::Null, "With -query: the poses' names, by index."))
         .flag(FlagDef::new("drivers", "d", ArgType::Bool, Value::Null, "With -query: the driver nodes."))
         .flag(FlagDef::new("index", "i", ArgType::Bool, Value::Null, "With -query and -pose: the pose's index."))
-        .flag(FlagDef::new("pose", "p", ArgType::String, Value::Null, "The pose -index asks for."))
+        .flag(FlagDef::new("pose", "p", ArgType::String, Value::Null, "The pose -index and -shapes ask for."))
+        .flag(FlagDef::new("addShape", "as", ArgType::String, Value::Null, "Makes an empty blend shape target for a pose, driven by its weight. Returns the weights."))
+        .flag(FlagDef::new("mesh", "m", ArgType::String, Value::Null, "With -addShape: the mesh (the selected ones, else those the drivers' skin moves)."))
+        .flag(FlagDef::new("blendShape", "bs", ArgType::String, Value::Null, "With -addShape: the blendShape to add to (the one the interpolator drives, else a new one in front of the other deformers)."))
+        .flag(FlagDef::new("shapes", "sh", ArgType::Bool, Value::Null, "With -query and -pose: the blend shape weights the pose drives."))
+        .flag(FlagDef::new("shapeDeformers", "sd", ArgType::Bool, Value::Null, "With -query: the blendShapes the interpolator drives."))
+        .flag(FlagDef::new("defaultName", "dn", ArgType::Bool, Value::Null, "With -query: the name a pose of the drivers as they are now would take."))
+        .flag(FlagDef::new("neutralPoses", "np", ArgType::Bool, Value::Null, "Adds the neutral poses that aren't there."))
+        .flag(FlagDef::new("mirror", "mir", ArgType::Bool, Value::Null, "Makes the interpolator of the joints on the other side, with its poses and shapes mirrored. Returns it."))
+        .flag(FlagDef::new("searchFor", "sf", ArgType::String, Value::Null, "With -mirror: what this side's names have (left)."))
+        .flag(FlagDef::new("replaceWith", "rw", ArgType::String, Value::Null, "With -mirror: what the other side's have in its place (right)."))
+        .flag(FlagDef::new("mirrorAxis", "ma", ArgType::String, Value::Null, "With -mirror: x (the default), y or z."))
+        .flag(FlagDef::new("export", "ex", ArgType::String, Value::Null, "Writes the interpolators named, or all, to a file."))
+        .flag(FlagDef::new("import", "im", ArgType::String, Value::Null, "Reads a file -export wrote."))
         .flag(FlagDef::new("query", "q", ArgType::Bool, Value::Null, "Reads."))
         .flag(FlagDef::new("queried", "", ArgType::List, Value::Null, "What -q asks for.")),
     );

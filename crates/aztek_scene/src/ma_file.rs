@@ -1861,7 +1861,7 @@ fn apply_file_split(n: &MaNode, m: &mut Mesh) -> Result<(), String> {
     crate::history::apply_edit(m, None, &Default::default(), op.kind, &mut |m, sel, sym| run(&args, m, sel, sym)).map(|_| ()).map_err(|e| format!("{}: {e}", n.name))
 }
 
-const INPUT_ATTRS: &[&str] = &["i", "inMesh", "ip", "inputPolymesh", "ig", "inputGeometry", "ip.ig", "input.inputGeometry"];
+const INPUT_ATTRS: &[&str] = &["i", "inMesh", "ip", "inputPolymesh", "inputMesh", "ig", "inputGeometry", "ip.ig", "input.inputGeometry"];
 
 /// A deleteComponent's faces or a polyDelEdge's edges, off a mesh the file stored before them.
 fn apply_deletion(n: &MaNode, m: &mut Mesh) {
@@ -2666,7 +2666,8 @@ impl Build<'_> {
                 }
                 Source::Creator(c) => {
                     if let Some(gen) = self.create_generator(c) {
-                        let out = self.s.graph.node(gen).unwrap().ty().attr_index("outMesh").unwrap();
+                        let out = self.s.graph.node(gen).unwrap().ty();
+                let out = history_io::mesh_ports(out).1.unwrap();
                         if let Err(e) = self.s.graph.connect(&PlugRef::new(gen, out as i32), &in_mesh, false) {
                             self.warnings.push(format!("{}: {e}", n.name));
                         }
@@ -2693,7 +2694,8 @@ impl Build<'_> {
                 Some(PlugRef::new(orig, MeshNode::OUT_MESH as i32))
             }
             Source::Creator(c) => self.create_generator(c).map(|gen| {
-                let out = self.s.graph.node(gen).unwrap().ty().attr_index("outMesh").unwrap();
+                let out = self.s.graph.node(gen).unwrap().ty();
+                let out = history_io::mesh_ports(out).1.unwrap();
                 PlugRef::new(gen, out as i32)
             }),
             Source::Nothing => {

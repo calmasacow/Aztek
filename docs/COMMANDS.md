@@ -3,7 +3,7 @@
 Generated from the command registry by `cargo run -p aztek_host --example gen_commands`; do not edit by hand.
 Commands take the reference's flags, long or short, in MEL and in Python (`aztek.cmds` or `maya.cmds`).
 
-1513 commands.
+1589 commands.
 
 ## AL_usdmaya_LayerCreateLayer
 
@@ -139,6 +139,14 @@ Report that something doesn't feel right.
 ## CVCurveTool
 
 The CV curve tool: click to place CVs, Enter to finish.
+
+## ConvertSelectionToUVs
+
+The runtime command's UV mask: convert the selection to UVs and switch to UV mode.
+
+## ConvertSelectionToVertices
+
+The runtime command's Vertex mask: convert the selection to vertices and switch to vertex mode.
 
 ## CreateAmbientLight
 
@@ -1442,6 +1450,10 @@ Start or stop playback.
 
 The Crease tool.
 
+## PoseEditor
+
+The Pose Editor: pose interpolators, their poses and pose shapes.
+
 ## PreferencesWindow
 
 Open the Preferences.
@@ -1463,6 +1475,10 @@ Arguments: targets, then the constrained object
 ## RotateTool
 
 The rotate tool.
+
+## SavePreferencesWindow
+
+Save the Preferences window and close it.
 
 ## ScaleTool
 
@@ -2204,6 +2220,15 @@ Bake every modifier of a mesh into its base mesh, leaving an empty stack over an
 
 Arguments: meshes
 
+## applyAttrPattern
+
+Adds a pattern's attributes to every node of -nodeType (as extension attributes), or to the selected nodes; gives back how many types or nodes.
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `patternName` | `pn` | The pattern. |
+| `nodeType` | `nt` | The node type; with none, the selected nodes. |
+
 ## applyAttrPreset
 
 applyAttrPreset node preset blend: sets the node from a preset, by name or file (YAML, JSON or the reference's MEL), blend a percentage: 100 replaces, 50 goes halfway. What doesn't blend (a choice, a name) changes from 50 up.
@@ -2229,6 +2254,7 @@ File > Archive Scene: the saved scene and every file it uses (references, file t
 | Flag | Short | Description |
 | --- | --- | --- |
 | `file` | `f` | Where the zip goes. |
+| `allSelected` | `all` | Archive every file, as the Archive Scene option box asks; Aztek archives all of them either way. |
 
 ## arclen
 
@@ -2270,6 +2296,63 @@ Arguments: modifier, [object]
 | Flag | Short | Description |
 | --- | --- | --- |
 | `pivot` |  | Centre on the arrayed mesh's current pivot. |
+
+## art3dPaintCtx
+
+A art3dPaintCtx tool context: create by name, -e and -q its settings. setToolTo makes it current.
+
+Arguments: [name]
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `painttxtattr` | `pta` |  |
+| `painttxtattrname` | `ptn` |  |
+| `attrnames` | `atn` |  |
+| `paintoperationtype` | `pot` |  |
+| `alphablendmode` | `abm` |  |
+| `brushtype` | `brt` |  |
+| `rgbcolor` | `rgb` |  |
+| `rgbflood` | `fc` |  |
+| `radius` | `r` |  |
+| `lowerradius` | `lr` |  |
+| `opacity` | `op` |  |
+| `floodOpacity` | `fop` |  |
+| `stampProfile` | `stP` |  |
+| `accopacity` | `aco` |  |
+| `filetxtsizex` | `ftx` |  |
+| `filetxtsizey` | `fty` |  |
+| `filetxtaspectratio` | `far` |  |
+| `keepaspectratio` | `kar` |  |
+| `fileformat` |  |  |
+| `extendFillColor` | `efc` |  |
+| `saveonstroke` | `sos` |  |
+| `saveTextureOnStroke` |  |  |
+| `assigntxt` | `ast` |  |
+| `resizetxt` |  |  |
+| `savetexture` | `stx` |  |
+| `reloadtexfile` | `rtf` |  |
+| `updateEraseTex` | `uet` |  |
+| `selectclonesource` | `scs` |  |
+| `clear` | `clr` |  |
+| `floodall` | `fal` |  |
+| `floodselect` | `fsl` |  |
+| `commonattr` | `cat` |  |
+| `reflection` | `rfl` |  |
+| `reflectionaxis` | `ra` |  |
+| `mappressure` | `mp` |  |
+| `outline` | `o` |  |
+| `tablet` | `tab` |  |
+| `flood` | `fl` |  |
+| `image1` | `i1` |  |
+| `image2` | `i2` |  |
+| `image3` | `i3` |  |
+| `title` | `t` |  |
+| `exists` | `ex` |  |
+| `query` | `q` |  |
+| `edit` | `e` |  |
+| `name` | `n` |  |
+| `history` | `ch` |  |
+| `dragSlider` | `ds` |  |
 
 ## artAttrCtx
 
@@ -2406,6 +2489,19 @@ Arguments: [name]
 | `tablet` | `tab` |  |
 | `flood` | `fl` |  |
 | `floodselect` | `fs` |  |
+| `autosmooth` | `asm` |  |
+| `smoothiters` | `si` |  |
+| `brushStrength` | `bs` |  |
+| `refvectoru` | `rvu` |  |
+| `refvectorv` | `rvv` |  |
+| `refsurface` | `rs` |  |
+| `updaterefsrf` | `urs` |  |
+| `erasesrfupd` | `esf` |  |
+| `updateerasesrf` | `ues` |  |
+| `collapsecvtol` | `clc` |  |
+| `clear` | `clr` |  |
+| `whichTool` | `wst` |  |
+| `mouldtypetail` | `mtt` |  |
 | `image1` | `i1` |  |
 | `image2` | `i2` |  |
 | `image3` | `i3` |  |
@@ -3656,6 +3752,32 @@ The environment variables Aztek knows of: -q lists each with whether it is read 
 | `icon` | `i` | The file of this icon, or an empty string. |
 | `shelfFiles` | `sf` | The shelf_*.mel files on the shelf path. |
 
+## aztekHikBodyPartSelectionMask
+
+The body parts selected in a control set.
+
+Arguments: control set
+
+## aztekHikEnsureSolver
+
+Get or create the solver for a character definition.
+
+Arguments: character
+
+## aztekHikPrepareKey
+
+Evaluate the rig channels in the current keying scope.
+
+## aztekHikSyncControls
+
+Align a control set to the solved pose.
+
+Arguments: control set, body part mask
+
+## aztekHikSyncSelection
+
+Align the selected rig for a manipulation.
+
 ## aztekHotBox
 
 For the shell's hotbox: its rows, style, transparency and right-click setting as one object; -shown x y when it pops at the pointer, -used when something in it was picked, -hidden when it went away by itself.
@@ -3729,6 +3851,40 @@ Run Python from inside a command, as schema translators do.
 
 Arguments: code
 
+## aztekQuickRig
+
+The Quick Rig window's work on a character, made when there is none: -addMeshes, -guides (locators where the joints go, found in the meshes), -mirrorGuides, -skeleton (the joints, in the character's slots, with -controlRig), -bind, or -auto for all of it. Steps given together run in that order. Returns the character; -query, what each has.
+
+Arguments: meshes (the selection when none)
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `character` | `ch` | The character (the current one). |
+| `create` | `cr` | A new character, named by -character. |
+| `auto` | `au` | Every step: meshes, guides, skeleton, control rig and skin. |
+| `addMeshes` | `am` | Adds the meshes named or selected. |
+| `removeMeshes` | `rm` | Takes the meshes named off. |
+| `clearMeshes` | `cm` | Takes every mesh off. |
+| `guides` | `gd` | Makes the guides. |
+| `segmentationMethod` | `sm` | How inside is told from outside: 0 for a closed mesh, 1 one with parts inside, 2 one with gaps, 3 any (the default), 99 not at all, for average proportions. |
+| `segmentationResolution` | `sr` | Voxels along the longest side, 32 to 512 (256). |
+| `symmetry` | `sym` | Makes both sides each other's mirror (on). |
+| `spineCount` | `sc` | Spine joints (3). |
+| `neckCount` | `nc` | Neck joints (1). |
+| `shoulderCount` | `shc` | Shoulder joints each side, 0 or 1 (1). |
+| `mirrorGuides` | `mg` | Puts the other side's guides at the mirror of this side's: left or right. |
+| `deleteGuides` | `dg` | Deletes the guides. |
+| `skeleton` | `sk` | Makes the skeleton from the guides, in place of the one there is. |
+| `tStance` | `ts` | Writes the definition's stance as a T whatever the arms do (on). |
+| `controlRig` | `crg` | With the skeleton: a control rig too. |
+| `deleteSkeleton` | `ds` | Deletes the skeleton, its control rig and skin. |
+| `bind` | `b` | Skins the meshes: voxel (geodesic voxel) or closest (closest distance). |
+| `falloff` | `fo` | With a voxel bind: how sharply weights change, 0 to 1 (0.2). |
+| `maxInfluences` | `mi` | The most joints that move a point (3). |
+| `voxelResolution` | `vr` | With a voxel bind: 64, 128, 256, 512 or 1024 (256). |
+| `unbind` | `ub` | Takes the skin off. |
+| `query` | `q` | What each character has, for the window. |
+
 ## aztekSoundPeaks
 
 For the time slider: the waveform of the sound timeControl shows (or -sound's), from -start to -end frame in -count buckets, each bucket's lowest and highest sample. Empty when no sound is shown.
@@ -3743,6 +3899,28 @@ For the time slider: the waveform of the sound timeControl shows (or -sound's), 
 ## aztekTimeControlState
 
 For the main window's time slider: what timeControl set on it, as one object (colours 0 to 1, the waveform part, whether it drives the scene's time, snapping, tick span and width, shown and enabled).
+
+## aztekType
+
+Makes text or an SVG file's shapes a mesh that follows its type or svgToPoly node, and edits one: Create > Type, Create > SVG and the Type window. Returns [transform, node, typeExtrude]. With -query, what the named or selected one is made of.
+
+Arguments: with -edit and -query, the mesh or its node; the selected one when none
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `text` | `t` | The text; lines apart by a line break. |
+| `font` | `f` | The font's name. |
+| `style` | `st` | The font's style: Regular, Bold, Italic. |
+| `svg` | `sf` | An SVG file to make the shapes of, in place of text. |
+| `size` | `s` | The letters' size, or the longer side of an SVG's shapes: 10. |
+| `alignment` | `al` | left, center or right. |
+| `curveResolution` | `cr` | Lines to each curve: 4 for text, 6 for SVG. |
+| `depth` | `d` | How deep the shapes are extruded: 1.8 for text, 1 for SVG. |
+| `name` | `n` | The mesh's name. |
+| `fonts` | `fs` | With -query: the fonts there are. |
+| `styles` | `sts` | With -query -font: the styles that font has. |
+| `edit` | `e` | Change the named or selected type or SVG. |
+| `query` | `q` | What the named or selected type or SVG is made of. |
 
 ## aztekUsdBeforeSave
 
@@ -3811,6 +3989,7 @@ Arguments: objects
 | --- | --- | --- |
 | `position` | `pos` | Bake the pivot's place. |
 | `orientation` | `ori` | Bake the pivot's axes. |
+| `allSelected` | `all` | The Bake Custom Tool Pivot option box passes it; the selected (or named) objects are baked either way. |
 
 ## bakeDeformer
 
@@ -4077,6 +4256,25 @@ Questions about Bezier CVs: -afc a CV's anchor, -cfa an anchor's CV; -ias, -its,
 | `isTangentSelected` | `its` | Is a tangent selected. |
 | `onlyAnchorsSelected` | `oas` | Are only anchors selected. |
 | `onlyTangentsSelected` | `ots` | Are only tangents selected. |
+
+## binMembership
+
+Which bins nodes are in, kept in each node's binMembership: -addToBin, -removeFromBin, -makeExclusive, -inheritBinsFromNodes; -exists and -listBins ask; -isValidBinName checks a name.
+
+Arguments: [nodes]
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `query` | `q` | Query mode. |
+| `edit` | `e` | Edit mode. |
+| `addToBin` | `add` | Put the nodes in this bin. |
+| `removeFromBin` | `rm` | Take the nodes out of this bin. |
+| `makeExclusive` | `mke` | Put the nodes in this bin only. |
+| `inheritBinsFromNodes` | `ibn` | Put the nodes in every bin this node is in. |
+| `exists` | `ex` | Whether the nodes are all in this bin. |
+| `listBins` | `lb` | The bins the nodes are in. |
+| `isValidBinName` | `ivn` | Whether this would do as a bin's name. |
+| `notifyChanged` | `nfc` | Tell editors the bins changed; they read them as they draw. |
 
 ## bindSkin
 
@@ -4520,6 +4718,55 @@ Arguments: name
 | `query` | `q` |  |
 | `edit` | `e` |  |
 
+## cacheEvaluator
+
+Cached playback's settings. Aztek keeps no evaluation cache: settings are held and answered, -q -cachedFrames, -listCacheNames and -listCachedNodes are empty, and filling, flushing and waiting return at once.
+
+Arguments: nodes
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `query` | `q` | Query mode. |
+| `edit` | `e` | Edit mode. |
+| `cacheFillMode` | `cfm` | How the cache fills: asynchronous, synchronous or syncAsync. |
+| `cacheFillOrder` | `cfo` | The order frames are filled in. |
+| `cacheInvalidate` | `ci` | Invalidate a range of the cache. |
+| `cacheName` | `cn` | The cache mode by name. |
+| `cachedFrames` | `cf` | Query: the frames in the cache. |
+| `cachingPoints` | `cp` | Query: the nodes the cache keeps. |
+| `creationParameters` | `cps` | Query: the parameters a cache mode was made with. |
+| `delegateEvaluation` | `de` | Whether evaluation is handed to another evaluator. |
+| `dynamicsAsyncRefresh` | `dar` | Whether the viewport refreshes while dynamics fill the cache. |
+| `dynamicsSupportActive` | `dsa` | Query: whether dynamics are cached now. |
+| `dynamicsSupportEnabled` | `dse` | Whether dynamics may be cached. |
+| `flushCache` | `fc` | Empty the cache: destroy or keep. |
+| `flushCacheRange` | `fcr` | Empty a range of the cache. |
+| `flushCacheSync` | `fcs` | Empty the cache before returning. |
+| `flushCacheWait` | `fcw` | Wait for the cache to empty. |
+| `hybridCacheMode` | `hcm` | How geometry is kept in the cache. |
+| `layeredEvaluationActive` | `lea` | Query: whether layered evaluation is in use. |
+| `layeredEvaluationCachingPoints` | `lec` | The nodes layered evaluation caches. |
+| `layeredEvaluationEnabled` | `lee` | Whether layered evaluation may be used. |
+| `listCacheNames` | `lcn` | Query: the cache modes. |
+| `listCachedNodes` | `lcd` | Query: the nodes in the cache. |
+| `listValueNames` | `lvn` | Query: the values -valueName answers. |
+| `newAction` | `na` | A rule's action. |
+| `newActionParam` | `nap` | A parameter of the rule's action. |
+| `newFilter` | `nf` | A rule's filter. |
+| `newFilterParam` | `nfp` | A parameter of the rule's filter. |
+| `newRule` | `nr` | Add a rule. |
+| `newRuleParam` | `nrp` | A parameter of the rule. |
+| `pauseInvalidation` | `pi` | Stop invalidating the cache until -resumeInvalidation. |
+| `preventFrameSkip` | `pfs` | Whether playback waits for frames to be cached. |
+| `resetRules` | `rr` | Go back to the default rules. |
+| `resourceUsage` | `ru` | Query: the memory the cache uses. |
+| `resumeInvalidation` | `ri` | Invalidate the cache again. |
+| `safeMode` | `sf` | Whether cached playback turns itself off when the scene can't be cached safely. |
+| `safeModeMessages` | `sfm` | Whether safe mode says why it turned cached playback off. |
+| `safeModeTriggered` | `sft` | Query: whether safe mode has turned cached playback off. |
+| `valueName` | `vn` | Query: a value about the cache. |
+| `waitForCache` | `wfc` | Wait for the cache to fill, up to this many seconds. |
+
 ## callbacks
 
 Callbacks at the interface's hooks, so scripts and plug-ins can extend it: -ac adds one for a -hook and -owner, -rc removes one, -cc clears an owner's, -cac all; -lc lists a hook's, -dc all of them, -dh the standard hooks; -ec runs a hook's callbacks with the arguments given and returns what each returns.
@@ -4562,8 +4809,72 @@ Arguments: a camera, with -q and -e
 | `worldCenterOfInterest` | `wci` | The point it looks at. |
 | `worldUp` | `wup` | Accepted for existing scripts. |
 | `name` | `n` | Name. |
+| `filmFit` | `ff` | How the film fits the resolution: fill, horizontal, vertical or overscan. |
+| `filmRollOrder` | `fro` | Rotate-Translate or Translate-Rotate. |
+| `aspectRatio` | `ar` | The film's width over its height; setting it keeps the width. |
+| `horizontalFieldOfView` | `hfv` | Degrees across; setting it sets the focal length. |
+| `verticalFieldOfView` | `vfv` | Degrees up; setting it sets the focal length. |
 | `query` | `q` | Query mode. |
 | `edit` | `e` | Edit mode. |
+| `cameraScale` | `cs` | The camera's attribute of that name. |
+| `clippingPlanes` | `cp` | The camera's attribute of that name. |
+| `depthOfField` | `dof` | The camera's attribute of that name. |
+| `displayFieldChart` | `dfc` | The camera's attribute of that name. |
+| `displayFilmGate` | `dfg` | The camera's attribute of that name. |
+| `displayFilmOrigin` | `dfo` | The camera's attribute of that name. |
+| `displayFilmPivot` | `dfp` | The camera's attribute of that name. |
+| `displayGateMask` | `dgm` | The camera's attribute of that name. |
+| `displayResolution` | `dr` | The camera's attribute of that name. |
+| `displaySafeAction` | `dsa` | The camera's attribute of that name. |
+| `displaySafeTitle` | `dst` | The camera's attribute of that name. |
+| `fStop` | `fs` | The camera's attribute of that name. |
+| `filmFitOffset` | `ffo` | The camera's attribute of that name. |
+| `filmRollValue` | `frv` | The camera's attribute of that name. |
+| `filmTranslateH` | `fth` | The camera's attribute of that name. |
+| `filmTranslateV` | `ftv` | The camera's attribute of that name. |
+| `focusDistance` | `fd` | The camera's attribute of that name. |
+| `homeCommand` | `hc` | The camera's attribute of that name. |
+| `horizontalFilmOffset` | `hfo` | The camera's attribute of that name. |
+| `horizontalPan` | `hpn` | The camera's attribute of that name. |
+| `horizontalRollPivot` | `hrp` | The camera's attribute of that name. |
+| `horizontalShake` | `hs` | The camera's attribute of that name. |
+| `journalCommand` | `jc` | The camera's attribute of that name. |
+| `motionBlur` | `mb` | The camera's attribute of that name. |
+| `overscan` | `ovr` | The camera's attribute of that name. |
+| `panZoomEnabled` | `pze` | The camera's attribute of that name. |
+| `postScale` | `pts` | The camera's attribute of that name. |
+| `preScale` | `prs` | The camera's attribute of that name. |
+| `renderPanZoom` | `rpz` | The camera's attribute of that name. |
+| `shakeEnabled` | `se` | The camera's attribute of that name. |
+| `shakeOverscan` | `so` | The camera's attribute of that name. |
+| `shakeOverscanEnabled` | `soe` | The camera's attribute of that name. |
+| `shutterAngle` | `sa` | The camera's attribute of that name. |
+| `stereoHorizontalImageTranslate` | `hit` | The camera's attribute of that name. |
+| `stereoHorizontalImageTranslateEnabled` | `she` | The camera's attribute of that name. |
+| `verticalFilmOffset` | `vfo` | The camera's attribute of that name. |
+| `verticalPan` | `vpn` | The camera's attribute of that name. |
+| `verticalRollPivot` | `vrp` | The camera's attribute of that name. |
+| `verticalShake` | `vs` | The camera's attribute of that name. |
+| `zoom` | `zom` | The camera's attribute of that name. |
+
+## cameraView
+
+Camera bookmarks: makes a cameraView keeping a camera's view (-bookmarkType 0) or its 2D pan and zoom (1); with -e, -setView keeps the camera's again, -setCamera puts it back on the camera, -addBookmark and -removeBookmark connect it to the camera's bookmarks. -animate is taken; the camera moves at once.
+
+Arguments: [bookmark]
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `query` | `q` | Query mode: the bookmark's type. |
+| `edit` | `e` | Edit mode. |
+| `camera` | `c` | The camera (the focused view's, or persp). |
+| `name` | `n` | The new bookmark's name. |
+| `bookmarkType` | `typ` | 0 the view, 1 the 2D pan and zoom. |
+| `addBookmark` | `ab` | Connect it to the camera's bookmarks. |
+| `removeBookmark` | `rb` | Take it out of the camera's bookmarks. |
+| `setView` | `sv` | Keep the camera's view in it. |
+| `setCamera` | `sc` | Put it back on the camera. |
+| `animate` | `an` | Move the camera there over time: taken, the camera moves at once. |
 
 ## canvas
 
@@ -5051,16 +5362,25 @@ Arguments: the character (the current one when none)
 | `scheduleClip` | `sc` | Schedule it as well as making the source (on by default). |
 | `scheduleStart` | `ss` | Where to schedule it (where the keys were). |
 | `sourceClipName` | `scn` | The source clip's name (the clip's plus Source). |
-| `leaveKeys` | `lk` | Copy the keys rather than move them. |
-| `allRelative` | `rel` | The clip adds to what is under it. |
-| `allAbsolute` | `abs` | The clip replaces what is under it (the default). |
+| `leaveOriginal` | `lo` | Copy the keys rather than move them: the character keeps its curves. |
+| `allRelative` | `ar` | The clip adds to what is under it. |
+| `allAbsolute` | `aa` | The clip replaces what is under it (the default). |
+| `absolute` | `abs` | As -allAbsolute, which it predates. |
 | `allClips` | `ac` | Query: the scheduled clips. |
 | `allSourceClips` | `asc` | Query: the source clips. |
 | `remove` | `rm` | Take the clip off the schedule. |
+| `useChannel` | `uc` | Only this channel of the character goes into the clip (attr or node.attr); more than once for several. |
+| `split` | `sp` | Split the clip -n names at this time: it ends there and a new clip, with its own source, carries on. Returns the two. |
+| `duplicate` | `d` | Copy the clip -n names, with a copy of its source, to -startTime on a track where it fits. Returns the copy. |
+| `newName` | `nn` | Rename the clip (or source clip) -n names. |
+| `copy` | `c` | Copy the clips named by -n or given, for -paste. |
+| `paste` | `p` | Paste the copied clips on the character, at -startTime (the current frame by default), with copies of their sources. |
+| `pasteInstance` | `pi` | As -paste, but on the character they came from the clips share their sources. |
+| `mapMethod` | `mm` | How -paste matches channels: byAttrOrder (the default), byAttrName or byNodeName. |
 
 ## clipEditor
 
-Clips are not available here: warns, and opens the Dope Sheet.
+The Trax Editor: lists characters, track heights and clip style; edits frame and select clips.
 
 Arguments: [name]
 
@@ -5105,6 +5425,84 @@ Arguments: [name]
 | `query` | `q` |  |
 | `edit` | `e` |  |
 
+## clipEditorCurrentTimeCtx
+
+A clipEditorCurrentTimeCtx tool context: create by name, -e and -q its settings. setToolTo makes it current.
+
+Arguments: [name]
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `image1` | `i1` |  |
+| `image2` | `i2` |  |
+| `image3` | `i3` |  |
+| `title` | `t` |  |
+| `exists` | `ex` |  |
+| `query` | `q` |  |
+| `edit` | `e` |  |
+| `name` | `n` |  |
+| `history` | `ch` |  |
+| `dragSlider` | `ds` |  |
+
+## clipExport
+
+Write a character's clips to a file: as clip data (the sources, the clips and all their attributes, blends included), with -baked as sampled curves with no clip data, or with -single as one clip of the sampled result. .ma and .mb take all three; .fbx bakes the animation onto the member transforms.
+
+Arguments: path
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `character` | `ch` | The character; the current or selected one by default. |
+| `clips` | `cls` | The clips to write; -clip or -clipIndex names one. |
+| `clip` | `n` | The clip to write. |
+| `clipIndex` | `ci` | The clip to write, by index. |
+| `name` | `nm` | The single baked clip's name. |
+| `baked` | `b` | Sample the clips frame by frame, with no clip data. |
+| `single` | `sg` | Sample the clips into one new clip. |
+
+## clipImport
+
+Read an animation clip file onto a character: clip data (its sources and clips) or curves, mapped by node and attribute name. -toCharacters maps each character in the file to the scene's character of that name.
+
+Arguments: path
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `character` | `ch` | The character to import onto; the current or selected one by default. |
+| `toCharacters` | `tc` | Map each character in the file to the scene's character of that name. |
+| `name` | `n` | The imported clip's name. |
+| `at` | `at` | The frame to schedule it at (the current one by default). |
+
+## clipKeys
+
+Edit keys in source clips shown by the Dope Sheet: -keys [[curve, index], ...] with the source-clip curve ids the clipAnimCurves query gives, or -curves [...] with -insert. Moves, sets, retimes, snaps, copies, pastes and deletes keys in the source, so the scheduled clips play them.
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `keys` | `k` | The keys: [[curve, index], ...]. |
+| `curves` | `c` | Source-clip curve ids to insert on or paste onto. |
+| `timeOffset` | `dt` | Frames to move them by. |
+| `valueOffset` | `dv` | Value to move them by. |
+| `time` | `t` | Frame to put them at, or to insert at. |
+| `value` | `v` | Value to give them, or to insert. |
+| `inTangentType` | `itt` | Tangent into them. |
+| `outTangentType` | `ott` | Tangent out of them. |
+| `breakdown` | `bd` | Make them breakdowns, or normal keys. |
+| `delete` | `del` | Remove them. |
+| `insert` | `i` | Insert keys on the named curves at -time. |
+| `timeScale` | `ts` | Scale their times about -timePivot. |
+| `timePivot` | `tp` | Pivot for -timeScale. |
+| `valueScale` | `vs` | Scale their values about -valuePivot. |
+| `valuePivot` | `vp` | Pivot for -valueScale. |
+| `timeMultiple` | `tm` | Snap their times to this multiple. |
+| `valueMultiple` | `vm` | Snap their values to this multiple. |
+| `mergeDuplicate` | `md` | Let a snapped key merge onto a neighbour at the same time. |
+| `copy` | `cp` | Copy the selected keys to the key clipboard. |
+| `cut` | `ct` | Copy the selected keys to the key clipboard and delete them. |
+| `paste` | `pst` | Paste the key clipboard onto -curves. |
+| `option` | `o` | Paste mode: merge (default), insert, replace or replaceCompletely. |
+| `includeUpperBound` | `iub` | Whether a paste replace range's end counts. |
+
 ## clipMatching
 
 Line a clip up with another at a frame each: -cs clip frame, -cd clip frame, -mt and -mr which channels (translate by default).
@@ -5137,7 +5535,7 @@ Arguments: the scheduler, or its character
 | `cycle` | `c` | How many times it plays. |
 | `preCycle` | `prc` | How many times it plays before its start. |
 | `weight` | `w` | Its weight. |
-| `track` | `t` | Its track. |
+| `track` | `t` | Its track; in query mode it is a switch that reads the clip's track. |
 | `shift` | `sh` | Move it this many tracks. |
 | `hold` | `h` | Frames held at the end. |
 | `postHold` | `ph` | Frames held after. |
@@ -5146,13 +5544,23 @@ Arguments: the scheduler, or its character
 | `mute` | `m` | Muted or not. |
 | `solo` | `so` | Soloed or not. |
 | `lock` | `l` | Locked or not. |
+| `group` | `grp` | Its group's name (a string) or order (a number); false takes it out of its group. |
+| `groupIndex` | `gri` | Its group's order among the character's groups. |
+| `groupName` | `gn` | Its group's name; an empty name takes it out of its group. |
 | `remove` | `rm` | Take it off the schedule. |
 | `instance` | `ins` | Schedule this source clip. |
 | `insertTrack` | `it` | Open a track here. |
 | `removeTrack` | `rt` | Remove this track and its clips. |
 | `removeEmptyTracks` | `ret` | Close up empty tracks. |
-| `allRelative` | `rel` | It adds to what is under it. |
-| `allAbsolute` | `abs` | It replaces what is under it. |
+| `allRelative` | `ar` | It adds to what is under it. |
+| `allAbsolute` | `aa` | It replaces what is under it. |
+| `postCycle` | `poc` | How many times it plays from its start, as -cycle. |
+| `blend` | `b` | Blend the two clips at these indices: from the earlier to the later across their overlap, or the gap between them. |
+| `removeBlend` | `rb` | Take off the blend between the two clips at these indices. |
+| `listPairs` | `lp` | Query: each blend, as the indices of its clips ("0,1"). |
+| `sourceClipName` | `scn` | Query: the source clip of the clip -ci or -n names. |
+| `character` | `ch` | Query: the characters the scheduler plays. |
+| `shiftIndex` | `shi` | With -shift: the clips to move, by index, more than once for several. |
 
 ## closeCurve
 
@@ -5475,6 +5883,24 @@ Arguments: objects
 | `rgbColor` | `rgb` | An RGB colour. |
 | `userDefined` | `ud` | One of the eight user colours, 1 to 8. |
 
+## colorAtPoint
+
+What a texture gives at UV points: -o A (alpha, the default), RGB or RGBA, at the -u and -v pairs, or over a grid of -su by -sv samples from -mu, -mv to -xu, -xv. Returns the values one after another.
+
+Arguments: texture
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `output` | `o` | A, RGB or RGBA. |
+| `coordU` | `u` | A point's U; repeat with -v for more points. |
+| `coordV` | `v` | A point's V. |
+| `minU` | `mu` | The grid's first U (0). |
+| `maxU` | `xu` | The grid's last U (1). |
+| `minV` | `mv` | The grid's first V (0). |
+| `maxV` | `xv` | The grid's last V (1). |
+| `samplesU` | `su` | Samples across U (1). |
+| `samplesV` | `sv` | Samples across V (1). |
+
 ## colorEditor
 
 The modal colour picker: opens on -rgbValue or -hsvValue (black when neither), -alpha 1 unless given. Returns "r g b 1" when OK was pressed, "r g b 0" when cancelled; -q -rgbValue, -hsvValue, -alpha and -result read what it gave last.
@@ -5663,6 +6089,94 @@ Arguments: name
 | `width` | `w` |  |
 | `query` | `q` |  |
 | `edit` | `e` |  |
+
+## colorManagementConvert
+
+-toDisplaySpace r g b: the colour through the scene's view transform, as the views show it.
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `toDisplaySpace` | `tds` |  |
+
+## colorManagementFileRules
+
+The rules that give images their colour space from their path: -addRule name with -pattern, -extension and -colorSpace, -remove, -moveUp, -down, -e a rule's settings, -evaluate path, -listRules, -enabled, -save, -load, -restoreDefaults; -q -colorSpaceNames and the like list the config's spaces.
+
+Arguments: [rule]
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `listRules` | `lsr` |  |
+| `enabled` | `ena` |  |
+| `save` | `sav` |  |
+| `load` | `ld` |  |
+| `restoreDefaults` | `rde` |  |
+| `colorSpaceNames` | `csn` |  |
+| `colorSpaceFamilies` | `csf` |  |
+| `query` | `q` |  |
+| `edit` | `e` |  |
+| `addRule` | `add` |  |
+| `remove` | `rm` |  |
+| `moveUp` | `up` |  |
+| `down` | `dwn` |  |
+| `pattern` | `pat` |  |
+| `extension` | `ext` |  |
+| `colorSpace` | `cs` |  |
+| `evaluate` | `ev` |  |
+| `colorSpaceDescription` | `csd` |  |
+
+## colorManagementPrefs
+
+The scene's colour management: -cmEnabled, -cmConfigFileEnabled, -configFilePath, -renderingSpaceName, -viewTransformName (or -displayName and -viewName), the output transform flags for the renderer or, with -outputTarget playblast, playblasts. -q lists what the config offers: -renderingSpaceNames, -inputSpaceNames, -displayNames, -viewNames, -viewTransformNames, -outputTransformNames.
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `cmEnabled` | `cme` |  |
+| `cmConfigFileEnabled` | `cfe` |  |
+| `outputTransformEnabled` | `ote` |  |
+| `outputUseViewTransform` | `ovt` |  |
+| `outputTransformUseColorConversion` | `otc` |  |
+| `colorManagePots` | `cmp` |  |
+| `colorManageAllNodes` | `cma` |  |
+| `ocioRulesEnabled` | `ore` |  |
+| `popupOnError` | `poe` |  |
+| `inhibitEvents` | `ie` |  |
+| `refresh` | `rfr` |  |
+| `restoreDefaults` | `rde` |  |
+| `query` | `q` |  |
+| `edit` | `e` |  |
+| `renderingSpaceNames` | `rss` |  |
+| `inputSpaceNames` | `iss` |  |
+| `inputSpaceFamilies` | `isf` |  |
+| `displayNames` | `dns` |  |
+| `viewNames` | `vns` |  |
+| `viewTransformNames` | `vts` |  |
+| `viewDisplayNames` | `vds` |  |
+| `outputTransformNames` | `ots` |  |
+| `colorManagementSDKVersion` | `cmv` |  |
+| `configFileVersion` | `cfv` |  |
+| `ociov2Enabled` | `oci` |  |
+| `colorManagedNodes` | `cmn` |  |
+| `missingColorSpaceNodes` | `mcn` |  |
+| `loadedDefaultInputSpaceName` | `ld` |  |
+| `loadedDisplayName` | `ldn` |  |
+| `loadedOutputTransformName` | `lon` |  |
+| `loadedRenderingSpaceName` | `lrn` |  |
+| `loadedViewName` | `lvn` |  |
+| `loadedViewTransformName` | `lv` |  |
+| `configFilePath` | `cfp` |  |
+| `renderingSpaceName` | `rsn` |  |
+| `viewTransformName` | `vtn` |  |
+| `displayName` | `dn` |  |
+| `viewName` | `vn` |  |
+| `defaultInputSpaceName` | `din` |  |
+| `outputTransformName` | `otn` |  |
+| `outputTarget` | `ott` |  |
+| `policyFileName` | `pfn` |  |
+| `exportPolicy` | `epy` |  |
+| `loadPolicy` | `lpy` |  |
+| `equalsToPolicyFile` | `etp` |  |
+| `inputSpaceDescription` | `isd` |  |
 
 ## colorSliderButtonGrp
 
@@ -6034,6 +6548,8 @@ Arguments: name
 
 | Flag | Short | Description |
 | --- | --- | --- |
+| `justifyHeaders` | `jh` |  |
+| `showNamespaces` | `sn` |  |
 | `floatField` | `ff` |  |
 | `floatSlider` | `fs` |  |
 | `hidePathName` | `hpn` |  |
@@ -6535,6 +7051,16 @@ The files the last crash left: -q -cf the scene kept from it, -cl its log, -sbc 
 | `savedBeforeCrash` | `sbc` | The scene that was open. |
 | `query` | `q` | Query mode. |
 
+## createAttrPatterns
+
+Makes attribute patterns from a JSON file or text; gives back their names. A pattern of a name already there replaces it.
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `patternType` | `pt` | The definition's format: json (the default). |
+| `patternFile` | `pf` | The file holding the definition. |
+| `patternDefinition` | `pd` | The definition itself. |
+
 ## createCloth
 
 Make the selected (or named) meshes cloth in a solver: the mesh as it comes is the animation the cloth starts from and can be drawn to. Returns the cloth nodes.
@@ -6548,6 +7074,7 @@ Arguments: meshes
 | `name` | `n` | Name of the new node. |
 | `solver` | `sv` | The solver to join (the newest, or a new one). |
 | `preset` | `p` | The material it starts as: silk, cotton (the default), leather, heavyDenim or rubber. |
+| `allSelected` | `all` | The Create nCloth option box passes it; the selected (or named) meshes become cloth either way. |
 
 ## createCurveWarp
 
@@ -6587,6 +7114,23 @@ Arguments: objects
 | `number` | `num` | The layer's number (its identification); the lowest free one from 1 when not given. |
 | `makeCurrent` | `mc` | Make it the current layer. |
 
+## createHairSystem
+
+Create Hair: a grid of follicles over the selected meshes (by their UVs) or NURBS surfaces, each with a start curve standing on it, on a new hair system or the one selected. Returns the hair system.
+
+Arguments: meshes or NURBS surfaces, and a hair system to add to (the selection when none)
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `uCount` | `uc` | Follicles across U (8). |
+| `vCount` | `vc` | Follicles across V (8). |
+| `pointsPerHair` | `pph` | Points on each start curve (10). |
+| `length` | `len` | How long the hair is (5). |
+| `randomization` | `rnd` | 0 to 1: how far follicles stray from the grid, and how uneven the lengths are. |
+| `edgeBounded` | `eb` | Follicles along the edges of U and V too. |
+| `passiveFill` | `pf` | Follicles held to their start curves between each two that move. |
+| `static` | `sta` | Every follicle holds its start curve. |
+
 ## createMesh
 
 Make a mesh from points and faces (lists of point indices, any size). Returns its name.
@@ -6611,6 +7155,7 @@ Arguments: meshes
 | `name` | `n` | Name of the new node. |
 | `solver` | `sv` | The solver to join (the newest, or a new one). |
 | `preset` | `p` | The material it starts as: silk, cotton (the default), leather, heavyDenim or rubber. |
+| `allSelected` | `all` | The Create nCloth option box passes it; the selected (or named) meshes become cloth either way. |
 
 ## createNConstraint
 
@@ -6758,6 +7303,17 @@ Toggle the current tool's edit mode: the pivot, for the move, rotate and scale t
 | `query` | `q` |  |
 | `buttonDown` | `btd` |  |
 | `buttonUp` | `btu` |  |
+
+## ctxTraverse
+
+Walks from what is selected, as the arrow keys do in the selection tools: -up the parent, -down the first child, -left and -right the siblings.
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `up` | `up` |  |
+| `down` | `d` |  |
+| `left` | `l` |  |
+| `right` | `r` |  |
 
 ## currentCharacters
 
@@ -7504,7 +8060,7 @@ Arguments: objects
 | `expressions` | `e` | Expressions on the channels. |
 | `constraints` | `cn` | Constraints on the object. |
 | `hierarchy` | `hi` | below or both: the objects under it too. |
-| `shape` | `s` | Only the shapes. |
+| `shape` | `s` | Only the shapes; with a kind of input named, the shapes' inputs too. |
 | `staticChannels` | `sc` | Curves whose keys all hold one value. |
 | `timeAnimationCurves` | `tac` | Curves over time. |
 | `unitlessAnimationCurves` | `uac` | Driven key curves. |
@@ -7524,6 +8080,16 @@ Arguments: plugs or objects
 | --- | --- | --- |
 | `attribute` | `at` | The attribute to delete from each object. |
 | `category` |  | Delete every added attribute under this Attribute Editor heading. |
+
+## deleteAttrPattern
+
+Deletes the attribute pattern named, or all of them (of one -patternType); gives back the names.
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `allPatterns` | `all` | Every pattern. |
+| `patternName` | `pn` | The pattern. |
+| `patternType` | `pt` | Only patterns of this format. |
 
 ## deleteComponents
 
@@ -8284,6 +8850,44 @@ Arguments: bodies to act on
 | `minDistance` | `mnd` | Newton: least distance. |
 | `position` | `pos` | Where it is. |
 
+## draggerContext
+
+A draggerContext tool context: create by name, -e and -q its settings. setToolTo makes it current.
+
+Arguments: [name]
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `anchorPoint` | `ap` |  |
+| `dragPoint` | `dp` |  |
+| `button` | `bu` |  |
+| `modifier` | `mo` |  |
+| `pressCommand` | `pc` |  |
+| `dragCommand` | `dc` |  |
+| `holdCommand` | `hc` |  |
+| `releaseCommand` | `rc` |  |
+| `initialize` | `inz` |  |
+| `finalize` | `fnz` |  |
+| `cursor` | `cur` |  |
+| `projection` | `pr` |  |
+| `plane` | `pl` |  |
+| `space` | `sp` |  |
+| `snapping` | `snp` |  |
+| `stepsCount` | `sc` |  |
+| `currentStep` | `cs` |  |
+| `drawString` | `ds` |  |
+| `undoMode` | `um` |  |
+| `name` | `n` |  |
+| `image1` | `i1` |  |
+| `image2` | `i2` |  |
+| `image3` | `i3` |  |
+| `title` | `t` |  |
+| `exists` | `ex` |  |
+| `query` | `q` |  |
+| `edit` | `e` |  |
+| `history` | `ch` |  |
+| `dragSlider` | `ds` |  |
+
 ## dropoffLocator
 
 Mark a wire's dropoff at a point: dropoff percent wire.u[...]. Returns the locator. The wire's falloff stays as it is.
@@ -8391,6 +8995,8 @@ Arguments: cloth
 | `create` | `cr` | Make a cache over the range. |
 | `replace` | `rp` | Write a new cache over the old. |
 | `append` | `ap` | Add frames from the cache's end to now. |
+| `replaceFrames` | `rf` | Solve again and write over -st to -et in the cache; its other frames stay. |
+| `enable` | `en` | Play the cache, or with 0 keep it and solve instead. |
 | `delete` | `d` | Stop using the cache. |
 | `deleteFile` | `df` | With -d: remove the file too. |
 | `file` | `f` | The file (in the temporary folder by default). |
@@ -8422,6 +9028,21 @@ Arguments: solvers or bodies
 | `query` | `q` | Accepted. |
 | `outOfSimulation` | `oos` | Only how many vertices are out of the simulation. |
 
+## dynPref
+
+Dynamics preferences, kept between sessions: -autoCreate, -echoCollision, -runupFrom 1 (the previous time) or 2 (the start time), -runupToCurrentTime, -saveOnQuit, -saveRuntimeState.
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `query` | `q` | Query mode. |
+| `edit` | `e` | Edit mode. |
+| `autoCreate` | `ac` | The autoCreate preference (0 at first). |
+| `echoCollision` | `ec` | The echoCollision preference (0 at first). |
+| `runupFrom` | `rf` | The runupFrom preference (2 at first). |
+| `runupToCurrentTime` | `rt` | The runupToCurrentTime preference (1 at first). |
+| `saveOnQuit` | `sq` | The saveOnQuit preference (0 at first). |
+| `saveRuntimeState` | `sr` | The saveRuntimeState preference (1 at first). |
+
 ## dynamicConstraint
 
 Hold points of bodies: -type weld, componentToComponent, pointToSurface, tear, pin, hinge, spring, nail or pointToPoint. The last item named is the target where the type takes one.
@@ -8438,6 +9059,19 @@ Arguments: components or objects
 | `restLength` | `rl` | A fixed rest length. |
 | `glueStrength` | `gs` | Tear: breaks past this stretch. |
 | `solver` | `sv` | The solver to join. |
+
+## dynamicLoad
+
+Loads a shared library into the program by its path, and keeps it loaded; -unload lets it go, -list (or -q -list) lists those loaded.
+
+Arguments: library
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `query` | `q` | Query mode. |
+| `edit` | `e` | Edit mode. |
+| `list` | `l` | The libraries loaded. |
+| `unload` | `u` | Let the library go. |
 
 ## editDisplayLayerGlobals
 
@@ -8501,6 +9135,34 @@ Arguments: objects or components (the selection when none)
 | `value` | `v` | A number. |
 | `stringValue` | `sv` | A string. |
 | `remove` | `rm` | Remove the indices. |
+
+## editor
+
+Edit and query any editor by name: -panel, -parent, -unParent, -filter, -mainListConnection and the rest of what editors share.
+
+Arguments: editor
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `control` | `ctl` |  |
+| `defineTemplate` | `dt` |  |
+| `docTag` | `dtg` |  |
+| `exists` | `ex` |  |
+| `filter` | `f` |  |
+| `forceMainConnection` | `fmc` |  |
+| `highlightConnection` | `hlc` |  |
+| `lockMainConnection` | `lck` |  |
+| `mainListConnection` | `mlc` |  |
+| `panel` | `pnl` |  |
+| `parent` | `p` |  |
+| `selectionConnection` | `slc` |  |
+| `stateString` | `sts` |  |
+| `unParent` | `up` |  |
+| `unlockMainConnection` | `ulk` |  |
+| `updateMainConnection` | `upd` |  |
+| `useTemplate` | `ut` |  |
+| `query` | `q` |  |
+| `edit` | `e` |  |
 
 ## editorTemplate
 
@@ -8616,7 +9278,7 @@ Arguments: node types, for the node type overrides
 | `mode` | `m` | off, serial, parallel or emp. |
 | `enabled` | `en` | Whether a mode other than off is set. |
 | `invalidate` | `inv` | Accepted for existing scripts. |
-| `manipulation` | `man` | Accepted for existing scripts. |
+| `manipulation` | `man` | Keep the manipulation evaluation setting for scripts. |
 | `idleBuild` | `ib` | Accepted for existing scripts. |
 | `cycleCluster` | `ccl` | The nodes in a cycle with this one; none while the mode is off or it is in no cycle. |
 | `disableInfo` | `di` | Query: why evaluation was turned off by a problem; empty while it runs as set. |
@@ -9279,6 +9941,32 @@ Arguments: the filter, with -e or -q
 | `tolerance` | `tol` | The filter node's attribute. |
 | `frequency` | `f` | The filter node's attribute. |
 
+## filterButterworthCtx
+
+A filterButterworthCtx tool context: create by name, -e and -q its settings. setToolTo makes it current.
+
+Arguments: [name]
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `apply` | `a` |  |
+| `cutoffFrequency` | `cof` |  |
+| `samplingRate` | `sr` |  |
+| `keepKeysOnFrame` | `kof` |  |
+| `selectedKeys` | `sk` |  |
+| `startTime` | `s` |  |
+| `endTime` |  |  |
+| `image1` | `i1` |  |
+| `image2` | `i2` |  |
+| `image3` | `i3` |  |
+| `title` | `t` |  |
+| `exists` | `ex` |  |
+| `query` | `q` |  |
+| `edit` | `e` |  |
+| `name` | `n` |  |
+| `history` | `ch` |  |
+| `dragSlider` | `ds` |  |
+
 ## filterCurve
 
 Filter curves: euler (default: rotations without jumps), butterworth (-cof, -sr), gaussian (-w, -sc), keyReducer (-pre percent), keySync (keys where any curve has one), peakRemover (-tol), resample (-per seconds), simplify (-tol, -tto). -s/-e limit it in time, -sk to the selected keys. Returns how many curves it changed.
@@ -9331,6 +10019,32 @@ Arguments: components or meshes (the selection when none)
 | `nodeState` | `nds` | Accepted; see the command reference. |
 | `frozen` | `fzn` | Accepted; see the command reference. |
 
+## filterGaussianCtx
+
+A filterGaussianCtx tool context: create by name, -e and -q its settings. setToolTo makes it current.
+
+Arguments: [name]
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `apply` | `a` |  |
+| `width` | `w` |  |
+| `sampleCount` | `sc` |  |
+| `useQuaternion` | `uq` |  |
+| `selectedKeys` | `sk` |  |
+| `startTime` | `s` |  |
+| `endTime` |  |  |
+| `image1` | `i1` |  |
+| `image2` | `i2` |  |
+| `image3` | `i3` |  |
+| `title` | `t` |  |
+| `exists` | `ex` |  |
+| `query` | `q` |  |
+| `edit` | `e` |  |
+| `name` | `n` |  |
+| `history` | `ch` |  |
+| `dragSlider` | `ds` |  |
+
 ## filterInstances
 
 Drop selected items that are instances of one selected before them (the same shape or the same components). -s counts transforms whose shapes are instances. Returns the selection left; -q whether any were instances.
@@ -9339,6 +10053,33 @@ Drop selected items that are instances of one selected before them (the same sha
 | --- | --- | --- |
 | `shapes` | `s` | Look at the shapes below selected transforms to tell whether they are instances. |
 | `query` | `q` | Whether any selected item is an instance of another. |
+
+## filterKeyReducerCtx
+
+A filterKeyReducerCtx tool context: create by name, -e and -q its settings. setToolTo makes it current.
+
+Arguments: [name]
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `apply` | `a` |  |
+| `precision` | `pre` |  |
+| `precisionMode` | `pm` |  |
+| `preserveKeyTangent` | `pkt` |  |
+| `keySync` | `ks` |  |
+| `selectedKeys` | `sk` |  |
+| `startTime` | `s` |  |
+| `endTime` |  |  |
+| `image1` | `i1` |  |
+| `image2` | `i2` |  |
+| `image3` | `i3` |  |
+| `title` | `t` |  |
+| `exists` | `ex` |  |
+| `query` | `q` |  |
+| `edit` | `e` |  |
+| `name` | `n` |  |
+| `history` | `ch` |  |
+| `dragSlider` | `ds` |  |
 
 ## filterStudioImport
 
@@ -10188,7 +10929,7 @@ Arguments: objects
 
 ## geomBind
 
-Compute skinClusters' weights following the surface (the geodesic voxel bind, which runs the heat bind here): -fo, -mi, -gvp. Makes a geomBind node holding the settings, connected to the skinClusters; -e on a skinCluster computes again with new ones, -q reads them.
+Compute skinClusters' weights through a shared CPU voxel volume in bind space. Use outward-facing geometry and enclosed influences. Returns a geomBind node holding the settings and connected to the skinClusters and their common bind pose. Use -e on the node to rebind, or -q to read the settings.
 
 Arguments: skinClusters or skinned meshes
 
@@ -10199,7 +10940,7 @@ Arguments: skinClusters or skinned meshes
 | `bindMethod` | `bm` | 3 geodesic voxel (3), the only method. |
 | `falloff` | `fo` | 0 to 1: the bind's stiffness, how far influences reach. |
 | `maxInfluences` | `mi` | Most influences on a point (-1: all). |
-| `geodesicVoxelParams` | `gvp` | The voxel grid's largest resolution, a power of two (256), and whether to check the voxels after (on). |
+| `geodesicVoxelParams` | `gvp` | Longest grid dimension before padding, a power of two (256), and whether to reject unseeded influences or unreachable vertices (on). The grid supports up to 1024 on all three axes. |
 | `postVoxelSmooth` | `pvs` | Smoothing passes after voxelising, held for existing scripts. |
 
 ## geomToBBox
@@ -10798,6 +11539,27 @@ Grow the component selection by one ring of neighbours: points to the points of 
 | --- | --- | --- |
 | `alongLoop` |  | Selected edges reach one further along their loops. |
 
+## hairFolliclePaint
+
+The Paint Hair Follicles tool's settings, and with -at a dab of it at each point on the meshes or NURBS surfaces given (or selected). Returns the follicles on them after it.
+
+Arguments: meshes or NURBS surfaces (the selection when none)
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `mode` | `m` | active, passive or static (make follicles of that kind), delete, edit, trim or extend. |
+| `uDensity` | `ud` | Places for follicles across U (20). |
+| `vDensity` | `vd` | Places for follicles across V (20). |
+| `pointsPerHair` | `pph` | Points on a new hair, and what trim and extend go to (6). |
+| `length` | `len` | How long a new hair is (2). |
+| `attribute` | `atr` | What edit sets: inclination or polar, from 0 to 1, or an attribute of the follicle. |
+| `value` | `v` | The value edit sets (0.5). |
+| `radius` | `r` | The brush's radius (1). |
+| `hairSystem` | `hs` | The hair system new follicles go on. Empty: the one the surface has, the one selected, or a new one. |
+| `at` | `p` | Points to dab at, world space. |
+| `query` | `q` | Asks for a setting. |
+| `edit` | `e` | Sets settings, as without it. |
+
 ## hardenPointCurve
 
 Make a curve pass through CVs by raising the knot multiplicity: curve.cv[i], -m how many (-1 up to the degree). Returns [curve, node].
@@ -10815,6 +11577,18 @@ Arguments: CVs (the selection when none)
 | `edit` | `e` | Edit mode: change the node's settings the flags name. |
 | `caching` | `cch` | The node's caching: keeps every attribute computed so nothing is computed again. |
 | `nodeState` | `nds` | The node's state: 0 normal, 1 has no effect (the input passes through), 2 blocking (it stops computing and keeps what it gave). |
+
+## hardware
+
+This machine's hardware: -cpuType, -megaHertz, -numProcessors, -graphicsType, -brdType. With none, a line for each.
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `brdType` | `brd` | The board's type. |
+| `cpuType` | `cpu` | The processor's type. |
+| `graphicsType` | `gfx` | The graphics device, once a view has been made. |
+| `megaHertz` | `mhz` | The processor's speed in MHz. |
+| `numProcessors` | `npr` | How many processors. |
 
 ## haroldBake
 
@@ -10854,6 +11628,10 @@ The AOV names, the attributes present on the selected objects' materials, the de
 | `objects` | `obj` | Objects to inspect, each name or name:uvSet; the selection when empty. |
 | `uvSet` | `uv` | Default UV set for rows without one. |
 
+## haroldDiagnostics
+
+Render Diagnostics: what in the scene Harold can't render as it stands, or renders another way. Returns a line for each.
+
 ## haroldExportHss
 
 Writes the scene as Harold renders it to a Harold scene file (.hss) for the harold program; a file per frame with -startFrame and -endFrame. Returns the files written.
@@ -10880,6 +11658,26 @@ Arguments: node
 | `size` | `s` | Pixels a side; 128 without it. |
 | `file` | `f` | Where to write the picture; a temporary file without it. |
 | `signature` | `sig` | Only the signature. |
+
+## hasMetadata
+
+Whether each object (or the scene, with -scene) holds metadata: of -stn, -cn, -mn and indices when given. -asList gives the objects that do instead; -ignoreDefault counts only values that aren't a member's default.
+
+Arguments: objects or components (the selection when none)
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `channelName` | `cn` | The channel: vertex, edge, face or your own. |
+| `channelType` | `cht` | Obsolete: as -cn. |
+| `endIndex` | `eix` | Last index of a range. |
+| `index` | `idx` | An index. |
+| `indexType` | `idt` | The index's type: numeric unless given. |
+| `memberName` | `mn` | The structure's member. |
+| `scene` | `scn` | On the scene rather than a node. |
+| `startIndex` | `six` | First index of a range. |
+| `streamName` | `stn` | The stream. |
+| `asList` | `al` | The objects that hold metadata, rather than an answer for each. |
+| `ignoreDefault` | `id` | Count only values other than the default (zero, or empty). |
 
 ## headsUpDisplay
 
@@ -11393,7 +12191,7 @@ Arguments: ignored
 
 ## hilite
 
-Hilite objects for component work: named, -r to replace, -u to take away, -tgl.
+Hilite objects for component work: named, -r to replace, -u to take away, -tgl. What is selected stays selected, as whole objects beside the hilited objects' components.
 
 Arguments: objects
 
@@ -12249,6 +13047,7 @@ Arguments: image plane
 | Flag | Short | Description |
 | --- | --- | --- |
 | `camera` | `c` | The camera it goes on. |
+| `allSelected` | `all` | The Create Image Plane option box passes it; a free plane is made either way. |
 | `name` | `n` | Its name. |
 | `fileName` | `fn` | The picture. |
 | `width` | `w` | Width of a free plane. |
@@ -12270,6 +13069,23 @@ Arguments: image plane
 | `twentyFourHourMax` | `tf` | Query: the timecode format's 24 hour maximum flag. |
 | `edit` | `e` | Change one. |
 | `query` | `q` | Read one. |
+
+## imfPlugins
+
+The image formats there are, by keyword; with a keyword, -extension, -keyword, -pluginName, -readSupport, -writeSupport or -multiFrameSupport about it.
+
+Arguments: [keyword]
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `query` | `q` | Query mode. |
+| `edit` | `e` | Edit mode. |
+| `extension` | `ext` | The file extension. |
+| `keyword` | `key` | The keyword. |
+| `pluginName` | `pn` | The format's name. |
+| `readSupport` | `rs` | Whether it can be read. |
+| `writeSupport` | `ws` | Whether it can be written. |
+| `multiFrameSupport` | `mfs` | Whether a file can hold more than one frame. |
 
 ## importAttrPresets
 
@@ -13724,6 +14540,15 @@ Open a web page, movie, PDF or folder in the system's application for it.
 | `pdfFile` | `pdf` | A PDF document. |
 | `webPage` | `web` | A web page. |
 
+## launchImageEditor
+
+-viewImageFile shows an image in the image viewer; -editImageFile opens it in the system's application for its type.
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `viewImageFile` | `vif` | An image to view. |
+| `editImageFile` | `eif` | An image to edit. |
+
 ## layerButton
 
 Script UI: layerButton, with create, edit and query as in the reference's command.
@@ -13982,6 +14807,15 @@ Arguments: object
 | `attributeType` | `at` | Only attributes of this type (double, float3, message...), or these. |
 | `string` | `st` | Only names matching this pattern, or these. |
 | `category` | `ct` | Accepted for existing scripts. |
+
+## listAttrPatterns
+
+The attribute patterns there are, of one -patternType or all; -verbose lists their attributes too.
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `patternType` | `pt` | Only patterns of this format. |
+| `verbose` | `v` | Each pattern with its attributes, a line each. |
 
 ## listCameras
 
@@ -14329,7 +15163,7 @@ Arguments: objects
 
 ## makeLive
 
-Make meshes the live surface: Quad Draw and the snap to live draw on it. -none clears it; -e -ao adds, -e -ro takes off. Each set made live is remembered in a registry of -registrySize entries, newest first; -registry n makes one live again.
+Make meshes or NURBS surfaces the live surface: Quad Draw and the snap to live draw on it. -none clears it; -e -ao adds, -e -ro takes off. Each set made live is remembered in a registry of -registrySize entries, newest first; -registry n makes one live again.
 
 Arguments: meshes (the selection when none)
 
@@ -14511,6 +15345,17 @@ Puts the manipulator somewhere else until the selection changes: -p the place, -
 | `valid` | `v` |  |
 | `query` | `q` |  |
 | `edit` | `e` |  |
+| `pos` |  |  |
+| `ori` |  |  |
+| `resetPos` |  |  |
+| `resetOri` |  |  |
+| `posValid` | `pv` |  |
+| `oriValid` | `ov` |  |
+| `moveToolOri` | `mto` |  |
+| `rotateToolOri` | `rto` |  |
+| `scaleToolOri` | `sto` |  |
+| `snapPos` | `sp` |  |
+| `snapOri` | `so` |  |
 
 ## manipRotateContext
 
@@ -14728,6 +15573,17 @@ Arguments: character
 Drive a character from another: character, source; an empty source stops it.
 
 Arguments: character, source
+
+## mayaHasRenderSetup
+
+Whether render setup is on: never here, as Aztek has no render setup.
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `query` | `q` | Query mode. |
+| `edit` | `e` | Edit mode. |
+| `enableCurrentSession` | `ecs` | Ask for it this session: there is none, so a warning. |
+| `enableDuringTests` | `edt` | Ask for it while testing: there is none, so a warning. |
 
 ## mayaUSDExport
 
@@ -15150,6 +16006,22 @@ Arguments: name
 | `removeMenu` | `rm` | Takes a menu out of the set. |
 | `removeMenuSet` | `rms` | Removes a set made by a script. |
 
+## menuSetPref
+
+The menu sets scripts made, kept between sessions: -saveAll, -saveBackup, -loadAll (-force replaces sets already there), -removeAll; -exists and -q -version ask about the saved file.
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `query` | `q` | Query mode. |
+| `edit` | `e` | Edit mode. |
+| `saveAll` | `sa` | Save them. |
+| `saveBackup` | `sb` | Save a backup copy. |
+| `loadAll` | `la` | Make the saved sets. |
+| `removeAll` | `ra` | Forget the saved sets. |
+| `exists` |  | Whether sets are saved. |
+| `force` | `f` | With -loadAll: sets already there take the saved menus. |
+| `version` | `v` | The saved file's version. |
+
 ## mergeAnimLayers
 
 Merge layers into one, keeping the result: -mt top or bottom selected layer, -ic children too, -rlm automatic, additive or override, -db delete the merged layers, -sb sample by, -sm keys only where needed, -fd its tolerance. With none named, the selected layers. Returns the layer merged into.
@@ -15204,6 +16076,42 @@ Arguments: three vertices of a face
 | --- | --- | --- |
 | `intermediate` | `i` | Accepted. |
 
+## messageLine
+
+Script UI: messageLine, with create, edit and query as in the reference's command.
+
+Arguments: name
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `annotation` | `ann` |  |
+| `backgroundColor` | `bgc` |  |
+| `defineTemplate` | `dt` |  |
+| `docTag` | `dtg` |  |
+| `dragCallback` | `dgc` |  |
+| `dropCallback` | `dpc` |  |
+| `enable` | `en` |  |
+| `enableBackground` | `ebg` |  |
+| `enableKeyboardFocus` | `ekf` |  |
+| `exists` | `ex` |  |
+| `fullPathName` | `fpn` |  |
+| `height` | `h` |  |
+| `highlightColor` | `hlc` |  |
+| `isObscured` | `io` |  |
+| `manage` | `m` |  |
+| `noBackground` | `nbg` |  |
+| `numberOfPopupMenus` | `npm` |  |
+| `parent` | `p` |  |
+| `popupMenuArray` | `pma` |  |
+| `preventOverride` | `po` |  |
+| `statusBarMessage` | `sbm` |  |
+| `useTemplate` | `ut` |  |
+| `visible` | `vis` |  |
+| `visibleChangeCommand` | `vcc` |  |
+| `width` | `w` |  |
+| `query` | `q` |  |
+| `edit` | `e` |  |
+
 ## mimicManipulation
 
 Do what a manipulator does to plugs, for testing the evaluation manager: -m a JSON {"session": [[{"plug": "node.tx", "value": 1.0}], ...]}, each inner array a transaction. Returns per transaction whether the evaluation manager took it.
@@ -15213,6 +16121,10 @@ Do what a manipulator does to plugs, for testing the evaluation manager: -m a JS
 | `manipulations` | `m` | The manipulations as JSON: a session of transactions, each a list of plug and value. |
 | `prevalidation` | `p` | Check the plugs can go through the evaluation manager before the first transaction (on). |
 | `refresh` | `r` | Evaluate after each transaction (on); evaluation needs it. |
+
+## minimizeApp
+
+Minimizes the main window and the windows that go with it.
 
 ## mirrorJoint
 
@@ -15450,6 +16362,17 @@ Arguments: the object (the selection when none), or the trail
 | `points` | `pts` | Query: the points. |
 | `keyframeTimes` | `kt` | Query: the frames with keys. |
 
+## mouse
+
+The mouse's settings: -enableScrollWheel, -mouseButtonTracking 1 or 2, and their -scrollWheelStatus and -mouseButtonTrackingStatus.
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `enableScrollWheel` | `esw` | Use the scroll wheel (on). |
+| `mouseButtonTracking` | `mbt` | 1 or 2: how the buttons are followed (1). |
+| `mouseButtonTrackingStatus` | `mbs` | The button tracking setting. |
+| `scrollWheelStatus` | `sws` | Whether the scroll wheel is on: 1 or 0. |
+
 ## movIn
 
 Read a .mov file of numbers into animation curves on the attributes named, a row per frame from the current time (or -startTime). Keys there are replaced.
@@ -15645,6 +16568,17 @@ Arguments: three profiles or more, then two rails (the selection when none)
 | `caching` | `cch` | The node's caching: keeps every attribute computed so nothing is computed again. |
 | `nodeState` | `nds` | The node's state: 0 normal, 1 has no effect (the input passes through), 2 blocking (it stops computing and keeps what it gave). |
 
+## multiTouch
+
+Touch devices: -gestures on or off, -trackpad 1 to navigate as with a mouse, 2 with the trackpad's own gestures.
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `query` | `q` | Query mode. |
+| `edit` | `e` | Edit mode. |
+| `gestures` | `g` | Use multi-touch gestures (on). |
+| `trackpad` | `t` | 1 or 2 (1). |
+
 ## mute
 
 Mute channels: they stay at their value while what drives them carries on underneath. -d turns the mute off and -d -f removes the mute node. -q says whether any is muted. Returns the mute nodes.
@@ -15675,6 +16609,18 @@ Arguments: plugs or objects (the selection when none)
 | `force` | `f` | With -d: delete the mute node. |
 | `hierarchy` | `hi` | none, below, above or both. |
 
+## nBase
+
+Edits cloth and particles: -stuffStart makes where they are now their initial state, -clearStart takes the initial state away.
+
+Arguments: cloth or particles (the selection when none)
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `edit` | `e` | Edit. |
+| `stuffStart` | `ss` | Start from where they are now. |
+| `clearStart` | `cs` | Take the initial state away. |
+
 ## nCloth
 
 Make the selected (or named) meshes cloth in a solver: the mesh as it comes is the animation the cloth starts from and can be drawn to. Returns the cloth nodes.
@@ -15688,6 +16634,7 @@ Arguments: meshes
 | `name` | `n` | Name of the new node. |
 | `solver` | `sv` | The solver to join (the newest, or a new one). |
 | `preset` | `p` | The material it starts as: silk, cotton (the default), leather, heavyDenim or rubber. |
+| `allSelected` | `all` | The Create nCloth option box passes it; the selected (or named) meshes become cloth either way. |
 
 ## nParticle
 
@@ -16041,6 +16988,75 @@ Arguments: name
 | `popupMenuArray` | `pma` |  |
 | `preventOverride` | `po` |  |
 | `statusBarMessage` | `sbm` |  |
+| `visible` | `vis` |  |
+| `visibleChangeCommand` | `vcc` |  |
+| `width` | `w` |  |
+| `query` | `q` |  |
+| `edit` | `e` |  |
+
+## nodeIconButton
+
+Script UI: nodeIconButton, with create, edit and query as in the reference's command.
+
+Arguments: name
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `style` | `st` |  |
+| `image` | `i` |  |
+| `image1` | `i1` |  |
+| `image2` | `i2` |  |
+| `image3` | `i3` |  |
+| `label` | `l` |  |
+| `command` | `c` |  |
+| `doubleClickCommand` | `dcc` |  |
+| `sourceType` | `stp` |  |
+| `imageOverlayLabel` | `iol` |  |
+| `flat` | `fla` |  |
+| `disabledImage` | `di` |  |
+| `align` | `al` |  |
+| `marginWidth` | `mw` |  |
+| `marginHeight` | `mh` |  |
+| `font` | `fn` |  |
+| `labelOffset` | `lo` |  |
+| `rotation` | `rot` |  |
+| `selectionImage` | `si` |  |
+| `highlightImage` | `hi` |  |
+| `overlayLabelColor` | `olc` |  |
+| `overlayLabelBackColor` | `olb` |  |
+| `scaleIcon` | `sic` |  |
+| `commandRepeatable` | `rpt` |  |
+| `ltVersion` | `lt` |  |
+| `version` | `ver` |  |
+| `useAlpha` | `ua` |  |
+| `flexibleWidthType` | `fwt` |  |
+| `flexibleWidthValue` | `fwv` |  |
+| `flipX` | `fx` |  |
+| `flipY` | `fy` |  |
+| `handleNodeDropCallback` | `hnd` |  |
+| `labelEditingCallback` | `lec` |  |
+| `annotation` | `ann` |  |
+| `backgroundColor` | `bgc` |  |
+| `defineTemplate` | `dt` |  |
+| `docTag` | `dtg` |  |
+| `dragCallback` | `dgc` |  |
+| `dropCallback` | `dpc` |  |
+| `enable` | `en` |  |
+| `enableBackground` | `ebg` |  |
+| `enableKeyboardFocus` | `ekf` |  |
+| `exists` | `ex` |  |
+| `fullPathName` | `fpn` |  |
+| `height` | `h` |  |
+| `highlightColor` | `hlc` |  |
+| `isObscured` | `io` |  |
+| `manage` | `m` |  |
+| `noBackground` | `nbg` |  |
+| `numberOfPopupMenus` | `npm` |  |
+| `parent` | `p` |  |
+| `popupMenuArray` | `pma` |  |
+| `preventOverride` | `po` |  |
+| `statusBarMessage` | `sbm` |  |
+| `useTemplate` | `ut` |  |
 | `visible` | `vis` |  |
 | `visibleChangeCommand` | `vcc` |  |
 | `width` | `w` |  |
@@ -16952,6 +17968,16 @@ Arguments: name
 | `query` | `q` |  |
 | `edit` | `e` |  |
 
+## outputWindow
+
+The output window, where the program's messages go: -show shows it; -q -show whether it has been.
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `query` | `q` | Query mode. |
+| `edit` | `e` | Edit mode. |
+| `show` | `sh` | Show it. |
+
 ## overrideModifier
 
 Make another input act as a modifier key: -p Alt, Ctrl or Shift forces it down, -r forces it up (each may be used more than once), -cl forces none. The keys themselves go on working; the views take the forced ones with their mouse events.
@@ -17219,6 +18245,12 @@ Arguments: particles (query)
 | `jitterRadius` | `jr` | How far from the centre they scatter, for each -jbp in turn. |
 | `numJitters` | `nj` | How many particles round each -jbp in turn. |
 | `solver` | `sv` | The solver to join. |
+
+## particleExists
+
+Whether a particle object (its shape or its transform) of this name exists: true or false.
+
+Arguments: name
 
 ## partition
 
@@ -17945,8 +18977,10 @@ Arguments: faces or meshes; the polyAutoProj node or the mesh with -q and -e
 | `translateY` | `ty` | Moved in Y. |
 | `translateZ` | `tz` | Moved in Z. |
 | `insertBeforeDeformers` | `ibd` | Accepted for existing scripts. |
-| `createNewMap` | `cm` | Accepted for existing scripts. |
-| `uvSetName` | `uvs` | Accepted for existing scripts. |
+| `createNewMap` | `cm` | Make the -uvs set when the mesh lacks it. |
+| `uvSetName` | `uvs` | The UV set projected into. |
+| `loadProjection` | `lp` | Load a projection object's settings (accepted). |
+| `projectionObject` | `po` | The projection object to load from. |
 | `constructionHistory` | `ch` | Keep the polyAutoProj node (on by default). |
 | `caching` | `cch` | The node's caching. |
 | `nodeState` | `nds` | The node's state: 0 normal, 1 has no effect, 2 blocking. |
@@ -18934,6 +19968,10 @@ Arguments: with -q and -e: the node, or an object it feeds
 
 Make face winding consistent; closed parts face outward.
 
+| Flag | Short | Description |
+| --- | --- | --- |
+| `allSelected` |  | The Polygon Conform option box passes it; the selected faces are conformed either way. |
+
 ## polyConformShape
 
 Conform the selected components to a fitted shape: line, circle, square or rectangle (per chain or loop, corners on the points nearest the fitted rectangle's), sphere, cylinder (fitted axis) or plane (flatten). Face interiors follow their borders for the loop shapes.
@@ -19025,7 +20063,7 @@ Arguments: components or meshes (the selection when none)
 
 ## polyCopyUV
 
-Copy one UV set onto the current UVs: -uvi the set to read. Returns the node.
+Copy the UVs of the faces given from one UV set to another: -uvi the set to read, -uvs the set to write (both the current one by default), -cnm making -uvs when the mesh hasn't got it. Returns the node.
 
 Arguments: components or meshes (the selection when none)
 
@@ -19219,6 +20257,33 @@ Arguments: [name]
 | `history` | `ch` |  |
 | `dragSlider` | `ds` |  |
 
+## polyCutUVCtx
+
+A polyCutUVCtx tool context: create by name, -e and -q its settings. setToolTo makes it current.
+
+Arguments: [name]
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `loopSpeed` | `ls` |  |
+| `mapBordersColor` | `mbc` |  |
+| `showCheckerMap` | `scm` |  |
+| `showTextureBorders` | `stb` |  |
+| `showUVShellColoring` | `ssc` |  |
+| `steadyStroke` | `ss` |  |
+| `steadyStrokeDistance` | `ssd` |  |
+| `symmetry` | `sym` |  |
+| `image1` | `i1` |  |
+| `image2` | `i2` |  |
+| `image3` | `i3` |  |
+| `title` | `t` |  |
+| `exists` | `ex` |  |
+| `query` | `q` |  |
+| `edit` | `e` |  |
+| `name` | `n` |  |
+| `history` | `ch` |  |
+| `dragSlider` | `ds` |  |
+
 ## polyCylinder
 
 Create a Cylinder mesh. Returns [mesh, generator] (generator is None with generator=False).
@@ -19384,6 +20449,7 @@ Create a Disc mesh. Returns [mesh, generator] (generator is None with generator=
 | `caching` | `cch` | Accepted. |
 | `nodeState` | `nds` | Accepted. |
 | `constructionHistory` | `ch` | False: no generator node, as generator=False. |
+| `allSelected` | `all` | The Polygon Disc option box passes it; the disc is made either way. |
 | `radius` | `r` | cm. |
 | `subdivisionsAxis` | `sa` | Segments around. |
 | `subdivisionsRings` | `sr` | Rings; 0 is one n-gon. |
@@ -20813,7 +21879,7 @@ Arguments: faces (the selection when none)
 
 ## polyPinUV
 
-Pin UVs so Unfold holds them: -v 1 pins, 0 unpins; -op 1 adds, 2 clears everything. -unp works on the rest. Changes the mesh directly.
+Pin UVs so transforms, unfold and relaxation hold them: -v 1 pins, 0 unpins, partial weights paint a gradient; -op 2 unpins all; -unp inverts the selected UVs' pinning. Records a polyPinUV history node.
 
 Arguments: components or meshes (the selection when none)
 
@@ -20828,9 +21894,10 @@ Arguments: components or meshes (the selection when none)
 | `caching` | `cch` | Accepted; see the command reference. |
 | `nodeState` | `nds` | Accepted; see the command reference. |
 | `frozen` | `fzn` | Accepted; see the command reference. |
-| `createHistory` | `ch` | Accepted: pins are written into the mesh, which carries them through its history. |
-| `query` | `q` | Query mode: answer the flags named from the node. |
+| `allSelected` | `all` | The Pin UVs option box passes it; the selected UVs are pinned either way. |
+| `createHistory` | `ch` | Make a polyPinUV history node even on a mesh with none (off); a mesh with history always gets one. |
 | `edit` | `e` | Edit mode: change the node's settings the flags name. |
+| `query` | `q` | Query mode: answer the flags named from the node. |
 
 ## polyPipe
 
@@ -21341,6 +22408,10 @@ Arguments: components or meshes (the selection when none)
 Turn UVs about the middle of their bounds, degrees counterclockwise.
 
 Arguments: angle, then UVs, faces or meshes
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `allSelected` | `all` | The Rotate UVs option box passes it; the selected UVs are rotated either way. |
 
 ## polyRotateUVsByVertex
 
@@ -22664,7 +23735,7 @@ Arguments: name
 
 ## poseInterpolator
 
-Works on a pose interpolator: -addPose name (the drivers as they are now; -poseType 0 swing and twist, 1 swing, 2 twist) returns the pose's index, -deletePose, -updatePose (stores the drivers now), -goToPose (sets the drivers to it), -rename old new. With -query: -poseNames, -drivers, -index with -pose name.
+Works on a pose interpolator: -addPose name (the drivers as they are now; -poseType 0 swing and twist, 1 swing, 2 twist) returns the pose's index, -deletePose, -updatePose (stores the drivers now), -goToPose (sets the drivers to it), -rename old new, -neutralPoses, -addShape (a corrective target the pose drives), -mirror, -export and -import. With -query: -poseNames, -drivers, -shapeDeformers, -defaultName, -index and -shapes with -pose name.
 
 Arguments: pose interpolator
 
@@ -22679,7 +23750,20 @@ Arguments: pose interpolator
 | `poseNames` | `pn` | With -query: the poses' names, by index. |
 | `drivers` | `d` | With -query: the driver nodes. |
 | `index` | `i` | With -query and -pose: the pose's index. |
-| `pose` | `p` | The pose -index asks for. |
+| `pose` | `p` | The pose -index and -shapes ask for. |
+| `addShape` | `as` | Makes an empty blend shape target for a pose, driven by its weight. Returns the weights. |
+| `mesh` | `m` | With -addShape: the mesh (the selected ones, else those the drivers' skin moves). |
+| `blendShape` | `bs` | With -addShape: the blendShape to add to (the one the interpolator drives, else a new one in front of the other deformers). |
+| `shapes` | `sh` | With -query and -pose: the blend shape weights the pose drives. |
+| `shapeDeformers` | `sd` | With -query: the blendShapes the interpolator drives. |
+| `defaultName` | `dn` | With -query: the name a pose of the drivers as they are now would take. |
+| `neutralPoses` | `np` | Adds the neutral poses that aren't there. |
+| `mirror` | `mir` | Makes the interpolator of the joints on the other side, with its poses and shapes mirrored. Returns it. |
+| `searchFor` | `sf` | With -mirror: what this side's names have (left). |
+| `replaceWith` | `rw` | With -mirror: what the other side's have in its place (right). |
+| `mirrorAxis` | `ma` | With -mirror: x (the default), y or z. |
+| `export` | `ex` | Writes the interpolators named, or all, to a file. |
+| `import` | `im` | Reads a file -export wrote. |
 | `query` | `q` | Reads. |
 
 ## posePanel
@@ -22991,6 +24075,24 @@ A modal question with a text field. Returns the button pressed; -q -tx gives the
 | `backgroundColor` | `bgc` |  |
 | `parent` | `p` |  |
 
+## propMove
+
+Translate, rotate or scale objects and components each by a share of the amount: the n-th -percent is the n-th item's share (1 when not given), -percentX, -percentY and -percentZ that of one axis. Rotation and scale are about -pivot, the origin by default, in world space.
+
+Arguments: objects
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `translate` | `t` | The translation, in full. |
+| `rotate` | `r` | The rotation, in full, about -pivot. |
+| `scale` | `s` | The scale factors, in full, about -pivot. |
+| `pivot` | `pi` | Where rotation and scale are about; the origin by default. |
+| `percent` | `p` | The share of each item in turn, 1 for all of it. Repeatable. |
+| `percentX` | `px` | The share of each item in turn along X. Repeatable. |
+| `percentY` | `py` | The share along Y. Repeatable. |
+| `percentZ` | `pz` | The share along Z. Repeatable. |
+| `worldSpace` | `ws` | In world space, which is how it always works. |
+
 ## proximityWrap
 
 Proximity Wrap: points follow the nearest points of driver meshes. proximityWrap -drivers d obj; -e -addDrivers d; -q -drivers. Returns [proximityWrap1].
@@ -23143,6 +24245,11 @@ Arguments: name
 
 | Flag | Short | Description |
 | --- | --- | --- |
+| `annotation1` | `an1` |  |
+| `annotation2` | `an2` |  |
+| `annotation3` | `an3` |  |
+| `annotation4` | `an4` |  |
+| `labelAnnotation` | `la` |  |
 | `label` | `l` |  |
 | `numberOfRadioButtons` | `nrb` |  |
 | `label1` | `l1` |  |
@@ -23153,6 +24260,10 @@ Arguments: name
 | `labelArray3` | `la3` |  |
 | `labelArray4` | `la4` |  |
 | `select` | `sl` |  |
+| `enable1` | `en1` |  |
+| `enable2` | `en2` |  |
+| `enable3` | `en3` |  |
+| `enable4` | `en4` |  |
 | `shareCollection` | `scl` |  |
 | `changeCommand` | `cc` |  |
 | `changeCommand1` | `cc1` |  |
@@ -23169,10 +24280,6 @@ Arguments: name
 | `offCommand2` | `of2` |  |
 | `offCommand3` | `of3` |  |
 | `offCommand4` | `of4` |  |
-| `enable1` | `en1` |  |
-| `enable2` | `en2` |  |
-| `enable3` | `en3` |  |
-| `enable4` | `en4` |  |
 | `data1` | `da1` |  |
 | `data2` | `da2` |  |
 | `data3` | `da3` |  |
@@ -23555,6 +24662,12 @@ renameAttr('node.attr', 'newName'): renames an attribute added with addAttr.
 
 Arguments: plug newName
 
+## renameUI
+
+Rename a window, layout, control or menu: renameUI old new. Returns the new full name.
+
+Arguments: old new
+
 ## render
 
 Renders the current frame and returns the image's path.
@@ -23584,6 +24697,17 @@ Output file names the render settings give.
 | `fullPathTemp` | `fpt` | The folder of images the render view keeps. |
 | `camera` | `cam` | For this camera. |
 | `layer` | `lyr` | For this render layer. |
+
+## renderThumbnailUpdate
+
+renderThumbnailUpdate on|off: whether shading swatches and thumbnails redraw as their nodes change; -q says which; -forceUpdate node redraws one now.
+
+Arguments: [on]
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `forceUpdate` | `fu` | A node whose swatch redraws now. |
+| `query` | `q` | Query mode. |
 
 ## renderWindowEditor
 
@@ -24205,11 +25329,34 @@ Arguments: name
 | `addKeyword` | `ak` | One more search keyword. |
 | `addTag` | `at` | One more search tag. |
 
+## runup
+
+Solve the dynamics frame by frame up to -maxFrame (the current time): from the start frame with -fromStartFrame, else from the current frame.
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `maxFrame` | `mxf` | The frame to solve up to. |
+| `fromStartFrame` | `fsf` | Start from the solvers' start frame. |
+| `fromPreviousFrame` | `fpf` | Start from the frame last solved (the default). |
+| `cache` | `cch` | Keep the frames: solved frames are kept in memory anyway. |
+| `state` | `st` | Keep the state reached as the initial state: there is no initial state here, so a warning. |
+
 ## saveAllShelves
 
 Writes every shelf of a shelf tab layout to the prefs shelves folder as shelf_Name.mel. The main window's shelves are kept written as they change; this writes them now.
 
 Arguments: shelfTabLayout
+
+## saveInitialState
+
+Set Initial State: the named or selected cloth and particles start from where they are now. Returns them.
+
+Arguments: cloth or particles (the selection when none)
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `all` | `all` | Every one in the scene. |
+| `attribute` | `atr` | Accepted: the positions and velocities are saved together. |
 
 ## savePrefObjects
 
@@ -24864,7 +26011,7 @@ Arguments: name
 
 ## sculpt
 
-Sculpt Deformer: a sphere that pushes points. Returns [sculpt1, sculptor1, sculpt1StretchOrigin]. -mode flip, project or stretch, -mxd the most a point moves, -dds and -dt how it fades past the surface, -st an object to use as the sphere.
+Sculpt Deformer: a sphere that pushes points. Returns [sculpt1, sculptor1, sculpt1StretchOrigin]. -mode flip, project or stretch, -mxd the most a point moves, -dds and -drt how it fades past the surface, -st an object to use as the sphere.
 
 Arguments: what to deform, and any target last (the selection when none); the deformer with -e and -q
 
@@ -24881,13 +26028,30 @@ Arguments: what to deform, and any target last (the selection when none); the de
 | `mode` | `m` | flip, project or stretch (the default). |
 | `insideMode` | `im` | ring or even (the default). |
 | `maxDisplacement` | `mxd` | The most a point moves (0.1). |
-| `dropoffType` | `dt` | none or linear (the default). |
+| `dropoffType` | `drt` | none or linear (the default). |
 | `dropoffDistance` | `dds` | How far past the surface it fades (1). |
 | `sculptTool` | `st` | An object to use as the sphere. |
+| `objectCentered` | `oc` | The sphere at the middle of what it deforms (on), else at the origin. |
+| `groupWithLocator` | `gwl` | The sphere and the stretch origin under a transform of their own (off). |
+| `afterReference` | `ar` | Go before the other deformers, or after them when the geometry is referenced. |
+| `automatic` | `at` | Go in front of the chain when only invertible deformers (skin, clusters) are there, else before. |
+| `split` | `sp` | A branch of its own from the original shape rather than into the chain. |
+| `exclusive` | `ex` | The partition the deformer's set goes into; -q: the partition. |
+| `includeHiddenSelections` | `ihs` | Deform hidden objects in the selection too (off). |
+| `useComponentTags` | `uct` | Work by component tags: no deformer set is made. |
+| `components` | `cmp` | Query: the points the deformer acts on. |
+| `selectedComponents` | `cms` | Query: those of its points that are selected. |
+| `deformerTools` | `dt` | Query: the deformer's tool objects. |
+| `dumpInfo` | `dui` | Query: per geometry, its index, how many points it acts on and how many there are. |
+| `geometry` | `g` | With -e: geometry to add (or take off with -remove). With -q: the shapes it deforms. |
+| `geometryIndices` | `gi` | With -q -g: the index of each shape. |
+| `remove` | `rm` | With -e -g: take the geometry off the deformer. |
+| `ignoreSelected` | `is` | Deform only the objects named, not the selection. |
+| `parallel` | `par` | Work beside the other deformers, from the shape they start from. |
 
 ## sculptMeshCacheCtx
 
-The sculpting tools' settings. -st the brush (sculpt, smooth, relax, grab, pinch, flatten, foamy, spray, repeat, imprint, wax, scrape, fill, knife, smear, bulge, amplify, freeze), -sz size, -str strength, -inv invert, -sym symmetry, -q to ask. -cf clears the freeze.
+The sculpting tools' settings. -st the brush (sculpt, smooth, relax, grab, pinch, flatten, foamy, spray, repeat, imprint, wax, scrape, fill, knife, smear, bulge, amplify, freeze; grabUV moves UVs; smoothTarget, cloneTarget, maskTarget and eraseTarget work on the blend shape target being edited), -sz size, -str strength, -inv invert, -sym symmetry, -q to ask. -cf clears the freeze.
 
 Arguments: the tool's name
 
@@ -24898,6 +26062,8 @@ Arguments: the tool's name
 | `strength` | `str` | Strength, 0 to 1. |
 | `invert` | `inv` | Push the other way. |
 | `symmetry` | `sym` | Mirror across the object's YZ plane. |
+| `freezeSelection` | `fs` | Freeze the points of the selected components. |
+| `cloneSource` | `cs` | Clone Target: the target copied from; empty for the first other one. |
 | `clearFreeze` | `cf` | Unfreeze everything. |
 | `query` | `q` | Query mode. |
 | `edit` | `e` | Edit mode. |
@@ -25208,6 +26374,25 @@ Arguments: objects, plugs or curves (the selection when none)
 | `query` | `q` | Query mode. |
 | `edit` | `e` | Edit mode. |
 
+## selectKeyframeRegionCtx
+
+A selectKeyframeRegionCtx tool context: create by name, -e and -q its settings. setToolTo makes it current.
+
+Arguments: [name]
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `image1` | `i1` |  |
+| `image2` | `i2` |  |
+| `image3` | `i3` |  |
+| `title` | `t` |  |
+| `exists` | `ex` |  |
+| `query` | `q` |  |
+| `edit` | `e` |  |
+| `name` | `n` |  |
+| `history` | `ch` |  |
+| `dragSlider` | `ds` |  |
+
 ## selectLoop
 
 Extend the selection to full loops (or rings with ring=True): edges along their own loops, vertices along the loops of the edges joining them, faces along the face loops crossing the edges they share.
@@ -25412,6 +26597,16 @@ Arguments: sets
 | Flag | Short | Description |
 | --- | --- | --- |
 | `add` |  | Add them to the selection instead of replacing it. |
+
+## selectSimilar
+
+Select other objects of the same node type as the selected objects (or the last unless -allSelected). Returns them.
+
+Arguments: objects (the selection when none)
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `allSelected` | `as` | Look at every selected object, not only the last. |
 
 ## selectType
 
@@ -25682,6 +26877,22 @@ Arguments: the driven object or channels (the selection when none)
 | `query` | `q` | Query mode. |
 | `edit` | `e` | Edit mode. |
 
+## setDynamic
+
+Turn particle objects' dynamics on or off (their isDynamic): those named or selected, or all with -setAll.
+
+Arguments: [particle objects]
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `on` |  | Turn it on. |
+| `off` |  | Turn it off. |
+| `setOn` |  | As -on. |
+| `setOff` |  | As -off. |
+| `setAll` | `all` | Every particle object in the scene. |
+| `allOnWhenRun` | `awr` | A batch run turns them all on first. |
+| `disableAllOnWhenRun` | `dwr` | A batch run leaves them as they are. |
+
 ## setEditCtx
 
 A setEditCtx tool context: create by name, -e and -q its settings. setToolTo makes it current.
@@ -25801,6 +27012,12 @@ Arguments: set
 | --- | --- | --- |
 | `nodes` |  | Return the objects the set touches instead of its members. |
 
+## setMenuMode
+
+Makes the menu set named current (menuSet -currentMenuSet), and gives back the current one.
+
+Arguments: [menu set]
+
 ## setMeshPoints
 
 Move every point of a mesh's base (under its modifiers) at once, in meshData's point order, in object space. Topology stays. One undo step. Python's Node.set_points takes a numpy array, faster.
@@ -25880,6 +27097,12 @@ Arguments: objects
 | `orientToSurface` |  | Turn the pivot's axes to the vertex, edge or face it sits on (Snap Pivot Orientation). |
 | `turnAxis` |  | World axis to turn the pivot's axes about, by turnAngle. |
 | `turnAngle` |  | Degrees to turn about turnAxis. |
+
+## setStartupMessage
+
+The message the splash screen shows as the program starts.
+
+Arguments: message
 
 ## setSymmetry
 
@@ -25983,6 +27206,23 @@ Arguments: items, or a set with -q
 | `noSurfaceShader` | `nss` | With -renderable: leave the new shading group with no material, rather than lambert1. |
 | `renderable` | `r` | Make a shading group; with -q, whether the set is one. |
 
+## shadingNetworkCompare
+
+Compare the shading networks behind two nodes; gives back the comparison, which -q -equivalent, -network1 and -network2 then ask about and -delete removes.
+
+Arguments: two nodes, or a comparison
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `query` | `q` | Query mode. |
+| `byName` | `nam` | The nodes' names must match too (off). |
+| `byValue` | `val` | Attributes that aren't connected must hold the same values (on). |
+| `upstreamOnly` | `up` | Only what feeds the nodes (on); off, what they feed as well. |
+| `equivalent` | `eq` | Query: whether the networks are the same. |
+| `network1` | `n1` | Query: the first network's nodes. |
+| `network2` | `n2` | Query: the second network's nodes. |
+| `delete` |  | Remove the comparison. |
+
 ## shadingNode
 
 Create a rendering or utility node: shadingNode -asUtility multiplyDivide -n name.
@@ -26009,6 +27249,92 @@ Arguments: type
 Compares two shapes (named, or the two selected): meshes by topology and points, curves and surfaces by degree, form, CVs and knots. Returns 0 when they are the same, 1 when not.
 
 Arguments: two shapes
+
+## shapeEditor
+
+Script UI: shapeEditor, with create, edit and query as in the reference's command.
+
+Arguments: name
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `targetControlList` | `tcl` |  |
+| `targetList` | `tl` |  |
+| `verticalSliders` | `vs` |  |
+| `clearSelection` | `cs` |  |
+| `lowestSelection` | `ls` |  |
+| `control` | `ctl` |  |
+| `defineTemplate` | `dt` |  |
+| `docTag` | `dtg` |  |
+| `filter` | `f` |  |
+| `forceMainConnection` | `fmc` |  |
+| `highlightConnection` | `hlc` |  |
+| `lockMainConnection` | `lck` |  |
+| `mainListConnection` | `mlc` |  |
+| `panel` | `pnl` |  |
+| `selectionConnection` | `slc` |  |
+| `stateString` | `sts` |  |
+| `unParent` | `up` |  |
+| `unlockMainConnection` | `ulk` |  |
+| `updateMainConnection` | `upd` |  |
+| `useTemplate` | `ut` |  |
+| `annotation` | `ann` |  |
+| `backgroundColor` | `bgc` |  |
+| `dragCallback` | `dgc` |  |
+| `dropCallback` | `dpc` |  |
+| `enable` | `en` |  |
+| `enableBackground` | `ebg` |  |
+| `enableKeyboardFocus` | `ekf` |  |
+| `exists` | `ex` |  |
+| `fullPathName` | `fpn` |  |
+| `height` | `h` |  |
+| `highlightColor` | `hlc` |  |
+| `isObscured` | `io` |  |
+| `manage` | `m` |  |
+| `noBackground` | `nbg` |  |
+| `numberOfPopupMenus` | `npm` |  |
+| `parent` | `p` |  |
+| `popupMenuArray` | `pma` |  |
+| `preventOverride` | `po` |  |
+| `statusBarMessage` | `sbm` |  |
+| `visible` | `vis` |  |
+| `visibleChangeCommand` | `vcc` |  |
+| `width` | `w` |  |
+| `query` | `q` |  |
+| `edit` | `e` |  |
+
+## shapePanel
+
+A panel holding an editor of its kind: the editor has the panel's name.
+
+Arguments: name
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `shapeEditor` | `se` |  |
+| `label` | `l` |  |
+| `parent` | `p` |  |
+| `control` | `ctl` |  |
+| `copy` | `cp` |  |
+| `createString` | `cs` |  |
+| `defineTemplate` | `dt` |  |
+| `docTag` | `dtg` |  |
+| `editString` | `es` |  |
+| `exists` | `ex` |  |
+| `init` | `in` |  |
+| `isUnique` | `iu` |  |
+| `menuBarVisible` | `mbv` |  |
+| `needsInit` | `ni` |  |
+| `popupMenuProcedure` | `pmp` |  |
+| `replacePanel` | `rp` |  |
+| `tearOff` | `to` |  |
+| `tearOffCopy` | `toc` |  |
+| `tearOffRestore` | `tor` |  |
+| `menuBarRepeatLast` | `mrl` |  |
+| `unParent` | `up` |  |
+| `useTemplate` | `ut` |  |
+| `query` | `q` |  |
+| `edit` | `e` |  |
 
 ## shelfButton
 
@@ -26277,6 +27603,12 @@ Arguments: [name]
 | `history` | `ch` |  |
 | `dragSlider` | `ds` |  |
 
+## showSelectionInTitle
+
+showSelectionInTitle window: the window's title shows the first selected object after its own, and follows the selection.
+
+Arguments: window
+
 ## showWindow
 
 Show a window; with no name, the one being built.
@@ -26361,7 +27693,7 @@ Arguments: a profile and two rails (the selection when none)
 
 ## skeletonEmbed
 
-Fit a joint chain inside meshes: a plain heuristic, a straight run along the bounds' longest axis through the middle of each slice of points. The reference embeds a whole skeleton from a voxel segmentation; -sm and -sr are accepted and change nothing. -jc is this command's own: how many joints (5). Returns the joints; -q the positions; -q -mm the merged mesh as points and faces.
+Finds where a humanoid's joints go inside its meshes, standing up with its arms out or down. Returns JSON text: joints, each a name (hips, back, shoulders, neck, head, left_shoulder, left_elbow ...) and its place in the world. Makes no joints: Quick Rig does, from these. -q -mm gives the meshes merged, as points and faces.
 
 Arguments: meshes (the selection when none)
 
@@ -26370,9 +27702,8 @@ Arguments: meshes (the selection when none)
 | `query` | `q` | Query mode. |
 | `edit` | `e` | Edit mode. |
 | `mergedMesh` | `mm` | With -q: the meshes merged. |
-| `segmentationMethod` | `sm` | Accepted for existing scripts; has no effect. |
-| `segmentationResolution` | `sr` | Accepted for existing scripts; has no effect. |
-| `jointCount` | `jc` | How many joints. |
+| `segmentationMethod` | `sm` | How inside is told from outside: 0 for a closed mesh, 1 one with parts inside, 2 one with gaps, 3 any (the default), 99 not at all, for average proportions in the bounds. |
+| `segmentationResolution` | `sr` | Voxels along the longest side, 32 to 512 (256). |
 
 ## skinBindCtx
 
@@ -27330,6 +28661,12 @@ A surface from raw data: -du -dv degrees, -fu -fv open, closed or periodic, -ku 
 | `objectSpace` | `ob` | Accepted for existing scripts. |
 | `worldSpace` | `ws` | Accepted for existing scripts. |
 
+## swatchRefresh
+
+swatchRefresh [nodes]: redraws the shading swatches of these nodes (the selection when none).
+
+Arguments: [nodes]
+
 ## sweepMeshFromCurve
 
 A tube along a curve with a sweepMeshCreator node: -scaleProfileX radius, -profilePolySides, -interpolationSteps, -taper, -twist. Returns [sweep1, sweepMeshCreator1].
@@ -27757,6 +29094,8 @@ Arguments: UVs, faces or meshes (the selection when none)
 | `mode` | `m` | grab, pinch, smear, smooth, optimize, unfold, pin or unpin. |
 | `radius` | `r` | The brush's radius in UV units (0.05). |
 | `strength` | `st` | 0 to 1 (1). |
+| `center` | `c` | Grab on the surface: the brush's world centre, with -radius in world units. |
+| `face` | `fa` | With -center, the face the brush sits on: only its shell moves. |
 | `samples` | `sm` | The stroke: u v du dv for each step. |
 
 ## texCreateShell
@@ -27814,7 +29153,7 @@ Arguments: UVs, faces or meshes (the selection when none)
 | `name` | `n` | Accepted for existing scripts. |
 | `caching` | `cch` | Accepted for existing scripts. |
 | `nodeState` | `nds` | Accepted for existing scripts. |
-| `direction` | `d` | u or v. |
+| `direction` | `d` | u, v, left, right, down or up. |
 | `spacing` | `sp` | Gap between shells, in UV units (0). |
 
 ## texDistributeShellsToTarget
@@ -28013,6 +29352,14 @@ Arguments: [name]
 | `history` | `ch` |  |
 | `dragSlider` | `ds` |  |
 
+## texMultiStitchCmd
+
+Stitch selected open UV edges together by moving, rotating and scaling one shell onto its neighbour: -order 0 moves the smaller shell to the larger, 1 the larger to the smaller.
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `order` | `o` | 0 smaller to larger (the default), 1 larger to smaller. |
+
 ## texOrientEdge
 
 Turn each shell so the first edge named in it lies along U or V, whichever is nearer. Returns the nodes.
@@ -28038,6 +29385,17 @@ Arguments: UVs, faces or meshes (the selection when none)
 | `name` | `n` | Accepted for existing scripts. |
 | `caching` | `cch` | Accepted for existing scripts. |
 | `nodeState` | `nds` | Accepted for existing scripts. |
+
+## texPropagateUVSet
+
+Copy a UV set's UVs to target meshes that do not have a set of that name yet, creating it there and making it current. -uvSet names the set; -source names the mesh to copy from (the first target with the set by default). Returns the target meshes changed.
+
+Arguments: target meshes (the selection when none)
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `uvSet` | `uvs` | The UV set to propagate. |
+| `source` | `src` | The mesh whose UV set values are copied. |
 
 ## texRandomizeShells
 
@@ -28097,6 +29455,7 @@ Arguments: [name]
 | `editPivotMode` | `epm` |  |
 | `editPivotPosition` | `epp` |  |
 | `tweakMode` | `twk` |  |
+| `preventNegativeScale` | `pns` |  |
 | `image1` | `i1` |  |
 | `image2` | `i2` |  |
 | `image3` | `i3` |  |
@@ -28423,6 +29782,10 @@ Arguments: name
 
 | Flag | Short | Description |
 | --- | --- | --- |
+| `disableButtons` | `db` |  |
+| `disableClearButton` | `dcb` |  |
+| `disableHistoryButton` | `dhb` |  |
+| `drawInactiveFrame` | `dif` |  |
 | `text` | `tx` |  |
 | `placeholderText` | `pht` |  |
 | `editable` | `ed` |  |
@@ -29325,6 +30688,12 @@ Toggle visibility (the H key). Defaults to the selection. Every object ends up t
 
 Arguments: objects
 
+## toggleWindowVisibility
+
+Hide a shown window, or show a hidden one.
+
+Arguments: window
+
 ## tolerance
 
 The tolerances modelling operations use when not given their own: -linear (positional) and -angular (tangential).
@@ -29613,6 +30982,19 @@ Arguments: the skinCluster, then points
 | `destination` | `dst` | The influence taking it. |
 | `value` | `v` | How much of it moves (1). |
 
+## transferShadingSets
+
+Mesh > Transfer Shading Sets: the first mesh is the source; every face of the others goes into the shading group of the source face nearest it. -sampleSpace 0 compares in world space, 1 in each object's own; -searchMethod 0 looks along each face's normal (the closest point where that meets nothing), 1 takes the closest point. -edit keeps the values given for later runs, -query gives them.
+
+Arguments: source then targets
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `sampleSpace` | `spa` | 0 world space, 1 object space. |
+| `searchMethod` | `sm` | 0 along the face normal, 1 closest point. |
+| `query` | `q` | Query. |
+| `edit` | `e` | Edit. |
+
 ## transformCompare
 
 0 when two transforms match, with what's under them, 1 otherwise. -r the root alone.
@@ -29680,6 +31062,109 @@ Arguments: file type
 | `fileCompression` | `cmp` | compressed, uncompressed or asCompressed: what saving its files does; -q gives it. |
 | `findTranslator` | `ft` | A file and 0 read, 1 write or 2 both: the translator that handles it. |
 | `query` | `q` | Read. |
+
+## treeView
+
+Script UI: treeView, with create, edit and query as in the reference's command.
+
+Arguments: name
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `addItem` | `ai` |  |
+| `insertItem` | `ii` |  |
+| `removeItem` | `ri` |  |
+| `removeAll` | `ra` |  |
+| `clearSelection` | `cs` |  |
+| `selectItem` | `si` |  |
+| `expandItem` | `ei` |  |
+| `showItem` | `shi` |  |
+| `displayLabel` | `dl` |  |
+| `displayLabelSuffix` | `dls` |  |
+| `textColor` | `tc` |  |
+| `labelBackgroundColor` | `lbc` |  |
+| `font` | `fn` |  |
+| `fontFace` | `ff` |  |
+| `enableLabel` | `enl` |  |
+| `highlite` | `hl` |  |
+| `highliteColor` | `hc` |  |
+| `borderHighlite` | `bh` |  |
+| `borderHighliteColor` | `bcl` |  |
+| `ornament` | `orn` |  |
+| `ornamentColor` | `orc` |  |
+| `itemAnnotation` | `ia` |  |
+| `itemVisible` | `iv` |  |
+| `image` | `i` |  |
+| `buttonState` | `bst` |  |
+| `buttonStyle` | `bs` |  |
+| `buttonTextIcon` | `bti` |  |
+| `buttonTooltip` | `btp` |  |
+| `buttonVisible` | `bvf` |  |
+| `enableButton` | `eb` |  |
+| `buttonErase` | `bef` |  |
+| `buttonTransparencyColor` | `btc` |  |
+| `buttonTransparencyOverride` | `bto` |  |
+| `pressCommand` | `pc` |  |
+| `rightPressCommand` | `rpc` |  |
+| `numberOfButtons` | `nb` |  |
+| `attachButtonRight` | `abr` |  |
+| `hideButtons` | `hb` |  |
+| `flatButton` | `fb` |  |
+| `allowMultiSelection` | `ams` |  |
+| `allowReparenting` | `arp` |  |
+| `allowDragAndDrop` | `adr` |  |
+| `allowHiddenParents` | `ahp` |  |
+| `reverseTreeOrder` | `rto` |  |
+| `enableKeys` | `enk` |  |
+| `ignoreButtonClick` | `ibc` |  |
+| `selectionColor` | `scl` |  |
+| `verticalScrollPosition` | `vsp` |  |
+| `emptyLabel` | `el` |  |
+| `selectCommand` | `sc` |  |
+| `selectionChangedCommand` | `scc` |  |
+| `itemDblClickCommand` | `idc` |  |
+| `itemDblClickCommand2` | `dc2` |  |
+| `editLabelCommand` | `elc` |  |
+| `expandCollapseCommand` | `ecc` |  |
+| `dragAndDropCommand` | `dad` |  |
+| `contextMenuCommand` | `cmc` |  |
+| `itemRenamedCommand` | `irc` |  |
+| `children` | `ch` |  |
+| `itemExists` | `iex` |  |
+| `itemParent` | `ip` |  |
+| `isLeaf` | `il` |  |
+| `itemSelected` | `isl` |  |
+| `isItemExpanded` | `iie` |  |
+| `itemIndex` | `idx` |  |
+| `item` | `it` |  |
+| `select` | `sl` |  |
+| `annotation` | `ann` |  |
+| `backgroundColor` | `bgc` |  |
+| `defineTemplate` | `dt` |  |
+| `docTag` | `dtg` |  |
+| `dragCallback` | `dgc` |  |
+| `dropCallback` | `dpc` |  |
+| `enable` | `en` |  |
+| `enableBackground` | `ebg` |  |
+| `enableKeyboardFocus` | `ekf` |  |
+| `exists` | `ex` |  |
+| `fullPathName` | `fpn` |  |
+| `height` | `h` |  |
+| `highlightColor` | `hlc` |  |
+| `isObscured` | `io` |  |
+| `manage` | `m` |  |
+| `noBackground` | `nbg` |  |
+| `numberOfPopupMenus` | `npm` |  |
+| `parent` | `p` |  |
+| `popupMenuArray` | `pma` |  |
+| `preventOverride` | `po` |  |
+| `statusBarMessage` | `sbm` |  |
+| `useTemplate` | `ut` |  |
+| `visible` | `vis` |  |
+| `visibleChangeCommand` | `vcc` |  |
+| `width` | `w` |  |
+| `query` | `q` |  |
+| `edit` | `e` |  |
 
 ## trim
 
@@ -29810,7 +31295,7 @@ Arguments: [name]
 
 ## u3dAutoSeam
 
-Cut seams where faces meet sharply: -s 0 to 1 how readily (90 to 30 degrees). Returns the node.
+Cut seams where faces meet sharply: -s 0 to 1 how readily (90 to 30 degrees), -method hardEdges for marked hard edges. With -seams select, select the edges without changing UVs. Returns the node, or the selected edges.
 
 Arguments: UVs, faces or meshes (the selection when none)
 
@@ -29822,6 +31307,10 @@ Arguments: UVs, faces or meshes (the selection when none)
 | `nodeState` | `nds` | Accepted for existing scripts. |
 | `splitShells` | `s` | How readily. |
 | `cutPipes` | `p` | Accepted for existing scripts. |
+| `fixNonManifold` | `fnm` | Fix non-manifold geometry before the cut. |
+| `seams` | `sms` | cut (the default) or select. |
+| `method` | `mth` | automatic (the default) or hardEdges. |
+| `connectHoles` | `cnh` | Connect holes. |
 
 ## u3dLayout
 
@@ -30622,6 +32111,18 @@ Arguments: objects
 | `rampMinColor` | `rmc` | Colour at or under the minimum. |
 | `useColorRamp` | `ucr` | Use the ramp. |
 | `useMaxMinColor` | `umc` | Use the out of range colours. |
+
+## whatsNewHighlight
+
+Highlighting of what is new in the menus: -highlightOn, -highlightColor, -showStartupDialog. Kept for the session.
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `query` | `q` | Query mode. |
+| `edit` | `e` | Edit mode. |
+| `highlightOn` | `ho` | Highlight new items. |
+| `highlightColor` | `hc` | The highlight's colour, 0 to 1. |
+| `showStartupDialog` | `ssd` | Show the dialog listing them at start. |
 
 ## window
 

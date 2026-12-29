@@ -70,6 +70,10 @@ const BUILT_IN: &[(&str, &str)] = &[
     ("curveContextBezier", "curveBezierCtx"),
     ("curveSketchContext", "curveSketchCtx"),
     ("trimContext", "trimCtx"),
+    ("curveEditorContext", "curveEditorCtx"),
+    ("artPuttyContext", "artPuttyCtx"),
+    ("art3dPaintContext", "art3dPaintCtx"),
+    ("surfaceEditorContext", "curveEditorCtx"),
     ("insertJointContext", "insertJointCtx"),
     ("polyCutContext", "polyCutCtx"),
     ("PolyCutUVCtx", "polyCutUVCtx"),
@@ -118,7 +122,9 @@ fn tool_of(kind: &str) -> Option<&'static str> {
         "polyAppendFacetCtx" => "appendPolygon",
         "targetWeldCtx" => "targetWeld",
         "polyShortestPathCtx" => "shortestPath",
-        "sculptMeshCacheCtx" | "artPuttyCtx" => "sculpt",
+        "sculptMeshCacheCtx" => "sculpt",
+        "artPuttyCtx" => "putty",
+        "art3dPaintCtx" => "paint3d",
         "orbitCtx" => "camTumble",
         "boxDollyCtx" => "camBoxDolly",
         "walkCtx" => "camWalk",
@@ -144,7 +150,7 @@ fn tool_of(kind: &str) -> Option<&'static str> {
         // The Graph Editor's and Dope Sheet's.
         "setKeyCtx" | "keyframeRegionSetKeyCtx" => "key:set",
         "insertKeyCtx" | "keyframeRegionInsertKeyCtx" => "key:insert",
-        "moveKeyCtx" | "keyframeRegionMoveKeyCtx" | "directKeyCtx" | "keyframeRegionDirectKeyCtx" | "curveEditorCtx" => "key:move",
+        "moveKeyCtx" | "keyframeRegionMoveKeyCtx" | "directKeyCtx" | "keyframeRegionDirectKeyCtx" => "key:move",
         "scaleKeyCtx" | "keyframeRegionScaleKeyCtx" => "key:scale",
         "selectKeyCtx" | "graphSelectContext" | "keyframeRegionSelectKeyCtx" => "key:select",
         "graphDollyCtx" | "keyframeRegionDollyCtx" => "key:dolly",
@@ -161,6 +167,7 @@ fn tool_of(kind: &str) -> Option<&'static str> {
         "polyCutUVCtx" => "cutSewUv",
         "curveSketchCtx" => "curvePencil",
         "trimCtx" => "trim",
+        "curveEditorCtx" => "curveEdit",
         "texSmoothContext" => "uv:smooth",
         "texTweakUVContext" => "uv:tweak",
         "texSelectShortestPathCtx" => "uv:path",
@@ -198,6 +205,10 @@ fn context_of_tool(tool: &str) -> &'static str {
         "shortestPath" => "polyShortestPathContext",
         "curvePencil" => "curveSketchContext",
         "trim" => "trimContext",
+        "putty" => "artPuttyContext",
+        "paint3d" => "art3dPaintContext",
+        "curveEdit" => "curveEditorContext",
+        "surfaceEdit" => "surfaceEditorContext",
         _ => "selectSuperContext",
     }
 }
@@ -382,7 +393,8 @@ const TYPES: &[(&str, &str)] = &[
     ("texWinToolCtx", "alternateContext:ac:b boxzoom:bz:b dolly:do:b toolName:tn:a track:tr:b"),
     ("artSetPaintCtx", "settomodify:stm:a setcolorfeedback:scf:b setdisplaycvs:dcv:b setopertype:sot:a radius:r:a lowerradius:lr:a opacity:op:a value:val:a stampProfile:stP:a accopacity:aco:b minvalue:mnv:a maxvalue:mxv:a clamp:cl:a clamplower:cll:a clampupper:clu:a colorfeedback:cf:b mappressure:mp:a reflection:rfl:b reflectionaxis:ra:a outline:o:b tablet:tab:b flood:fl:b floodselect:fs:a"),
     ("artUserPaintCtx", "toolSetupCmd:tsc:a toolCleanupCmd:tcc:a initializeCmd:ic:a finalizeCmd:fc:a setValueCommand:svc:a getValueCommand:gvc:a setArrayValueCommand:sac:a getArrayAttrCommand:gac:a getSurfaceCommand:gsc:a radius:r:a lowerradius:lr:a opacity:op:a value:val:a stampProfile:stP:a accopacity:aco:b minvalue:mnv:a maxvalue:mxv:a clamp:cl:a clamplower:cll:a clampupper:clu:a colorfeedback:cf:b mappressure:mp:a reflection:rfl:b reflectionaxis:ra:a outline:o:b tablet:tab:b flood:fl:b floodselect:fs:a"),
-    ("artPuttyCtx", "mouldtypehead:mth:a mouldtypemouse:mtm:a mouldtypesmooth:mts:a dispdecr:dde:b dispincr:din:b invertrefvector:irv:b maxdisp:md:a refvector:rv:a stampDepth:sd:a radius:r:a lowerradius:lr:a opacity:op:a value:val:a stampProfile:stP:a accopacity:aco:b minvalue:mnv:a maxvalue:mxv:a clamp:cl:a clamplower:cll:a clampupper:clu:a colorfeedback:cf:b mappressure:mp:a reflection:rfl:b reflectionaxis:ra:a outline:o:b tablet:tab:b flood:fl:b floodselect:fs:a"),
+    ("artPuttyCtx", "mouldtypehead:mth:a mouldtypemouse:mtm:a mouldtypesmooth:mts:a dispdecr:dde:b dispincr:din:b invertrefvector:irv:b maxdisp:md:a refvector:rv:a stampDepth:sd:a radius:r:a lowerradius:lr:a opacity:op:a value:val:a stampProfile:stP:a accopacity:aco:b minvalue:mnv:a maxvalue:mxv:a clamp:cl:a clamplower:cll:a clampupper:clu:a colorfeedback:cf:b mappressure:mp:a reflection:rfl:b reflectionaxis:ra:a outline:o:b tablet:tab:b flood:fl:b floodselect:fs:a autosmooth:asm:b smoothiters:si:a brushStrength:bs:a refvectoru:rvu:a refvectorv:rvv:a refsurface:rs:b updaterefsrf:urs:b erasesrfupd:esf:b updateerasesrf:ues:b collapsecvtol:clc:a clear:clr:b whichTool:wst:a mouldtypetail:mtt:a"),
+    ("art3dPaintCtx", "painttxtattr:pta:a painttxtattrname:ptn:a attrnames:atn:b paintoperationtype:pot:a alphablendmode:abm:a brushtype:brt:a rgbcolor:rgb:a3 rgbflood:fc:a3 radius:r:a lowerradius:lr:a opacity:op:a floodOpacity:fop:a stampProfile:stP:a accopacity:aco:b filetxtsizex:ftx:a filetxtsizey:fty:a filetxtaspectratio:far:a keepaspectratio:kar:b fileformat::a extendFillColor:efc:b saveonstroke:sos:b saveTextureOnStroke::b assigntxt:ast:b resizetxt::b savetexture:stx:b reloadtexfile:rtf:b updateEraseTex:uet:b selectclonesource:scs:b clear:clr:b floodall:fal:b floodselect:fsl:a commonattr:cat:a reflection:rfl:b reflectionaxis:ra:a mappressure:mp:a outline:o:b tablet:tab:b flood:fl:b"),
     ("artAttrPaintVertexCtx", "colorRGBValue:cl3:a colorAlphaValue:cl4:a paintRGB:pc3:b paintAlpha:pa:b paintoperationtype:pot:a selectedattroper:sao:a radius:r:a lowerradius:lr:a opacity:op:a value:val:a stampProfile:stP:a accopacity:aco:b minvalue:mnv:a maxvalue:mxv:a clamp:cl:a clamplower:cll:a clampupper:clu:a colorfeedback:cf:b mappressure:mp:a reflection:rfl:b reflectionaxis:ra:a outline:o:b tablet:tab:b flood:fl:b floodselect:fs:a"),
 ];
 
@@ -484,21 +496,24 @@ fn apply_to_views(s: &mut Session, kind: &str, flags: &Map<String, Value>) {
         }
         return;
     }
+    if kind == "curveEditorCtx" {
+        if let Some(x) = flags.get("relativeTangentSize").and_then(Value::as_f64) {
+            view_all("nurbsTangentSize", json!(x));
+        }
+        return;
+    }
     if kind == "artPuttyCtx" {
-        if let Some(t) = flags.get("mouldtypemouse").and_then(Value::as_str) {
-            s.sculpt_ctx.tool = match t {
-                "smooth" => "smooth",
-                "erase" => "erase",
-                _ => "sculpt",
-            }
-            .to_string();
+        s.putty.set(flags);
+        aztek_scene::putty::act(s, flags);
+        view_all("redraw", json!(true));
+        return;
+    }
+    if kind == "art3dPaintCtx" {
+        s.paint3d.set(flags);
+        if let Err(e) = aztek_scene::paint3d::act(s, flags) {
+            crate::script_jobs::warn(&e.to_string());
         }
-        if let Some(r) = flags.get("radius").and_then(Value::as_f64) {
-            s.sculpt_ctx.size = r;
-        }
-        if let Some(o) = flags.get("opacity").and_then(Value::as_f64) {
-            s.sculpt_ctx.strength = o;
-        }
+        view_all("redraw", json!(true));
         return;
     }
     if !matches!(kind, "manipMoveContext" | "manipRotateContext" | "manipScaleContext") {
@@ -628,6 +643,9 @@ fn default_prop(kind: &str, key: &str) -> Value {
         (_, "activeHandle") => json!(3),
         (_, "position") => json!([0.0, 0.0, 0.0]),
         (_, "degree") => json!(3),
+        ("curveEditorCtx", "relativeTangentSize" | "tangentScale") => json!(1.0),
+        ("curveEditorCtx", "tangentTension") => json!(0.0),
+        ("curveEditorCtx", "direction") => json!("absolute"),
         (_, "title" | "image1" | "image2" | "image3") => json!(""),
         // polySplitCtx2's: Multi-Cut's own defaults.
         ("polySplitCtx2", "insertWithEdgeFlow" | "constrainToEdges") => json!(false),
@@ -663,6 +681,15 @@ fn default_prop(kind: &str, key: &str) -> Value {
     }
 }
 
+/// Flags of the brushes that do something rather than set it.
+fn acts(kind: &str, flag: &str) -> bool {
+    match kind {
+        "artPuttyCtx" => matches!(flag, "clear" | "updaterefsrf" | "updateerasesrf"),
+        "art3dPaintCtx" => matches!(flag, "clear" | "assigntxt" | "resizetxt" | "savetexture" | "reloadtexfile" | "updateEraseTex" | "selectclonesource"),
+        _ => false,
+    }
+}
+
 fn context_command(kind: &'static str, s: &mut Session, a: &Args) -> CmdResult {
     let name = a.pos_str(0).map(str::to_string);
     if a.bool("exists") && !a.bool("query") {
@@ -679,6 +706,15 @@ fn context_command(kind: &'static str, s: &mut Session, a: &Args) -> CmdResult {
         }
         return with_ctx(|c| {
             let Some(x) = c.all.get(&n) else { fail!("{kind}: Object '{n}' not found.") };
+            let held = match x.kind.as_str() {
+                "artPuttyCtx" => s.putty.get(&q),
+                "art3dPaintCtx" if q == "attrnames" => Some(json!(aztek_scene::paint3d::attributes(s, &aztek_scene::paint3d::targets(s)).join(" "))),
+                "art3dPaintCtx" => s.paint3d.get(&q),
+                _ => None,
+            };
+            if let Some(v) = held {
+                return Ok(v);
+            }
             Ok(live_prop(&x.kind, &q).or_else(|| x.props.get(&q).cloned()).unwrap_or_else(|| default_prop(&x.kind, &q)))
         });
     }
@@ -689,7 +725,10 @@ fn context_command(kind: &'static str, s: &mut Session, a: &Args) -> CmdResult {
         let k = with_ctx(|c| -> Result<String, String> {
             let Some(x) = c.all.get_mut(&n) else { return Err(format!("{kind}: Object '{n}' not found.")) };
             for (fl, v) in &flags {
-                x.props.insert(fl.clone(), v.clone());
+                // What only does something is no setting.
+                if !acts(kind, fl) {
+                    x.props.insert(fl.clone(), v.clone());
+                }
             }
             Ok(x.kind.clone())
         })
@@ -800,6 +839,8 @@ fn set_tool_to(s: &mut Session, name: &str) -> CmdResult {
         Some(t) if t.starts_with("uv:") => crate::core::push_ui_request(format!("uvTool|{}", &t[3..])),
         Some(t) if t.starts_with("key:") => crate::core::push_ui_request(format!("keyTool|{}", &t[4..])),
         Some(t) => {
+            // The one context command is both tools: the context's name says which.
+            let t = if t == "curveEdit" && name.starts_with("surfaceEditor") { "surfaceEdit" } else { t };
             crate::core::push_ui_request(format!("setTool|{t}"));
             // What the tool picks or shows.
             match kind.as_str() {
@@ -809,7 +850,7 @@ fn set_tool_to(s: &mut Session, name: &str) -> CmdResult {
                 _ => {}
             }
             let props = with_ctx(|c| c.all.get(name).map(|x| x.props.clone())).unwrap_or_default();
-            if kind == "artPuttyCtx" || kind == "polySplitCtx2" {
+            if matches!(kind.as_str(), "artPuttyCtx" | "art3dPaintCtx" | "polySplitCtx2" | "curveEditorCtx") {
                 apply_to_views(s, &kind, &props);
             }
             // The tool's own state of a manip context applies as it comes in.

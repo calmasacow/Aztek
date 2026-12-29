@@ -31,8 +31,8 @@ proc int poseAddHasTemplate()
 proc string poseAddTemplate()
 {
     if (`optionVar -exists poseEditorPISelected`) {
-        string $value = `optionVar -query poseEditorPISelected`;
-        if ($value != "") return $value;
+        string $picked[] = stringToStringArray(`optionVar -query poseEditorPISelected`, ",");
+        if (size($picked)) return $picked[0];
     }
     if (`exists getPoseEditorTreeviewSelection`) {
         string $selected[];

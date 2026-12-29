@@ -251,6 +251,14 @@ fn move_cvs(g: &mut Graph, shape: NodeId, moves: &[(u32, DVec3)]) {
     let _ = crate::rig::set_json(g, shape, CurveShape::TWEAK, json!(list));
 }
 
+/// The curve's CVs put where another of the same make has its own, world space: one undo step.
+pub fn set_world_cvs(g: &mut Graph, shape: NodeId, to: &NurbsCurve) {
+    let xf = crate::dag::transform_of(g, shape);
+    let back = crate::rig::world(g, xf).inverse();
+    let moves: Vec<(u32, DVec3)> = to.distinct_cvs().iter().enumerate().map(|(i, p)| (i as u32, back.transform_point3(*p))).collect();
+    move_cvs(g, shape, &moves);
+}
+
 fn register_provider() {
     components::register_point_provider(PointProvider {
         node_type: SHAPE_TYPE.into(),

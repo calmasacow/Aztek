@@ -29,7 +29,7 @@ global proc int isPoseEditorAddNeutralPosesEnabled()
 
     string $tpl = $selected[0];
     string $poses[];
-    if (`exists poseInterpolatorPoseNames`) {
+    if (`exists poseInterpolatorPoseNames` && `objExists $tpl`) {
         catchQuiet($poses = `poseInterpolatorPoseNames $tpl`);
     } else if (`optionVar -exists ("poseEditorPoses_" + $tpl)`) {
         $poses = stringToStringArray(`optionVar -query ("poseEditorPoses_" + $tpl)`, ",");

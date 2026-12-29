@@ -34,6 +34,24 @@ fn seg_t(p: DVec2, a: DVec2, b: DVec2) -> (f64, f64) {
     (t, (p - (a + ab * t)).length())
 }
 
+/// A stroke of one of the brushes that work on the selected surface.
+pub enum BrushStroke {
+    Putty(aztek_scene::putty::Stroke),
+    /// 3D Paint, and whether the stroke erases or blurs.
+    Paint(Box<aztek_scene::paint3d::Stroke>, bool, bool),
+    Follicles(aztek_scene::hair_paint::Stroke),
+}
+
+/// The radius of a tool that has such a brush, world units: B and a drag set it.
+pub fn brush_radius(core: &mut Core, tool: Tool) -> Option<&mut f64> {
+    Some(match tool {
+        Tool::Putty => &mut core.s.putty.radius,
+        Tool::Paint3d => &mut core.s.paint3d.radius,
+        Tool::Follicles => &mut core.s.follicle_paint.radius,
+        _ => return None,
+    })
+}
+
 #[derive(Default)]
 pub struct ToolState {
     /// Points placed so far: Multi-Cut's, Create Polygon's, Append's.
@@ -62,6 +80,12 @@ pub struct ToolState {
     pub cut_sew: Option<(NodeId, Vec<Index>)>,
     /// 3D Grab UV: the stroke under way.
     pub uv_grab: Option<UvGrab>,
+    /// Sculpt Geometry: the stroke under way.
+    pub brush_stroke: Option<BrushStroke>,
+    /// Curve Editing and Surface Editing: the handle being dragged.
+    pub nurbs_drag: Option<crate::tools_nurbs::NurbsDrag>,
+    /// Whether that tool is on surfaces rather than curves.
+    pub nurbs_surface: bool,
     /// Quad Draw's and Multi-Cut's options, from the Modeling Toolkit (#140).
     pub qd: crate::tools_quad::QuadOpts,
     pub mc: crate::tools_quad::CutOpts,
@@ -272,6 +296,8 @@ impl View {
             Tool::QuadDraw => Some(self.quad_draw(core, kind, button, px, mods, items)),
             Tool::CurvePencil => Some(self.pencil(core, kind, button, px)),
             Tool::Trim => Some(self.trim_tool(core, kind, button, px, items)),
+            Tool::Putty | Tool::Paint3d | Tool::Follicles => Some(self.surface_brush(core, kind, button, px, mods, items)),
+            Tool::NurbsEdit => Some(self.nurbs_edit_tool(core, kind, button, px, items)),
             Tool::CutSew => Some(self.cut_sew(core, kind, button, px, mods, items)),
             Tool::Dragger => Some(self.dragger(core, kind, button, px, mods)),
             _ => None,
@@ -711,6 +737,81 @@ impl View {
         self.ts.cut_world.push(at);
         self.vp.tool_points = self.ts.cut_world.iter().map(|p| (*p, [255, 255, 60, 255])).collect();
         true
+    }
+
+    /// Sculpt Geometry, 3D Paint and Paint Hair Follicles: a drag over a selected mesh or surface. For the first two Ctrl
+    /// swaps push and pull or erases, and Shift smooths or blurs.
+    fn surface_brush(&mut self, core: &mut Core, kind: i32, button: i32, px: DVec2, mods: i32, items: &[DrawItem]) -> bool {
+        match kind {
+            0 if button == 1 => {
+                let Some((i, at, n)) = self.vp.brush_hit(&core.s, items, px) else {
+                    let on = if self.vp.tool == Tool::Follicles { aztek_scene::hair_paint::targets(&core.s) } else { aztek_scene::putty::targets(&core.s) };
+                    if on.is_empty() {
+                        crate::script_jobs::warn("Select a polygon mesh or a NURBS surface to paint on.");
+                    }
+                    return true;
+                };
+                let (shape, world) = (items[i].shape, items[i].world);
+                let eye = self.vp.cam.dir_to_eye();
+                let s = &mut core.s;
+                let begun = match self.vp.tool {
+                    Tool::Paint3d if s.paint3d.picking_clone => {
+                        s.paint3d.clone_from = Some(at);
+                        s.paint3d.picking_clone = false;
+                        core.version += 1;
+                        return true;
+                    }
+                    Tool::Paint3d => aztek_scene::paint3d::drawn_mesh(s, shape).ok_or_else(|| aztek_ops::CommandError::new("3D Paint: the surface has nothing to paint on")).and_then(|m| aztek_scene::paint3d::Stroke::begin(s, shape, &m, world)).map(|x| BrushStroke::Paint(Box::new(x), mods & CTRL != 0, mods & SHIFT != 0)),
+                    Tool::Follicles => aztek_scene::hair_paint::Stroke::begin(s, shape).map(BrushStroke::Follicles),
+                    _ => aztek_scene::putty::Stroke::begin(s, shape, n, eye, mods & CTRL != 0, mods & SHIFT != 0).map(BrushStroke::Putty).ok_or_else(|| aztek_ops::CommandError::new("Sculpt Geometry Tool: the surface can't be sculpted")),
+                };
+                match begun {
+                    Ok(x) => self.ts.brush_stroke = Some(x),
+                    Err(e) => crate::script_jobs::warn(&e.to_string()),
+                }
+                self.surface_dab(core, at, n);
+                true
+            }
+            1 => {
+                let hit = self.vp.brush_hit(&core.s, items, px);
+                if let (Some((_, at, n)), true) = (hit, self.ts.brush_stroke.is_some()) {
+                    self.surface_dab(core, at, n);
+                }
+                let was = self.vp.brush.is_some();
+                self.vp.brush = hit.map(|x| (x.1, x.2));
+                was || hit.is_some()
+            }
+            2 if button == 1 => {
+                let Some(st) = self.ts.brush_stroke.take() else { return false };
+                match st {
+                    BrushStroke::Putty(x) => x.end(&mut core.s),
+                    BrushStroke::Follicles(x) => x.end(&mut core.s),
+                    BrushStroke::Paint(x, ..) => {
+                        if let Err(e) = x.end(&mut core.s) {
+                            crate::script_jobs::warn(&e.to_string());
+                        }
+                    }
+                }
+                core.version += 1;
+                true
+            }
+            _ => false,
+        }
+    }
+
+    fn surface_dab(&mut self, core: &mut Core, at: DVec3, n: DVec3) {
+        match &mut self.ts.brush_stroke {
+            Some(BrushStroke::Putty(x)) => x.dab(&mut core.s, at, n, 1.0),
+            Some(BrushStroke::Paint(x, erase, blur)) => x.dab(&core.s.paint3d, at, n, 1.0, *erase, *blur),
+            Some(BrushStroke::Follicles(x)) => {
+                if let Err(e) = x.dab(&mut core.s, at) {
+                    crate::script_jobs::warn(&e.to_string());
+                }
+            }
+            None => return,
+        }
+        self.vp.brush = Some((at, n));
+        core.version += 1;
     }
 
     /// 3D Grab UV Tool: the press finds the face under the brush and how its UVs run over it.

@@ -31,4 +31,23 @@ int main() {
         assert(migrate_shelves({}, dir.path()).size() == ShelfBar::defaults().size() - 1);
         assert(file.remove());
     }
+    // Later buttons: a shelf as it was before them takes them, a changed one stays as it is.
+    const auto now = ShelfBar::defaults();
+    assert(add_later_buttons(now) == now);
+    auto rigging = [&](const QJsonArray& tabs) {
+        for (const QJsonValue& v : tabs)
+            if (v["name"] == "Rigging") return v.toObject();
+        return QJsonObject();
+    };
+    auto before = rigging(now);
+    auto items = before["items"].toArray();
+    for (int i = items.size() - 1; i >= 0; --i)
+        if (items.at(i)["command"] == "QuickRigEditor;") items.removeAt(i);
+    before["items"] = items;
+    assert(before != rigging(now));
+    assert(add_later_buttons({before}).first() == rigging(now));
+    auto changed = before;
+    items.removeLast();
+    changed["items"] = items;
+    assert(add_later_buttons({changed}).first() == changed);
 }

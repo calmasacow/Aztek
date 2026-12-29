@@ -2,21 +2,12 @@
 // kept as the last 3D paint context, the selected object is restored, and the property window opens when asked.
 proc string art3dPaintMakeTool(string $toolName)
 {
-	// The host has no art3dPaintCtx: the tool name is kept here and the context is made only when a host provides
-	// the command, so no settings are remembered for a context that does not exist.
-	string $madeKey = "art3dPaintContextMade_" + $toolName;
-	int $there = 0;
-	if (`optionVar -exists $madeKey`)
-		catchQuiet($there = `optionVar -query $madeKey`);
-	if (!$there) {
-		optionVar -intValue $madeKey 1;
-		if (`exists art3dPaintCtx`) {
-			string $made = "";
-			catchQuiet($made = `art3dPaintCtx $toolName`);
-			if ($made != "")
-				catchQuiet(`rememberCtxSettings $made`);
-		}
+	// art3dPaintContext is there from the start; another name is made the first time it is asked for.
+	if (!`art3dPaintCtx -exists $toolName`) {
+		string $made = `art3dPaintCtx $toolName`;
+		catchQuiet(`rememberCtxSettings $made`);
 	}
+	optionVar -intValue ("art3dPaintContextMade_" + $toolName) 1;
 	optionVar -stringValue art3dPaintLastTool $toolName;
 	catchQuiet(`setToolTo $toolName`);
 	return $toolName;

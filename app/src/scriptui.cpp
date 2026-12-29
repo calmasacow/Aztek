@@ -9,6 +9,7 @@
 #include "grapheditor.h"
 #include "dopesheet.h"
 #include "nodeeditor.h"
+#include "poseeditor.h"
 #include "shapeeditor.h"
 #include "editors.h"
 #include "uveditor.h"
@@ -2668,18 +2669,9 @@ void ScriptUi::build_control(Item* it, const QJsonObject& props) {
         u->refresh();
         it->w = u;
     } else if (k == "poseEditor") {
-        auto* l = new QListWidget();
-        l->setMinimumSize(160, 80);
-        auto update = [l] {
-            QStringList names;
-            for (const QJsonValue& v : ask("ls", QJsonObject{{"type", "poseInterpolator"}}).toArray()) names << v.toString();
-            if (names.isEmpty()) names << "No pose interpolators in the scene.";
-            l->clear();
-            l->addItems(names);
-        };
-        update();
-        connect(Host::get(), &Host::sceneChanged, l, update);
-        it->w = l;
+        auto* p = new PoseEditor();
+        p->setMinimumSize(200, 120);
+        it->w = p;
     } else if (k == "preloadRefEd") {
         // The file being opened and the references under it; ticked ones load. Picking one sets -selectFileNode.
         auto* t = new QTreeWidget();

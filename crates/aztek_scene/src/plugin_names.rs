@@ -38,6 +38,7 @@ pub const PLUGINS: &[PluginName] = &[
     PluginName { aztek: "fbx", reference: &["fbxmaya"], node_types: &[], prefixes: &[] },
     PluginName { aztek: "aztekPoseInterpolator", reference: &["poseInterpolator"], node_types: &["poseInterpolator"], prefixes: &[] },
     PluginName { aztek: "aztekCurveWarp", reference: &["curveWarp"], node_types: &["curveWarp"], prefixes: &[] },
+    PluginName { aztek: "aztekType", reference: &["Type"], node_types: &["type", "typeExtrude", "svgToPoly"], prefixes: &[] },
     PluginName { aztek: "aztekSweep", reference: &["sweep"], node_types: &["sweepMeshCreator"], prefixes: &[] },
     PluginName { aztek: "aztekBookmarks", reference: &["timeSliderBookmark"], node_types: &["timeSliderBookmark"], prefixes: &[] },
     PluginName { aztek: "aztekNearestPoint", reference: &["nearestPointOnMesh"], node_types: &["nearestPointOnMesh"], prefixes: &[] },

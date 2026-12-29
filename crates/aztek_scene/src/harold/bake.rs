@@ -384,7 +384,7 @@ fn save_depth(path: &Path, rgba: &[u8], w: u32, h: u32, sixteen: bool) -> Result
     save(path, rgba, w, h)
 }
 
-fn save(path: &Path, rgba: &[u8], w: u32, h: u32) -> Result<(), String> {
+pub(crate) fn save(path: &Path, rgba: &[u8], w: u32, h: u32) -> Result<(), String> {
     if let Some(d) = path.parent() {
         let _ = std::fs::create_dir_all(d);
     }

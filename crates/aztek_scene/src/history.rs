@@ -1484,6 +1484,22 @@ pub fn register_tweak_type() {
 /// The polyTweak that point moves on mesh go into, made at the bottom of its chain when history is on and something
 /// procedural feeds the mesh; None when moves should go into the stored base instead.
 pub fn tweak_node(g: &mut Graph, mesh: NodeId) -> CmdResult<Option<NodeId>> {
+    if crate::deform_blend::editing_target(g, mesh) {
+        // A blend shape target sculpted through the base: the moves are made on the mesh as it is posed, after every
+        // deformer, and the target takes them when the edit ends.
+        let own = plug(mesh, MeshNode::IN_MESH);
+        if let Some(src) = g.source(&own) {
+            if g.node(src.node).is_some_and(|n| n.ty().name == TWEAK_TYPE) {
+                return Ok(Some(src.node));
+            }
+            let t = types::find(TWEAK_TYPE).unwrap();
+            let tw = g.create_node(&t, "", NO_NODE, true)?;
+            g.disconnect(&own);
+            g.connect(&src, &plug(tw, INPUT_POLYMESH), false)?;
+            g.connect(&plug(tw, OUTPUT), &own, false)?;
+            return Ok(Some(tw));
+        }
+    }
     // Symmetry pairs live on the stored mesh, which a tweak can't carry yet: those moves bake.
     if !can_record(g, mesh) || crate::mesh_nodes::symmetry_spec(g, mesh).is_some() {
         return Ok(None);

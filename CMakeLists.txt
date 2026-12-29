@@ -122,10 +122,13 @@ add_executable(aztek WIN32
   app/src/rendernodes.cpp
   app/src/hypershade.cpp
   app/src/toolsettings.cpp
+  app/src/brushsettings.cpp
   app/src/dopesheet.cpp
   app/src/dopesheet_icons.cpp
   app/src/traxeditor.cpp
   app/src/nodeeditor.cpp
+  app/src/poseeditor.cpp
+  app/src/quickrig.cpp
   app/src/shapeeditor.cpp
   app/src/relationship.cpp
   app/src/welcome.cpp

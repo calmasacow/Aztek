@@ -430,6 +430,14 @@ pub enum Tool {
     CutSew,
     CurvePencil,
     Trim,
+    /// Curve Editing and Surface Editing: a manipulator on a point of the curve or surface and its tangents.
+    NurbsEdit,
+    /// Sculpt Geometry: the putty brush on meshes and NURBS surfaces.
+    Putty,
+    /// 3D Paint: a brush into the file textures of the surface's material.
+    Paint3d,
+    /// Paint Hair Follicles.
+    Follicles,
     /// Drag a free-form outline; what's inside is selected.
     Lasso,
     /// Drag a brush over components to select them.
@@ -860,6 +868,9 @@ pub struct Viewport {
     /// What the modelling tools draw over the scene, world space.
     pub tool_lines: Vec<(DVec3, DVec3, [u8; 4])>,
     pub tool_points: Vec<(DVec3, [u8; 4])>,
+    /// The Curve Editing and Surface Editing tools: the point being edited, and how long its tangents are drawn.
+    pub nurbs_pick: Option<crate::tools_nurbs::NurbsPick>,
+    pub nurbs_tangent_size: f64,
     /// Words beside a world point, as the Multi-Cut Tool's percentage along the edge (#340).
     pub tool_texts: Vec<(DVec3, String, [u8; 4])>,
     /// What CreateRound makes: polySphere, polyCylinder, polyCone or polyTorus.
@@ -958,6 +969,8 @@ impl Viewport {
             joint_selection: false,
             tool_lines: Vec::new(),
             tool_points: Vec::new(),
+            nurbs_pick: None,
+            nurbs_tangent_size: 1.0,
             tool_texts: Vec::new(),
             node_lines: Vec::new(),
             round_kind: String::new(),
@@ -2119,6 +2132,9 @@ impl Viewport {
         self.draw_node_lines(gpu, r);
         self.draw_brush(gpu, r, s);
         self.draw_curve_tool(gpu, r, scale);
+        if self.tool == Tool::NurbsEdit {
+            self.nurbs_overlay(&s.graph);
+        }
         self.draw_tool_overlay(gpu, r, scale);
     }
 
@@ -2544,6 +2560,9 @@ impl Viewport {
             Tool::PaintSkin => s.paint_ctx.radius,
             Tool::PaintAttr => s.attr_ctx.paint.radius,
             Tool::Sculpt => s.sculpt_ctx.size,
+            Tool::Putty => s.putty.radius,
+            Tool::Paint3d => s.paint3d.radius,
+            Tool::Follicles => s.follicle_paint.radius,
             Tool::Groom => aztek_scene::xjen::groom::ctx().lock().unwrap().size * self.cam.units_per_px_at(c, self.rect[3], self.aspect()),
             _ => return,
         };
@@ -2572,10 +2591,15 @@ impl Viewport {
     pub fn brush_hit(&mut self, s: &Session, items: &[DrawItem], px: DVec2) -> Option<(usize, DVec3, DVec3)> {
         let g = &s.graph;
         let sel = g.selection();
-        let any = self.tool == Tool::Sculpt;
+        let any = matches!(self.tool, Tool::Sculpt | Tool::Putty | Tool::Paint3d | Tool::Follicles);
         // Grooming: the meshes the descriptions selected (or any, with none selected) grow on.
-        let groomed: Vec<aztek_scene::plug::NodeId> = if self.tool == Tool::Groom { aztek_scene::xjen::brush_meshes(g) } else { Vec::new() };
-        let picked: Vec<usize> = (0..items.len()).filter(|&i| if self.tool == Tool::Groom { groomed.contains(&items[i].shape) } else { (sel.contains(&items[i].xf) || sel.contains(&items[i].shape)) && (any || if self.tool == Tool::PaintAttr { aztek_scene::deform_paint::current(s, items[i].shape).is_some() } else { aztek_scene::skin::skin_of(g, items[i].shape).is_some() }) }).collect();
+        // Follicles: the surfaces the selected hair systems grow on too.
+        let groomed: Vec<aztek_scene::plug::NodeId> = match self.tool {
+            Tool::Groom => aztek_scene::xjen::brush_meshes(g),
+            Tool::Follicles => aztek_scene::hair_paint::targets(s),
+            _ => Vec::new(),
+        };
+        let picked: Vec<usize> = (0..items.len()).filter(|&i| if matches!(self.tool, Tool::Groom | Tool::Follicles) { groomed.contains(&items[i].shape) } else { (sel.contains(&items[i].xf) || sel.contains(&items[i].shape)) && (any || if self.tool == Tool::PaintAttr { aztek_scene::deform_paint::current(s, items[i].shape).is_some() } else { aztek_scene::skin::skin_of(g, items[i].shape).is_some() }) }).collect();
         let list: Vec<DrawItem> = picked
             .iter()
             .map(|&i| DrawItem { shape: items[i].shape, xf: items[i].xf, world: items[i].world, mesh: items[i].mesh.clone(), smooth: 0 })
@@ -3909,7 +3933,7 @@ impl Viewport {
     }
 
     /// World units per pixel at a point.
-    fn units_per_px(&self, at: DVec3) -> f64 {
+    pub(crate) fn units_per_px(&self, at: DVec3) -> f64 {
         self.cam.units_per_px_at(at, self.rect[3], self.aspect())
     }
 
@@ -4361,7 +4385,7 @@ impl Viewport {
         self.plane_hit(anchor, normal, px).map(|p| (p, normal))
     }
 
-    fn plane_hit(&self, pivot: DVec3, n: DVec3, px: DVec2) -> Option<DVec3> {
+    pub(crate) fn plane_hit(&self, pivot: DVec3, n: DVec3, px: DVec2) -> Option<DVec3> {
         let (o, d) = self.cam.ray(px, self.size());
         let den = d.dot(n);
         if den.abs() < 1e-6 {

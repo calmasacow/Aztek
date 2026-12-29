@@ -16,7 +16,7 @@ use serde_json::{json, Value};
 use crate::attr_defs::float_attr_short;
 use crate::deform::{self, data_attr, matrix_in};
 use crate::deform_lattice::{self, grid_of, DLM, DLP};
-use crate::graph::{Graph, SelectMode};
+use crate::graph::Graph;
 use crate::ref_core::f;
 use crate::node::{types, vec3_attr, NodeData};
 use crate::plug::{flags, AttrDef, NodeId, PlugRef, PlugType, PlugValue, NO_NODE};
@@ -786,39 +786,6 @@ fn world_points(g: &mut Graph, meshes: &[NodeId]) -> Vec<DVec3> {
     out
 }
 
-/// A chain along the bounds' longest axis, through the middle of evenly spaced slices of the points.
-fn medial_chain(points: &[DVec3], count: usize) -> Vec<DVec3> {
-    let (mut lo, mut hi) = (DVec3::splat(f64::MAX), DVec3::splat(f64::MIN));
-    for p in points {
-        lo = lo.min(*p);
-        hi = hi.max(*p);
-    }
-    let size = hi - lo;
-    let axis = if size.y >= size.x && size.y >= size.z {
-        1
-    } else if size.x >= size.z {
-        0
-    } else {
-        2
-    };
-    let (start, length) = (lo[axis], size[axis].max(1e-9));
-    let mut sums = vec![(DVec3::ZERO, 0usize); count];
-    for p in points {
-        let k = (((p[axis] - start) / length * count as f64) as usize).min(count - 1);
-        sums[k].0 += *p;
-        sums[k].1 += 1;
-    }
-    let middle = (lo + hi) * 0.5;
-    (0..count)
-        .map(|k| {
-            let at = start + length * k as f64 / (count - 1).max(1) as f64;
-            let mut q = if sums[k].1 > 0 { sums[k].0 / sums[k].1 as f64 } else { middle };
-            q[axis] = at;
-            q
-        })
-        .collect()
-}
-
 fn skeleton_embed(s: &mut Session, a: &Args) -> CmdResult {
     let nodes = picked(s, a, "skeletonEmbed")?;
     let g = &mut s.graph;
@@ -849,19 +816,9 @@ fn skeleton_embed(s: &mut Session, a: &Args) -> CmdResult {
         }
         return Ok(json!({"points": points.iter().map(|p| p.to_array()).collect::<Vec<_>>(), "faces": faces}));
     }
-    let count = a.int("jointCount", 5).clamp(2, 64) as usize;
-    let chain = medial_chain(&points, count);
-    if a.bool("query") {
-        return Ok(json!(chain.iter().map(|p| p.to_array()).collect::<Vec<_>>()));
-    }
-    let keep: Vec<NodeId> = s.graph.selection().to_vec();
-    s.graph.select(&[], SelectMode::Replace);
-    let mut out = Vec::new();
-    for p in &chain {
-        out.push(s.run("joint", json!({"position": p.to_array()}))?);
-    }
-    s.graph.select(&keep, SelectMode::Replace);
-    Ok(Value::Array(out))
+    let p = crate::quick_rig::places(g, &meshes, a.int("segmentationMethod", 3), a.int("segmentationResolution", 256), crate::world::up_z())?;
+    let joints: serde_json::Map<String, Value> = p.into_iter().map(|(k, v)| (k, json!(v.to_array()))).collect();
+    Ok(json!(json!({"joints": joints}).to_string()))
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -1181,14 +1138,13 @@ pub fn register(c: &mut Commands<Session>) {
     c.register(
         q_flags(Cmd::new(
             "skeletonEmbed",
-            "Fit a joint chain inside meshes: a plain heuristic, a straight run along the bounds' longest axis through the middle of each slice of points. The reference embeds a whole skeleton from a voxel segmentation; -sm and -sr are accepted and change nothing. -jc is this command's own: how many joints (5). Returns the joints; -q the positions; -q -mm the merged mesh as points and faces.",
+            "Finds where a humanoid's joints go inside its meshes, standing up with its arms out or down. Returns JSON text: joints, each a name (hips, back, shoulders, neck, head, left_shoulder, left_elbow ...) and its place in the world. Makes no joints: Quick Rig does, from these. -q -mm gives the meshes merged, as points and faces.",
             skeleton_embed,
         ))
         .positional("meshes (the selection when none)")
         .flag(f("mergedMesh", "mm", B, "With -q: the meshes merged."))
-        .flag(f("segmentationMethod", "sm", I, "Accepted for existing scripts; has no effect."))
-        .flag(f("segmentationResolution", "sr", I, "Accepted for existing scripts; has no effect."))
-        .flag(f("jointCount", "jc", I, "How many joints.")),
+        .flag(f("segmentationMethod", "sm", I, "How inside is told from outside: 0 for a closed mesh, 1 one with parts inside, 2 one with gaps, 3 any (the default), 99 not at all, for average proportions in the bounds."))
+        .flag(f("segmentationResolution", "sr", I, "Voxels along the longest side, 32 to 512 (256).")),
     );
     let mut ch = q_flags(Cmd::new(
         "characterize",

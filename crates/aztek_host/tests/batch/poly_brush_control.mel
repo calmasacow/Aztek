@@ -112,7 +112,7 @@ pbColorPaint 0;
 if (!`artAttrPaintVertexCtx -exists pbVertexColorContext`)
     error "the vertex colour tool should be entered through its context.";
 pbSculpt 0;
-if (!`optionVar -exists meshSculptToolSettings`)
+if (`currentCtx` != "artPuttyContext")
     error "the sculpting brush should be set up.";
 pb3dPaint 0;
 pb3dPaint 1;

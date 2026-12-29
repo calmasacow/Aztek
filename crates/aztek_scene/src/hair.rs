@@ -298,7 +298,7 @@ fn unique(g: &Graph, base: &str) -> String {
 }
 
 /// The hair system shape named or selected, if any.
-fn hair_shape_of(g: &Graph, id: NodeId) -> Option<NodeId> {
+pub(crate) fn hair_shape_of(g: &Graph, id: NodeId) -> Option<NodeId> {
     if g.node(id).is_some_and(|n| n.ty().name == HAIR_SYSTEM) {
         return Some(id);
     }
@@ -341,8 +341,15 @@ fn make_curves_dynamic(s: &mut Session, a: &Args) -> CmdResult {
     r
 }
 
+/// A hair to plant: a straight start curve of so many points and length, and the simulation method when it isn't dynamic.
+pub(crate) struct Hair {
+    pub points: usize,
+    pub length: f64,
+    pub how: Option<i64>,
+}
+
 /// A hair system being filled: its shape, the groups its follicles and output curves go in, and its next free strand.
-struct System {
+pub(crate) struct System {
     shape: String,
     follicles: String,
     outputs: String,
@@ -351,7 +358,7 @@ struct System {
 
 impl System {
     /// The system given, or a new one.
-    fn open(s: &mut Session, system: Option<NodeId>) -> CmdResult<System> {
+    pub(crate) fn open(s: &mut Session, system: Option<NodeId>) -> CmdResult<System> {
         let (hs_shape, hs_name) = match system {
             Some(h) => {
                 let t = crate::dag::transform_of(&s.graph, h);
@@ -385,6 +392,33 @@ impl System {
         let ft = first_name(&run(s, "createNode", json!({"args": ["transform"], "name": fname, "parent": self.follicles}))?);
         let fs = first_name(&run(s, "createNode", json!({"args": [crate::nurbs_nodes::FOLLICLE], "name": fname.replace("follicle", "follicleShape"), "parent": ft}))?);
         Ok((ft, fs))
+    }
+
+    /// A follicle at a UV of a mesh or surface with a hair standing on it. Returns its shape.
+    pub(crate) fn plant(&mut self, s: &mut Session, skin: NodeId, u: f64, v: f64, h: &Hair) -> CmdResult<String> {
+        let path = s.graph.path(skin);
+        let plugs = if crate::surfaces::is_surface(&s.graph, skin) { ("local", "inputSurface") } else { ("outMesh", "inputMesh") };
+        let (ft, fs) = self.follicle(s)?;
+        run(s, "setAttr", json!({"args": [format!("{fs}.parameterU"), u]}))?;
+        run(s, "setAttr", json!({"args": [format!("{fs}.parameterV"), v]}))?;
+        for (from, to) in [
+            (format!("{path}.{}", plugs.0), format!("{fs}.{}", plugs.1)),
+            (format!("{path}.worldMatrix"), format!("{fs}.inputWorldMatrix")),
+            (format!("{fs}.outTranslate"), format!("{ft}.translate")),
+            (format!("{fs}.outRotate"), format!("{ft}.rotate")),
+        ] {
+            run(s, "connectAttr", json!({"args": [from, to]}))?;
+        }
+        let cvs: Vec<[f64; 3]> = (0..h.points).map(|k| [0.0, 0.0, h.length * k as f64 / (h.points - 1) as f64]).collect();
+        let curve = first_name(&run(s, "curve", json!({"degree": if h.points > 3 { 3 } else { 1 }, "point": cvs}))?);
+        let curve = first_name(&run(s, "parent", json!({"args": [curve, ft], "relative": true}))?);
+        let Some(shape) = s.graph.find(&curve)?.and_then(|id| curves::as_curve(&s.graph, id)) else { fail!("Create Hair: the start curve went") };
+        let shape = s.graph.path(shape);
+        self.attach(s, &fs, &shape)?;
+        if let Some(how) = h.how {
+            run(s, "setAttr", json!({"args": [format!("{fs}.simulationMethod"), how]}))?;
+        }
+        Ok(fs)
     }
 
     /// Joins a follicle and its start curve to the system, and makes the curve that shows the strand as it moves.
@@ -453,10 +487,7 @@ fn create_hair(s: &mut Session, a: &Args) -> CmdResult {
         let mut hair = System::open(s, system)?;
         let mut made = 0;
         for skin in skins {
-            let (path, plugs) = match skin {
-                Skin::Mesh(m) => (s.graph.path(m), ("outMesh", "inputMesh")),
-                Skin::Surface(m) => (s.graph.path(m), ("local", "inputSurface")),
-            };
+            let (Skin::Mesh(id) | Skin::Surface(id)) = skin;
             let mesh = match skin {
                 Skin::Mesh(m) => crate::components::mesh_of(&mut s.graph, m),
                 Skin::Surface(_) => None,
@@ -474,29 +505,10 @@ fn create_hair(s: &mut Session, a: &Args) -> CmdResult {
                             continue;
                         }
                     }
-                    let (ft, fs) = hair.follicle(s)?;
-                    run(s, "setAttr", json!({"args": [format!("{fs}.parameterU"), u]}))?;
-                    run(s, "setAttr", json!({"args": [format!("{fs}.parameterV"), v]}))?;
-                    for (from, to) in [
-                        (format!("{path}.{}", plugs.0), format!("{fs}.{}", plugs.1)),
-                        (format!("{path}.worldMatrix"), format!("{fs}.inputWorldMatrix")),
-                        (format!("{fs}.outTranslate"), format!("{ft}.translate")),
-                        (format!("{fs}.outRotate"), format!("{ft}.rotate")),
-                    ] {
-                        run(s, "connectAttr", json!({"args": [from, to]}))?;
-                    }
                     let tall = length * (1.0 - random * 0.5 * scatter(seed + 2));
-                    let cvs: Vec<[f64; 3]> = (0..points).map(|k| [0.0, 0.0, tall * k as f64 / (points - 1) as f64]).collect();
-                    let curve = first_name(&run(s, "curve", json!({"degree": if points > 3 { 3 } else { 1 }, "point": cvs}))?);
-                    let curve = first_name(&run(s, "parent", json!({"args": [curve, ft], "relative": true}))?);
-                    let Some(shape) = s.graph.find(&curve)?.and_then(|id| curves::as_curve(&s.graph, id)) else { fail!("createHairSystem: the start curve went") };
-                    let shape = s.graph.path(shape);
-                    hair.attach(s, &fs, &shape)?;
                     // Static hair holds its start curve; of a passive fill, one follicle in so many is dynamic.
                     let how = if still { Some(0) } else if passive > 0 && made % (passive + 1) != 0 { Some(1) } else { None };
-                    if let Some(how) = how {
-                        run(s, "setAttr", json!({"args": [format!("{fs}.simulationMethod"), how]}))?;
-                    }
+                    hair.plant(s, id, u, v, &Hair { points, length: tall, how })?;
                     made += 1;
                 }
             }

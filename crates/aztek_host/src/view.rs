@@ -1706,6 +1706,11 @@ impl View {
                     }
                 }
                 // B held: the drag sizes soft select's falloff.
+                if let (true, 1, Some(r)) = (self.brush_adjust, button, crate::tools::brush_radius(core, self.vp.tool)) {
+                    self.brush_drag = Some((px, *r));
+                    self.brush_dragged = true;
+                    return true;
+                }
                 if self.brush_adjust && (button == 1 || button == 2) && !matches!(self.vp.tool, Tool::Sculpt | Tool::PaintSkin | Tool::Groom) {
                     self.soft_drag = Some((px, aztek_scene::soft_select::state().1));
                     self.soft_cursor = Some(px);
@@ -2040,7 +2045,7 @@ impl View {
                     self.prim_preview();
                     return true;
                 }
-                if self.brush_adjust && self.soft_drag.is_none() && !matches!(self.vp.tool, Tool::Sculpt | Tool::PaintSkin | Tool::PaintAttr | Tool::Groom) {
+                if self.brush_adjust && self.soft_drag.is_none() && !matches!(self.vp.tool, Tool::Sculpt | Tool::PaintSkin | Tool::PaintAttr | Tool::Groom | Tool::Putty | Tool::Paint3d | Tool::Follicles) {
                     self.soft_cursor = Some(px);
                     if buttons == 0 {
                         return true;
@@ -2076,7 +2081,10 @@ impl View {
                 if let Some((start, radius)) = self.brush_drag {
                     let upp = self.vp.cam.units_per_px_at(self.vp.brush.map(|b| b.0).unwrap_or(self.vp.cam.coi), self.vp.rect[3], self.vp.aspect());
                     let next = (radius + (px.x - start.x) * upp).max(1e-3);
-                    if self.vp.tool == Tool::Sculpt {
+                    if let Some(r) = crate::tools::brush_radius(core, self.vp.tool) {
+                        *r = next;
+                        core.version += 1;
+                    } else if self.vp.tool == Tool::Sculpt {
                         core.s.sculpt_ctx.size = next;
                         core.version += 1;
                     } else if self.vp.tool == Tool::PaintAttr {
@@ -2598,6 +2606,7 @@ impl View {
         match key {
             "tool" => {
                 self.ts = Default::default();
+                self.vp.nurbs_pick = None;
                 self.bezier.clear();
                 self.bezier_drag = false;
                 self.prim = None;
@@ -2644,6 +2653,14 @@ impl View {
                     "cutSewUv" => Tool::CutSew,
                     "curvePencil" => Tool::CurvePencil,
                     "trim" => Tool::Trim,
+                    "putty" => Tool::Putty,
+                    "paint3d" => Tool::Paint3d,
+                    "follicles" => Tool::Follicles,
+                    "curveEdit" => Tool::NurbsEdit,
+                    "surfaceEdit" => {
+                        self.ts.nurbs_surface = true;
+                        Tool::NurbsEdit
+                    }
                     "camBoxDolly" => Tool::CamBoxDolly,
                     "camWalk" => Tool::CamWalk,
                     "modelTime" => Tool::ModelTime,
@@ -2844,6 +2861,7 @@ impl View {
                 let g = v.as_f64().unwrap_or(0.36) as f32;
                 self.background = [g, g, g, 1.0];
             }
+            "nurbsTangentSize" => self.vp.nurbs_tangent_size = v.as_f64().unwrap_or(1.0).clamp(0.01, 100.0),
             "parity" => self.parity = v.as_bool().unwrap_or(false),
             "manipSize" => self.vp.manip_scale = v.as_f64().unwrap_or(1.0),
             "axisOrientation" => self.vp.axis_mode = v.as_str().unwrap_or("world").to_string(),

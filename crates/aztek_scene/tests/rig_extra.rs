@@ -109,19 +109,15 @@ fn combination_shape_drives_its_target() {
 }
 
 #[test]
-fn skeleton_embed_follows_the_long_axis() {
+fn skeleton_embed_gives_places_as_json() {
     let mut s = Session::new();
     run(&mut s, "polyCube", json!({"width": 1.0, "height": 10.0, "depth": 1.0, "subdivisionsHeight": 10, "name": "body"}));
-    let q = run(&mut s, "skeletonEmbed", json!({"args": ["body"], "query": true}));
-    let q = q.as_array().unwrap();
-    assert_eq!(q.len(), 5);
-    assert!((q[0][1].as_f64().unwrap() + 5.0).abs() < 1e-6 && (q[4][1].as_f64().unwrap() - 5.0).abs() < 1e-6);
-    assert!(q[2][0].as_f64().unwrap().abs() < 1e-6);
+    let q = run(&mut s, "skeletonEmbed", json!({"args": ["body"], "segmentationMethod": 99}));
+    let q: serde_json::Value = serde_json::from_str(q.as_str().unwrap()).unwrap();
+    let y = |n: &str| q["joints"][n][1].as_f64().unwrap();
+    assert!(y("head") > y("hips") && y("hips") > y("left_knee") && y("left_knee") > y("left_foot"));
     let merged = run(&mut s, "skeletonEmbed", json!({"args": ["body"], "query": true, "mergedMesh": true}));
     assert!(merged["faces"].as_array().unwrap().len() > 6);
-    let made = run(&mut s, "skeletonEmbed", json!({"args": ["body"], "jointCount": 3}));
-    assert_eq!(made.as_array().unwrap().len(), 3);
-    assert_eq!(run(&mut s, "objectType", json!({"args": ["joint1"]})), json!("joint"));
 }
 
 #[test]
