@@ -1505,3 +1505,30 @@ fn key_sync_copies_only_selected_times_from_target_curves() {
     s.undo();
     assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.ty", "timeChange")), vec![1., 6., 10.]);
 }
+
+#[test]
+fn resample_skips_curves_without_selected_keys() {
+    let mut s = Session::new();
+    cube(&mut s);
+    let times: Vec<f64> = (1..=9).map(f64::from).collect();
+    for &t in &times {
+        for plug in ["pCube1.tx", "pCube1.ty"] {
+            key(&mut s, plug, t, t);
+        }
+    }
+    run(&mut s, "selectKey", json!({"args": ["pCube1.tx"], "time": "3:7"}));
+    let args = json!({"args": ["pCube1"], "filter": "resample", "period": 1.0 / 12.0,
+        "selectedKeys": true, "startTime": 1, "endTime": 5});
+    let count = run(&mut s, "filterCurve", args.clone());
+    assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.tx", "timeChange")), vec![1., 2., 3., 5., 7., 8., 9.]);
+    assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.ty", "timeChange")), times);
+    assert_eq!(count, json!(1));
+    s.undo();
+    assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.tx", "timeChange")), times);
+
+    run(&mut s, "selectKey", json!({"clear": true}));
+    assert_eq!(run(&mut s, "filterCurve", args), json!(0));
+    for plug in ["pCube1.tx", "pCube1.ty"] {
+        assert_eq!(floats(&q(&mut s, "keyframe", plug, "timeChange")), times);
+    }
+}
