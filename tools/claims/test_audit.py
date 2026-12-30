@@ -145,5 +145,38 @@ class VerdictTests(unittest.TestCase):
         self.assertIn("pull request", result["reasons"][0])
 
 
+class StatusTests(unittest.TestCase):
+    def test_status_id_for_is_case_insensitive(self):
+        ids = {"Backlog": 2, "In progress": 4, "Done": 5}
+        self.assertEqual(audit.status_id_for("in progress", ids), 4)
+        self.assertEqual(audit.status_id_for(" BACKLOG ", ids), 2)
+
+    def test_unknown_status_lists_available(self):
+        with self.assertRaises(audit.GateError) as caught:
+            audit.status_id_for("In Review", {"Backlog": 2, "In progress": 4})
+        self.assertIn("Backlog", str(caught.exception))
+        self.assertIn("In progress", str(caught.exception))
+
+    def test_set_status_patches_status_id(self):
+        calls = []
+
+        class FakeClient:
+            def patch(self, path, payload):
+                calls.append((path, payload))
+                return {"status": {"id": payload["status_id"], "name": "In progress"}}
+
+        name = audit.Client.set_status(
+            FakeClient(), 1646, "In progress", {"Backlog": 2, "In progress": 4}
+        )
+        self.assertEqual(name, "In progress")
+        self.assertEqual(calls, [("/issues/1646", {"status_id": 4})])
+
+    def test_evaluate_carries_status(self):
+        raw = {**issue(), "status": {"id": 2, "name": "Backlog", "category": "backlog"}}
+        self.assertEqual(
+            audit.evaluate(raw, [], [], "DonnieAlex", NOW)["status"], "Backlog"
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

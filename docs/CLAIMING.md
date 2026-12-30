@@ -27,6 +27,15 @@ MEL parity, OpenMaya parity, bug fixes and documentation alike. `CONTRIBUTING.md
    writes `Claimed: <plan>` or `Claimed: taking over from @name, <plan>` for a lapsed claim, and leaves an
    issue we already claimed alone. Never post a `Claimed:` comment by hand.
 
+   It also moves each claimed issue's GitHub **status** out of `Backlog` to `In progress` (the default
+   `--status`), so an issue never sits in `Backlog` once work starts. Status ids are looked up per
+   repository from issues and `AZTEK_STATUS_ID_<NAME>` overrides (Aztek defaults: `Backlog` 2,
+   `In progress` 4, `Done` 5); an unknown status fails the gate before anything is posted. Use
+   `--status Backlog` when releasing a claim, `--status Done` when closing out, or `--no-status` to
+   leave the status untouched (`--status "To Do"` on release maps to the repository's unstarted status —
+   `Backlog` id 2 until a distinct `To Do` status is created, then discovered automatically).
+   `--dry-run` prints both the claim comment and the status change.
+
 3. Paste the audit table into the task notes and the handoff. A batch without that table is not allowed to
    start.
 
@@ -50,13 +59,14 @@ ask.
 
 ## Stopping
 
-Comment `Unclaimed: <reason>` on the issue and mark the work queued or blocked. The gate does not release a
-claim for you; that comment is what releases it.
+Comment `Unclaimed: <reason>` on the issue and set its status to `To Do` (or `Blocked`), e.g.
+`python3 tools/claims/claim.py <issue> --plan "..." --status "To Do"` for our own claim; the comment is
+what releases the claim, the gate does not.
 
 ## Pull requests
 
 Open a draft pull request with `Fixes #N` as soon as the first commit exists, and push to it as the work
-grows. Mark it ready when the tests pass. The merge closes the issue.
+grows. Mark it ready when the tests pass. The merge closes the issue and sets its status to `Done`.
 
 ## The gate itself
 

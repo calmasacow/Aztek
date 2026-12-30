@@ -105,14 +105,14 @@ class Client:
                 raise GateError(f"{url}: {error}") from error
         raise GateError(f"{url}: retries exhausted")
 
-    def post(self, path: str, payload: dict[str, Any]) -> Any:
+    def _write(self, method: str, path: str, payload: dict[str, Any]) -> Any:
         url = path if path.startswith("https://") else self.base + path
         data = json.dumps(payload).encode()
         headers = dict(self.headers)
         headers["Content-Type"] = "application/json"
         for attempt in range(4):
             try:
-                request = urllib.request.Request(url, data=data, headers=headers, method="POST")
+                request = urllib.request.Request(url, data=data, headers=headers, method=method)
                 with urllib.request.urlopen(request) as response:
                     return json.load(response)
             except urllib.error.HTTPError as error:
@@ -127,6 +127,40 @@ class Client:
                     continue
                 raise GateError(f"{url}: {error}") from error
         raise GateError(f"{url}: retries exhausted")
+
+    def post(self, path: str, payload: dict[str, Any]) -> Any:
+        return self._write("POST", path, payload)
+
+    def patch(self, path: str, payload: dict[str, Any]) -> Any:
+        return self._write("PATCH", path, payload)
+
+    def status_ids(self) -> dict[str, int]:
+        """Map this repository's issue status names to their numeric status_id.
+
+        GitHub's REST API has no endpoint for the available issue statuses; discover
+        them from issues and pull requests in the repo, with defaults for Aztek and
+        ``AZTEK_STATUS_ID_<NAME>`` overrides for other repositories.
+        """
+        ids: dict[str, int] = {
+            "Backlog": 2,
+            "To Do": 2,  # alias for the unstarted status until a distinct To Do status exists
+            "In progress": 4,
+            "Done": 5,
+        }
+        for name, value in os.environ.items():
+            if name.startswith("AZTEK_STATUS_ID_") and value.isdigit():
+                ids[name[len("AZTEK_STATUS_ID_"):].replace("_", " ")] = int(value)
+        for item in self.pages("/issues", {"state": "all"}):
+            status = item.get("status") or {}
+            if status.get("name") and isinstance(status.get("id"), int):
+                ids[status["name"]] = status["id"]
+        return ids
+
+    def set_status(self, number: int, name: str, ids: dict[str, int]) -> str:
+        """Set an issue's GitHub status by name; return the status actually set."""
+        status_id = status_id_for(name, ids)
+        issue = self.patch(f"/issues/{number}", {"status_id": status_id})
+        return (issue.get("status") or {}).get("name", name)
 
     def pages(self, path: str, params: dict[str, Any] | None = None) -> list[Any]:
         items: list[Any] = []
@@ -144,6 +178,17 @@ class Client:
 
     def me(self) -> str:
         return self.get("https://api.github.com/user")["login"]
+
+
+def status_id_for(name: str, ids: dict[str, int]) -> int:
+    """Resolve a status name to its repository-specific numeric status_id."""
+    wanted = name.strip().casefold()
+    for label, status_id in ids.items():
+        if label.casefold() == wanted:
+            return status_id
+    raise GateError(
+        f"unknown issue status {name!r}; available: {', '.join(sorted(ids))}"
+    )
 
 
 def parse_time(text: str) -> datetime:
@@ -246,6 +291,7 @@ def evaluate(
         "number": number,
         "title": issue.get("title", ""),
         "state": issue.get("state", ""),
+        "status": (issue.get("status") or {}).get("name", ""),
         "claim": claim,
         "ours": claim is not None and claim.user == me,
         "takeover": takeover,

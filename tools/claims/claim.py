@@ -5,7 +5,9 @@
 
 The audit in ``audit.py`` runs first. If any issue fails, nothing is claimed
 unless ``--partial`` is given. A lapsed claim is taken over with the wording
-``docs/CLAIMING.md`` requires. An issue we already claimed is left alone.
+``docs/CLAIMING.md`` requires. An issue we already claimed is left alone, apart
+from syncing its status. Each claimed issue's GitHub status is moved out of
+``Backlog`` to ``In progress`` (or ``--status``) unless ``--no-status`` is given.
 """
 
 from __future__ import annotations
@@ -27,6 +29,16 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="claim the passing issues even when another one fails",
     )
+    parser.add_argument(
+        "--status",
+        default="In progress",
+        help="GitHub issue status to set on claimed issues (default: In progress; To Do on Unclaimed, Done on merge)",
+    )
+    parser.add_argument(
+        "--no-status",
+        action="store_true",
+        help="leave the GitHub issue status untouched",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -46,23 +58,64 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     api = audit.Client(args.repo, audit.token())
+    ids: dict[str, int] = {}
+    if not args.no_status:
+        try:
+            ids = api.status_ids()
+            audit.status_id_for(args.status, ids)
+        except audit.GateError as error:
+            print(f"claim gate: {error}", file=sys.stderr)
+            return 2
+
     exit_code = 0
     for result in results:
         if result["verdict"] != "PASS":
             exit_code = 1
             continue
-        if result["ours"]:
-            print(f"#{result['number']}: already claimed by us, left alone")
-            continue
-        if result["takeover"]:
-            body = f"Claimed: taking over from @{result['claim'].user}, {args.plan}"
-        else:
-            body = f"Claimed: {args.plan}"
+        number = result["number"]
+        ours = result["ours"]
+        status_now = result.get("status", "")
+        wants_status = (
+            not args.no_status
+            and status_now.casefold() != args.status.strip().casefold()
+        )
         if args.dry_run:
-            print(f"#{result['number']}: would post: {body}")
+            if ours:
+                print(f"#{number}: already claimed by us, left alone")
+            else:
+                body = (
+                    f"Claimed: taking over from @{result['claim'].user}, {args.plan}"
+                    if result["takeover"]
+                    else f"Claimed: {args.plan}"
+                )
+                print(f"#{number}: would post: {body}")
+            if wants_status:
+                print(f"#{number}: would set status: {status_now or '-'} -> {args.status}")
             continue
-        comment = api.post(f"/issues/{result['number']}/comments", {"body": body})
-        print(f"#{result['number']}: {comment['html_url']}")
+
+        if not ours:
+            body = (
+                f"Claimed: taking over from @{result['claim'].user}, {args.plan}"
+                if result["takeover"]
+                else f"Claimed: {args.plan}"
+            )
+            try:
+                comment = api.post(f"/issues/{number}/comments", {"body": body})
+                print(f"#{number}: {comment['html_url']}")
+            except audit.GateError as error:
+                print(f"claim gate: #{number}: {error}", file=sys.stderr)
+                exit_code = 1
+                continue
+
+        if wants_status:
+            try:
+                actual = api.set_status(number, args.status, ids)
+                print(f"#{number}: status {status_now or '-'} -> {actual}")
+            except audit.GateError as error:
+                print(f"claim gate: #{number}: {error}", file=sys.stderr)
+                exit_code = 1
+        elif ours:
+            print(f"#{number}: already claimed by us, left alone")
     return exit_code
 
 
