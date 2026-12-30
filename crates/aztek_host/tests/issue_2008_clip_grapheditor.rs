@@ -328,3 +328,25 @@ fn clip_clipboard_uses_canonical_curve_identity_for_cross_editor_paste() {
     assert_eq!(cut, json!(1));
     assert_eq!(c.s.key_clipboard.entries[0].curve, curve_id);
 }
+
+#[test]
+fn cache_channel_first_key_is_shared_by_graph_and_dope_sheet() {
+    let mut c = Core::new();
+    c.exec("createNode", json!({"args":["network"], "name":"sim"})).unwrap();
+    c.exec("addAttr", json!({"args":["sim"],"longName":"intensity","attributeType":"double","keyable":true})).unwrap();
+    c.exec("setAttr", json!({"args":["sim.intensity",3.0]})).unwrap();
+    c.exec("clip", json!({"cache":"sim","name":"take","startTime":1,"endTime":11})).unwrap();
+    select_clips(&mut c, &[("simCache","take")]);
+    let curve = first_curve(&mut c, "1:11:1");
+    assert_eq!(curve["keys"], json!([]));
+    c.exec("setKeyframe", json!({"args":[curve["curve"]],"time":6,"insert":true})).unwrap();
+    assert_eq!(first_curve(&mut c, "1:11:1")["keys"][0][1], json!(3.0));
+    c.exec("setKeyframe", json!({"args":[curve["curve"]],"time":6,"value":7})).unwrap();
+    let selection = query::trax_selection(&c);
+    let dope = query::dope_clip_anim_curves(&c, &selection.to_string());
+    let channel = &dope["objects"][0]["curves"][0];
+    assert_eq!(channel["keys"][0][1], json!(7.0));
+    c.exec("clipKeys", json!({"keys":[[channel["curve"],0]], "delete":true})).unwrap();
+    assert_eq!(first_curve(&mut c, "1:11:1")["keys"], json!([]));
+    clear_clip_selection(&mut c);
+}

@@ -1716,6 +1716,46 @@ void TraxEditor::build_menus(QMenuBar* mb) {
 }
 
 void TraxEditor::add_clip_actions(QMenu* m) {
+    auto* channels = m->addMenu("Clip Channels");
+    connect(channels, &QMenu::aboutToShow, this, [this, channels] {
+        qDeleteAll(channels->findChildren<QMenu*>(QString(), Qt::FindDirectChildrenOnly));
+        channels->clear();
+        const TraxPick p = canvas_->pick();
+        if (!p.ok) {
+            channels->addAction("Select a clip")->setEnabled(false);
+            return;
+        }
+        const QJsonArray selected{QJsonObject{{"character", p.path}, {"clip", p.clip.name}}};
+        const auto curves = query("clipAnimCurves", QString::fromUtf8(QJsonDocument(selected).toJson(QJsonDocument::Compact))).toObject();
+        const double t = p.clip.sourceStart + (canvas_->time() - p.clip.start) / std::max(std::abs(p.clip.scale), 1e-6);
+        for (const auto& object : curves["objects"].toArray()) {
+            for (const QJsonValue curve : object.toObject()["curves"].toArray()) {
+                const QString id = curve["curve"].toString();
+                auto* menu = channels->addMenu(curve["plug"].toString());
+                menu->setEnabled(!curve["locked"].toBool());
+                const auto keys = curve["keys"].toArray();
+                auto set = [this, id, menu](double time, double value, const QString& label) {
+                    menu->addAction(label, [this, id, time, value] {
+                        bool ok;
+                        const double v = QInputDialog::getDouble(this, "Clip Key", QString("Value at source frame %1:").arg(time), value, -1e12, 1e12, 6, &ok);
+                        if (!ok) return;
+                        exec("clipKeys", QJsonObject{{"curves", QJsonArray{id}}, {"insert", true}, {"time", time}, {"value", v}});
+                        after_edit();
+                    });
+                };
+                set(t, ask("getAttr", QJsonObject{{"args", QJsonArray{curve["plug"]}}}).toDouble(), QString("Set Key at %1...").arg(t));
+                for (int i = 0; i < keys.size(); ++i) {
+                    const auto key = keys.at(i).toArray();
+                    const double time = key.at(0).toDouble();
+                    set(time, key.at(1).toDouble(), QString("Edit %1 (%2)...").arg(time).arg(key.at(1).toDouble()));
+                    menu->addAction(QString("Delete Key at %1").arg(time), [this, id, i] {
+                        exec("clipKeys", QJsonObject{{"keys", QJsonArray{QJsonArray{id, i}}}, {"delete", true}});
+                        after_edit();
+                    });
+                }
+            }
+        }
+    });
     m->addAction("Enable Clip", [this] {
         TraxPick p = canvas_->pick();
         if (!p.ok) return;
@@ -1874,6 +1914,18 @@ void TraxEditor::add_view_actions(QMenu* m) {
 
 void TraxEditor::add_create_actions(QMenu* m) {
     m->addAction("Animation Clip...", [this] { create_animation_clip(); });
+    m->addAction("Cache Clip...", [this] {
+        const auto nodes = ask("ls", QJsonObject{{"selection", true}, {"long", true}}).toArray();
+        if (nodes.size() != 1) {
+            QMessageBox::information(this, "Cache Clip", "Select one cache node or its object.");
+            return;
+        }
+        bool ok;
+        const QString name = QInputDialog::getText(this, "Create Cache Clip", "Name:", QLineEdit::Normal, "cacheClip1", &ok);
+        if (!ok || name.trimmed().isEmpty()) return;
+        exec("clip", QJsonObject{{"cache", nodes.first()}, {"name", name.trimmed()}});
+        after_edit();
+    });
     m->addAction("Pose...", [this] {
         QString ch = canvas_->current_character();
         if (ch.isEmpty()) return;

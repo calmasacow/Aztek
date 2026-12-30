@@ -222,7 +222,7 @@ fn set_keyframe(s: &mut Session, a: &Args) -> CmdResult {
                     && !k.keys.iter().any(|e| (e.t - t).abs() < 1e-6)
                     && t > k.keys[0].t
                     && t < k.keys[k.keys.len() - 1].t);
-            if shape_insert {
+            if shape_insert && !k.keys.is_empty() {
                 let before = k.clone();
                 if k.insert(t) {
                     if !adjust {
@@ -256,7 +256,14 @@ fn set_keyframe(s: &mut Session, a: &Args) -> CmdResult {
                 }
             } else {
                 let r = anim::range();
-                let v = v.unwrap_or_else(|| k.eval(t, anim::Infinity::Constant, anim::Infinity::Constant));
+                let v = v.unwrap_or_else(|| {
+                    if k.keys.is_empty() {
+                        if let Some(p) = crate::characters::clip_curve_plug(&s.graph, curve) {
+                            return anim::plug_scalar(&mut s.graph, &p);
+                        }
+                    }
+                    k.eval(t, anim::Infinity::Constant, anim::Infinity::Constant)
+                });
                 let mut key = anim::Key::new(t, v, itt.unwrap_or(r.default_in), ott.unwrap_or(r.default_out));
                 if let Some(b) = breakdown {
                     key.breakdown = b;
