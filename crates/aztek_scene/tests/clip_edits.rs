@@ -328,19 +328,24 @@ fn import_to_characters_maps_by_name() {
 }
 
 #[test]
-fn fbx_clip_export_writes_animation_and_fbx_import_says_why_not() {
+fn fbx_clip_round_trip_only_imports_animation() {
     let mut s = Session::new();
     walk(&mut s);
     let dir = clip_dir("clip_fbx");
     let path = dir.join("walk.fbx").display().to_string();
-    let r = s.run("clipExport", json!({"args": [path.clone()], "character": "hero", "clip": "walk"}));
-    if let Ok(v) = r {
-        assert_eq!(v, json!(path.clone()));
-        let bytes = std::fs::read(&path).unwrap();
-        assert!(bytes.windows(4).any(|w| w == b"Anim"), "animation went to the FBX file");
+    run(&mut s, "clipExport", json!({"args": [path], "character": "hero", "clip": "walk"}));
+    let mut dest = Session::new();
+    run(&mut dest, "createNode", json!({"args": ["transform"], "name": "pCube1"}));
+    run(&mut dest, "character", json!({"args": ["pCube1.tx"], "name": "target"}));
+    let made = run(&mut dest, "clipImport", json!({"args": [path], "character": "target", "at": 21.0}));
+    assert_eq!(made.as_array().unwrap().len(), 1);
+    for (frame, value) in [(21.0, 0.0), (26.5, 5.5), (31.0, 10.0)] {
+        near(at(&mut dest, "pCube1.tx", frame), value, "scheduled translation");
     }
-    let err = s.run("clipImport", json!({"args": [path]})).unwrap_err().to_string();
-    assert!(err.contains("#2009"), "{err}");
+    for ty in ["mesh", "skinCluster", "transform"] {
+        let nodes = run(&mut dest, "ls", json!({"type": ty}));
+        assert_eq!(nodes.as_array().unwrap().len(), usize::from(ty == "transform"), "{nodes}");
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }
 
