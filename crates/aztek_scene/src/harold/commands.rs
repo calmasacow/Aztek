@@ -70,6 +70,8 @@ pub struct State {
     pub gamma: f32,
     /// The render view shows values as they are, not through the view transform: its colour management off.
     pub display_raw: bool,
+    /// The render view's own view transform; the scene's when it has none.
+    pub view_transform: Option<String>,
     /// Seconds the last translation took, and the restart latency of the last interactive change.
     pub translate_seconds: f64,
     /// The beauty with the imagers run, and the samples it was made at: the render view asks often, a denoiser is slow.
@@ -618,6 +620,16 @@ fn render_settings(s: &mut Session, a: &Args) -> CmdResult {
     Ok(json!([one(frame(common.start))]))
 }
 
+/// The colour management the render view shows its picture through: the scene's, with the render view's own view
+/// transform when it has one. The scene's own, which the viewports draw through, is left as it is.
+pub fn view_management(s: &mut Session) -> std::sync::Arc<aztek_render::color::Management> {
+    let scene = crate::color_mgt::sync(&mut s.graph);
+    match &s.extras.harold.view_transform {
+        Some(name) => aztek_render::color::with_view_transform(name),
+        None => scene,
+    }
+}
+
 fn render_window_editor(s: &mut Session, a: &Args) -> CmdResult {
     let query = a.bool("query");
     if let Some(p) = a.get("writeImage").and_then(Value::as_str) {
@@ -647,10 +659,17 @@ fn render_window_editor(s: &mut Session, a: &Args) -> CmdResult {
     if !query && a.has("colorManage") {
         s.extras.harold.display_raw = !a.bool("colorManage");
     }
+    if let Some(name) = a.get("viewTransformName").and_then(Value::as_str).filter(|_| !query) {
+        // The scene's own name goes back to following the scene, as an empty one does.
+        let scene = crate::color_mgt::settings(&mut s.graph).view_transform;
+        s.extras.harold.view_transform = (!name.is_empty() && name != scene).then(|| name.to_string());
+    }
     if query {
         let q = crate::system_cmds::q_one(a).unwrap_or_default();
+        let scene_view = crate::color_mgt::settings(&mut s.graph).view_transform;
         let st = &s.extras.harold;
         return Ok(match q.as_str() {
+            "viewTransformName" | "vtn" => json!(st.view_transform.clone().unwrap_or(scene_view)),
             "nbImages" | "nim" => json!(st.snapshots.len()),
             "exposure" | "exp" => json!(st.exposure),
             "gamma" | "ga" => json!(if st.gamma > 0.0 { st.gamma } else { 1.0 }),
@@ -1186,7 +1205,8 @@ pub fn register(c: &mut Commands<Session>) {
             .flag(f("nbImages", "nim", ArgType::Bool, "How many images are kept."))
             .flag(f("exposure", "exp", ArgType::Float, "Display exposure, stops."))
             .flag(f("gamma", "ga", ArgType::Float, "Display gamma."))
-            .flag(f("colorManage", "cme", ArgType::Bool, "Show the image through the scene's view transform (on), or its values as they are."))
+            .flag(f("colorManage", "cme", ArgType::Bool, "Show the image through the view transform (on), or its values as they are."))
+            .flag(f("viewTransformName", "vtn", ArgType::String, "The view transform the image is shown through, this view's alone; the scene's until one is given, and again with an empty name."))
             .flag(f("currentCamera", "crc", ArgType::Bool, "The camera rendered through."))
             .undoable(false),
     );

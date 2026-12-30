@@ -71,10 +71,10 @@ pub fn display_rgba8(px: &[Vec4], gamma: f32) -> Vec<u8> {
     out
 }
 
-/// 8 bits as the Render View shows a picture: through colour management's view transform, after exposure (stops) and
-/// a display gamma; with colour management off, the values as they are.
-pub fn view_rgba8(px: &[Vec4], exposure: f32, gamma: f32) -> Vec<u8> {
-    display_rgba8(&crate::color::current().view(px, exposure), gamma)
+/// 8 bits as the Render View shows a picture: through the view transform of the colour management given, after exposure
+/// (stops) and a display gamma; with colour management off, the values as they are.
+pub fn view_rgba8(cm: &crate::color::Management, px: &[Vec4], exposure: f32, gamma: f32) -> Vec<u8> {
+    display_rgba8(&cm.view(px, exposure), gamma)
 }
 
 /// Writes one image of pixels in 8 bits.

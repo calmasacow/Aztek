@@ -29467,8 +29467,8 @@ renderWindowEditor	useTemplate	missing
 renderWindowEditor	ut	missing	
 renderWindowEditor	vic	missing	
 renderWindowEditor	viewImageCount	missing	
-renderWindowEditor	viewTransformName	missing	
-renderWindowEditor	vtn	missing	
+renderWindowEditor	viewTransformName	done	auto
+renderWindowEditor	vtn	done	auto
 renderWindowEditor	wi	done	auto
 renderWindowEditor	writeImage	done	auto
 renderWindowSelectContext	e	missing	

@@ -281,6 +281,8 @@ view: render, IPR, refresh, stop, region of interest, snapshots with an A/B wipe
 and pan, Save Image, and a status line with passes, time, rays per second, memory, camera and the interactive restart
 time. Interactive rendering restarts on any change to the scene or the frame, reusing every mesh that didn't change;
 selecting (in the outliner, the view or by script) is no change to it (`Graph::scene_version`).
+The view transform in its toolbar is the render view's own (`renderWindowEditor -viewTransformName`, #2178): the
+viewports keep the scene's, and so does the render view until one is chosen in it.
 Exposure applies before the view transform and gamma after it, as in the reference's render view. A scene that keeps
 that render view's settings (the render options' `ARV_options` string, `Color Management.Gamma` and `.Exposure`) opens
 with them.

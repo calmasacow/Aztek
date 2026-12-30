@@ -507,7 +507,8 @@ public:
                 update_b();
             });
         // Colour management, as the reference's Render View has it: on shows the image through the view transform,
-        // off shows its values as they are. The view transform is the scene's (colorManagementPrefs).
+        // off shows its values as they are. The view transform is this view's own, the scene's until one is chosen here:
+        // the viewports keep the scene's (colorManagementPrefs).
         color_manage_ = new QToolButton(tb);
         color_manage_->setText("CM");
         color_manage_->setCheckable(true);
@@ -522,9 +523,9 @@ public:
         tb->addWidget(color_manage_);
         view_transform_ = new QComboBox(tb);
         view_transform_->setMinimumWidth(190);
-        view_transform_->setToolTip("The view transform the image is shown through: the scene's colour management setting");
+        view_transform_->setToolTip("The view transform the image is shown through, in this window alone. The viewports use the scene's, set in the preferences.");
         connect(view_transform_, &QComboBox::activated, this, [this](int) {
-            exec("colorManagementPrefs", QJsonObject{{"edit", true}, {"viewTransformName", view_transform_->currentText()}});
+            exec("renderWindowEditor", QJsonObject{{"args", QJsonArray{"renderView"}}, {"edit", true}, {"viewTransformName", view_transform_->currentText()}});
             view_key_.clear();
             fill_view_transforms();
             fetch_now();
@@ -805,7 +806,7 @@ private:
         auto q = [](const char* flag) { return ask("colorManagementPrefs", QJsonObject{{"query", true}, {flag, true}}); };
         QStringList names;
         for (const QJsonValue& v : q("viewTransformNames").toArray()) names << v.toString();
-        QString current = q("viewTransformName").toString();
+        QString current = ask("renderWindowEditor", QJsonObject{{"args", QJsonArray{"renderView"}}, {"query", true}, {"queried", QJsonArray{"viewTransformName"}}}).toString();
         bool enabled = q("cmEnabled").toBool();
         QString key = names.join('\n') + '\n' + current + (enabled ? "1" : "0");
         if (key == view_key_) return;

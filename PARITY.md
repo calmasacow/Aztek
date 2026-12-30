@@ -8060,3 +8060,10 @@ tool settings suites, `tools/check_app.sh`, `python3 tools/ci/check-mel-paths.py
 available for inspection; the pane's labels, defaults and control set come from the issue specification and the
 bundled tool property scripts.
 
+## Render View's own view transform (#2178)
+
+Done 30/12/2026. Choosing a view transform in the Render View's toolbar changes what that window shows and nothing else;
+before, it changed the scene's, and the viewports with it. It is `renderWindowEditor -viewTransformName`, as in the
+reference. The Render View follows the scene's (`colorManagementPrefs -viewTransformName`, the preferences) until one is
+chosen in it, and again when the scene's own is. Not there yet: `modelEditor -viewTransformName`, one for each viewport.
+Checked by `crates/aztek_scene/tests/harold.rs` and `crates/aztek_host/tests/color_prefs.rs`.

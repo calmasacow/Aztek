@@ -122,3 +122,19 @@ fn bundled_input_color_space_names_follow_color_preferences() {
         assert_eq!(strings(ok(&mut c, "getInputColorSpaceNames();")), expected);
     }
 }
+
+/// Render View and scene each keep their view transform (#2178), through MEL as the toolbar and scripts set them.
+#[test]
+fn the_render_views_transform_is_not_the_scenes() {
+    let mut c = Core::new();
+    let scene = |c: &mut Core| ok(c, "colorManagementPrefs -q -viewTransformName;");
+    let view = |c: &mut Core| ok(c, "renderWindowEditor -q -viewTransformName renderView;");
+    ok(&mut c, "renderWindowEditor -e -viewTransformName \"Un-tone-mapped (sRGB)\" renderView;");
+    assert_eq!((view(&mut c), scene(&mut c)), (json!("Un-tone-mapped (sRGB)"), json!("ACES 1.0 SDR-video (sRGB)")));
+    // The scene's changes under it, and it keeps its own.
+    ok(&mut c, "colorManagementPrefs -e -viewTransformName \"Raw (sRGB)\";");
+    assert_eq!((view(&mut c), scene(&mut c)), (json!("Un-tone-mapped (sRGB)"), json!("Raw (sRGB)")));
+    // With an empty name it follows the scene's again.
+    ok(&mut c, "renderWindowEditor -e -vtn \"\" renderView;");
+    assert_eq!(ok(&mut c, "renderWindowEditor -q -vtn renderView;"), json!("Raw (sRGB)"));
+}

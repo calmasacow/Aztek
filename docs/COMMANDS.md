@@ -5369,6 +5369,7 @@ Arguments: the character (the current one when none)
 | `allClips` | `ac` | Query: the scheduled clips. |
 | `allSourceClips` | `asc` | Query: the source clips. |
 | `remove` | `rm` | Take the clip off the schedule. |
+| `cache` | `ca` | Make a clip from a cache node and expose its keyable channels. |
 | `useChannel` | `uc` | Only this channel of the character goes into the clip (attr or node.attr); more than once for several. |
 | `split` | `sp` | Split the clip -n names at this time: it ends there and a new clip, with its own source, carries on. Returns the two. |
 | `duplicate` | `d` | Copy the clip -n names, with a copy of its source, to -startTime on a track where it fits. Returns the copy. |
@@ -5462,7 +5463,7 @@ Arguments: path
 
 ## clipImport
 
-Read an animation clip file onto a character: clip data (its sources and clips) or curves, mapped by node and attribute name. -toCharacters maps each character in the file to the scene's character of that name.
+Read an animation clip file onto a character: binary FBX takes, clip data (its sources and clips) or curves, mapped by node and attribute name. -toCharacters maps each character in the file to the scene's character of that name.
 
 Arguments: path
 
@@ -24727,7 +24728,8 @@ Arguments: editor
 | `nbImages` | `nim` | How many images are kept. |
 | `exposure` | `exp` | Display exposure, stops. |
 | `gamma` | `ga` | Display gamma. |
-| `colorManage` | `cme` | Show the image through the scene's view transform (on), or its values as they are. |
+| `colorManage` | `cme` | Show the image through the view transform (on), or its values as they are. |
+| `viewTransformName` | `vtn` | The view transform the image is shown through, this view's alone; the scene's until one is given, and again with an empty name. |
 | `currentCamera` | `crc` | The camera rendered through. |
 
 ## renderer

@@ -1677,7 +1677,12 @@ fn changed_imagers_regrade_the_render_without_restarting_it() {
     run(&mut s, "createNode", json!({"args": ["aiImagerColorCorrect"], "name": "grade"}));
     set(&mut s, "grade.mainGain", json!([2.0, 2.0, 2.0]));
     run(&mut s, "connectAttr", json!({"args": ["grade.message", "defaultHaroldRenderOptions.imagers[0]"]}));
-    run(&mut s, "hrender", json!({"camera": "persp"}));
+    // The render also writes its picture: into a folder of the test's own, not the project's.
+    let dir = std::env::temp_dir().join(format!("harold_regrade_{}", std::process::id()));
+    set(&mut s, "defaultRenderGlobals.imageFilePrefix", json!(format!("{}/shot", dir.display())));
+    let file = run(&mut s, "hrender", json!({"camera": "persp"})).as_str().unwrap().to_string();
+    assert!(std::path::Path::new(&file).starts_with(&dir) && std::path::Path::new(&file).is_file(), "{file}");
+    let _ = std::fs::remove_dir_all(&dir);
     let raw = s.extras.harold.job.as_ref().unwrap().film().pixels(0);
     let k = raw.iter().position(|p| p.x > 0.05).expect("something lit");
     let first = commands::image(&s, "RGBA", None).unwrap().2;
@@ -2034,4 +2039,35 @@ fn light_filters_past_any_fixed_count_are_read() {
     let id = s.graph.find("pointLightShape1").unwrap().unwrap();
     let names: Vec<_> = harold::lights::filter_nodes(&s.graph, id).into_iter().map(|n| s.graph.node(n).unwrap().name().to_string()).collect();
     assert_eq!(names, ["nearDecay", "midDecay", "farDecay"]);
+}
+
+/// The render view's view transform is its own (#2178): choosing one there changes what it shows and not the scene's,
+/// which the viewports draw through. Until then, and again with an empty name, it follows the scene's.
+#[test]
+fn render_view_has_a_view_transform_of_its_own() {
+    let mut s = scene();
+    const ACES: &str = "ACES 1.0 SDR-video (sRGB)";
+    const PLAIN: &str = "Un-tone-mapped (sRGB)";
+    let q = |s: &mut Session| run(s, "renderWindowEditor", json!({"args": ["renderView"], "query": true, "queried": ["viewTransformName"]}));
+    let set_view = |s: &mut Session, name: &str| run(s, "renderWindowEditor", json!({"args": ["renderView"], "edit": true, "viewTransformName": name}));
+    let shown = |s: &mut Session| harold::commands::view_management(s).view(&[glam::Vec4::new(0.8, 0.8, 0.8, 1.0)], 0.0)[0].x;
+    let of_scene = |s: &mut Session| aztek_scene::color_mgt::sync(&mut s.graph).view(&[glam::Vec4::new(0.8, 0.8, 0.8, 1.0)], 0.0)[0].x;
+    let aces = of_scene(&mut s);
+    assert_eq!(q(&mut s), json!(ACES));
+    assert_eq!(shown(&mut s), aces);
+
+    set_view(&mut s, PLAIN);
+    assert_eq!(q(&mut s), json!(PLAIN));
+    let plain = shown(&mut s);
+    assert!((plain - aces).abs() > 0.02, "{plain} {aces}");
+    assert_eq!(of_scene(&mut s), aces, "the viewports' is as it was");
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["defaultColorMgtGlobals.viewTransformName"]})), json!(ACES));
+
+    // One the config hasn't got shows the scene's.
+    set_view(&mut s, "No such view (sRGB)");
+    assert_eq!(shown(&mut s), aces);
+    set_view(&mut s, PLAIN);
+    assert_eq!(shown(&mut s), plain);
+    set_view(&mut s, "");
+    assert_eq!((q(&mut s), shown(&mut s)), (json!(ACES), aces));
 }

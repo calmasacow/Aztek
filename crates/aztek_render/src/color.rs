@@ -444,6 +444,29 @@ pub fn set(settings: Settings) -> Arc<Management> {
     m
 }
 
+/// The colour management in force but for its view transform, for a view that has one of its own ("view (display)").
+/// The one in force itself where that is the same, or where its config has no such view transform. The last one made is
+/// kept, as making its processor is slow; what is in force is never changed.
+pub fn with_view_transform(name: &str) -> Arc<Management> {
+    static LAST: Mutex<Option<(u64, String, Arc<Management>)>> = Mutex::new(None);
+    let now = current();
+    let mut last = LAST.lock().unwrap();
+    if let Some((g, n, m)) = last.as_ref() {
+        if *g == now.generation && n == name {
+            return m.clone();
+        }
+    }
+    let m = if now.view_transforms().iter().any(|v| v == name) {
+        let (display, view) = split_view_transform(name);
+        let own = Management::new(Settings { display, view, view_transform: name.to_string(), ..now.settings.clone() }, now.generation);
+        if (&own.display, &own.view) == (&now.display, &now.view) { now.clone() } else { Arc::new(own) }
+    } else {
+        now.clone()
+    };
+    *last = Some((now.generation, name.to_string(), m.clone()));
+    m
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
