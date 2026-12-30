@@ -269,12 +269,23 @@ void UvEditor::assign_checker() {
     Host::get()->poke();
 }
 
-// Camera-based: planar through the camera of the view in use.
-void UvEditor::camera_projection() {
-    QString cam = ask("lookThru").toString();
-    if (cam.isEmpty()) cam = "persp";
-    run("polyProjection", {{"type", "planar"}, {"mapDirection", "c"}, {"camera", cam}});
-    Host::get()->poke();
+// The central UV mapping runtime command and option window, on this editor's canvas targets.
+void UvEditor::run_mapping_name(const QString& name) {
+    QPointer<UvEditor> self(this);
+    uv_run_mapping_name(name, canvas_->targets(), [self](const QString& c, const QJsonObject& call) {
+        if (!self) return;
+        self->run(c, call);
+        Host::get()->poke();
+    });
+}
+
+void UvEditor::open_mapping_options(const QString& kind) {
+    QPointer<UvEditor> self(this);
+    open_uv_mapping_options(this, kind, QPoint(), [self](const QString& c, const QJsonObject& call) {
+        if (!self) return;
+        self->run(c, call);
+        Host::get()->poke();
+    });
 }
 
 // Symmetrize: the UVs picked mirrored across the edge picked with them, onto the other side of the mesh.
@@ -754,15 +765,8 @@ QWidget* UvEditor::build_menu_bar() {
         for (const QString& m : canvas_->mesh_paths()) out.append(m);
         return out;
     };
-    auto mappingOptions = [this](const QString& kind) {
-        QPointer<UvEditor> self(this);
-        auto runner = [self](const QString& c, const QJsonObject& call) {
-            if (!self) return;
-            self->run(c, call);
-            Host::get()->poke();
-        };
-        return [this, kind, runner] { open_uv_mapping_options(this, kind, QPoint(), runner); };
-    };
+    auto mappingOptions = [this](const QString& kind) { return [this, kind] { open_mapping_options(kind); }; };
+    auto mappingRun = [this](const QString& name) { return [this, name] { run_mapping_name(name); }; };
 
     // ---------------- Edit ----------------
     UvMenu* edit = menu("Edit");
@@ -799,18 +803,18 @@ QWidget* UvEditor::build_menu_bar() {
     uv_check(create, "Assign Checker Shader", false, [this](bool on) { if (on) assign_checker(); }, {}, false,
              "Assign a checker lambert to the selected meshes");
     create->addSeparator();
-    uv_action(create, "Automatic", cmd("polyAutoProjection"), {}, true, "Automatic UV projection", mappingOptions("auto"));
-    uv_action(create, "Camera-based", [this] { camera_projection(); }, {}, true, "Planar projection through the camera", mappingOptions("camera"));
-    uv_action(create, "Normal-based", cmd("polyProjection", QJsonObject{{"type", "planar"}, {"mapDirection", "n"}}), {}, true,
+    uv_action(create, "Automatic", mappingRun("UVAutomaticProjection"), {}, true, "Automatic UV projection", mappingOptions("auto"));
+    uv_action(create, "Camera-based", mappingRun("UVCameraBasedProjection"), {}, true, "Planar projection through the camera", mappingOptions("camera"));
+    uv_action(create, "Normal-based", mappingRun("UVNormalBasedProjection"), {}, true,
               "Planar projection along the face normals", mappingOptions("normal"));
     create->addSeparator();
-    uv_action(create, "Cylindrical", cmd("polyProjection", QJsonObject{{"type", "cylindrical"}}), {}, true, "Cylindrical projection", mappingOptions("cylindrical"));
-    uv_action(create, "Planar", cmd("polyProjection", QJsonObject{{"type", "planar"}, {"mapDirection", "b"}}), {}, true, "Planar projection", mappingOptions("planar"));
-    uv_action(create, "Spherical", cmd("polyProjection", QJsonObject{{"type", "spherical"}}), {}, true, "Spherical projection", mappingOptions("spherical"));
+    uv_action(create, "Cylindrical", mappingRun("UVCylindricProjection"), {}, true, "Cylindrical projection", mappingOptions("cylindrical"));
+    uv_action(create, "Planar", mappingRun("UVPlanarProjection"), {}, true, "Planar projection", mappingOptions("planar"));
+    uv_action(create, "Spherical", mappingRun("UVSphericalProjection"), {}, true, "Spherical projection", mappingOptions("spherical"));
     create->addSeparator();
     uv_action(create, "Best Plane", cmd("polyProjection", QJsonObject{{"type", "planar"}, {"mapDirection", "b"}}), {}, false,
               "Project along the best fitting plane");
-    uv_action(create, "Contour Stretch", cmd("polyContourProjection"), {}, true, "Contour stretch projection", mappingOptions("contour"));
+    uv_action(create, "Contour Stretch", mappingRun("UVContourStretchProjection"), {}, true, "Contour stretch projection", mappingOptions("contour"));
 
     // ---------------- Select ----------------
     UvMenu* select = menu("Select");
@@ -1571,15 +1575,8 @@ QWidget* UvEditor::build_toolkit() {
         }
         return g;
     };
-    auto mappingOptions = [this](const QString& kind) {
-        QPointer<UvEditor> self(this);
-        auto runner = [self](const QString& c, const QJsonObject& call) {
-            if (!self) return;
-            self->run(c, call);
-            Host::get()->poke();
-        };
-        return [this, kind, runner] { open_uv_mapping_options(this, kind, QPoint(), runner); };
-    };
+    auto mappingOptions = [this](const QString& kind) { return [this, kind] { open_mapping_options(kind); }; };
+    auto mappingRun = [this](const QString& name) { return [this, name] { run_mapping_name(name); }; };
     auto cmd = [this](const QString& c, const QJsonObject& call = QJsonObject()) {
         return [this, c, call] {
             run(c, call);
@@ -2639,14 +2636,14 @@ QWidget* UvEditor::build_toolkit() {
         tv->addLayout(mapRow);
     }
 
-    buttons(fold(page, "Create", w, true), {{"Automatic", cmd("polyAutoProjection")},
-                                      {"Normal-Based", cmd("polyProjection", {{"type", "planar"}, {"mapDirection", "n"}})},
-                                      {"Cylindrical", cmd("polyProjection", {{"type", "cylindrical"}})},
-                                      {"Planar", cmd("polyProjection", {{"type", "planar"}, {"mapDirection", "b"}})},
-                                      {"Spherical", cmd("polyProjection", {{"type", "spherical"}})},
+    buttons(fold(page, "Create", w, true), {{"Automatic", mappingRun("UVAutomaticProjection")},
+                                      {"Normal-Based", mappingRun("UVNormalBasedProjection")},
+                                      {"Cylindrical", mappingRun("UVCylindricProjection")},
+                                      {"Planar", mappingRun("UVPlanarProjection")},
+                                      {"Spherical", mappingRun("UVSphericalProjection")},
                                       {"Best Plane", cmd("polyProjection", {{"type", "planar"}, {"mapDirection", "b"}})},
-                                      {"Camera-Based", [this] { camera_projection(); }},
-                                      {"Contour Stretch", cmd("polyContourProjection")}},
+                                      {"Camera-Based", mappingRun("UVCameraBasedProjection")},
+                                      {"Contour Stretch", mappingRun("UVContourStretchProjection")}},
             {{"Automatic", mappingOptions("auto")}, {"Normal-Based", mappingOptions("normal")},
              {"Cylindrical", mappingOptions("cylindrical")}, {"Planar", mappingOptions("planar")},
              {"Spherical", mappingOptions("spherical")}, {"Camera-Based", mappingOptions("camera")},

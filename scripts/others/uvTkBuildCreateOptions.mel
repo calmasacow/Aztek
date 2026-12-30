@@ -67,11 +67,8 @@ global proc string uvTkBuildCreateOptions(string $parentForm)
 
 global proc uvTkDoPlanarProjection(int $direction)
 {
-	int $old = 1;
-	if (`optionVar -exists polyProjectionMappingDirectionPlanar`) {
-		$old = `optionVar -q polyProjectionMappingDirectionPlanar`;
-	}
-	optionVar -intValue polyProjectionMappingDirectionPlanar $direction;
-	catchQuiet(`UVPlanarProjection`);
-	optionVar -intValue polyProjectionMappingDirectionPlanar $old;
+	if (!`exists polyProjectionDirectionCommand`)
+		source performPolyProjectionArgList;
+	string $md = ($direction == 2) ? "y" : "z";
+	eval(polyProjectionDirectionCommand($md));
 }

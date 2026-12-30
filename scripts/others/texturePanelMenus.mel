@@ -307,10 +307,10 @@ global proc textureWindowBuildCreateMenu(string $parent, string $editor, string 
     tpmItem($parent, $p + "DeleteUVSetItem", "Delete UV Set", "polyUVSet -delete true;");
     tpmSeparator($parent);
 
-    tpmItem($parent, $p + "PlanarProjectionItem", "Planar Projection", "polyProjection -type planar;");
-    tpmItem($parent, $p + "CylindricalProjectionItem", "Cylindrical Projection", "polyProjection -type cylindrical;");
-    tpmItem($parent, $p + "SphericalProjectionItem", "Spherical Projection", "polyProjection -type spherical;");
-    tpmItem($parent, $p + "AutomaticMappingItem", "Automatic Mapping", "polyAutoProjection;");
+    tpmItem($parent, $p + "PlanarProjectionItem", "Planar Projection", "UVPlanarProjection;");
+    tpmItem($parent, $p + "CylindricalProjectionItem", "Cylindrical Projection", "UVCylindricProjection;");
+    tpmItem($parent, $p + "SphericalProjectionItem", "Spherical Projection", "UVSphericalProjection;");
+    tpmItem($parent, $p + "AutomaticMappingItem", "Automatic Mapping", "UVAutomaticProjection;");
 }
 
 // Textures: the images the editor shows, refreshed each time it is built or asked to refresh.

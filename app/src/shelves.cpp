@@ -249,7 +249,7 @@ QJsonArray former_defaults() {
         item("Set Key", "key", "setKeyframe;"), item("Delete Keys", "cutKey", "cutKey;"), item("Graph Editor", "graph", "GraphEditor;"), item("Dope Sheet", "dopeSheet", "DopeSheetEditor;"),
         item("Set Driven Key", "drivenKey", "SetDrivenKeyOptions;"), item("Key Translate", "keyMove", "SetKeyTranslate;"), item("Key Rotate", "keyRotate", "SetKeyRotate;"), item("Key Scale", "keyScale", "SetKeyScale;")};
     QJsonArray uv{
-        item("UV Editor", "uvEditor", "UVEditor;"), item("Automatic", "uvAuto", "polyAutoProjection;"), item("Planar", "uvPlanar", "polyProjection -type \"planar\";"),
+        item("UV Editor", "uvEditor", "UVEditor;"), item("Automatic", "uvAuto", "UVAutomaticProjection;"), item("Planar", "uvPlanar", "UVPlanarProjection;"),
         item("Unfold", "uvUnfold", "u3dUnfold;"), item("Layout", "uvLayout", "u3dLayout;"), item("Cut", "uvCut", "polyMapCut;"), item("Sew", "uvSew", "polyMapSew;")};
     QJsonArray dyn{
         item("Cloth", "cloth", "createCloth;"), item("Collider", "collider", "collider;"), item("Particles", "particles", "particle -p 0 0 0;"),
@@ -359,8 +359,8 @@ QJsonArray ShelfBar::defaults() {
                                  item("Mask Target Tool", "maskTarget", "SetMeshMaskTool;"), item("Erase Target Tool", "eraseTarget", "SetMeshEraseTool;")})
         sculpt.append(o);
     QJsonArray uv{
-        item("Planar Mapping", "uvPlanar", "performPolyProjection Planar 0;"), item("Cylindrical Mapping", "uvCylindrical", "performPolyProjection Cylindrical 0;"),
-        item("Spherical Mapping", "uvSpherical", "performPolyProjection Spherical 0;"), item("Automatic Mapping", "uvAuto", "performPolyAutoProj 0;"),
+        item("Planar Mapping", "uvPlanar", "UVPlanarProjection;"), item("Cylindrical Mapping", "uvCylindrical", "UVCylindricProjection;"),
+        item("Spherical Mapping", "uvSpherical", "UVSphericalProjection;"), item("Automatic Mapping", "uvAuto", "UVAutomaticProjection;"),
         item("Contour Stretch Mapping", "uvContour", "UVContourStretchProjection;"), item("Auto Seams", "uvAutoSeam", "performPolyAutoSeamUV 0;"),
         item("Cut UV Edges", "uvCut", "polyPerformAction polyMapCut e 0;"), item("Delete UVs", "uvDelete", "polyPerformAction polyMapDel f 0;"),
         item("3D Grab UV Tool", "uvGrab", "SetMeshGrabUVTool;"), item("3D Cut and Sew UV Tool", "uvCutSew", "SetCutSewUVTool;"), item("UV Editor", "uvEditor", "TextureViewWindow;"),

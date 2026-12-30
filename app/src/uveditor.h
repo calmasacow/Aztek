@@ -275,7 +275,8 @@ private:
     // Stitch Together: texMultiStitch on the open UV edges, A to B or B to A.
     void stitch_together(bool b_to_a);
     void assign_checker();
-    void camera_projection();
+    void run_mapping_name(const QString& name);
+    void open_mapping_options(const QString& kind);
     void symmetrize();
     QWidget* toolkit_ = nullptr;
     UvCanvas* canvas_ = nullptr;

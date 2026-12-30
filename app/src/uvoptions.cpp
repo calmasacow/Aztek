@@ -44,6 +44,11 @@ QString optName(const QString& kind, const QString& name) {
     return QStringLiteral("uvOpt_%1_%2").arg(kind, name);
 }
 
+int savedInt(QSettings& s, const QString& key, int fallback) { return s.value(key, fallback).toInt(); }
+double savedDouble(QSettings& s, const QString& key, double fallback) { return s.value(key, fallback).toDouble(); }
+bool savedBool(QSettings& s, const QString& key, bool fallback) { return s.value(key, fallback).toBool(); }
+QString savedString(QSettings& s, const QString& key, const QString& fallback) { return s.value(key, fallback).toString(); }
+
 // The reference draws its tick box as a black square with a white tick, not the platform's.
 class OptionCheck : public QCheckBox {
 public:
@@ -263,11 +268,6 @@ QSlider* makeSlider(const QString& name, QWidget* parent, int lo, int hi, int va
     return s;
 }
 
-QString uvSetNameValue(const QLineEdit* field, const QString& fallback) {
-    const QString text = field ? field->text().trimmed() : QString();
-    return text.isEmpty() ? fallback : text;
-}
-
 class OptionDialog : public QDialog {
 public:
     OptionDialog(QWidget* parent, const QString& kind, const QString& title,
@@ -396,6 +396,117 @@ QGridLayout* addUvSetSection(OptionDialog* d, const QString& kind, const QString
 }
 
 } // namespace
+
+const QVector<UvMappingDef>& uv_mapping_defs() {
+    static const QVector<UvMappingDef> defs{
+        {"UVPlanarProjection", "Planar Mapping", "planar", "polyProjection", R"({"type":"planar"})"},
+        {"UVAutomaticProjection", "Automatic Mapping", "auto", "polyAutoProjection", "{}"},
+        {"UVCylindricProjection", "Cylindrical Mapping", "cylindrical", "polyProjection", R"({"type":"cylindrical"})"},
+        {"UVSphericalProjection", "Spherical Mapping", "spherical", "polyProjection", R"({"type":"spherical"})"},
+        {"UVCameraBasedProjection", "Camera Based Mapping", "camera", "polyProjection", R"({"type":"planar","mapDirection":"c"})"},
+        {"UVNormalBasedProjection", "Normal Based Mapping", "normal", "polyProjection", R"({"type":"planar","mapDirection":"n"})"},
+        {"UVContourStretchProjection", "Contour Stretch Mapping", "contour", "polyContourProjection", "{}"},
+    };
+    return defs;
+}
+
+const UvMappingDef* uv_mapping_def(const QString& name) {
+    for (const UvMappingDef& d : uv_mapping_defs())
+        if (name == d.name) return &d;
+    return nullptr;
+}
+
+// The call an option window builds from its saved settings. With only_if_saved, an untouched window contributes no
+// flags, so the plain command keeps its own defaults (Best plane for Planar, for example). Camera mode resolves the
+// current view camera even with fresh preferences, so the plain action matches the option window on the same faces.
+QJsonObject uv_mapping_saved_call(const QString& kind, bool only_if_saved) {
+    QSettings s;
+    s.beginGroup("uvMappingOptions/" + kind);
+    if (only_if_saved && s.childKeys().isEmpty() && kind != "camera") return {};
+    QJsonObject call;
+    const bool create = savedBool(s, "createNewMap", false);
+    auto add_uv_set = [&](const QString& fallback) {
+        call["createNewMap"] = create;
+        if (create) {
+            const QString name = savedString(s, "uvSetName", fallback).trimmed();
+            call["uvSetName"] = name.isEmpty() ? fallback : name;
+        }
+    };
+    auto camera_name = [] {
+        QString cam = ask("lookThru").toString();
+        return cam.isEmpty() ? QStringLiteral("persp") : cam;
+    };
+    if (kind == "auto") {
+        call["planes"] = savedInt(s, "planes", 6);
+        call["optimize"] = savedInt(s, "optimize", 1);
+        call["insertBeforeDeformers"] = savedBool(s, "insertBeforeDeformers", true);
+        call["projectBothDirections"] = savedBool(s, "projectBothDirections", false);
+        call["loadProjection"] = savedBool(s, "loadProjection", false);
+        call["projectionObject"] = savedString(s, "projectionObject", QString()).trimmed();
+        call["layout"] = savedInt(s, "layout", 2);
+        call["layoutMethod"] = savedInt(s, "layoutMethod", 0);
+        call["scaleMode"] = savedInt(s, "scaleMode", 1);
+        call["percentageSpace"] = savedDouble(s, "percentageSpace", 0.2);
+        add_uv_set("uvSet1");
+    } else if (kind == "camera") {
+        call["type"] = "planar";
+        call["mapDirection"] = "c";
+        call["camera"] = camera_name();
+        add_uv_set("uvSet1");
+    } else if (kind == "contour") {
+        call["method"] = savedInt(s, "method", 0);
+        for (int i = 0; i < 4; ++i) {
+            call[QString("smoothness%1").arg(i)] = savedDouble(s, QString("smoothness%1").arg(i), 0.0);
+            call[QString("offset%1").arg(i)] = savedDouble(s, QString("offset%1").arg(i), 0.0);
+        }
+        call["userDefinedCorners"] = savedBool(s, "userDefinedCorners", false);
+        call["insertBeforeDeformers"] = savedBool(s, "insertBeforeDeformers", true);
+        add_uv_set("uvSet1");
+    } else if (kind == "normal") {
+        call["type"] = "planar";
+        call["mapDirection"] = "n";
+        call["keepImageRatio"] = savedBool(s, "keepRatio", true);
+        call["insertBeforeDeformers"] = savedBool(s, "insertBeforeDeformers", true);
+        add_uv_set("uvSet");
+    } else if (kind == "cylindrical" || kind == "spherical") {
+        call["type"] = kind;
+        call["smartFit"] = true;
+        call["insertBeforeDeformers"] = savedBool(s, "insertBeforeDeformers", true);
+        add_uv_set("uvSet1");
+    } else if (kind == "planar") {
+        call["type"] = "planar";
+        if (savedInt(s, "fitTo", 1) == 0) {
+            call["mapDirection"] = "b";
+        } else {
+            const int dir = savedInt(s, "projectFrom", 0);
+            const char* md = dir == 1 ? "y" : dir == 2 ? "z" : dir == 3 ? "c" : "x";
+            call["mapDirection"] = md;
+            if (QString(md) == "c") call["camera"] = camera_name();
+        }
+        call["keepImageRatio"] = savedBool(s, "keepRatio", false);
+        call["insertBeforeDeformers"] = savedBool(s, "insertBeforeDeformers", true);
+        add_uv_set("uvSet1");
+    }
+    call["constructionHistory"] = ask("constructionHistory", QJsonObject{{"query", true}}).toBool();
+    return call;
+}
+
+void uv_run_mapping_name(const QString& name, const QJsonArray& args,
+                         std::function<void(const QString&, const QJsonObject&)> runner) {
+    const UvMappingDef* d = uv_mapping_def(name);
+    if (!d) return;
+    QJsonObject call = parse(QString::fromUtf8(d->fixed)).toObject();
+    const QJsonObject saved = uv_mapping_saved_call(d->kind, true);
+    for (auto it = saved.begin(); it != saved.end(); ++it) call[it.key()] = it.value();
+    if (!call.contains("constructionHistory"))
+        call["constructionHistory"] = ask("constructionHistory", QJsonObject{{"query", true}}).toBool();
+    if (!args.isEmpty()) call["args"] = args;
+    if (runner) runner(d->command, call);
+    else {
+        az::exec(d->command, call);
+        Host::get()->poke();
+    }
+}
 
 bool open_uv_mapping_options(QWidget* parent, const QString& kind, const QPoint& at,
                              std::function<void(const QString&, const QJsonObject&)> runner) {
@@ -537,7 +648,7 @@ bool open_uv_mapping_options(QWidget* parent, const QString& kind, const QPoint&
             s.setValue("insertBeforeDeformers", insertBefore->isChecked());
             s.setValue("loadProjection", loadProjection->isChecked());
             s.setValue("projectionObject", projectionObject->text());
-            s.setValue("projectBothDirections", projectBoth->isChecked());
+            s.setValue("projectBothDirections", projectBoth->isEnabled() && projectBoth->isChecked());
             s.setValue("layout", shellLayout->currentData().toInt());
             s.setValue("scaleMode", scaleNone->isChecked() ? 0 : scaleStretch->isChecked() ? 2 : 1);
             s.setValue("layoutMethod", stackShape->isChecked() ? 1 : 0);
@@ -547,21 +658,8 @@ bool open_uv_mapping_options(QWidget* parent, const QString& kind, const QPoint&
             s.setValue("uvSetName", uvSetName->text());
         };
         auto apply = [=] {
-            QJsonObject call;
-            call["planes"] = planes->currentData().toInt();
-            call["optimize"] = fewer->isChecked() ? 1 : 0;
-            call["insertBeforeDeformers"] = insertBefore->isChecked();
-            call["projectBothDirections"] = projectBoth->isEnabled() && projectBoth->isChecked();
-            call["loadProjection"] = loadProjection->isChecked();
-            call["projectionObject"] = projectionObject->text().trimmed();
-            call["layout"] = shellLayout->currentData().toInt();
-            call["layoutMethod"] = stackShape->isChecked() ? 1 : 0;
-            call["scaleMode"] = scaleNone->isChecked() ? 0 : scaleStretch->isChecked() ? 2 : 1;
-            call["percentageSpace"] = spaceField->value();
-            call["createNewMap"] = createNew->isChecked();
-            if (createNew->isChecked()) call["uvSetName"] = uvSetNameValue(uvSetName, "uvSet1");
             save();
-            d->run("polyAutoProjection", call);
+            d->run("polyAutoProjection", uv_mapping_saved_call("auto", false));
         };
 
         auto syncProjection = [=] {
@@ -630,13 +728,8 @@ bool open_uv_mapping_options(QWidget* parent, const QString& kind, const QPoint&
             s.setValue("uvSetName", uvSetName->text());
         };
         auto apply = [=] {
-            QString cam = ask("lookThru").toString();
-            if (cam.isEmpty()) cam = "persp";
-            QJsonObject call{{"type", "planar"}, {"mapDirection", "c"}, {"camera", cam},
-                             {"createNewMap", createNew->isChecked()}};
-            if (createNew->isChecked()) call["uvSetName"] = uvSetNameValue(uvSetName, "uvSet1");
             save();
-            d->run("polyProjection", call);
+            d->run("polyProjection", uv_mapping_saved_call("camera", false));
         };
         load(true);
         d->finish("Apply and Close", save, [=] {
@@ -713,18 +806,8 @@ bool open_uv_mapping_options(QWidget* parent, const QString& kind, const QPoint&
             s.setValue("uvSetName", uvSetName->text());
         };
         auto apply = [=] {
-            QJsonObject call;
-            call["method"] = nurbs->isChecked() ? 1 : 0;
-            for (int i = 0; i < 4; ++i) {
-                call[QString("smoothness%1").arg(i)] = smooth[i]->value();
-                call[QString("offset%1").arg(i)] = offset[i]->value();
-            }
-            call["userDefinedCorners"] = userCorners->isChecked();
-            call["insertBeforeDeformers"] = insertBefore->isChecked();
-            call["createNewMap"] = createNew->isChecked();
-            if (createNew->isChecked()) call["uvSetName"] = uvSetNameValue(uvSetName, "uvSet1");
             save();
-            d->run("polyContourProjection", call);
+            d->run("polyContourProjection", uv_mapping_saved_call("contour", false));
         };
         load(true);
         d->finish("Project", save, [=] {
@@ -775,13 +858,8 @@ bool open_uv_mapping_options(QWidget* parent, const QString& kind, const QPoint&
             s.setValue("uvSetName", uvSetName->text());
         };
         auto apply = [=] {
-            QJsonObject call{{"type", "planar"}, {"mapDirection", "n"},
-                             {"keepImageRatio", keepRatio->isChecked()},
-                             {"insertBeforeDeformers", insertBefore->isChecked()},
-                             {"createNewMap", createNew->isChecked()}};
-            if (createNew->isChecked()) call["uvSetName"] = uvSetNameValue(uvSetName, "uvSet");
             save();
-            d->run("polyProjection", call);
+            d->run("polyProjection", uv_mapping_saved_call("normal", false));
         };
         load(true);
         d->finish("Apply and Close", save, [=] {
@@ -823,12 +901,8 @@ bool open_uv_mapping_options(QWidget* parent, const QString& kind, const QPoint&
             s.setValue("uvSetName", uvSetName->text());
         };
         auto apply = [=] {
-            QJsonObject call{{"type", cyl ? "cylindrical" : "spherical"}, {"smartFit", true},
-                             {"insertBeforeDeformers", insertBefore->isChecked()},
-                             {"createNewMap", createNew->isChecked()}};
-            if (createNew->isChecked()) call["uvSetName"] = uvSetNameValue(uvSetName, "uvSet1");
             save();
-            d->run("polyProjection", call);
+            d->run("polyProjection", uv_mapping_saved_call(kind, false));
         };
         load(true);
         d->finish("Project", save, [=] {
@@ -915,23 +989,8 @@ bool open_uv_mapping_options(QWidget* parent, const QString& kind, const QPoint&
             s.setValue("uvSetName", uvSetName->text());
         };
         auto apply = [=] {
-            QJsonObject call{{"type", "planar"}, {"keepImageRatio", keepRatio->isChecked()},
-                             {"insertBeforeDeformers", insertBefore->isChecked()},
-                             {"createNewMap", createNew->isChecked()}};
-            if (fitBest->isChecked()) {
-                call["mapDirection"] = "b";
-            } else {
-                const char* md = dirY->isChecked() ? "y" : dirZ->isChecked() ? "z" : dirCam->isChecked() ? "c" : "x";
-                call["mapDirection"] = md;
-                if (QString(md) == "c") {
-                    QString cam = ask("lookThru").toString();
-                    if (cam.isEmpty()) cam = "persp";
-                    call["camera"] = cam;
-                }
-            }
-            if (createNew->isChecked()) call["uvSetName"] = uvSetNameValue(uvSetName, "uvSet1");
             save();
-            d->run("polyProjection", call);
+            d->run("polyProjection", uv_mapping_saved_call("planar", false));
         };
         load(true);
         syncFit();
@@ -1078,6 +1137,13 @@ bool uv_open_mapping_options_for_command(QWidget* parent, const QString& command
     }
     if (kind.isEmpty()) return false;
     return open_uv_mapping_options(parent, kind, at);
+}
+
+bool uv_open_mapping_options_for_name(QWidget* parent, const QString& name, const QPoint& at) {
+    QString base = name;
+    if (base.endsWith("Options")) base.chop(7);
+    const UvMappingDef* d = uv_mapping_def(base);
+    return d ? open_uv_mapping_options(parent, d->kind, at) : false;
 }
 
 } // namespace az

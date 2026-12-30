@@ -435,6 +435,24 @@ def main():
               len({shells[4], shells[6], shells[12]}) == 3, shells)
         check("automatic 4, 6 and 12 plane UV layouts differ", len({tuple(uvs[4]), tuple(uvs[6]), tuple(uvs[12])}) == 3)
 
+        # The runtime names used by shelves, menus and the UV Toolkit drive the same projection nodes and widgets.
+        mel.eval("file -f -new;")
+        wait(200)
+        cmds.polyCube(name="centralCube")
+        cmds.select("centralCube.f[*]", replace=True)
+        wait(150)
+        for name, kind in [("UVPlanarProjection", "planar"), ("UVCylindricProjection", "cylindrical"),
+                           ("UVSphericalProjection", "spherical"), ("UVAutomaticProjection", "automatic")]:
+            mel.eval(name + ";")
+            wait(220)
+            w = info().get("widget") or {}
+            check("central runtime " + name + " activates " + kind + " widget",
+                  info().get("active") and w.get("kind") == kind, w.get("kind"))
+        mel.eval("UVContourStretchProjection;")
+        wait(220)
+        check("central runtime UVContourStretchProjection makes a contour node",
+              len(cmds.ls(type="polyContourProj") or []) > 0)
+
         check("no check failures", not failures, failures)
     except Exception:
         log("FAIL exception\n" + traceback.format_exc())

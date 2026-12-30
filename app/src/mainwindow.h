@@ -129,6 +129,7 @@ private:
     QMenu* cache_menu();
     QAction* cmd(QMenu* m, const QString& label, const QString& command, const QJsonObject& call = QJsonObject(), const QString& shortcut = QString(), bool options = false);
     QAction* named(QMenu* m, const QString& label, const QString& name);
+    QAction* uv_named(QMenu* m, const QString& label, const QString& name);
     QAction* todo(QMenu* m, const QString& label);
 
     // Bars and panels.

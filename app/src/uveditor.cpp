@@ -2041,8 +2041,16 @@ void UvCanvas::mode_menu(QPoint global, Qt::KeyboardModifiers mods) {
         }
         return m;
     };
-    auto mappingOptions = [this](const QString& kind) {
-        return std::function<void()>([this, kind] { open_uv_mapping_options(this, kind); });
+    auto mappingCall = [this](const QString& c, QJsonObject call) {
+        const QJsonArray t = targets();
+        if (!t.isEmpty() && !call.contains("args")) call["args"] = t;
+        exec(c, call);
+        Host::get()->poke();
+    };
+    auto mappingOptions = [this, mappingCall](const QString& kind) {
+        return std::function<void()>([this, kind, mappingCall] {
+            open_uv_mapping_options(this, kind, QPoint(), mappingCall);
+        });
     };
     auto sub = [](const QString& label, int dir, const QList<MarkItem>& items, const QString& tip = {}, const QIcon& icon = {}) {
         MarkItem m;
@@ -2143,9 +2151,9 @@ void UvCanvas::mode_menu(QPoint global, Qt::KeyboardModifiers mods) {
         const QIcon ic_auto = uv_icon("tk_create_auto", 16);
         const QIcon ic_norm = uv_icon("tk_create_normal", 16);
         const QIcon ic_planar = uv_icon("tk_create_planar", 16);
-        auto planar = run_cmd("polyProjection", QJsonObject{{"type", "planar"}, {"mapDirection", "b"}});
-        auto normal = run_cmd("polyProjection", QJsonObject{{"type", "planar"}, {"mapDirection", "n"}});
-        auto automatic = run_cmd("polyAutoProjection");
+        auto planar = [this, mappingCall] { uv_run_mapping_name("UVPlanarProjection", targets(), mappingCall); };
+        auto normal = [this, mappingCall] { uv_run_mapping_name("UVNormalBasedProjection", targets(), mappingCall); };
+        auto automatic = [this, mappingCall] { uv_run_mapping_name("UVAutomaticProjection", targets(), mappingCall); };
         return {opt("Planar Mapping", -1, planar, true, "Create UV texture coordinates for the selected object, using a planar projection shape. Best suited for surfaces that are relatively flat or completely visible from a single camera angle", ic_planar, false, mappingOptions("planar")),
                 opt("Normal-Based Mapping", -1, normal, true, "Create UV texture coordinates for the current selection by creating a planar projection based on the average vector of its face normals", ic_norm, false, mappingOptions("normal")),
                 opt("Automatic Mapping", -1, automatic, true, "Create UV texture coordinates for the selected object or faces by automatically finding the best UV placement using simultaneous projections from multiple planes", ic_auto, false, mappingOptions("auto"))};

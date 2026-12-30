@@ -7990,3 +7990,26 @@ Verified by `crates/aztek_host/tests/uv_projection_widgets.rs` (13 tests), the e
 Screenshots: `docs/issues/2155-planar-mapping.png`, `2155-planar-transform.png`, `2155-planar-rotation-rings.png`,
 `2155-cylindrical-mapping.png`, `2155-spherical-mapping.png`, and `2155-automatic-3.png` through
 `2155-automatic-12.png`.
+
+## Central UV mapping entry points (30/12/2026)
+
+Issue #2167. The shelves (both the default UV Editing set and the earlier set), the UV menu, the polygon marking
+menu's Mapping submenu (including its plain Planar, Cylindrical, Spherical and Automatic items), `PolyTextureMenu` /
+`PolygonUVsMenu`, the script-built Create UVs and UV mapping marking menus, the UV editor's Create menu, the UV
+Toolkit's Create fold and the UV right-click menus all use the same seven runtime command names and their `Options`
+names: `UVPlanarProjection`, `UVAutomaticProjection`, `UVCylindricProjection`, `UVSphericalProjection`,
+`UVCameraBasedProjection`, `UVNormalBasedProjection` and `UVContourStretchProjection`. Each name runs one central
+command (`polyProjection`, `polyAutoProjection` or `polyContourProjection`) with the current
+`constructionHistory` state and the option window's saved settings, and each `Options` name opens the matching window
+through `open_uv_mapping_options`. Previously only `UVContourStretchProjection` existed, and the other entry points
+carried their own hard-coded flag lists, optionVars or separate MEL option boxes. The axis-specific planar X/Y/Z
+marking-menu entries keep the shared `polyProjectionDirectionCommand` procedure, and the UV Toolkit's middle and right
+click on Planar uses that central planar command instead of temporarily changing an optionVar. The UV Toolkit's
+Best Plane button is the one intentional exception: it calls `polyProjection -type planar -md b` directly, with no
+option box. Camera mode resolves the active view camera on every call, so with fresh preferences the plain action
+matches the option window on the same faces. The option window's Apply action builds its command from the same
+saved-settings reader the plain buttons use, so a saved option box applies to both.
+
+Verified by `crates/aztek_host/tests/uv_mapping_options.rs` (8 tests), the other UV host suites,
+`tools/check_app.sh`, `tools/ui_checks/uv_mapping_options.py` and `tools/ui_checks/uv_projection_widgets.py` against
+the built app.

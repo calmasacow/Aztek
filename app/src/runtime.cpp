@@ -23,6 +23,7 @@
 #include "viewport.h"
 #include "shelftools.h"
 #include "widgets.h"
+#include "uvoptions.h"
 
 #include <QApplication>
 #include <QDesktopServices>
@@ -706,6 +707,17 @@ void MainWindow::build_runtime() {
             continue;
         }
         add_runtime(name, v["category"].toString(), v["label"].toString(), fn);
+    }
+
+    // The UV mapping projections and their option boxes: one table drives the commands, the windows and the saved
+    // option-box settings, for shelves, menus, marking menus and scripts alike.
+    for (const UvMappingDef& d : uv_mapping_defs()) {
+        const QString name = d.name, label = d.label, options = name + "Options";
+        add_runtime(name, "Polygon UVs", label, [name] { uv_run_mapping_name(name); });
+        const QString kind = d.kind;
+        add_runtime(options, "Polygon UVs", label + " Options", [this, kind] {
+            open_uv_mapping_options(this, kind);
+        });
     }
 
     // Scripts can call all of these by name, as the reference's runtime commands.

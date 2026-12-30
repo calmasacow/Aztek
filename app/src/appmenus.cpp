@@ -18,6 +18,7 @@
 #include "viewport.h"
 #include "shelftools.h"
 #include "widgets.h"
+#include "uvoptions.h"
 
 #include <QHash>
 #include <QCoreApplication>
@@ -1755,6 +1756,12 @@ void MainWindow::marking_menu(QPoint global, int mods) {
     auto com = [act](const QString& label, int dir, const QString& c, const QJsonObject& call = QJsonObject(), bool box = false) {
         return act(label, dir, [c, call] { exec(c, call); }, box ? std::function<void()>([c, label, call] { OptionsDialog::open(c, label, call); }) : std::function<void()>());
     };
+    // A UV mapping runtime command: its central command and its central option window.
+    auto uv_map = [this, act](const QString& label, int dir, const QString& name) {
+        return act(label, dir, [this, name] { run_command(name); }, [this, name, label] {
+            if (!uv_open_mapping_options_for_name(this, name + "Options")) OptionsDialog::open(name, label);
+        });
+    };
     // A tool, its option box the tool's settings.
     auto tool = [this, act](const QString& label, int dir, const QString& id, bool box = true) {
         return act(label, dir, [this, id] { set_tool(id); }, box ? std::function<void()>([this, id] { set_tool(id); show_tool_settings(); }) : std::function<void()>());
@@ -1817,10 +1824,11 @@ void MainWindow::marking_menu(QPoint global, int mods) {
              }, true, false, false, true},
         });
     };
-    auto mapping = [subm, com]() {
-        return subm("Mapping", -1, {com("Automatic", -1, "polyAutoProjection", {}, true), com("Contour Stretch", -1, "polyContourProjection", {}, true),
-                                    com("Cylindrical", -1, "polyCylindricalProjection", {}, true), com("Planar", -1, "polyPlanarProjection", {}, true),
-                                    com("Spherical", -1, "polySphericalProjection", {}, true)});
+    auto mapping = [subm, uv_map]() {
+        return subm("Mapping", -1, {uv_map("Automatic", -1, "UVAutomaticProjection"), uv_map("Contour Stretch", -1, "UVContourStretchProjection"),
+                                    uv_map("Cylindrical", -1, "UVCylindricProjection"), uv_map("Planar", -1, "UVPlanarProjection"),
+                                    uv_map("Spherical", -1, "UVSphericalProjection"), uv_map("Camera Based", -1, "UVCameraBasedProjection"),
+                                    uv_map("Normal Based", -1, "UVNormalBasedProjection")});
     };
     auto soften_harden = [subm, com, act, flip]() {
         return subm("Soften/Harden Edges", 3, {com("Soften Edge", 1, "polySoftEdge", {{"angle", 180.0}}), com("Soften/Harden", 2, "polySoftEdge", {}, true),

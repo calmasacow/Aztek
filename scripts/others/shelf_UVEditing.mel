@@ -3,10 +3,10 @@
 global proc shelf_UVEditing()
 {
     string $commands[] = {
-        "performPolyProjection Planar 0",
-        "performPolyProjection Cylindrical 0",
-        "performPolyProjection Spherical 0",
-        "performPolyAutoProj 0",
+        "UVPlanarProjection",
+        "UVCylindricProjection",
+        "UVSphericalProjection",
+        "UVAutomaticProjection",
         "UVContourStretchProjection",
         "performPolyAutoSeamUV 0",
         "polyPerformAction polyMapCut e 0",

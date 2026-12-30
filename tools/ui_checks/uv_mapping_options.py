@@ -20,7 +20,7 @@ mel = os.path.join(work, "driver.mel")
 open(driver, "w").write(r'''
 from PySide6 import QtWidgets, QtCore
 from PySide6.QtTest import QTest
-import aztek.cmds as cmds, os, traceback
+import aztek.cmds as cmds, aztek.mel as mel, os, traceback
 
 RESULT = os.environ["UV_OPTIONS_RESULT"]
 SHOTS = os.environ.get("UV_OPTIONS_SHOTS", "")
@@ -118,6 +118,39 @@ def main():
         cmds.polyCube(name="probeCube")
         cmds.select("probeCube", replace=True)
         QTest.qWait(150)
+
+        # Fresh preferences: direct Camera-based mapping must use the active view camera, matching the option window.
+        def uv_of(mesh):
+            r = cmds.polyEditUV(mesh + ".map[*]", query=True)
+            return [round(x, 5) for x in (r or [])]
+
+        mel.eval("lookThru front;")
+        QTest.qWait(150)
+        check("active view looks through front", str(mel.eval("lookThru")).strip() == "front", mel.eval("lookThru"))
+        cmds.polyCube(name="camDirect")
+        cmds.select("camDirect.f[*]", replace=True)
+        QTest.qWait(100)
+        mel.eval("UVCameraBasedProjection;")
+        QTest.qWait(220)
+        direct_uvs = uv_of("camDirect")
+        check("fresh direct camera projection has UVs", len(direct_uvs) > 0, len(direct_uvs))
+        cmds.polyCube(name="camPersp")
+        cmds.polyProjection("camPersp.f[*]", type="planar", md="c", cam="persp")
+        check("front view UVs differ from persp", direct_uvs != uv_of("camPersp"))
+        kind = "camera"
+        d = open_option("Create", "Camera-based", kind)
+        if d:
+            cmds.polyCube(name="camOption")
+            cmds.select("camOption.f[*]", replace=True)
+            QTest.qWait(100)
+            button(d, "primary").click()
+            QTest.qWait(350)
+            check("fresh direct and option-window camera projections match on the same faces",
+                  direct_uvs == uv_of("camOption"), (direct_uvs, uv_of("camOption")))
+        mel.eval("lookThru persp;")
+        mel.eval("selectMode -object;")
+        cmds.select("probeCube", replace=True)
+        QTest.qWait(120)
 
         # 1. Automatic Mapping
         kind = "auto"
@@ -330,6 +363,36 @@ def main():
                   (count_nodes("polyMapCut"), before))
             button(d, "close").click(); QTest.qWait(120)
             check("autoseam Close closes window", not dialogs_visible(kind))
+
+        # The runtime names shared by shelves, menus and the UV Toolkit: every projection runs the central command and
+        # every matching Options name opens the central option window.
+        cmds.polyCube(name="runtimeCube")
+        cmds.select("runtimeCube.f[*]", replace=True)
+        QTest.qWait(150)
+        for base, kind, node_ty in [
+            ("UVPlanarProjection", "planar", "polyPlanarProj"),
+            ("UVAutomaticProjection", "auto", "polyAutoProj"),
+            ("UVCylindricProjection", "cylindrical", "polyCylProj"),
+            ("UVSphericalProjection", "spherical", "polySphProj"),
+            ("UVCameraBasedProjection", "camera", "polyPlanarProj"),
+            ("UVNormalBasedProjection", "normal", "polyPlanarProj"),
+            ("UVContourStretchProjection", "contour", "polyContourProj")]:
+            check("runtime name exists " + base, bool(mel.eval("exists " + base)))
+            check("runtime option name exists " + base + "Options", bool(mel.eval("exists " + base + "Options")))
+            before = count_nodes(node_ty)
+            mel.eval(base + ";")
+            QTest.qWait(220)
+            check("runtime " + base + " runs central command", count_nodes(node_ty) > before,
+                  (before, count_nodes(node_ty)))
+            mel.eval(base + "Options;")
+            QTest.qWait(220)
+            d = next((w for w in app.topLevelWidgets()
+                      if w.isVisible() and w.property("uvMappingOptionKind") == kind), None)
+            check("runtime " + base + "Options opens central window", d is not None)
+            if d is not None:
+                keep.append(d)
+                d.close()
+                QTest.qWait(100)
 
         # Theme Editor preview with Classic saved: the open options' custom controls must follow the preview and
         # restore when the preview is cancelled.

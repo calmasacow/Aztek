@@ -36,14 +36,14 @@ global proc PolyTextureMenu(string $parent, int $creator, string $selectCommand)
 	setParent -menu $parent;
 	if (`menu -query -numberOfItems $parent` != 0)
 		return;
-	menuItem -label "Planar Mapping" -command "performPolyProjection Planar 0";
-	menuItem -optionBox true -command "performPolyProjection Planar 1";
-	menuItem -label "Cylindrical Mapping" -command "performPolyProjection Cylindrical 0";
-	menuItem -optionBox true -command "performPolyProjection Cylindrical 1";
-	menuItem -label "Spherical Mapping" -command "performPolyProjection Spherical 0";
-	menuItem -optionBox true -command "performPolyProjection Spherical 1";
-	menuItem -label "Automatic Mapping" -command "performPolyAutoProj 0";
-	menuItem -optionBox true -command "performPolyAutoProj 1";
+	menuItem -label "Planar Mapping" -command "UVPlanarProjection";
+	menuItem -optionBox true -command "UVPlanarProjectionOptions";
+	menuItem -label "Cylindrical Mapping" -command "UVCylindricProjection";
+	menuItem -optionBox true -command "UVCylindricProjectionOptions";
+	menuItem -label "Spherical Mapping" -command "UVSphericalProjection";
+	menuItem -optionBox true -command "UVSphericalProjectionOptions";
+	menuItem -label "Automatic Mapping" -command "UVAutomaticProjection";
+	menuItem -optionBox true -command "UVAutomaticProjectionOptions";
 	menuItem -divider true;
 	menuItem -label "Create Empty UV Set" -command "performCreateUVSet 0";
 	menuItem -label "Copy Current UV Set" -command "performCopyCurrentUVSet 0";

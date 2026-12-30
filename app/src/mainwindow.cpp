@@ -27,6 +27,7 @@
 #include "scriptui.h"
 #include "viewport.h"
 #include "widgets.h"
+#include "uvoptions.h"
 #include "grapheditor.h"
 #include "uveditor.h"
 #include "toolsettings.h"
@@ -257,6 +258,17 @@ static void menu_title(QMenu* m, const QString& title) {
 QAction* MainWindow::named(QMenu* m, const QString& label, const QString& name) {
     QAction* a = m->addAction(label);
     connect(a, &QAction::triggered, this, [this, name] { run_command(name); });
+    a->setProperty("melCommand", name + ";");
+    a->setStatusTip(QString("%1: %2").arg(label, name));
+    return a;
+}
+
+// A UV mapping item with the central option window on its right.
+QAction* MainWindow::uv_named(QMenu* m, const QString& label, const QString& name) {
+    auto* a = new OptionRow(label, QString(), [this, name] { run_command(name); }, [this, name, label] {
+        if (!uv_open_mapping_options_for_name(this, name + "Options")) OptionsDialog::open(name, label);
+    }, m);
+    m->addAction(a);
     a->setProperty("melCommand", name + ";");
     a->setStatusTip(QString("%1: %2").arg(label, name));
     return a;
@@ -653,11 +665,13 @@ QMenu* MainWindow::uv_menu() {
     m->addAction("UV Editor", this, &MainWindow::show_uv_editor);
     m->addAction("UV Set Editor", [this] { show_named_window("uvSetEditor"); });
     menu_title(m, "Create");
-    cmd(m, "Automatic", "polyAutoProjection", {}, QString(), true);
-    cmd(m, "Contour Stretch", "polyContourProjection", {}, QString(), true);
-    cmd(m, "Planar", "polyProjection", QJsonObject{{"type", "planar"}}, QString(), true);
-    cmd(m, "Cylindrical", "polyProjection", QJsonObject{{"type", "cylindrical"}}, QString(), true);
-    cmd(m, "Spherical", "polyProjection", QJsonObject{{"type", "spherical"}}, QString(), true);
+    uv_named(m, "Automatic", "UVAutomaticProjection");
+    uv_named(m, "Contour Stretch", "UVContourStretchProjection");
+    uv_named(m, "Planar", "UVPlanarProjection");
+    uv_named(m, "Cylindrical", "UVCylindricProjection");
+    uv_named(m, "Spherical", "UVSphericalProjection");
+    uv_named(m, "Camera Based", "UVCameraBasedProjection");
+    uv_named(m, "Normal Based", "UVNormalBasedProjection");
     menu_title(m, "Cut and Sew");
     cmd(m, "Auto Seams", "u3dAutoSeam", {}, QString(), true);
     cmd(m, "Cut UV Edges", "polyMapCut");

@@ -19,45 +19,47 @@ proc cpmmProjectionItem(string $label, string $command, string $position)
 
 global proc contextPolyToolsMappingMM()
 {
+	if (!`exists polyProjectionDirectionCommand`)
+		source performPolyProjectionArgList;
 	menuItem -label "Mapping" -subMenu true -tearOff 0 -allowOptionBoxes true -postMenuCommandOnce false;
 
 	menuItem -label "Planar Mapping X"
-		-command "cpmmToFaces(); polyProjection -ch 1 -type Planar -ibd on -icx 0.5 -icy 0.5 -ra 0 -isu 1 -isv 1 -md x; setToolTo ShowManips"
+		-command "cpmmToFaces(); eval(polyProjectionDirectionCommand(\"x\")); setToolTo ShowManips"
 		-enableCommandRepeat true;
 	menuItem -label "Planar Mapping Y"
-		-command "cpmmToFaces(); polyProjection -ch 1 -type Planar -ibd on -icx 0.5 -icy 0.5 -ra 0 -isu 1 -isv 1 -md y; setToolTo ShowManips"
+		-command "cpmmToFaces(); eval(polyProjectionDirectionCommand(\"y\")); setToolTo ShowManips"
 		-enableCommandRepeat true;
 	menuItem -label "Planar Mapping Z"
-		-command "cpmmToFaces(); polyProjection -ch 1 -type Planar -ibd on -icx 0.5 -icy 0.5 -ra 0 -isu 1 -isv 1 -md z; setToolTo ShowManips"
+		-command "cpmmToFaces(); eval(polyProjectionDirectionCommand(\"z\")); setToolTo ShowManips"
 		-enableCommandRepeat true;
 
 	menuItem -label "Planar Mapping"
-		-command "performPolyProjectionArgList \"1\" {\"0\", \"Planar\", \"ls -sl\", \"0\"} \"\""
+		-command "UVPlanarProjection"
 		-enableCommandRepeat true;
 	menuItem -label "Planar Mapping Options"
-		-command "performPolyProjectionArgList \"1\" {\"1\", \"Planar\", \"ls -sl\", \"0\"} \"\""
+		-command "UVPlanarProjectionOptions"
 		-optionBox true -enableCommandRepeat true;
 
 	menuItem -divider true;
 
 	menuItem -label "Cylindrical Mapping"
-		-command "cpmmToFaces(); polyProjection -ch 1 -type Cylindrical -ibd on -icx 0.5 -icy 0.5 -ra 0 -isu 1 -isv 1 -sf on; setToolTo ShowManips"
+		-command "cpmmToFaces(); UVCylindricProjection; setToolTo ShowManips"
 		-enableCommandRepeat true;
 	menuItem -label "Cylindrical Mapping Options"
-		-command "performPolyProjectionArgList \"1\" {\"1\", \"Cylindrical\", \"ls -sl\", \"0\"} \"\""
+		-command "UVCylindricProjectionOptions"
 		-optionBox true -enableCommandRepeat true;
 
 	menuItem -label "Spherical Mapping"
-		-command "cpmmToFaces(); polyProjection -ch 1 -type Spherical -ibd on -icx 0.5 -icy 0.5 -ra 0 -isu 1 -isv 1 -sf on; setToolTo ShowManips"
+		-command "cpmmToFaces(); UVSphericalProjection; setToolTo ShowManips"
 		-enableCommandRepeat true;
 	menuItem -label "Spherical Mapping Options"
-		-command "performPolyProjectionArgList \"1\" {\"1\", \"Spherical\", \"ls -sl\", \"0\"} \"\""
+		-command "UVSphericalProjectionOptions"
 		-optionBox true -enableCommandRepeat true;
 
 	menuItem -divider true;
 
-	menuItem -label "Automatic Mapping" -command "performPolyAutoProj 0" -enableCommandRepeat true;
-	menuItem -label "Automatic Mapping Options" -command "performPolyAutoProj 1" -optionBox true
+	menuItem -label "Automatic Mapping" -command "UVAutomaticProjection" -enableCommandRepeat true;
+	menuItem -label "Automatic Mapping Options" -command "UVAutomaticProjectionOptions" -optionBox true
 		-enableCommandRepeat true;
 	menuItem -label "Camera Based Mapping" -command "UVCameraBasedProjection" -enableCommandRepeat true;
 	menuItem -optionBox true -command "UVCameraBasedProjectionOptions" -enableCommandRepeat true;
