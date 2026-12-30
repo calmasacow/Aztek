@@ -532,10 +532,14 @@ fn add_members(g: &mut Graph, c: NodeId, plugs: &[PlugRef]) -> CmdResult<usize> 
         if existing.contains(p) {
             continue;
         }
-        if !g.node(p.node).is_some_and(|x| x.ty().dag) {
-            fail!("character: {} is not on a node in the hierarchy", g.plug_name(p));
-        }
-        let elem = g.connect(&PlugRef::new(p.node, DagNode::WORLD_MATRIX as i32), &PlugRef::new(c, MEMBER_OBJECTS as i32), false)?;
+        // Cache providers such as cloth and rigidBody have no world matrix.
+        let ty = g.node(p.node).unwrap().ty();
+        let owner = if ty.dag { DagNode::WORLD_MATRIX } else if let Some(i) = ty.attr_index("message") {
+            i
+        } else {
+            fail!("character: {} has no owner link", g.plug_name(p));
+        };
+        let elem = g.connect(&PlugRef::new(p.node, owner as i32), &PlugRef::new(c, MEMBER_OBJECTS as i32), false)?;
         let name = g.attr(p).name.clone();
         list.push((elem.element, name, p.component));
         n += 1;
@@ -2126,6 +2130,35 @@ fn paste_clips(s: &mut Session, c: NodeId, a: &Args) -> CmdResult {
     Ok(made)
 }
 
+pub(crate) const SCENE_TIME: f64 = -1e12;
+
+pub(crate) fn cache_frame_attr() -> AttrDef {
+    crate::attr_defs::float_attr_short("cacheFrame", "cfr", SCENE_TIME, "Source frame sampled by the Trax cache clip.", None, None)
+}
+
+/// Bind the provider itself, not its parent transform. Empty curves keep channels
+/// available to both key editors while the original values still drive playback.
+fn cache_character(g: &mut Graph, name: &str) -> CmdResult<NodeId> {
+    use crate::dynamics as dy;
+    let provider = crate::dyn_cmds::resolve(g, name, &[dy::CLOTH, dy::PARTICLES, dy::RIGID, crate::gpu_cache::NODE_TYPE]).or(g.find(name)?);
+    let Some(id) = provider else { fail!("clip: no cache node named {name}") };
+    let mut plugs = anim::keyable_plugs(g, id);
+    plugs.retain(|p| !g.is_locked(p));
+    if plugs.is_empty() { fail!("clip: {name} has no editable channels"); }
+    let existing = g.nodes().into_iter().find(|&n| is_character(g, n) && member_plugs(g, n).iter().any(|p| plugs.contains(p)));
+    let c = if let Some(c) = existing {
+        if member_plugs(g, c).iter().any(|p| p.node != id) {
+            fail!("clip: {name} shares its character with other nodes");
+        }
+        c
+    } else {
+        let label = format!("{}Cache", g.node(id).unwrap().name);
+        g.create_node(&types::find("character").unwrap(), &label, NO_NODE, true)?
+    };
+    add_members(g, c, &plugs)?;
+    Ok(c)
+}
+
 fn clip(s: &mut Session, a: &Args) -> CmdResult {
     if a.bool("copy") {
         let names: Vec<String> = if let Some(n) = a.get("name").and_then(Value::as_str) {
@@ -2153,8 +2186,20 @@ fn clip(s: &mut Session, a: &Args) -> CmdResult {
     let names = a.named();
     let char_name = a.get("character").and_then(Value::as_str).map(str::to_string).or_else(|| names.iter().find(|n| s.graph.find(n).ok().flatten().is_some_and(|id| is_character(&s.graph, id))).cloned());
     let char_name = char_name.or_else(|| s.current_characters.first().map(|&c| s.graph.path(c)));
-    let Some(char_name) = char_name else { fail!("clip: name the character") };
-    let c = character_arg(&s.graph, &char_name, "clip")?;
+    let cache = a.get("cache").and_then(Value::as_str);
+    let c = if let Some(node) = cache {
+        let r = anim::range();
+        let start = a.float("startTime", r.min);
+        let end = a.float("endTime", r.max);
+        if !start.is_finite() || !end.is_finite() || start >= end || a.bool("query") || a.bool("remove") {
+            fail!("clip: -cache needs a valid increasing source range");
+        }
+        cache_character(&mut s.graph, node)?
+    } else {
+        let Some(char_name) = char_name else { fail!("clip: name the character") };
+        character_arg(&s.graph, &char_name, "clip")?
+    };
+    let char_name = s.graph.path(c);
 
     if !a.bool("query") && (a.bool("paste") || a.bool("pasteInstance")) {
         return paste_clips(s, c, a);
@@ -2201,6 +2246,11 @@ fn clip(s: &mut Session, a: &Args) -> CmdResult {
     let wanted = a.get("name").and_then(Value::as_str).unwrap_or("clip1").to_string();
     let times = |flag: &str, alt: &str| a.get(flag).or(a.get(alt)).and_then(Value::as_f64);
     let (mut lo, mut hi) = (times("startTime", "st"), times("endTime", "et"));
+    if cache.is_some() {
+        let r = anim::range();
+        lo = lo.or(Some(r.min));
+        hi = hi.or(Some(r.max));
+    }
     let members = member_list(g, c);
     let mut plugs: Vec<((i32, String, i32), PlugRef)> = members.into_iter().filter_map(|m| member_plug(g, c, &m).map(|p| (m, p))).collect();
     // -useChannel: only these of the character's channels go into the clip.
@@ -2233,7 +2283,10 @@ fn clip(s: &mut Session, a: &Args) -> CmdResult {
     let existing: Vec<String> = sources.as_object().map(|o| o.keys().cloned().collect()).unwrap_or_default();
     let source_name = unique_in(&existing, a.get("sourceClipName").and_then(Value::as_str).map(str::to_string).unwrap_or(format!("{wanted}Source")).as_str());
     let mut curves = Map::new();
-    let leave = a.bool("leaveOriginal");
+    if cache.is_some() {
+        crate::dyn_solve::retain_clip(g, plugs[0].1.node, lo, hi);
+    }
+    let leave = cache.is_some() || a.bool("leaveOriginal");
     for (m, p) in &plugs {
         let curve = member_curve(g, p);
         let mut taken = Keys::default();
@@ -2254,7 +2307,11 @@ fn clip(s: &mut Session, a: &Args) -> CmdResult {
                 }
             }
         }
-        if taken.keys.is_empty() {
+        if cache.is_some() && g.attr(p).name == "cacheFrame" && taken.keys.is_empty() {
+            for t in [lo, hi] {
+                taken.keys.push(anim::Key::new(t, t, anim::Tangent::Linear, anim::Tangent::Linear));
+            }
+        } else if cache.is_none() && taken.keys.is_empty() {
             let v = anim::plug_scalar(g, p);
             let r = anim::range();
             taken.keys.push(anim::Key::new(lo, v, r.default_in, r.default_out));
@@ -2744,7 +2801,7 @@ pub fn register_types() {
             "character",
             "A character set: channels gathered to key and clip together.",
             vec![
-                AttrDef { name: "memberObjects".into(), short_name: "mo".into(), ty: PlugType::Matrix, default_value: PlugValue::Matrix(glam::DMat4::IDENTITY), flags: flags::INPUT | flags::ARRAY | flags::HIDDEN, doc: "The members' nodes.".into(), ..Default::default() },
+                AttrDef { name: "memberObjects".into(), short_name: "mo".into(), ty: PlugType::Matrix, default_value: PlugValue::Matrix(glam::DMat4::IDENTITY), flags: flags::INPUT | flags::ARRAY | flags::HIDDEN | flags::ANY_VALUE, doc: "The members' nodes.".into(), ..Default::default() },
                 data_attr("memberAttrs", "ma", "Each member's attr and component."),
                 data_attr("clipLibrary", "cli", "From its library."),
                 data_attr("clipScheduler", "cls", "From its scheduler."),
@@ -2924,6 +2981,7 @@ pub fn register(c: &mut Commands<Session>) {
         .flag(f("allClips", "ac", ArgType::Bool, "Query: the scheduled clips."))
         .flag(f("allSourceClips", "asc", ArgType::Bool, "Query: the source clips."))
         .flag(f("remove", "rm", ArgType::Bool, "Take the clip off the schedule."))
+        .flag(f("cache", "ca", ArgType::String, "Make a clip from a cache node and expose its keyable channels."))
         .flag(f("useChannel", "uc", ArgType::Any, "Only this channel of the character goes into the clip (attr or node.attr); more than once for several.").multi(1))
         .flag(f("split", "sp", ArgType::Float, "Split the clip -n names at this time: it ends there and a new clip, with its own source, carries on. Returns the two."))
         .flag(f("duplicate", "d", ArgType::Bool, "Copy the clip -n names, with a copy of its source, to -startTime on a track where it fits. Returns the copy."))

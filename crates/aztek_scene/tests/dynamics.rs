@@ -320,3 +320,43 @@ fn glue_between_rigid_bodies_tears() {
     let gap = run(&mut s, "getAttr", json!({"args": ["block1.translateX"]})).as_f64().unwrap() - run(&mut s, "getAttr", json!({"args": ["block0.translateX"]})).as_f64().unwrap();
     assert!(gap > 150.0, "apart: {gap}");
 }
+
+#[test]
+fn trax_retimes_cached_cloth_without_advancing_the_source() {
+    let mut s = drape_scene();
+    for t in 1..=12 { frame(&mut s, t as f64); }
+    let held = lowest(&points(&mut s, "sheet"));
+    assert!(held < 99.);
+    run(&mut s, "clip", json!({"cache":"sheet", "name":"drape", "startTime":1, "endTime":12, "scheduleStart":21}));
+    frame(&mut s, 1.);
+    frame(&mut s, 21.);
+    assert!((lowest(&points(&mut s, "sheet")) - 100.).abs() < 1e-6);
+    frame(&mut s, 32.);
+    assert!((lowest(&points(&mut s, "sheet")) - held).abs() < 1e-6);
+}
+
+#[test]
+fn trax_cache_replays_particles_and_rigid_motion_on_separate_tracks() {
+    let mut s = Session::new();
+    run(&mut s, "emitter", json!({"type":"omni","rate":48,"speed":1,"name":"spout"}));
+    let particles = run(&mut s, "nParticle", json!({}))[1].as_str().unwrap().to_string();
+    run(&mut s, "connectDynamic", json!({"args":[particles],"emitters":["spout"]}));
+    run(&mut s, "polyCube", json!({"name":"box"}));
+    run(&mut s, "move", json!({"args":[0,300,0,"box"]}));
+    run(&mut s, "rigidBody", json!({"args":["box"],"active":true,"standInObject":1}));
+    let y = |s: &mut Session| run(s, "getAttr", json!({"args":["box.translateY"]})).as_f64().unwrap();
+    let count = |s: &mut Session| run(s, "particle", json!({"args":[particles],"query":true,"count":true})).as_i64().unwrap();
+    for t in 1..=10 { frame(&mut s, t as f64); }
+    let height = y(&mut s);
+    let emitted = count(&mut s);
+    assert!(height < 299. && emitted > 0);
+    for (node, start) in [("box", 21), (particles.as_str(), 24)] {
+        run(&mut s, "clip", json!({"cache":node,"startTime":1,"endTime":10,"scheduleStart":start}));
+    }
+    frame(&mut s, 1.);
+    frame(&mut s, 30.);
+    assert!((y(&mut s) - height).abs() < 1e-6);
+    assert!(count(&mut s) < emitted);
+    frame(&mut s, 33.);
+    assert_eq!(count(&mut s), emitted);
+}

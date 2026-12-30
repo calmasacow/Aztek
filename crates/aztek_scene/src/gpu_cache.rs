@@ -92,7 +92,9 @@ impl NodeBehavior for GpuCache {
     fn compute(&mut self, ctx: &EvalContext, d: &mut NodeData) {
         let file = d.value(at(d, "cacheFileName")).as_str().to_string();
         let object = d.value(at(d, "cacheGeomPath")).as_str().to_string();
-        let t = ctx.time * d.value(at(d, "animTimeScale")).as_float() + d.value(at(d, "animOffset")).as_float();
+        let frame = d.value(at(d, "cacheFrame")).as_float();
+        let time = if frame == crate::characters::SCENE_TIME { ctx.time } else { frame / crate::anim::fps() };
+        let t = time * d.value(at(d, "animTimeScale")).as_float() + d.value(at(d, "animOffset")).as_float();
         let out = at(d, "outMesh");
         if file.is_empty() {
             d.set_output(out, PlugValue::Mesh(None));
@@ -134,8 +136,9 @@ pub fn register_types() {
             own_attrs: vec![
                 a("cacheFileName", "cfn", PlugType::String, PlugValue::String(String::new()), store, "The Alembic file."),
                 a("cacheGeomPath", "cmp", PlugType::String, PlugValue::String("|".into()), store, "Which of the file's objects: a path in the file, | for all of them."),
-                a("animTimeScale", "ats", PlugType::Float, PlugValue::Float(1.0), store, "How fast the file plays."),
-                a("animOffset", "aof", PlugType::Float, PlugValue::Float(0.0), store, "Seconds added to the scene's time."),
+                a("animTimeScale", "ats", PlugType::Float, PlugValue::Float(1.0), store | flags::KEYABLE, "How fast the file plays."),
+                a("animOffset", "aof", PlugType::Float, PlugValue::Float(0.0), store | flags::KEYABLE, "Seconds added to the scene's time."),
+                crate::characters::cache_frame_attr(),
                 a("outMesh", "om", PlugType::Mesh, PlugValue::Mesh(None), flags::OUTPUT | flags::HIDDEN, "What is drawn, in the shape's space."),
             ],
             create: Some(Arc::new(|| Box::new(GpuCache::default()))),

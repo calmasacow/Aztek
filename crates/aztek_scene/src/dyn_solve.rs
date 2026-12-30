@@ -54,6 +54,8 @@ pub struct State {
     pub last: Option<f64>,
     /// Solved frames, by frame times 1000.
     pub cache: BTreeMap<i64, Arc<Frame>>,
+    // Trax keeps the body samples alive when rewinding clears the solver cache.
+    trax: HashMap<NodeId, BTreeMap<i64, Out>>,
     pub out_count: usize,
     pub solve_ms: f64,
     /// Disk caches read, by path.
@@ -675,29 +677,56 @@ fn publish(g: &mut Graph, frame: &Frame) {
     }
 }
 
+pub(crate) fn retain_clip(g: &Graph, body: NodeId, start: f64, end: f64) {
+    let Some(solver) = crate::dyn_cmds::solver_of(g, body) else { return };
+    let Some(n) = g.node(solver).and_then(|n| n.behavior().as_any().downcast_ref::<SolverNode>()) else { return };
+    let mut state = n.state.lock().unwrap();
+    let State { cache, trax, .. } = &mut *state;
+    for (&t, frame) in cache.range(key(start)..=key(end)) {
+        if let Some((_, sample)) = frame.iter().find(|(id, _)| *id == body) {
+            trax.entry(body).or_default().insert(t, sample.clone());
+        }
+    }
+}
+
+fn disk_sample(g: &Graph, disk: &mut HashMap<String, Arc<aztek_dyn::cache::Cache>>, body: &BodyRef, time: f64) -> Option<Out> {
+    if body.kind != Kind::Cloth { return None; }
+    let path = text(g, body.node, "diskCache");
+    if path.is_empty() { return None; }
+    if !disk.contains_key(&path) {
+        disk.insert(path.clone(), Arc::new(aztek_dyn::cache::Cache::read(&path).ok()?));
+    }
+    let points = disk[&path].get(time, &g.path(body.node))?;
+    Some(Out::Cloth(Some(ClothOut {
+        points: Arc::new(points.to_vec()),
+        weights: Arc::new(vec![1.0; points.len()]),
+    })))
+}
+
+// The clip clock runs in source frames. Keep scene-time frames in the solver
+// untouched so muting a clip or playing two bodies at different rates works.
+fn clip_samples(g: &mut Graph, st: &mut State) -> Frame {
+    let mut samples = Vec::new();
+    for body in &st.bodies {
+        let id = body.node;
+        let Some(time) = pulled(g, id, "cacheFrame").and_then(|v| v.scalar()) else { continue };
+        if time == crate::characters::SCENE_TIME || !time.is_finite() { continue; }
+        if pulled(g, id, "cacheEnable").and_then(|v| v.scalar()) == Some(0.0) { continue; }
+        let t = time.round();
+        let sample = disk_sample(g, &mut st.disk, body, t)
+            .or_else(|| st.trax.get(&id)?.get(&key(t)).cloned());
+        if let Some(sample) = sample { samples.push((id, sample)); }
+    }
+    samples
+}
+
 /// Plays a body from its disk cache where the cache has the frame: its output replaced, its part in the solve off.
 fn from_disk(g: &mut Graph, st: &mut State, frame_no: f64, frame: &mut Frame) {
-    for b in st.bodies.clone() {
-        let path = text(g, b.node, "diskCache");
-        if path.is_empty() || b.kind != Kind::Cloth || !flag(g, b.node, "cacheEnable", true) {
-            continue;
-        }
-        if !st.disk.contains_key(&path) {
-            match aztek_dyn::cache::Cache::read(&path) {
-                Ok(c) => {
-                    st.disk.insert(path.clone(), Arc::new(c));
-                }
-                Err(_) => continue,
-            }
-        }
-        let cache = st.disk[&path].clone();
-        let name = g.path(b.node);
-        if let Some(points) = cache.get(frame_no, &name) {
-            let n = points.len();
-            for (id, o) in frame.iter_mut() {
-                if *id == b.node {
-                    *o = Out::Cloth(Some(ClothOut { points: Arc::new(points.to_vec()), weights: Arc::new(vec![1.0; n]) }));
-                }
+    for b in &st.bodies {
+        if !flag(g, b.node, "cacheEnable", true) { continue; }
+        if let Some(sample) = disk_sample(g, &mut st.disk, b, frame_no) {
+            if let Some((_, out)) = frame.iter_mut().find(|(id, _)| *id == b.node) {
+                *out = sample;
             }
             if let Some(s) = st.solver.as_mut() {
                 s.bodies[b.index].settings.enabled = false;
@@ -839,11 +868,10 @@ fn run(g: &mut Graph, s: NodeId) {
             })
             .sum();
     }
+    let samples = clip_samples(g, &mut st);
     let now = (key(frame_no), st.results);
     let fresh = frame.is_some() && st.shown != Some(now);
-    if fresh {
-        st.shown = Some(now);
-    }
+    if !samples.is_empty() { st.shown = None; } else if fresh { st.shown = Some(now); }
     if let Some(n) = g.node(s).and_then(|n| n.behavior().as_any().downcast_ref::<SolverNode>()) {
         *n.state.lock().unwrap() = st;
     }
@@ -851,6 +879,7 @@ fn run(g: &mut Graph, s: NodeId) {
         publish(g, &f);
         g.touch(s);
     }
+    if !samples.is_empty() { publish(g, &samples); }
 }
 
 /// Sets the values emit gives a new particle, in the solver's units.
@@ -985,6 +1014,7 @@ pub fn clear_cache(g: &mut Graph, body: NodeId) {
     let Some(sv) = crate::dyn_cmds::solver_of(g, body) else { return };
     if let Some(n) = g.node(sv).and_then(|n| n.behavior().as_any().downcast_ref::<dy::SolverNode>()) {
         let mut st = n.state.lock().unwrap();
+        st.trax.remove(&body);
         let start = st.cache.keys().next().copied();
         st.cache.retain(|k, _| Some(*k) == start);
     }

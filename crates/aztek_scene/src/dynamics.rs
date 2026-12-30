@@ -113,7 +113,8 @@ fn body_file() -> Vec<AttrDef> {
         s("diskCache", "dkc", "A cache file the body plays from instead of being solved, where it has the frame."),
         s("fileType", "fty", "The type the node had in the file it was read from, when that was another system's."),
         s("fileAttributes", "fat", "What the file set on it that is not used here, kept to be written back."),
-        b("cacheEnable", "cen", true, "Off: the cache is kept and not played; the body is solved."),
+        AttrDef { flags: STORED_FLAGS | flags::KEYABLE, ..b("cacheEnable", "cen", true, "Off: the cache is kept and not played; the body is solved.") },
+        crate::characters::cache_frame_attr(),
     ]
 }
 

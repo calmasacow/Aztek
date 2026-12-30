@@ -698,3 +698,65 @@ fn clip_and_scene_key_clipboards_round_trip_between_editors() {
         "clip source after pasting from the scene clipboard: {pairs:?}"
     );
 }
+
+#[test]
+fn cache_channels_start_empty_and_share_edits_with_playback() {
+    let mut s = Session::new();
+    aztek_scene::gpu_cache::register_types();
+    run(&mut s, "createNode", json!({"args": ["gpuCache"], "name": "baked"}));
+    run(&mut s, "clip", json!({"cache": "baked", "name": "shot", "startTime": 1, "endTime": 11, "scheduleStart": 21}));
+    let selection = &[("bakedCache", "shot")];
+    let channel = clip_curve_channel(&s, selection, "animOffset");
+    assert!(clip_key_pairs(&channel).is_empty());
+    near(at(&mut s, "baked.cacheFrame", 26.), 6., "source frame");
+    let id = &channel["curve"];
+    for (t,v) in [(1, 2), (11, 6)] {
+        run(&mut s, "clipKeys", json!({"curves": [id], "insert": true, "time": t, "value": v}));
+    }
+    near(at(&mut s, "baked.animOffset", 21.), 2., "first inserted key");
+    run(&mut s, "clipKeys", json!({"keys": [[id,0]], "value": 4}));
+    near(at(&mut s, "baked.animOffset", 21.), 4., "edited key");
+    run(&mut s, "clipKeys", json!({"keys": [[id,0],[id,1]], "delete": true}));
+    near(at(&mut s, "baked.animOffset", 21.), 0., "restored offset");
+    assert!(clip_key_pairs(&clip_curve_channel(&s, selection, "animOffset")).is_empty());
+}
+
+#[test]
+fn cache_clip_accepts_dynamics_and_custom_providers() {
+    for kind in ["cloth", "rigidBody", "particles", "network"] {
+        let mut s = Session::new();
+        run(&mut s, "createNode", json!({"args": [kind], "name": "sim"}));
+        run(&mut s, "addAttr", json!({"args": ["sim"], "longName": "intensity", "attributeType": "double", "keyable": true}));
+        run(&mut s, "clip", json!({"cache": "sim", "name": "take", "startTime": 1, "endTime": 3}));
+        let channel = clip_curve_channel(&s, &[("simCache", "take")], "intensity");
+        run(&mut s, "clipKeys", json!({"curves": [channel["curve"]], "insert": true, "time": 1, "value": 3}));
+        near(at(&mut s, "sim.intensity", 1.), 3., kind);
+    }
+}
+
+#[test]
+fn retimed_geometry_clip_samples_the_alembic_file() {
+    use aztek_scene::{alembic, gpu_cache, plug::PlugRef};
+    let mut s = Session::new();
+    gpu_cache::register_types();
+    let dir = clip_dir("cache_clip");
+    let file = dir.join("motion.abc").display().to_string();
+    run(&mut s, "polyCube", json!({"name":"moving"}));
+    for (t, v) in [(1, 0), (3, 10)] {
+        run(&mut s, "setKeyframe", json!({"args":["moving.tx"],"time":t,"value":v}));
+    }
+    alembic::export(&mut s, &alembic::Job {
+        file: file.clone(), roots: vec!["moving".into()], start: 1., end: 3., step: 1., uv: true, world_space: true,
+    }).unwrap();
+    run(&mut s, "createNode", json!({"args":["gpuCache"],"name":"baked"}));
+    run(&mut s, "setAttr", json!({"args":["baked.cacheFileName",file],"type":"string"}));
+    run(&mut s, "clip", json!({"cache":"baked","name":"geo","startTime":1,"endTime":3,"scheduleStart":11}));
+    let id = s.graph.find("baked").unwrap().unwrap();
+    let output = s.graph.node(id).unwrap().ty().attr_index("outMesh").unwrap();
+    let mut first_x = |t| {
+        run(&mut s, "currentTime", json!({"args":[t]}));
+        s.graph.value(&PlugRef::new(id, output as i32)).unwrap().as_mesh().unwrap().positions()[0].x
+    };
+    near(first_x(13) - first_x(11), 10., "source mesh motion");
+    let _ = std::fs::remove_dir_all(dir);
+}
