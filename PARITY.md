@@ -282,6 +282,8 @@ resample, simplify), `simplify`, `bufferCurve`, `keyframeStats`, `mute`, `setAtt
 `mergeAnimLayers`. `character`, `currentCharacters`, `clip`, `clipSchedule`, `pose`. `playbackOptions`, `play`,
 `timeControl`, `currentUnit`, ghosting as scene state. Graph Editor menus: infinities, tangents, Euler filter, simplify,
 resample, buffer curves, stacked and normalized views, isolate, copy, paste, snap, retime hotkeys.
+On 29/12/2026 (#2022), standalone Key Sync with `-selectedKeys` copies only selected times from the
+target curves to the other targets. The selection overrides the time range.
 On 29/12/2026 (#2022), Key Reducer and Simplify in `filterCurve` with `-selectedKeys` remove only selected
 keys when any target has a selection. Otherwise they use the time range.
 On 29/12/2026 (#2022), Peak Removal with `-selectedKeys` checks all neighbouring keys but removes only

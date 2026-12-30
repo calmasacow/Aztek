@@ -1479,3 +1479,29 @@ fn reducer_sync_skips_unselected_channel_groups() {
     assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.sx", "timeChange")), vec![1., 3., 6.]);
     assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.sy", "timeChange")), vec![1., 4., 6.]);
 }
+
+#[test]
+fn key_sync_copies_only_selected_times_from_target_curves() {
+    let mut s = Session::new();
+    cube(&mut s);
+    for (plug, middle) in [("pCube1.tx", 3.), ("pCube1.ty", 6.), ("pCube1.tz", 8.)] {
+        key(&mut s, plug, 1., 0.);
+        key(&mut s, plug, middle, 5.);
+        key(&mut s, plug, 10., 0.);
+    }
+    let before = at(&mut s, "pCube1.ty", 3.);
+    let args = json!({"args": ["pCube1.tx", "pCube1.ty"], "filter": "keySync",
+        "selectedKeys": true, "startTime": 5, "endTime": 9});
+    run(&mut s, "selectKey", json!({"args": ["pCube1.tz"], "time": 8}));
+    run(&mut s, "filterCurve", args.clone());
+    assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.tx", "timeChange")), vec![1., 3., 10.]);
+    assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.ty", "timeChange")), vec![1., 6., 10.]);
+
+    run(&mut s, "selectKey", json!({"args": ["pCube1.tx"], "time": 3, "addTo": true}));
+    run(&mut s, "filterCurve", args);
+    assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.tx", "timeChange")), vec![1., 3., 10.]);
+    assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.ty", "timeChange")), vec![1., 3., 6., 10.]);
+    near(at(&mut s, "pCube1.ty", 3.), before, 1e-9, "key sync");
+    s.undo();
+    assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.ty", "timeChange")), vec![1., 6., 10.]);
+}
