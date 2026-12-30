@@ -816,7 +816,7 @@ QString skin(const Theme& t, const QString& a) {
         QString f;
         if (t.menu_italic) f += "font-style: italic; ";
         if (t.menu_bold) f += "font-weight: bold; ";
-        s += "QMenuBar, QMenu, QTabBar::tab, QDockWidget::title { " + f + "}\n";
+        s += "QMenuBar, QMenu, QToolButton#aeMenuItem, QTabBar::tab, QDockWidget::title { " + f + "}\n";
     }
     // Selected things take the highlight's own text colour everywhere.
     s += "QMenuBar::item:selected, QMenu::item:selected { background: @hi; color: @hitext; }\n";
@@ -1196,8 +1196,29 @@ Theme& applied_theme() {
     return t;
 }
 
+// The platform font as it was before any theme or interface font size was applied.
+QFont system_font() {
+    static const QFont system = QApplication::font();
+    return system;
+}
+
+QFont interface_font(const Theme& t) {
+    QFont f = system_font();
+    const int size = QSettings().value("prefs/fontSize", 9).toInt();
+    f.setPointSize(size > 0 ? size : 9);
+    // A theme with its own font supplies both the family and its point size; a theme keeping the system's font leaves
+    // the interface size in charge. Theme fonts must win over the preference, so a saved theme restores its own size
+    // at startup just as it does when picked at runtime.
+    if (!t.font.isEmpty()) {
+        f.setFamilies(t.font);
+        if (t.point_size > 0) f.setPointSize(t.point_size);
+    }
+    return f;
+}
+
 void apply(QApplication& app, const Theme& t) {
     applied_theme() = t;
+    const QFont next_font = interface_font(t);
     app.setStyle(QStyleFactory::create("Fusion"));
     const auto& c = t.c;
     QPalette p;
@@ -1222,20 +1243,14 @@ void apply(QApplication& app, const Theme& t) {
     p.setColor(QPalette::Shadow, c["border"]);
     for (auto role : {QPalette::Text, QPalette::WindowText, QPalette::ButtonText}) p.setColor(QPalette::Disabled, role, c["disabled"]);
     app.setPalette(p);
-    QFont f = QApplication::font();
-    static const QFont system = f;
-    if (t.font.isEmpty()) {
-        f = system;
-    } else {
-        f = system;
-        f.setFamilies(t.font);
-        if (t.point_size > 0) f.setPointSize(t.point_size);
-    }
-    app.setFont(f);
+    app.setFont(next_font);
     QFile qss(":/style.qss");
     const QString base = qss.open(QIODevice::ReadOnly) ? QString::fromUtf8(qss.readAll()) : QString();
     const QString assets = write_assets(t);
     app.setStyleSheet(fill_tokens(base + "\n" + skin(t, assets) + shapes(t), t));
+    // Changing the application stylesheet resets Qt's per-class platform fonts (menus among them); put the theme's
+    // font back after the sheet so new windows and menus use it at once, as they do in a fresh session.
+    app.setFont(next_font);
     for (QWidget* w : QApplication::allWidgets()) w->update();
 }
 
@@ -1525,6 +1540,13 @@ void apply_theme(QApplication& app, const QString& id) {
 void preview_theme(QApplication& app, const Theme& t) { omarchy_watch().select(Theme{}); apply(app, t); }
 
 void apply_saved_theme(QApplication& app) { apply_theme(app, current_theme()); }
+
+bool apply_theme_font(QApplication& app) {
+    const QFont next = interface_font(active_theme());
+    const bool changed = next != QApplication::font();
+    app.setFont(next);
+    return changed;
+}
 
 bool save_user_theme(const Theme& t, QString* error) {
     QDir().mkpath(themes_folder());

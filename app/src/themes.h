@@ -77,6 +77,9 @@ void apply_theme(QApplication& app, const QString& id);
 // Applies a theme without remembering it: the editor's preview.
 void preview_theme(QApplication& app, const Theme& t);
 void apply_saved_theme(QApplication& app);
+// Applies the active theme's font (or the interface font size preference when the theme keeps the system font) to the
+// application. Returns true when the application font changed.
+bool apply_theme_font(QApplication& app);
 // Every option at random, fonts included, still readable: Random! in the Themes box and the Theme Editor's Randomize.
 Theme random_theme();
 // A random theme, kept as the user's "Random" theme and applied.

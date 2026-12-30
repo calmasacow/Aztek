@@ -5,6 +5,7 @@
 #include "editors.h"
 #include "host.h"
 #include "panels.h"
+#include "themes.h"
 #include "viewport.h"
 #include "widgets.h"
 
@@ -563,12 +564,10 @@ void MainWindow::show_preferences_at(const QString& category) {
 
 void MainWindow::apply_prefs() {
     QSettings s;
-    QFont f = qApp->font();
-    f.setPointSize(s.value("prefs/fontSize", 9).toInt());
-    if (f != qApp->font()) {
-        qApp->setFont(f);
-        // Refresh the fonts already resolved by the theme stylesheet.
+    if (az::apply_theme_font(*qApp)) {
+        // Refresh the fonts already resolved by the theme stylesheet, then put the font back for Qt's class fonts.
         qApp->setStyleSheet(qApp->styleSheet());
+        az::apply_theme_font(*qApp);
     }
     statusBar()->setVisible(s.value("prefs/helpLine", true).toBool());
     auto bar = [this, &s](const char* name, const char* key) {
