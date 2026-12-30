@@ -6,7 +6,7 @@
 //! sets, normals, hard edges and geometric offset, limb nodes as joints, lambert and phong materials with their file
 //! textures, skins (a skinCluster with the file's weights and bind matrices) and the bind pose. As the reference, the
 //! file's axes and unit are converted on its top nodes: a Z-up file turns its top nodes into a Y-up scene, and a file in
-//! metres scales them. The FBXImport settings (fbx_options) decide what comes in. Not read: ASCII FBX, animation, blend
+//! metres scales them. The FBXImport settings (fbx_options) decide what comes in. The separate Trax reader below reads animation only. Not read by the model importer: ASCII FBX, blend
 //! shapes, cameras and lights (their nodes come in as transforms).
 
 use std::collections::HashMap;
@@ -395,12 +395,11 @@ fn layer_corners(layer: &Rec, data: &str, index: &str, width: usize, indices: &[
 
 /// The takes in a file: (name, start, stop) in seconds.
 pub fn takes(top: &Rec) -> Vec<(String, f64, f64)> {
-    const KTIME: f64 = 46_186_158_000.0;
     let Some(objects) = top.kid("Objects") else { return Vec::new() };
     objects
         .all("AnimationStack")
         .map(|st| {
-            let t = |n: &str| st.prop(n).and_then(|v| v.first().copied()).unwrap_or(0.0) / KTIME;
+            let t = |n: &str| st.prop(n).and_then(|v| v.first().copied()).unwrap_or(0.0) / TICKS;
             (st.label(), t("LocalStart"), t("LocalStop"))
         })
         .collect()
@@ -940,8 +939,7 @@ pub fn import(s: &mut Session, path: &str) -> CmdResult {
     s.graph.open_chunk("Import FBX");
     let made = build_all(s, nodes, materials, extras);
     if made.is_ok() && !animated.is_empty() {
-        const KTIME: f64 = 46_186_158_000.0;
-        let ids = crate::import_build::LAST_BUILT.with(|l| l.borrow().clone());
+            let ids = crate::import_build::LAST_BUILT.with(|l| l.borrow().clone());
         let fps = crate::anim::fps();
         let was = s.graph.time();
         let (mut lo, mut hi) = (f64::MAX, f64::MIN);
@@ -988,7 +986,7 @@ pub fn import(s: &mut Session, path: &str) -> CmdResult {
                         None => m = k * m,
                     }
                 }
-                let seconds = when as f64 / KTIME;
+                let seconds = when as f64 / TICKS;
                 s.graph.set_time(seconds);
                 let _ = crate::transform::Transform::set_local_matrix(&mut s.graph, id, &m);
                 let frame = (seconds * fps * 1e6).round() / 1e6;
@@ -1063,6 +1061,27 @@ pub fn register(c: &mut Commands<Session>) {
 mod tests {
     use super::*;
 
+    #[test]
+    fn clip_interpolation_and_seconds() {
+        let array = |name: &str, data| Rec { name: name.into(), props: vec![data], kids: vec![] };
+        let mut curve = Rec {
+            kids: vec![
+                array("KeyTime", V::Ints((0..4).map(|i| i * TICKS as i64).collect())),
+                array("KeyValueFloat", V::Doubles(vec![0., 1., 2., 3.])),
+                array("KeyAttrFlags", V::Ints(vec![2, 8, 4])),
+                array("KeyAttrRefCount", V::Ints(vec![1, 1, 2])),
+                array("KeyAttrDataFloat", V::Doubles(vec![0., 0., 0., 0., 2., 0., 0., 0.])),
+            ],
+            ..Default::default()
+        };
+        let keys = animation_keys(&curve, 2.0).unwrap();
+        for (seconds, expected) in [(0.5, 0.0), (1.5, 3.5), (2.5, 5.0)] {
+            assert!((keys.eval_inside(seconds * crate::anim::fps(), false) - expected).abs() < 1e-6);
+        }
+        curve.kids[0].props[0] = V::Ints(vec![0, 0, 1, 2]);
+        assert!(animation_keys(&curve, 1.0).is_err());
+    }
+
     fn record(name: &str, props: &[u8], count: u32, wide: bool, at: usize) -> Vec<u8> {
         let w = if wide { 8 } else { 4 };
         let end = at + 3 * w + 1 + name.len() + props.len();
@@ -1131,4 +1150,122 @@ mod tests {
         // The pivot itself stays where it is.
         assert!((m.transform_point3(DVec3::X) - DVec3::new(2.0, 2.0, 3.0)).length() < 1e-9);
     }
+}
+
+pub(crate) struct Take {
+    pub name: String,
+    pub start: f64,
+    pub end: f64,
+    pub curves: Vec<(String, String, crate::anim::Keys)>,
+}
+
+// KTime is in ticks per second, independent of the file's display frame rate.
+const TICKS: f64 = 46_186_158_000.0;
+
+fn animation_keys(curve: &Rec, scale: f64) -> CmdResult<crate::anim::Keys> {
+    use crate::anim::{fps, Key, Keys, Tangent};
+    let ints = |name| curve.kid(name).map(Rec::ints).unwrap_or_default();
+    let times = ints("KeyTime");
+    let values = curve.kid("KeyValueFloat").map(Rec::doubles).unwrap_or_default();
+    let flags = ints("KeyAttrFlags");
+    let counts = ints("KeyAttrRefCount");
+    let data = curve.kid("KeyAttrDataFloat").map(Rec::doubles).unwrap_or_default();
+    if times.len() != values.len() || times.windows(2).any(|w| w[0] >= w[1]) || !values.iter().all(|v| (v * scale).is_finite()) {
+        fail!("clipImport: invalid FBX animation samples");
+    }
+    let mut keys = Keys::default();
+    let mut run = 0;
+    let mut end = 0;
+    let mut incoming = Tangent::Linear;
+    let mut slope = 0.0;
+    for (i, (t, v)) in times.into_iter().zip(values).enumerate() {
+        if i == end && i > 0 {
+            run += 1;
+        }
+        if i == end {
+            let count = counts.get(run).copied().unwrap_or(1);
+            if count <= 0 || count > i32::MAX as i64 {
+                fail!("clipImport: invalid FBX key attribute run");
+            }
+            end += count as usize;
+        }
+        let flag = flags.get(run).copied().unwrap_or(4);
+        let outgoing = match flag & 14 {
+            2 if flag & 0x100 != 0 => Tangent::StepNext,
+            2 => Tangent::Step,
+            8 if data.len() >= 4 * run + 2 => Tangent::Fixed,
+            8 => Tangent::Auto,
+            _ => Tangent::Linear,
+        };
+        let mut key = Key::new(t as f64 / TICKS * fps(), v * scale, incoming, outgoing);
+        key.in_slope = slope;
+        if outgoing == Tangent::Fixed {
+            key.out_slope = data[run * 4] * scale / fps();
+            slope = data[run * 4 + 1] * scale / fps();
+            if !key.out_slope.is_finite() || !slope.is_finite() {
+                fail!("clipImport: invalid FBX tangent");
+            }
+        }
+        incoming = outgoing;
+        keys.keys.push(key);
+    }
+    Ok(keys)
+}
+
+/// Follow stack -> layer -> curve node, reading the linked model's name only.
+pub(crate) fn animation_takes(path: &str) -> CmdResult<Vec<Take>> {
+    let bytes = std::fs::read(path).map_err(|e| aztek_ops::CommandError::new(format!("clipImport: {path}: {e}")))?;
+    let top = parse(&bytes).map_err(aztek_ops::CommandError::new)?;
+    let (Some(objects), Some(links)) = (top.kid("Objects"), top.kid("Connections")) else {
+        fail!("clipImport: missing FBX objects or connections");
+    };
+    let unit = top.kid("GlobalSettings").and_then(|s| s.prop("UnitScaleFactor")).and_then(|v| v.first().copied()).unwrap_or(1.0);
+    let by_id: HashMap<_, _> = objects.kids.iter().map(|r| (r.int(0), r)).collect();
+    let mut children = HashMap::<i64, Vec<(&Rec, &str)>>::new();
+    let mut targets = HashMap::new();
+    for link in links.all("C") {
+        let (from, to) = (link.int(1), link.int(2));
+        let Some(&src) = by_id.get(&from) else { continue };
+        if link.text(0) == "OP" && src.name == "AnimationCurveNode" {
+            if let Some(model) = by_id.get(&to).filter(|m| m.name == "Model") {
+                targets.insert(from, (model.label(), link.text(3)));
+            }
+        } else if matches!(link.text(0), "OP" | "OO") {
+            children.entry(to).or_default().push((src, link.text(3)));
+        }
+    }
+    let mut takes = Vec::new();
+    for (stack, (name, lo, hi)) in objects.all("AnimationStack").zip(self::takes(&top)) {
+        let mut curves = Vec::new();
+        let (mut start, mut end) = (f64::MAX, f64::MIN);
+        for (layer, _) in children.get(&stack.int(0)).into_iter().flatten() {
+            if layer.name != "AnimationLayer" { continue; }
+            for (node, _) in children.get(&layer.int(0)).into_iter().flatten() {
+                let Some((name, prop)) = targets.get(&node.int(0)) else { continue };
+                for &(curve, component) in children.get(&node.int(0)).into_iter().flatten() {
+                    if curve.name != "AnimationCurve" { continue; }
+                    let axis = component.strip_prefix("d|").unwrap_or(component);
+                    let (attr, scale) = match *prop {
+                        "Lcl Translation" => (format!("translate{axis}"), unit),
+                        "Lcl Rotation" => (format!("rotate{axis}"), 1f64.to_radians()),
+                        "Lcl Scaling" => (format!("scale{axis}"), 1.0),
+                        "Visibility" => ("visibility".into(), 1.0),
+                        other => (other.to_string(), 1.0),
+                    };
+                    let keys = animation_keys(curve, scale)?;
+                    if keys.keys.is_empty() { continue; }
+                    start = start.min(keys.keys[0].t);
+                    end = end.max(keys.keys.last().unwrap().t);
+                    curves.push((name.clone(), attr, keys));
+                }
+            }
+        }
+        if curves.is_empty() { continue; }
+        if lo.is_finite() && hi.is_finite() && hi > lo {
+            start = lo * crate::anim::fps();
+            end = hi * crate::anim::fps();
+        }
+        takes.push(Take { name, start, end, curves });
+    }
+    Ok(takes)
 }

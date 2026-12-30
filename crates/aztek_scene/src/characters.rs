@@ -2824,7 +2824,7 @@ pub fn register(c: &mut Commands<Session>) {
     c.register(
         Cmd::new(
             "clipImport",
-            "Read an animation clip file onto a character: clip data (its sources and clips) or curves, mapped by node and attribute name. -toCharacters maps each character in the file to the scene's character of that name.",
+            "Read an animation clip file onto a character: binary FBX takes, clip data (its sources and clips) or curves, mapped by node and attribute name. -toCharacters maps each character in the file to the scene's character of that name.",
             clip_import,
         )
         .positional("path")
@@ -3485,13 +3485,10 @@ fn clip_export(s: &mut Session, a: &Args) -> CmdResult {
     Ok(json!(path))
 }
 
-/// `.fbx`: the picked clips' result sampled by the FBX exporter over their span, with the member transforms selected.
+/// `.fbx`: the picked clips' result sampled by the FBX exporter over their span, without changing the selection.
 fn export_clip_fbx(s: &mut Session, c: NodeId, list: &[Value], picked: &[usize], path: &str) -> CmdResult {
-    let names: Vec<String> = {
-        let g = &s.graph;
-        member_list(g, c).into_iter().filter_map(|m| member_plug(g, c, &m).map(|p| g.path(p.node))).collect()
-    };
-    if names.is_empty() {
+    let objects: Vec<_> = member_plugs(&s.graph, c).into_iter().map(|p| p.node).collect();
+    if objects.is_empty() {
         fail!("clipExport: {path}: the character has no members to animate");
     }
     let (mut lo, mut hi) = (f64::MAX, f64::MIN);
@@ -3500,16 +3497,10 @@ fn export_clip_fbx(s: &mut Session, c: NodeId, list: &[Value], picked: &[usize],
         lo = lo.min(a);
         hi = hi.max(b);
     }
-    let kept_selection: Vec<String> = {
-        let g = &s.graph;
-        g.selection().iter().filter_map(|&n| g.node(n).map(|_| g.path(n))).collect()
-    };
-    let old_lo = s.run("playbackOptions", json!({"query": true, "minTime": true}))?.as_f64().unwrap_or(1.0);
-    let old_hi = s.run("playbackOptions", json!({"query": true, "maxTime": true}))?.as_f64().unwrap_or(24.0);
+    let old = anim::range();
     let sched = scheduler_of(&s.graph, c);
     let old_clips = sched.map(|n| node_json(&s.graph, n, SCHED_CLIPS));
     let result = (|| -> CmdResult {
-        s.run("select", json!({"replace": true, "args": names}))?;
         s.run("playbackOptions", json!({"minTime": lo, "maxTime": hi}))?;
         if let Some(n) = sched {
             let mut only = list.to_vec();
@@ -3520,7 +3511,7 @@ fn export_clip_fbx(s: &mut Session, c: NodeId, list: &[Value], picked: &[usize],
             }
             set_json(&mut s.graph, n, SCHED_CLIPS, Value::Array(only))?;
         }
-        s.run("FBXExport", json!({"file": path, "selected": true}))?;
+        crate::fbx_export::export(s, path, &objects)?;
         Ok(json!(path))
     })();
     if let Some(n) = sched {
@@ -3528,15 +3519,51 @@ fn export_clip_fbx(s: &mut Session, c: NodeId, list: &[Value], picked: &[usize],
             let _ = set_json(&mut s.graph, n, SCHED_CLIPS, clips);
         }
     }
-    let _ = s.run("playbackOptions", json!({"minTime": old_lo, "maxTime": old_hi}));
-    let _ = s.run("select", json!({"replace": true, "args": kept_selection}));
+    let _ = s.run("playbackOptions", json!({"minTime": old.min, "maxTime": old.max}));
     result
 }
 
 fn clip_import(s: &mut Session, a: &Args) -> CmdResult {
     let Some(path) = a.pos_str(0).map(str::to_string) else { fail!("clipImport: a path is needed") };
     if path.to_ascii_lowercase().ends_with(".fbx") {
-        fail!("clipImport: FBX animation import is not implemented yet (#2009); use .ma or .mb");
+        let takes = crate::fbx_import::animation_takes(&path)?;
+        let targets = if a.bool("toCharacters") {
+            s.graph.nodes().into_iter().filter(|&n| is_character(&s.graph, n)).collect()
+        } else {
+            vec![clip_target(s, a, "clipImport")?]
+        };
+        let mut made = Vec::new();
+        for target in targets {
+            let channels = channel_names(&s.graph, target);
+            let mut at = a.float("at", anim::frame(&s.graph));
+            for take in &takes {
+                let mut per = Map::new();
+                for (node, attr, keys) in &take.curves {
+                    let mut matches = channels.iter().filter(|(_, n, k)| k == attr && n.rsplit(':').next() == node.rsplit(':').next());
+                    let Some(first) = matches.next() else { continue };
+                    let member = if matches.next().is_none() {
+                        first
+                    } else if let Some(exact) = channels.iter().find(|(_, n, k)| n == node && k == attr) {
+                        exact
+                    } else {
+                        continue;
+                    };
+                    if per.insert(member.0.to_string(), crate::plug::Data::to_json(keys)).is_some() {
+                        fail!("clipImport: multiple FBX curves drive {node}.{attr} in {}", take.name);
+                    }
+                }
+                if per.is_empty() { continue; }
+                let (lib, sched) = ensure_clip_nodes(&mut s.graph, target)?;
+                let name = a.get("name").and_then(Value::as_str).unwrap_or(&take.name);
+                let name = if name.is_empty() { "importedClip" } else { name };
+                if let Some(clip) = add_source_clip(&mut s.graph, target, lib, sched, per, take.start, take.end, at, name)? {
+                    made.push(clip);
+                    at += (take.end - take.start).max(1.0);
+                }
+            }
+        }
+        if made.is_empty() { fail!("clipImport: no matching animation channels in {path}"); }
+        return Ok(json!(made));
     }
     let to_characters = a.bool("toCharacters");
     let at = a.get("at").and_then(Value::as_f64).unwrap_or_else(|| anim::frame(&s.graph));

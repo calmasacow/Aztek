@@ -32,7 +32,6 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSizePolicy>
-#include <QStandardItemModel>
 #include <QToolBar>
 #include <QVBoxLayout>
 #include <QWheelEvent>
@@ -64,11 +63,6 @@ bool ask_clip_file(QWidget* parent, const QString& title, bool save, ClipFile& o
     format->addItem("Ascii (*.ma)", "ma");
     format->addItem("Binary (*.mb)", "mb");
     format->addItem("FBX (*.fbx)", "fbx");
-    if (!save) {
-        // FBX animation import is not implemented yet (#2009): the entry stays, greyed.
-        if (auto* items = qobject_cast<QStandardItemModel*>(format->model()))
-            if (auto* fbx = items->item(2)) fbx->setEnabled(false);
-    }
     auto* path = new QLineEdit(&d);
     auto* browse = new QPushButton("Browse...", &d);
     auto* row = new QWidget(&d);
