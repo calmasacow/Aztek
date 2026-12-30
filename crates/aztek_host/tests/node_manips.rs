@@ -25,10 +25,7 @@ fn click_role(c: &mut Core, vp: &Viewport, role: &str) {
     let at = match &h.form {
         Form::Arrow { to, .. } | Form::Cube { to, .. } => vp.screen().project(*to).unwrap(),
         Form::Dot { at } | Form::Box { at, .. } | Form::Toggle { at, .. } => vp.screen().project(*at).unwrap(),
-        Form::Ring { centre, axis, radius } => {
-            let (u, v) = axis.any_orthonormal_pair();
-            vp.screen().project(*centre + (u * 0.6 + v * 0.8) * *radius).unwrap()
-        }
+        Form::Ring { .. } => vp.screen().project(node_manip::ring_grip(vp, h)).unwrap(),
     };
     assert_eq!(node_manip::mouse(c, vp, 0, 1, at, 1, 1.0), Some(true), "press {role}");
     node_manip::mouse(c, vp, 2, 1, at, 0, 1.0);
@@ -40,10 +37,7 @@ fn grip_by_role(vp: &Viewport, m: &Manip, role: &str) -> DVec2 {
     match &h.form {
         Form::Arrow { to, .. } | Form::Cube { to, .. } => s.project(*to).unwrap(),
         Form::Dot { at } | Form::Box { at, .. } | Form::Toggle { at, .. } => s.project(*at).unwrap(),
-        Form::Ring { centre, axis, radius } => {
-            let (u, v) = axis.any_orthonormal_pair();
-            s.project(*centre + (u * 0.6 + v * 0.8) * *radius).unwrap()
-        }
+        Form::Ring { .. } => s.project(node_manip::ring_grip(vp, h)).unwrap(),
     }
 }
 
@@ -63,10 +57,7 @@ fn grip(vp: &Viewport, m: &Manip, attr: &str) -> DVec2 {
     match &h.form {
         Form::Arrow { to, .. } | Form::Cube { to, .. } => s.project(*to).unwrap(),
         Form::Dot { at } | Form::Box { at, .. } | Form::Toggle { at, .. } => s.project(*at).unwrap(),
-        Form::Ring { centre, axis, radius } => {
-            let (u, v) = axis.any_orthonormal_pair();
-            s.project(*centre + (u * 0.6 + v * 0.8) * *radius).unwrap()
-        }
+        Form::Ring { .. } => s.project(node_manip::ring_grip(vp, h)).unwrap(),
     }
 }
 
@@ -441,4 +432,112 @@ fn camera_centre_of_interest() {
     node_manip::mouse(&mut c, &vp, 2, 1, at + DVec2::new(0.0, 40.0), 0, 1.0);
     let v = num(&mut c, &format!("{}.centerOfInterest", m.node));
     assert!((v - start).abs() > 1e-3, "{start} to {v}");
+}
+
+/// Rotation rings draw and pick only their camera-facing half, or the whole circle when face-on.
+fn assert_ring_arc_visible(vp: &Viewport, m: &Manip, lines: &[(DVec3, DVec3, [u8; 4])], h: &node_manip::Handle) {
+    let Form::Ring { centre, axis, radius, full_circle } = h.form else { panic!("{} is not a ring", h.role) };
+    assert!(!full_circle, "{} is an object-axis ring", h.role);
+    let eye = if vp.cam.ortho() { vp.cam.dir_to_eye() } else { (vp.cam.eye() - centre).normalize_or_zero() };
+    let segs: Vec<_> = lines
+        .iter()
+        .filter(|(a, b, c)| {
+            let mid = (*a + *b) * 0.5;
+            *c == h.color && ((mid - centre).length() - radius).abs() < radius * 0.02
+        })
+        .collect();
+    assert_eq!(segs.len(), 48, "{} draws 48 arc segments", h.role);
+    if axis.cross(eye).length_squared() < 1e-12 {
+        let (u, _) = axis.any_orthonormal_pair();
+        let along: Vec<f64> = segs.iter().map(|(a, b, _)| ((*a + *b) * 0.5 - centre).dot(u) / radius).collect();
+        assert!(along.iter().any(|&x| x > 0.9) && along.iter().any(|&x| x < -0.9), "{} face-on ring is not whole", h.role);
+        return;
+    }
+    assert!(segs.iter().all(|(a, b, _)| ((*a + *b) * 0.5 - centre).dot(eye) >= -1e-6 * radius), "{} draws an away-facing half", h.role);
+    let (first, _, _) = segs[0];
+    let (_, last, _) = *segs.last().unwrap();
+    assert!((first - centre).dot(last - centre) < -0.999 * radius * radius, "{} does not span half a circle", h.role);
+    let screen = vp.screen();
+    assert!(
+        segs.iter()
+            .map(|(a, b, _)| (*a + *b) * 0.5)
+            .any(|p| screen.project(p).is_some_and(|px| node_manip::hit(vp, m, px, 1.0).is_some_and(|x| x.role == h.role))),
+        "{} has no pickable near-side arc point",
+        h.role
+    );
+    let away = segs
+        .iter()
+        .map(|(a, b, _)| (*a + *b) * 0.5)
+        .filter(|&p| (p - centre).dot(eye) > 0.5 * radius)
+        .map(|p| centre - (p - centre));
+    for p in away {
+        assert_ne!(
+            node_manip::hit(vp, m, screen.project(p).unwrap(), 1.0).map(|x| x.role.as_str()),
+            Some(h.role.as_str()),
+            "{} away half picked",
+            h.role
+        );
+    }
+}
+
+#[test]
+fn node_manip_and_edit_pivot_rings_show_only_their_camera_facing_half() {
+    let mut c = Core::new();
+    let vp = view();
+    // Extrude family: three RGB rotate rings.
+    extruded(&mut c);
+    let m = manip(&mut c, &vp);
+    let lines = node_manip::draw_lines(&mut c, &vp, 1.0);
+    let rings: Vec<_> = m.handles.iter().filter(|h| matches!(h.form, Form::Ring { .. })).collect();
+    assert_eq!(rings.len(), 3, "extrude has three rotate rings");
+    for h in rings {
+        assert_ring_arc_visible(&vp, &m, &lines, h);
+    }
+    // A cut plane's rotate rings.
+    c.mel("file -f -new; polyCube -n box -w 2 -h 2 -d 2 -sx 1;");
+    c.exec("polyCut", json!({"args": ["box.f[*]"], "cutPlaneCenter": [0.0, 0.0, 0.0], "cutPlaneRotate": aztek_host::tools_quad::cut_rotation(DVec3::X), "worldSpace": true, "deleteFaces": true})).unwrap();
+    c.mel("select -r polyCut1;");
+    let m = manip(&mut c, &vp);
+    let lines = node_manip::draw_lines(&mut c, &vp, 1.0);
+    let rings: Vec<_> = m.handles.iter().filter(|h| matches!(h.form, Form::Ring { .. })).collect();
+    assert_eq!(rings.len(), 3, "cut plane has three rotate rings");
+    for h in rings {
+        assert_ring_arc_visible(&vp, &m, &lines, h);
+    }
+    // A twist deformer's start and end angle rings.
+    c.mel("file -f -new; polyCube; nonLinear -type twist;");
+    let m = manip(&mut c, &vp);
+    let lines = node_manip::draw_lines(&mut c, &vp, 1.0);
+    let rings: Vec<_> = m.handles.iter().filter(|h| matches!(h.form, Form::Ring { .. })).collect();
+    assert_eq!(rings.len(), 2, "twist has two angle rings");
+    for h in rings {
+        assert_ring_arc_visible(&vp, &m, &lines, h);
+    }
+    // Edit Pivot rings share the same arc for drawing and picking.
+    c.mel("select -r pCube1;");
+    let mut vp = view();
+    vp.tool = aztek_host::viewport::Tool::Move;
+    vp.pivot_mode = true;
+    vp.pivot_rings = true;
+    vp.update_frame(&mut c.s);
+    let items = aztek_host::viewport::gather(&mut c.s.graph);
+    let pivot = vp.manip_pivot(&mut c.s, &items).unwrap();
+    let eye = (vp.cam.eye() - pivot).normalize_or_zero();
+    let r = vp.handle_len(pivot, 1.0) * 1.22;
+    for i in 0..3 {
+        let ax = vp.frame.col(i);
+        let segs = aztek_host::viewport::camera_facing_arc(&vp.cam, ax, pivot, r, 64);
+        assert_eq!(segs.len(), 64);
+        if ax.cross(eye).length_squared() < 1e-12 {
+            let (u, _) = ax.any_orthonormal_pair();
+            let along: Vec<f64> = segs.iter().map(|(a, b)| ((*a + *b) * 0.5 - pivot).dot(u) / r).collect();
+            assert!(along.iter().any(|&x| x > 0.9) && along.iter().any(|&x| x < -0.9), "face-on pivot ring {i} is not whole");
+            continue;
+        }
+        assert!(segs.iter().all(|(a, b)| ((*a + *b) * 0.5 - pivot).dot(eye) >= -1e-6 * r), "pivot ring {i} has an away-facing half");
+        let near = (segs[32].0 + segs[31].1) * 0.5;
+        let far = pivot - (near - pivot);
+        assert_eq!(vp.manip_hit(pivot, vp.screen().project(near).unwrap(), 1.0), Some(aztek_host::viewport::Handle::PivotRing(i)), "pivot ring {i} near pick");
+        assert_ne!(vp.manip_hit(pivot, vp.screen().project(far).unwrap(), 1.0), Some(aztek_host::viewport::Handle::PivotRing(i)), "pivot ring {i} away pick");
+    }
 }

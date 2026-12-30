@@ -8015,3 +8015,18 @@ saved-settings reader the plain buttons use, so a saved option box applies to bo
 Verified by `crates/aztek_host/tests/uv_mapping_options.rs` (8 tests), the other UV host suites,
 `tools/check_app.sh`, `tools/ui_checks/uv_mapping_options.py` and `tools/ui_checks/uv_projection_widgets.py` against
 the built app.
+
+## Rotate manipulator arcs (30/12/2026)
+
+Every object-axis rotate manipulator now shows only its camera-facing half, matching the regular Rotate tool: the UV
+projection widgets' local RGB rotation rings, all node manipulators' rotation rings and Edit Pivot's axis rings. Their
+drawing, hover/grab tinting and hit testing share one camera-facing arc helper, so the away-facing half is neither drawn
+nor pickable; the regular Rotate tool's behaviour is unchanged. Orthographic views use the view direction and perspective
+views use the ray from the pivot to the eye, with a whole circle when the axis points directly at the eye. The light-blue
+rotation circle in a projection widget's transform mode is one view-aligned ring; clicking it reveals the local RGB
+rings and the yellow view-plane screen-roll ring, both of which stay whole circles in every view, including perspective
+views with an off-centre pivot. Verified by `crates/aztek_host/tests/uv_projection_widgets.rs` and
+
+`crates/aztek_host/tests/node_manips.rs`, and by `tools/ui_checks/uv_projection_widgets.py`.
+Screenshot: `docs/issues/2168-planar-rotation-rings.png`.
+

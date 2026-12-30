@@ -112,6 +112,47 @@ def cam(data):
 def same_cam(a, b):
     return all(abs(x - y) < 1e-9 for x, y in zip(a[:3], b[:3])) and a[3] == b[3] and a[4] == b[4]
 
+def dot(a, b):
+    return sum(x * y for x, y in zip(a, b))
+
+def sub(a, b):
+    return [x - y for x, y in zip(a, b)]
+
+def cross(a, b):
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+
+def norm(a):
+    l = math.sqrt(dot(a, a))
+    return [x / l for x in a] if l > 1e-12 else [0.0, 0.0, 0.0]
+
+def check_visible_arcs(data, where):
+    cam = data["camera"]
+    for r in data["widget"]["rings"]:
+        form = r["form"]
+        c, a, radius = form["centre"], form["axis"], form["radius"]
+        arc = form.get("arc", [])
+        on_circle = len(arc) >= 24 and all(
+            abs(math.sqrt(dot(sub(p, c), sub(p, c))) - radius) < 1e-4 * radius for p in arc)
+        u = norm(cross(a, [0.0, 1.0, 0.0]) if abs(a[1]) < 0.9 else cross(a, [1.0, 0.0, 0.0]))
+        if form.get("fullCircle"):
+            # View-aligned rings stay whole whatever the eye-to-pivot ray in perspective.
+            vals = [dot(sub(p, c), u) / radius for p in arc]
+            closed = on_circle and bool(arc) and all(
+                abs(x - y) < 1e-4 * radius for x, y in zip(arc[0], arc[-1]))
+            ok = closed and max(vals) > 0.9 and min(vals) < -0.9
+        else:
+            eye = cam["dirToEye"] if cam.get("ortho") else norm(sub(cam["eye"], c))
+            if dot(cross(a, eye), cross(a, eye)) < 1e-12:
+                vals = [dot(sub(p, c), u) / radius for p in arc]
+                ok = on_circle and bool(vals) and max(vals) > 0.9 and min(vals) < -0.9
+            else:
+                vals = [dot(sub(p, c), eye) / radius for p in arc]
+                opposite = [2.0 * x - y for x, y in zip(c, arc[-1])]
+                ok = on_circle and bool(vals) and min(vals) >= -1e-5 and all(
+                    abs(x - y) < 1e-4 * radius for x, y in zip(arc[0], opposite))
+        check("%s ring %s draws only the camera-facing arc" % (where, r["role"]), ok,
+              (len(arc), min(vals) if vals else None, max(vals) if vals else None))
+
 def uv_of(mesh, what="map[*]"):
     r = cmds.polyEditUV("%s.%s" % (mesh, what), query=True)
     return [round(x, 5) for x in (r or [])]
@@ -262,6 +303,7 @@ def main():
         check_color(data, "rotate_y", (74, 226, 80), "rotation Y ring green")
         check_color(data, "rotate_z", (77, 91, 222), "rotation Z ring blue")
         check_color(data, "screen_roll", (255, 230, 60), "screen roll ring yellow")
+        check_visible_arcs(data, "planar rotation")
         check("rotation status is three projection degrees",
               isinstance(data["widget"].get("rotationStatus"), str) and data["widget"]["rotationStatus"].startswith("Rotation(deg): ") and
               len(data["widget"].get("rotationDeg", [])) == 3, data["widget"].get("rotationStatus"))
@@ -424,6 +466,7 @@ def main():
                 data6 = info()
                 for r in ["rotate_x", "rotate_y", "rotate_z", "screen_roll"]:
                     check("automatic rotation ring " + r, handle(data6, r) is not None)
+                check_visible_arcs(data6, "automatic rotation")
                 r_before = list(cmds.getAttr("polyAutoProj1.rotate") or [])
                 drag_role("rotate_y", (36, 10))
                 r_after = list(cmds.getAttr("polyAutoProj1.rotate") or [])

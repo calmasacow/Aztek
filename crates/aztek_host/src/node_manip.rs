@@ -60,7 +60,8 @@ pub enum PairKind {
 pub enum Form {
     Arrow { from: DVec3, to: DVec3 },
     Cube { from: DVec3, to: DVec3 },
-    Ring { centre: DVec3, axis: DVec3, radius: f64 },
+    /// A rotation ring. View-aligned rings stay whole; object-axis rings show only their camera-facing half.
+    Ring { centre: DVec3, axis: DVec3, radius: f64, full_circle: bool },
     Dot { at: DVec3 },
     /// A screen-facing square, side 2 * half.
     Box { at: DVec3, half: f64 },
@@ -419,7 +420,7 @@ fn cube(m: &mut Manip, s: &mut Session, attr: &str, from: DVec3, axis: DVec3, le
 
 fn ring(m: &mut Manip, s: &mut Session, attr: &str, centre: DVec3, axis: DVec3, radius: f64, color: [u8; 4]) {
     let start = get(s, &m.node, attr);
-    m.handles.push(handle(attr, Form::Ring { centre, axis, radius }, color, Drive::Turn { centre, axis, start, factor: 1.0 }));
+    m.handles.push(handle(attr, Form::Ring { centre, axis, radius, full_circle: false }, color, Drive::Turn { centre, axis, start, factor: 1.0 }));
 }
 
 /// A handle sitting out on a size: dragging it writes the attribute, whose world length is attr / per_world * share.
@@ -780,7 +781,7 @@ fn push_rotation_controls(
         "__rotation_circle",
         "rotation_circle",
         "Click for rotation rings",
-        Form::Ring { centre, axis: axis_cam, radius },
+        Form::Ring { centre, axis: axis_cam, radius, full_circle: true },
         W_RING,
         Drive::Action(ActionKind::ShowRings),
         Some(12.0),
@@ -801,7 +802,7 @@ fn push_rotation_controls(
             &format!("rotate{}", name.to_uppercase()),
             &format!("rotate_{name}"),
             &format!("Rotate local {name}"),
-            Form::Ring { centre, axis: axis_w, radius: len * 1.28 },
+            Form::Ring { centre, axis: axis_w, radius: len * 1.28, full_circle: false },
             W_AXES[i],
             Drive::Rotate { centre, axis: axis_w, axis_obj, start_axes: axes },
             None,
@@ -817,7 +818,7 @@ fn push_rotation_controls(
         "rotate",
         "screen_roll",
         "Rotate in the view plane",
-        Form::Ring { centre, axis: axis_cam, radius: len * 1.43 },
+        Form::Ring { centre, axis: axis_cam, radius: len * 1.43, full_circle: true },
         W_ROLL,
         Drive::Rotate { centre, axis: axis_cam, axis_obj, start_axes: axes },
         None,
@@ -1535,14 +1536,38 @@ fn soft_mod(s: &mut Session, vp: &Viewport, dpr: f64, m: &mut Manip) {
     }
 }
 
-fn ring_points(centre: DVec3, axis: DVec3, radius: f64, n: usize) -> Vec<DVec3> {
-    let (u, v) = axis.any_orthonormal_pair();
-    (0..=n)
-        .map(|k| {
-            let a = k as f64 / n as f64 * std::f64::consts::TAU;
-            centre + (u * a.cos() + v * a.sin()) * radius
-        })
-        .collect()
+/// The visible arc of a rotation ring: the camera-facing half for object-axis rings, or a whole circle for
+/// view-aligned rings and axes that point at the eye.
+fn ring_arc(vp: &Viewport, form: &Form, n: usize) -> Vec<DVec3> {
+    let Form::Ring { centre, axis, radius, full_circle } = *form else { return Vec::new() };
+    let segs: Vec<(DVec3, DVec3)> = if full_circle {
+        let axis = axis.normalize_or_zero();
+        if axis == DVec3::ZERO {
+            Vec::new()
+        } else {
+            let (u, v) = axis.any_orthonormal_pair();
+            let point = |k| {
+                let a = k as f64 / n as f64 * std::f64::consts::TAU;
+                centre + (u * a.cos() + v * a.sin()) * radius
+            };
+            (0..n).map(|k| (point(k), point(k + 1))).collect()
+        }
+    } else {
+        crate::viewport::camera_facing_arc(&vp.cam, axis, centre, radius, n)
+    };
+    let mut pts = Vec::with_capacity(segs.len() + 1);
+    if let Some((first, _)) = segs.first() {
+        pts.push(*first);
+    }
+    pts.extend(segs.iter().map(|(_, b)| *b));
+    pts
+}
+
+/// A point on the visible arc of a rotation ring, for the handle's grip and its hit/draw description.
+pub fn ring_grip(vp: &Viewport, h: &Handle) -> DVec3 {
+    let Form::Ring { centre, .. } = h.form else { return DVec3::ZERO };
+    let arc = ring_arc(vp, &h.form, 48);
+    arc.get(arc.len() / 2).copied().unwrap_or(centre)
 }
 
 /// How far a pixel is from a handle, in pixels; None when it can't be seen.
@@ -1564,8 +1589,8 @@ fn distance(vp: &Viewport, h: &Handle, px: DVec2) -> Option<f64> {
             Some(seg(a.lerp(b, 0.85), b.lerp(a, -0.15)))
         }
         Form::Dot { at } | Form::Box { at, .. } | Form::Toggle { at, .. } => Some((screen.project(*at)? - px).length()),
-        Form::Ring { centre, axis, radius } => {
-            let pts = ring_points(*centre, *axis, *radius, 48);
+        Form::Ring { .. } => {
+            let pts = ring_arc(vp, &h.form, 48);
             pts.windows(2).filter_map(|w| screen.project_segment(w[0], w[1])).map(|(a, b)| seg(a, b)).reduce(f64::min)
         }
     }
@@ -1922,8 +1947,8 @@ pub fn draw_lines(core: &mut Core, vp: &Viewport, dpr: f64) -> Vec<(DVec3, DVec3
                 out.push((*from, *to, c));
                 push_box(&mut out, *to, (*to - *from).length() * 0.08, c);
             }
-            Form::Ring { centre, axis, radius } => {
-                for w in ring_points(*centre, *axis, *radius, 48).windows(2) {
+            Form::Ring { .. } => {
+                for w in ring_arc(vp, &h.form, 48).windows(2) {
                     out.push((w[0], w[1], c));
                 }
             }
@@ -1957,13 +1982,14 @@ fn color_json(c: [u8; 4]) -> Value {
 /// The active projection widget's live description, for UI checks and diagnostics: handles, roles, screen positions,
 /// plane facing, rotation status and the camera it leaves untouched.
 pub fn describe(core: &mut Core, vp: &Viewport, dpr: f64) -> Value {
-    let (yaw, pitch, roll, coi, eye) = {
+    let (yaw, pitch, roll, coi, eye, ortho, dir_to_eye) = {
         let c = &vp.cam;
-        (c.yaw, c.pitch, c.roll, c.coi, c.eye())
+        (c.yaw, c.pitch, c.roll, c.coi, c.eye(), c.ortho(), c.dir_to_eye())
     };
     let camera = json!({
         "yaw": yaw, "pitch": pitch, "roll": roll,
         "coi": vec_json(coi), "eye": vec_json(eye),
+        "ortho": ortho, "dirToEye": vec_json(dir_to_eye),
         "rotation": [yaw, pitch],
         "status": format!("Rotation: {:.2} {:.2}", yaw, pitch),
     });
@@ -1981,10 +2007,11 @@ pub fn describe(core: &mut Core, vp: &Viewport, dpr: f64) -> Value {
                 Form::Dot { at } => (*at, json!({"type": "dot", "at": vec_json(*at)})),
                 Form::Box { at, half } => (*at, json!({"type": "box", "at": vec_json(*at), "half": half})),
                 Form::Toggle { at, size } => (*at, json!({"type": "toggle", "at": vec_json(*at), "size": size})),
-                Form::Ring { centre, axis, radius } => {
-                    let (u, v) = axis.any_orthonormal_pair();
-                    let grip = *centre + (u * 0.6 + v * 0.8) * *radius;
-                    (grip, json!({"type": "ring", "centre": vec_json(*centre), "axis": vec_json(*axis), "radius": radius, "grip": vec_json(grip)}))
+                Form::Ring { centre, axis, radius, full_circle } => {
+                    let arc = ring_arc(vp, &h.form, 48);
+                    let grip = arc.get(arc.len() / 2).copied().unwrap_or(*centre);
+                    let points: Vec<Value> = arc.iter().map(|&p| vec_json(p)).collect();
+                    (grip, json!({"type": "ring", "centre": vec_json(*centre), "axis": vec_json(*axis), "radius": radius, "fullCircle": full_circle, "grip": vec_json(grip), "arc": points}))
                 }
             };
             let p = screen.project(grip);

@@ -897,6 +897,29 @@ const UNSEL_EDGE: [u8; 4] = [40, 70, 200, 255];
 /// UVs shown in a view.
 const UV_POINT: [u8; 4] = [200, 60, 220, 255];
 
+/// The camera-facing half of a rotation circle about `axis` through `pivot`, or the whole circle when the axis
+/// points at the eye. Shared by the regular rotate tool and every node manipulator's rotation rings so that both
+/// drawing and hit testing use the same visible arc.
+pub fn camera_facing_arc(cam: &Camera, axis: DVec3, pivot: DVec3, radius: f64, segments: usize) -> Vec<(DVec3, DVec3)> {
+    let axis = axis.normalize_or_zero();
+    let toward_eye = if cam.ortho() { cam.dir_to_eye() } else { (cam.eye() - pivot).normalize_or_zero() };
+    let across = axis.cross(toward_eye);
+    // Face-on rings have no back half. Keep them whole when both sides lie in the view plane.
+    let (u, w, start, span) = if across.length_squared() < 1e-12 {
+        let (u, w) = axis.normalize_or(DVec3::Z).any_orthonormal_pair();
+        (u, w, 0.0, std::f64::consts::TAU)
+    } else {
+        let w = across.normalize();
+        (w.cross(axis), w, -std::f64::consts::FRAC_PI_2, std::f64::consts::PI)
+    };
+    let point = |k| {
+        let angle = start + span * k as f64 / segments as f64;
+        pivot + (u * angle.cos() + w * angle.sin()) * radius
+    };
+    let count = if axis == DVec3::ZERO { 0 } else { segments };
+    (0..count).map(|k| (point(k), point(k + 1))).collect()
+}
+
 impl Viewport {
     pub fn clear_hover(&mut self) -> bool {
         let changed = self.hover.is_some() || self.hover_comp.is_some();
@@ -3978,23 +4001,7 @@ impl Viewport {
     }
 
     fn rotation_arc(&self, axis: DVec3, pivot: DVec3, radius: f64) -> impl Iterator<Item = (DVec3, DVec3)> {
-        let axis = axis.normalize_or_zero();
-        let toward_eye = if self.cam.ortho() { self.cam.dir_to_eye() } else { (self.cam.eye() - pivot).normalize_or_zero() };
-        let across = axis.cross(toward_eye);
-        // Face-on rings have no back half. Keep them whole when both sides lie in the view plane.
-        let (u, w, start, span) = if across.length_squared() < 1e-12 {
-            let (u, w) = axis.normalize_or(DVec3::Z).any_orthonormal_pair();
-            (u, w, 0.0, std::f64::consts::TAU)
-        } else {
-            let w = across.normalize();
-            (w.cross(axis), w, -std::f64::consts::FRAC_PI_2, std::f64::consts::PI)
-        };
-        let point = move |k| {
-            let angle = start + span * k as f64 / 64.0;
-            pivot + (u * angle.cos() + w * angle.sin()) * radius
-        };
-        let segments = if axis == DVec3::ZERO { 0 } else { 64 };
-        (0..segments).map(move |k| (point(k), point(k + 1)))
+        camera_facing_arc(&self.cam, axis, pivot, radius, 64).into_iter()
     }
 
     fn draw_manip(&mut self, gpu: &mut Gpu, r: &Renderer, s: &mut Session, scale: f64) {
@@ -4059,14 +4066,10 @@ impl Viewport {
             }
             // Rings outside the arrows turn the pivot's axes.
             if self.pivot_rings {
-                let n = 64;
                 for (i, ax) in axes.iter().enumerate() {
-                    let (u, w) = ax.any_orthonormal_pair();
                     let c = tint(Handle::PivotRing(i), colors[i]);
-                    for k in 0..n {
-                        let a0 = k as f32 / n as f32 * std::f32::consts::TAU;
-                        let a1 = (k + 1) as f32 / n as f32 * std::f32::consts::TAU;
-                        line(p + (u * a0.cos() + w * a0.sin()) * len * PIVOT_RING, p + (u * a1.cos() + w * a1.sin()) * len * PIVOT_RING, c);
+                    for (a, b) in camera_facing_arc(&self.cam, ax.as_dvec3(), pivot, len as f64 * PIVOT_RING as f64, 64) {
+                        line(a.as_vec3(), b.as_vec3(), c);
                     }
                 }
             }
@@ -4242,14 +4245,10 @@ impl Viewport {
             let r = len * PIVOT_RING as f64;
             let mut ring: Option<(f64, usize)> = None;
             for i in 0..3 {
-                let (u, w) = self.frame.col(i).any_orthonormal_pair();
-                let d = (0..48)
-                    .filter_map(|k| {
-                        let a = k as f64 / 48.0 * std::f64::consts::TAU;
-                        let b = (k + 1) as f64 / 48.0 * std::f64::consts::TAU;
-                        let (pa, pb) = screen.project_segment(pivot + (u * a.cos() + w * a.sin()) * r, pivot + (u * b.cos() + w * b.sin()) * r)?;
-                        Some(seg_dist(px, pa, pb))
-                    })
+                let d = camera_facing_arc(&self.cam, self.frame.col(i), pivot, r, 64)
+                    .into_iter()
+                    .filter_map(|(a, b)| screen.project_segment(a, b))
+                    .map(|(a, b)| seg_dist(px, a, b))
                     .fold(f64::MAX, f64::min);
                 if d < reach * scale && ring.is_none_or(|b| d < b.0) {
                     ring = Some((d, i));
