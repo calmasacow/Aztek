@@ -477,9 +477,11 @@ void MainWindow::build_runtime() {
     });
     r("DiscreteRotatePress", "Tools", "Rotate in steps while held", [this] {
         for (ViewportWidget* v : panels_->views()) v->set("discreteHold", "true");
+        Host::get()->set_discrete_hold(true);
     });
     r("DiscreteRotateRelease", "Tools", "Rotate in steps while held", [this] {
         for (ViewportWidget* v : panels_->views()) v->set("discreteHold", "false");
+        Host::get()->set_discrete_hold(false);
     });
     r("DragSelectPress", "Select", "Drag over components to select them while held", [this] {
         for (ViewportWidget* v : panels_->views()) {

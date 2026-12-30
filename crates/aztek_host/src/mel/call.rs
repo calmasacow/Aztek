@@ -308,6 +308,23 @@ fn flag_value(fd: &FlagDef, name: &str, toks: &[Tok], i: &mut usize, own: &dyn F
             }
             Value::Array(v)
         }
+        // showManipCtx's -incSnap 1 true / -incSnapRelative 1 off: a kind followed by a bool word is one pair.
+        ArgType::Any if name == "showManipCtx"
+            && matches!(f.as_str(), "incSnap" | "incSnapRelative" | "incSnapUI")
+            && *i + 1 < toks.len()
+            && scalar(&toks[*i]).as_i64().is_some_and(|k| (1..=3).contains(&k))
+            && is_bool_word(&toks[*i + 1]) =>
+        {
+            let k = scalar(&toks[*i]);
+            let on = match scalar(&toks[*i + 1]) {
+                Value::Number(n) => n.as_i64() != Some(0),
+                Value::Bool(b) => b,
+                Value::String(s) => matches!(s.as_str(), "true" | "on" | "yes"),
+                _ => false,
+            };
+            *i += 2;
+            json!([k, on])
+        }
         ArgType::Any if *i + 1 < toks.len() && scalar(&toks[*i]).is_number() && scalar(&toks[*i + 1]).is_number() && !is_flag(&toks[*i + 1]) => {
             // Several numbers: a vector (-ax 1 0 0).
             let mut v = Vec::new();

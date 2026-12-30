@@ -16,6 +16,7 @@ class QLineEdit;
 class QStackedLayout;
 class QButtonGroup;
 class QSlider;
+class QToolButton;
 
 namespace az {
 
@@ -47,6 +48,12 @@ protected:
     void refresh() override;
 private:
     QWidget* build_transform_page();
+    QWidget* build_showmanip_page();
+    void refresh_showmanip();
+public:
+    // J held: show the discrete-step overlay on the Show Manipulator Tool pane without changing saved settings.
+    void set_discrete_hold(bool on);
+private:
     QWidget* build_paint_page();
     QWidget* build_joint_page();
     void push_joint_settings();
@@ -83,6 +90,17 @@ private:
     QStackedLayout* stack_ = nullptr;
     QLabel* title_ = nullptr;
     QWidget* transform_page_ = nullptr;
+    QWidget* showmanip_page_ = nullptr;
+    struct ShowManipRow {
+        QToolButton* head = nullptr;
+        QWidget* body = nullptr;
+        QCheckBox* discrete = nullptr;
+        QCheckBox* relative = nullptr;
+        QDoubleSpinBox* step = nullptr;
+    };
+    ShowManipRow showmanip_rows_[3];
+    QLabel* showmanip_hint_ = nullptr;
+    bool discrete_hold_ = false;
     QWidget* paint_page_ = nullptr;
     QWidget* joint_page_ = nullptr;
     QWidget* ik_page_ = nullptr;

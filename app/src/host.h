@@ -49,15 +49,19 @@ public:
     // show the selected clips' source animation; an empty list keeps its ordinary scene-selection behaviour.
     QJsonArray trax_selection() const { return trax_selection_; }
     void set_trax_selection(const QJsonArray& selection);
+    // J held for discrete stepping: updates the Show Manipulator Tool pane without changing its saved settings.
+    void set_discrete_hold(bool on);
 signals:
     void sceneChanged();
     void traxSelectionChanged();
+    void discreteHoldChanged(bool on);
     void logLines(const QJsonArray& lines);
 private:
     Host();
     QTimer timer_;
     quint64 version_ = 0;
     QJsonArray trax_selection_;
+    bool discrete_hold_ = false;
 };
 
 // Edit Mesh > Delete Edge/Vertex, as the reference does it: polyDelVertex on vertices, polyDelEdge -cv on edges.

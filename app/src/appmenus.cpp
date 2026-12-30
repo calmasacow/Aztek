@@ -683,6 +683,7 @@ QMenu* MainWindow::modify_menu() {
         exec_quiet("manipMoveContext", QJsonObject{{"edit", true}, {"args", QJsonArray{"Move"}}, {"mode", 3}});
     });
     xf->addAction("Show Manipulator Tool\tT", [] { mel("ShowManipulators;"); });
+    xf->addAction("Show Manipulator Tool Options", [this] { mel("ShowManipulators;"); show_tool_settings(); });
     cmd(m, "Freeze Transformations", "freezeTransforms", {}, QString(), true);
     cmd(m, "Reset Transformations", "resetTransforms", {}, QString(), true);
     m->addSeparator();

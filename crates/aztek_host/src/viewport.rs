@@ -747,6 +747,23 @@ pub fn channels(g: &Graph, id: NodeId) -> Option<(DVec3, DVec3)> {
     Some((DVec3::new(r.x.to_degrees(), r.y.to_degrees(), r.z.to_degrees()), sc))
 }
 
+/// The Show Manipulator tool's discrete-step settings for Move, Rotate and Scale, as its Tool Settings pane has them.
+#[derive(Clone, Copy, Debug)]
+pub struct DiscreteStep {
+    /// Discrete <type> is checked: step snapping stays on without holding J.
+    pub on: bool,
+    /// Step from the drag's start (relative) rather than to whole steps of the attribute (absolute).
+    pub relative: bool,
+    /// Step size in the current linear unit for Move and Scale, or degrees for Rotate; 0 falls back to the J default.
+    pub step: f64,
+}
+
+impl Default for DiscreteStep {
+    fn default() -> Self {
+        Self { on: false, relative: true, step: 0.0 }
+    }
+}
+
 pub struct Viewport {
     /// Lights and highlights for the material shader, made at the first frame.
     pub lit: Option<crate::lighting::ViewLights>,
@@ -780,6 +797,8 @@ pub struct Viewport {
     pub use_manip_pivot: bool,
     /// J held: rotate in discrete steps.
     pub discrete_hold: bool,
+    /// Show Manipulator tool's Discrete Move, Rotate and Scale settings, in that order.
+    pub show_manip_step: [DiscreteStep; 3],
     pub disp: Display,
     /// The light the Realtime renderer's shadow map is drawn from, and its camera: read by `View` before the frame.
     pub shadow: Option<crate::lighting::ShadowPlan>,
@@ -968,6 +987,7 @@ impl Viewport {
             step_rotate: 0.0,
             step_scale: 0.0,
             discrete_hold: false,
+            show_manip_step: [DiscreteStep::default(); 3],
             disp: Display::default(),
             live_hit: None,
             live_auto: false,

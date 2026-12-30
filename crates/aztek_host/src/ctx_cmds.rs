@@ -19,7 +19,6 @@ struct Context {
     props: Map<String, Value>,
 }
 
-#[derive(Default)]
 struct Contexts {
     all: BTreeMap<String, Context>,
     current: String,
@@ -37,6 +36,38 @@ struct Contexts {
     pivot_pinned: bool,
     /// Flags of manipOptions, setXformManip and viewManip.
     settings: BTreeMap<String, Map<String, Value>>,
+    /// The Show Manipulator tool's discrete-step flags, shared by all of its context names.
+    show_manip: Map<String, Value>,
+}
+
+fn show_manip_defaults() -> Map<String, Value> {
+    let mut m = Map::new();
+    m.insert("incSnap".into(), json!([]));
+    m.insert("incSnapRelative".into(), json!([1, 2, 3]));
+    m.insert("incSnapValue".into(), json!([1.0, 10.0, 1.0]));
+    m.insert("incSnapUI".into(), json!([1, 2, 3]));
+    m.insert("lockSelection".into(), json!(false));
+    m.insert("currentNodeName".into(), json!(""));
+    m
+}
+
+impl Default for Contexts {
+    fn default() -> Self {
+        Self {
+            all: BTreeMap::new(),
+            current: String::new(),
+            counters: BTreeMap::new(),
+            ready: false,
+            edit_mode: false,
+            active: String::new(),
+            last_selection: Vec::new(),
+            completing: false,
+            manip_pivot: None,
+            pivot_pinned: false,
+            settings: BTreeMap::new(),
+            show_manip: show_manip_defaults(),
+        }
+    }
 }
 
 thread_local! {
@@ -57,6 +88,7 @@ const BUILT_IN: &[(&str, &str)] = &[
     ("artSelectContext", "artSelectCtx"),
     ("selectContext", "selectSuperContext"),
     ("ShowManips", "showManipCtx"),
+    ("showManip3D", "showManipCtx"),
     ("tumbleContext", "tumbleCtx"),
     ("trackContext", "trackCtx"),
     ("dollyContext", "dollyCtx"),
@@ -344,7 +376,7 @@ const TYPES: &[(&str, &str)] = &[
     ("createPolyCubeCtx", "width:w:a height:h:a depth:d:a subdivisionsX:sx:a subdivisionsY:sy:a subdivisionsZ:sz:a axis:ax:a createUVs:cuv:a doSubdivisionsCapsUI:dsc:b"),
     ("createPolyPlaneCtx", "width:w:a height:h:a subdivisionsX:sx:a subdivisionsY:sy:a axis:ax:a createUVs:cuv:a"),
     ("snapTogetherCtx", "clearSelection:cs:b setOrientation:so:b snapPolygonFace:spf:b"),
-    ("showManipCtx", "currentNodeName:cnn:b incSnap:is:a incSnapRelative:isr:a incSnapUI:isu:b incSnapValue:isv:a lockSelection:ls:b toggleIncSnap:tis:b toolFinish:tf:a toolStart:ts:a"),
+    ("showManipCtx", "currentNodeName:cnn:b incSnap:is:a incSnapRelative:isr:a incSnapUI:isu:a incSnapValue:isv:a lockSelection:ls:b toggleIncSnap:tis:b toolFinish:tf:a toolStart:ts:a"),
     ("setEditCtx", "setName:sn:a"),
     ("softSelectOptionsCtx", "buttonDown:btd:b buttonUp:btu:b"),
     // The selection-set flags are multi-use, one use per set (-tss): each holds a list, one entry per set.
@@ -690,6 +722,103 @@ fn acts(kind: &str, flag: &str) -> bool {
     }
 }
 
+/// `incSnap`, `incSnapRelative` and `incSnapUI` hold the kinds (1 move, 2 rotate, 3 scale) that are on.
+/// An edit may give [kind, bool], three booleans, or the list of kinds itself.
+fn set_kind_list(props: &mut Map<String, Value>, flag: &str, v: &Value) {
+    let prev: Vec<i64> = props.get(flag).and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_i64).collect()).unwrap_or_default();
+    let kinds: Vec<i64> = if let Some(arr) = v.as_array() {
+        // MEL passes `-incSnap 1 #1` as [1, 1] or [1, 0], and JSON from the pane as [1, true].
+        if arr.len() == 2
+            && arr[0].as_i64().is_some_and(|k| (1..=3).contains(&k))
+            && (arr[1].is_boolean() || arr[1].as_i64().is_some_and(|x| x == 0 || x == 1))
+        {
+            let k = arr[0].as_i64().unwrap();
+            let on = arr[1].as_bool().unwrap_or_else(|| arr[1].as_i64() == Some(1));
+            (1..=3).filter(|x| if *x == k { on } else { prev.contains(x) }).collect()
+        } else if arr.iter().any(Value::is_boolean) {
+            (1..=3).filter(|k| arr.get((k - 1) as usize).and_then(Value::as_bool).unwrap_or(false)).collect()
+        } else {
+            arr.iter().filter_map(Value::as_i64).filter(|k| (1..=3).contains(k)).collect()
+        }
+    } else if let Some(k) = v.as_i64() {
+        vec![k]
+    } else if v.as_bool().unwrap_or(false) {
+        vec![1, 2, 3]
+    } else {
+        Vec::new()
+    };
+    props.insert(flag.into(), json!(kinds));
+}
+
+/// Show Manipulator tool flags, shared by `ShowManips`, `showManip3D` and any other showManipCtx.
+fn set_show_manip_flag(props: &mut Map<String, Value>, flag: &str, v: &Value) {
+    match flag {
+        "incSnap" | "incSnapRelative" | "incSnapUI" => set_kind_list(props, flag, v),
+        "toggleIncSnap" => {
+            if v.as_bool().unwrap_or(false) {
+                let mut kinds: Vec<i64> = props.get("incSnap").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_i64).collect()).unwrap_or_default();
+                for k in 1..=3 {
+                    if kinds.contains(&k) {
+                        kinds.retain(|&x| x != k);
+                    } else {
+                        kinds.push(k);
+                    }
+                }
+                kinds.sort_unstable();
+                props.insert("incSnap".into(), json!(kinds));
+            }
+        }
+        "incSnapValue" => {
+            let mut values: Vec<f64> = props.get(flag).and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_f64).collect()).unwrap_or_else(|| vec![1.0, 10.0, 1.0]);
+            while values.len() < 3 {
+                values.push(1.0);
+            }
+            if let Some(arr) = v.as_array() {
+                if arr.len() == 2 {
+                    if let Some(k) = arr[0].as_i64() {
+                        if (1..=3).contains(&k) {
+                            if let Some(x) = arr[1].as_f64() {
+                                values[(k - 1) as usize] = x;
+                            }
+                        }
+                    }
+                } else {
+                    for (i, x) in arr.iter().take(3).enumerate() {
+                        if let Some(f) = x.as_f64() {
+                            values[i] = f;
+                        }
+                    }
+                }
+            } else if let Some(f) = v.as_f64() {
+                values[0] = f;
+            }
+            props.insert(flag.into(), json!(values));
+        }
+        _ => {
+            props.insert(flag.into(), v.clone());
+        }
+    }
+}
+
+fn show_manip_ctx_to_views(props: &Map<String, Value>) {
+    let kinds = |flag: &str| -> Vec<i64> {
+        props.get(flag).and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_i64).collect()).unwrap_or_default()
+    };
+    let snap = kinds("incSnap");
+    let rel = kinds("incSnapRelative");
+    let values = props.get("incSnapValue").and_then(Value::as_array).cloned().unwrap_or_else(|| json!([1.0, 10.0, 1.0]).as_array().unwrap().clone());
+    let steps: Vec<Value> = (1..=3)
+        .map(|k| {
+            json!({
+                "on": snap.contains(&k),
+                "relative": rel.contains(&k),
+                "step": values.get((k - 1) as usize).and_then(Value::as_f64).unwrap_or(1.0),
+            })
+        })
+        .collect();
+    view_all("showManipStep", json!(steps));
+}
+
 fn context_command(kind: &'static str, s: &mut Session, a: &Args) -> CmdResult {
     let name = a.pos_str(0).map(str::to_string);
     if a.bool("exists") && !a.bool("query") {
@@ -703,6 +832,14 @@ fn context_command(kind: &'static str, s: &mut Session, a: &Args) -> CmdResult {
         }
         if q == "position" && kind.starts_with("manip") {
             return manip_position(s);
+        }
+        if kind == "showManipCtx" {
+            return with_ctx(|c| {
+                if !c.all.get(&n).is_some_and(|x| x.kind == "showManipCtx") {
+                    fail!("{kind}: Object '{n}' not found.")
+                }
+                Ok(c.show_manip.get(&q).cloned().unwrap_or(Value::Null))
+            });
         }
         return with_ctx(|c| {
             let Some(x) = c.all.get(&n) else { fail!("{kind}: Object '{n}' not found.") };
@@ -722,6 +859,20 @@ fn context_command(kind: &'static str, s: &mut Session, a: &Args) -> CmdResult {
     flags.retain(|k, v| !matches!(k.as_str(), "query" | "edit" | "queried" | "exists" | "history") && !v.is_null());
     if a.bool("edit") {
         let Some(n) = name else { fail!("{kind}: name a context.") };
+        if kind == "showManipCtx" {
+            let props = with_ctx(|c| -> Result<Map<String, Value>, String> {
+                if !c.all.get(&n).is_some_and(|x| x.kind == "showManipCtx") {
+                    return Err(format!("{kind}: Object '{n}' not found."));
+                }
+                for (fl, v) in &flags {
+                    set_show_manip_flag(&mut c.show_manip, fl, v);
+                }
+                Ok(c.show_manip.clone())
+            })
+            .map_err(CommandError::new)?;
+            show_manip_ctx_to_views(&props);
+            return Ok(json!(n));
+        }
         let k = with_ctx(|c| -> Result<String, String> {
             let Some(x) = c.all.get_mut(&n) else { return Err(format!("{kind}: Object '{n}' not found.")) };
             for (fl, v) in &flags {
@@ -762,6 +913,9 @@ fn context_command(kind: &'static str, s: &mut Session, a: &Args) -> CmdResult {
         Ok(n)
     })
     .map_err(CommandError::new)?;
+    if kind == "showManipCtx" {
+        show_manip_ctx_to_views(&with_ctx(|c| c.show_manip.clone()));
+    }
     if flags.get("apply").is_some_and(truthy) {
         filter_apply(s, kind, &n)?;
     }

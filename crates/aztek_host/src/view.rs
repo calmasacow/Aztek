@@ -2972,6 +2972,18 @@ impl View {
                 self.vp.custom_frame = crate::axis_orient::frame_from_radians([e(0), e(1), e(2)]);
             }
             "discreteHold" => self.vp.discrete_hold = v.as_bool().unwrap_or(false),
+            // The Show Manipulator tool's Discrete Move, Rotate and Scale settings from showManipCtx.
+            "showManipStep" => {
+                if let Some(arr) = v.as_array() {
+                    for (i, entry) in arr.iter().take(3).enumerate() {
+                        self.vp.show_manip_step[i] = crate::viewport::DiscreteStep {
+                            on: entry.get("on").and_then(Value::as_bool).unwrap_or(false),
+                            relative: entry.get("relative").and_then(Value::as_bool).unwrap_or(true),
+                            step: entry.get("step").and_then(Value::as_f64).unwrap_or(0.0),
+                        };
+                    }
+                }
+            }
             "tabHeld" => self.tab_held = v.as_bool().unwrap_or(false),
             "gridSpacing" => {
                 self.vp.grid_spacing = v.as_f64().unwrap_or(1.0).max(1e-4);

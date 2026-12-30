@@ -22,11 +22,15 @@
 #include <algorithm>
 #include "icons.h"
 #include <QColorDialog>
+#include <QIcon>
 #include <QSpinBox>
 #include <QPushButton>
 #include <QMessageBox>
+#include <QPainter>
+#include <QPixmap>
 #include <QRadioButton>
 #include <QScrollArea>
+#include <QSize>
 #include <QSlider>
 #include <QStackedLayout>
 #include <QGridLayout>
@@ -44,7 +48,7 @@ namespace az {
 
 namespace {
 // A titled part of the page that folds away.
-void fold(QVBoxLayout* page, const QString& title, QFormLayout*& form) {
+QWidget* fold(QVBoxLayout* page, const QString& title, QFormLayout*& form, QToolButton** head_out = nullptr) {
     auto* head = new QToolButton();
     head->setObjectName("foldHead");
     head->setText(title);
@@ -63,11 +67,58 @@ void fold(QVBoxLayout* page, const QString& title, QFormLayout*& form) {
     });
     page->addWidget(head);
     page->addWidget(body);
+    if (head_out) *head_out = head;
+    return body;
 }
 
 QJsonValue paint_query(const char* flag) {
     return ask("artAttrSkinPaintCtx", QJsonObject{{"query", true}, {"queried", QJsonArray{flag}}});
 }
+
+// The Show Manipulator Tool's icon, drawn on the projection widgets' visual language: a white cage, red/green/blue
+// axes and cyan corner handles. Drawn with themed_icon so a theme switch redraws it in the new palette.
+class ShowManipGlyph : public QWidget {
+public:
+    explicit ShowManipGlyph(QWidget* parent) : QWidget(parent), icon_(themed_icon([](const QSize& s) {
+        QPixmap pm(s);
+        pm.fill(Qt::transparent);
+        QPainter p(&pm);
+        p.setRenderHint(QPainter::Antialiasing);
+        const double k = double(std::min(s.width(), s.height())) / 32.0;
+        p.scale(k, k);
+        p.setPen(QPen(QColor(220, 228, 235), 1.5));
+        p.setBrush(Qt::NoBrush);
+        p.drawRect(QRectF(7, 7, 18, 18));
+        auto arrow = [&p](QPointF from, QPointF to, QColor c) {
+            p.setPen(QPen(c, 1.8, Qt::SolidLine, Qt::RoundCap));
+            p.drawLine(from, to);
+            const QPointF d = to - from;
+            const double len = std::hypot(d.x(), d.y());
+            if (len < 1e-6) return;
+            const QPointF u = d / len;
+            const QPointF n = QPointF(-u.y(), u.x()) * 2.2;
+            p.drawLine(to, to - u * 4.5 + n);
+            p.drawLine(to, to - u * 4.5 - n);
+        };
+        arrow({16, 16}, {29, 16}, QColor(255, 59, 59));
+        arrow({16, 16}, {16, 3}, QColor(74, 226, 80));
+        arrow({16, 16}, {4, 26}, QColor(77, 91, 222));
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor(88, 201, 239));
+        for (QPointF at : {QPointF(7, 7), QPointF(25, 7), QPointF(7, 25), QPointF(25, 25), QPointF(16, 16)})
+            p.drawRect(QRectF(at.x() - 1.6, at.y() - 1.6, 3.2, 3.2));
+        return pm;
+    })) {
+        setFixedSize(28, 28);
+    }
+protected:
+    void paintEvent(QPaintEvent*) override {
+        QPainter p(this);
+        icon_.paint(&p, rect());
+    }
+private:
+    QIcon icon_;
+};
 } // namespace
 
 ToolSettings::ToolSettings(QWidget* parent) : Panel(parent) {
@@ -83,6 +134,7 @@ ToolSettings::ToolSettings(QWidget* parent) : Panel(parent) {
     stack_ = new QStackedLayout(holder);
     stack_->setContentsMargins(0, 0, 0, 0);
     transform_page_ = build_transform_page();
+    showmanip_page_ = build_showmanip_page();
     paint_page_ = build_paint_page();
     joint_page_ = build_joint_page();
     curve_page_ = build_curve_page();
@@ -92,6 +144,7 @@ ToolSettings::ToolSettings(QWidget* parent) : Panel(parent) {
     groom_page_ = build_groom_page();
     stack_->addWidget(groom_page_);
     stack_->addWidget(transform_page_);
+    stack_->addWidget(showmanip_page_);
     stack_->addWidget(paint_page_);
     stack_->addWidget(joint_page_);
     ik_page_ = build_ik_page(false);
@@ -1197,9 +1250,141 @@ void ToolSettings::refresh_member() {
     }
 }
 
+QWidget* ToolSettings::build_showmanip_page() {
+    auto* scroll = new QScrollArea(this);
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    auto* w = new QWidget(scroll);
+    w->setObjectName("showManipToolPane");
+    scroll->setWidget(w);
+    auto* page = new QVBoxLayout(w);
+    page->setContentsMargins(6, 4, 6, 4);
+    page->setSpacing(2);
+
+    // The tool property sheet's common header: our own icon, the tool's name and the reference software's reset and
+    // help controls, greyed out while Aztek has no action for them.
+    auto* head = new QWidget(w);
+    head->setObjectName("showManipHeader");
+    auto* h = new QHBoxLayout(head);
+    h->setContentsMargins(2, 2, 2, 6);
+    h->addWidget(new ShowManipGlyph(head));
+    auto* name = new QLabel("Show Manipulator Tool", head);
+    QFont f = name->font();
+    f.setBold(true);
+    name->setFont(f);
+    h->addWidget(name, 1);
+    for (const char* label : {"Reset", "Help"}) {
+        auto* b = new QPushButton(label, head);
+        b->setEnabled(false);
+        b->setToolTip("Not implemented yet");
+        h->addWidget(b);
+    }
+
+    auto ctx_set = [this](const char* flag, const QJsonValue& v) {
+        if (loading_) return;
+        exec_quiet("showManipCtx", QJsonObject{{"edit", true}, {"args", QJsonArray{"ShowManips"}}, {flag, v}});
+    };
+    static const char* kNames[3] = {"Move", "Rotate", "Scale"};
+    static const char* kTitles[3] = {"Move Settings", "Rotate Settings", "Scale Settings"};
+    static const double kDefaults[3] = {1.0, 10.0, 1.0};
+    for (int i = 0; i < 3; ++i) {
+        QFormLayout* form = nullptr;
+        auto& row = showmanip_rows_[i];
+        row.body = fold(page, kTitles[i], form, &row.head);
+        row.discrete = new QCheckBox(QString("Discrete ") + kNames[i], w);
+        row.discrete->setObjectName(QString("showManip%1Discrete").arg(kNames[i]));
+        row.discrete->setToolTip(QString("Snap %1 in steps while dragging, or while J is held").arg(kNames[i]));
+        form->addRow("", row.discrete);
+        row.relative = new QCheckBox("Relative", w);
+        row.relative->setObjectName(QString("showManip%1Relative").arg(kNames[i]));
+        row.relative->setToolTip("Step from the drag's start rather than absolute values");
+        row.relative->setChecked(true);
+        form->addRow("", row.relative);
+        row.step = new QDoubleSpinBox(w);
+        row.step->setObjectName(QString("showManip%1Step").arg(kNames[i]));
+        row.step->setRange(0.01, 100000.0);
+        row.step->setDecimals(2);
+        row.step->setValue(kDefaults[i]);
+        row.step->setToolTip("Size of each discrete step");
+        form->addRow("Step Size:", row.step);
+        const int kind = i + 1;
+        auto enable_row = [this, row] {
+            const bool on = row.discrete->isChecked() || discrete_hold_;
+            row.relative->setEnabled(on);
+            row.step->setEnabled(on);
+        };
+        connect(row.discrete, &QCheckBox::toggled, this, [kind, enable_row, ctx_set](bool on) {
+            enable_row();
+            ctx_set("incSnap", QJsonArray{kind, on});
+        });
+        connect(row.relative, &QCheckBox::toggled, this, [kind, ctx_set](bool on) { ctx_set("incSnapRelative", QJsonArray{kind, on}); });
+        connect(row.step, &QDoubleSpinBox::valueChanged, this, [kind, ctx_set](double v) { ctx_set("incSnapValue", QJsonArray{kind, v}); });
+        enable_row();
+    }
+    // The header is built before the folds, put at the top of the page.
+    page->insertWidget(0, head);
+
+    QFormLayout* form = nullptr;
+    fold(page, "General", form);
+    auto* lock = new QCheckBox("Lock Selection", w);
+    lock->setObjectName("showManipLockSelection");
+    lock->setEnabled(false);
+    lock->setToolTip("Not implemented yet");
+    form->addRow("", lock);
+    auto* options = new QPushButton("Options...", w);
+    options->setObjectName("showManipOptions");
+    options->setEnabled(false);
+    options->setToolTip("Not implemented yet");
+    form->addRow("", options);
+    auto* hint = new QLabel("Hold J while dragging to snap the handles in steps.", w);
+    showmanip_hint_ = hint;
+    hint->setObjectName("showManipHint");
+    hint->setWordWrap(true);
+    page->addWidget(hint);
+    page->addStretch(1);
+    return scroll;
+}
+
+void ToolSettings::set_discrete_hold(bool on) {
+    if (discrete_hold_ == on) return;
+    discrete_hold_ = on;
+    if (tool_ == "showManip") refresh_showmanip();
+}
+
+void ToolSettings::refresh_showmanip() {
+    loading_ = true;
+    auto q = [](const char* flag) {
+        return ask("showManipCtx", QJsonObject{{"query", true}, {"queried", QJsonArray{flag}}, {"args", QJsonArray{"ShowManips"}}});
+    };
+    const QJsonArray snap = q("incSnap").toArray();
+    const QJsonArray rel = q("incSnapRelative").toArray();
+    const QJsonArray vals = q("incSnapValue").toArray();
+    const QJsonArray ui = q("incSnapUI").toArray();
+    for (int i = 0; i < 3; ++i) {
+        const int kind = i + 1;
+        auto& row = showmanip_rows_[i];
+        const bool shown = ui.isEmpty() || ui.contains(kind);
+        const bool on = snap.contains(kind) || discrete_hold_;
+        row.head->setVisible(shown);
+        row.body->setVisible(shown && row.head->isChecked());
+        row.discrete->setChecked(on);
+        row.relative->setChecked(rel.contains(kind));
+        row.relative->setEnabled(on);
+        row.step->setEnabled(on);
+        if (vals.size() > i && !row.step->hasFocus()) row.step->setValue(vals[i].toDouble());
+    }
+    if (showmanip_hint_)
+        showmanip_hint_->setText(discrete_hold_ ? "J held: step snapping is active." : "Hold J while dragging to snap the handles in steps.");
+    loading_ = false;
+}
+
 void ToolSettings::set_tool(const QString& tool) {
     tool_ = tool;
-    if (tool == "paintAttr") {
+    if (tool == "showManip") {
+        title_->setText("Show Manipulator Tool");
+        stack_->setCurrentWidget(showmanip_page_);
+    } else if (tool == "paintAttr") {
         title_->setText("Paint Attribute Tool");
         stack_->setCurrentWidget(attr_page_);
     } else if (tool == "editMembership") {
@@ -1244,7 +1429,8 @@ void ToolSettings::set_tool(const QString& tool) {
 }
 
 void ToolSettings::refresh() {
-    if (tool_ == "paintAttr") refresh_attr();
+    if (tool_ == "showManip") refresh_showmanip();
+    else if (tool_ == "paintAttr") refresh_attr();
     else if (tool_ == "editMembership") refresh_member();
     else if (tool_ == "paintSkin") refresh_paint();
     else if (tool_ == "sculpt") refresh_sculpt();

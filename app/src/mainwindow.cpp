@@ -1650,6 +1650,7 @@ void MainWindow::build_docks() {
     tool_dock_ = new QDockWidget("Tool Settings", this);
     tool_dock_->setObjectName("toolDock");
     tool_settings_ = new ToolSettings(tool_dock_);
+    connect(Host::get(), &Host::discreteHoldChanged, tool_settings_, &ToolSettings::set_discrete_hold);
     connect(tool_settings_, &ToolSettings::axisOrientation, this, [this](const QString& m) {
         for (ViewportWidget* v : panels_->views()) v->set("axisOrientation", "\"" + m + "\"");
     });

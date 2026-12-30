@@ -119,6 +119,12 @@ void Host::set_trax_selection(const QJsonArray& selection) {
     emit traxSelectionChanged();
 }
 
+void Host::set_discrete_hold(bool on) {
+    if (discrete_hold_ == on) return;
+    discrete_hold_ = on;
+    emit discreteHoldChanged(on);
+}
+
 void Host::poke() {
     // A dialog's event loop on top of a suspended command: nothing new starts until it returns.
     if (aztek_ui_in_hook()) return;

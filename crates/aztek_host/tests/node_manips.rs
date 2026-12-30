@@ -418,6 +418,33 @@ fn ik_handle_pole_vector_and_twist() {
 }
 
 #[test]
+fn discrete_steps_follow_move_and_scale_handle_roles() {
+    use aztek_host::viewport::DiscreteStep;
+    let mut c = Core::new();
+    let mut vp = view();
+    let near = |a: f64, b: f64, step: f64| ((a - b) / step - ((a - b) / step).round()).abs() < 1e-6;
+    vp.show_manip_step[0] = DiscreteStep { on: true, relative: true, step: 2.0 };
+    vp.show_manip_step[2] = DiscreteStep { on: true, relative: true, step: 0.5 };
+    c.mel("polyCube; select pCube1.vtx[0:3]; softMod -fr 2;");
+    let x0 = num(&mut c, "softMod1.falloffCenterX");
+    let by = outward(&vp, &manip(&mut c, &vp), "falloffCenterX", 40.0);
+    drag(&mut c, &vp, "falloffCenterX", by);
+    let x1 = num(&mut c, "softMod1.falloffCenterX");
+    assert!((x1 - x0).abs() > 1e-4 && near(x1, x0, 2.0), "falloffCenterX is a Move handle: {x0} -> {x1}");
+    let r0 = num(&mut c, "softMod1.falloffRadius");
+    drag_role(&mut c, &vp, "falloffRadius", DVec2::new(60.0, 0.0));
+    let r1 = num(&mut c, "softMod1.falloffRadius");
+    assert!((r1 - r0).abs() > 1e-4 && near(r1, r0, 0.5), "falloffRadius is a Scale handle: {r0} -> {r1}");
+    // poleVectorX/Y/Z on an IK handle are Move handles too.
+    c.mel("select -cl; joint -p 0 0 0 -n a; joint -p 0 1 0.2 -n b; joint -p 0 2 0 -n d; ikHandle -sj a -ee d -sol ikRPsolver -n hd; select hd;");
+    let p0 = num(&mut c, "hd.poleVectorX");
+    let by = outward(&vp, &manip(&mut c, &vp), "poleVectorX", 40.0);
+    drag(&mut c, &vp, "poleVectorX", by);
+    let p1 = num(&mut c, "hd.poleVectorX");
+    assert!((p1 - p0).abs() > 1e-4 && near(p1, p0, 2.0), "poleVectorX is a Move handle: {p0} -> {p1}");
+}
+
+#[test]
 fn camera_centre_of_interest() {
     let mut c = Core::new();
     let vp = view();
