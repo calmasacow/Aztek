@@ -646,19 +646,8 @@ fn filter_curve(s: &mut Session, a: &Args) -> CmdResult {
             return Ok(json!(n + filter_each(s, a, &kind, &rest, window, selected, taps)?));
         }
         "keySync" => {
-            let mut times: Vec<f64> = curves.iter().flat_map(|(_, c)| anim::keys_of(&s.graph, *c).keys.into_iter().map(|k| k.t)).filter(|t| anim::in_range(window, *t)).collect();
-            times.sort_by(f64::total_cmp);
-            times.dedup_by(|x, y| (*x - *y).abs() < 1e-6);
-            for (_, c) in &curves {
-                let mut k = anim::keys_of(&s.graph, *c);
-                let mut changed = false;
-                for &t in &times {
-                    changed |= k.insert(t);
-                }
-                if changed {
-                    anim::set_keys(&mut s.graph, *c, k)?;
-                }
-            }
+            let ids: Vec<_> = curves.iter().map(|(_, c)| *c).collect();
+            sync_keys(s, &ids, window, selected)?;
             return Ok(json!(curves.len()));
         }
         "butterworth" | "gaussian" | "keyReducer" | "peakRemover" | "resample" | "simplify" => {}
@@ -681,34 +670,40 @@ fn filter_curve(s: &mut Session, a: &Args) -> CmdResult {
             }
         }
         for (_, _, cs) in groups {
-            let mut times = Vec::new();
-            for &c in &cs {
-                for key in anim::keys_of(&s.graph, c).keys {
-                    let include = if selected {
-                        s.key_selection.iter().any(|&(curve, t)| curve == c && (t - key.t).abs() < 1e-6)
-                    } else {
-                        anim::in_range(window, key.t)
-                    };
-                    if include {
-                        times.push(key.t);
-                    }
-                }
-            }
-            times.sort_by(f64::total_cmp);
-            times.dedup_by(|x, y| (*x - *y).abs() < 1e-6);
-            for c in cs {
-                let mut k = anim::keys_of(&s.graph, c);
-                let mut changed = false;
-                for &t in &times {
-                    changed |= k.insert(t);
-                }
-                if changed {
-                    anim::set_keys(&mut s.graph, c, k)?;
-                }
-            }
+            sync_keys(s, &cs, window, selected)?;
         }
     }
     Ok(json!(n))
+}
+
+/// Copy only times still present on the source curves, since reduction can remove selected keys.
+fn sync_keys(s: &mut Session, curves: &[NodeId], window: Option<(f64, f64)>, selected: bool) -> CmdResult<()> {
+    let mut times = Vec::new();
+    for &c in curves {
+        for key in anim::keys_of(&s.graph, c).keys {
+            let include = if selected {
+                s.key_selection.iter().any(|&(curve, t)| curve == c && (t - key.t).abs() < 1e-6)
+            } else {
+                anim::in_range(window, key.t)
+            };
+            if include {
+                times.push(key.t);
+            }
+        }
+    }
+    times.sort_by(f64::total_cmp);
+    times.dedup_by(|x, y| (*x - *y).abs() < 1e-6);
+    for &c in curves {
+        let mut k = anim::keys_of(&s.graph, c);
+        let mut changed = false;
+        for &t in &times {
+            changed |= k.insert(t);
+        }
+        if changed {
+            anim::set_keys(&mut s.graph, c, k)?;
+        }
+    }
+    Ok(())
 }
 
 /// The filters that work on each curve by itself.
