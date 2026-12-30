@@ -722,10 +722,10 @@ fn filter_each(s: &mut Session, a: &Args, kind: &str, curves: &[(PlugRef, NodeId
         let mut sel: Vec<f64> = s.key_selection.iter().filter(|x| x.0 == *c).map(|x| x.1).collect();
         let (kl, kh) = (k.keys[0].t, k.keys[k.keys.len() - 1].t);
         let (mut lo, mut hi) = window.unwrap_or((kl, kh));
-        if selected && sel.is_empty() && kind != "resample" {
+        if selected && sel.is_empty() {
             continue;
         }
-        if selected && !sel.is_empty() {
+        if selected {
             lo = sel.iter().copied().fold(f64::INFINITY, f64::min);
             hi = sel.iter().copied().fold(f64::NEG_INFINITY, f64::max);
         }
