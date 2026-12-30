@@ -160,7 +160,7 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn shade_surface_cached(
+    pub(crate) fn shade_surface_cached(
         &self,
         constants: &crate::shade::Constants,
         sp: &crate::geom::SurfacePoint,

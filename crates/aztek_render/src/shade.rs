@@ -18,7 +18,7 @@ pub enum Resolved<'a> {
 pub fn ctx_of(scene: &Scene, sp: &SurfacePoint, wo: Vec3, footprint: f32, time: f32) -> ShadeCtx {
     let inst = &scene.geo.instances[sp.inst as usize];
     let (_, inv) = inst.xform_at(time);
-    ShadeCtx { p: sp.p, p_obj: inv.transform_point3(sp.p), n: sp.n, ng: sp.ng, uv: sp.uv, dpdu: sp.dpdu, dpdv: sp.dpdv, tangent: sp.tangent, footprint, wo, front: sp.front, object_id: inst.id }
+    ShadeCtx { p: sp.p, p_obj: inv.transform_point3(sp.p), n: sp.n, ng: sp.ng, uv: sp.uv, dpdu: sp.dpdu, dpdv: sp.dpdv, tangent: sp.tangent, uv_extra: sp.uv_extra, uv_extra_count: sp.uv_extra_count, footprint, wo, front: sp.front, object_id: inst.id }
 }
 
 /// Picks one side of each mix by chance, in proportion to its share: unbiased on average, and cheaper than shading both.
@@ -282,7 +282,7 @@ pub(crate) fn surface<'a>(scene: &'a Scene, constants: &Constants, sp: &SurfaceP
     if constants.get(sp.shader as usize).is_some_and(Option::is_some) {
         if let Material::Standard(s) = &scene.materials[sp.shader as usize] {
             if let Input::Const(opacity) = s.opacity {
-                let ctx = ShadeCtx { n: sp.n, ng: sp.ng, dpdu: sp.dpdu, dpdv: sp.dpdv, p: sp.p, p_obj: Vec3::ZERO, uv: sp.uv, tangent: sp.tangent, footprint, wo, front: sp.front, object_id: 0 };
+                let ctx = ShadeCtx { n: sp.n, ng: sp.ng, dpdu: sp.dpdu, dpdv: sp.dpdv, p: sp.p, p_obj: Vec3::ZERO, uv: sp.uv, tangent: sp.tangent, uv_extra: sp.uv_extra, uv_extra_count: sp.uv_extra_count, footprint, wo, front: sp.front, object_id: 0 };
                 return (ctx, Resolved::Standard(s), 1.0, opacity);
             }
         }

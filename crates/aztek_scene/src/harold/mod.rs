@@ -48,6 +48,10 @@ pub struct Request {
     pub aovs: Vec<String>,
     /// Per object path, the UV set its render mesh carries. An object not named here keeps its current set.
     pub uv_sets: HashMap<String, String>,
+    /// Per object path, the (source UV set used for shading, target UV set used for output layout) of a bake.
+    pub uv_pairs: HashMap<String, (String, String)>,
+    /// Per texture or placement node name, the UV set it is explicitly linked to.
+    pub uv_links: HashMap<String, String>,
 }
 
 /// One mesh as translated: the evaluated mesh it came from, and its subdivision, so the next translation can tell
@@ -55,8 +59,8 @@ pub struct Request {
 struct Cached {
     source: Arc<Mesh>,
     levels: u32,
-    /// The named UV set the mesh carries, empty for the current set.
-    uv_set: String,
+    /// The source and target UV sets the mesh carries, empty for the current set.
+    uv_key: (String, String, Vec<(String, String)>),
     data: Arc<MeshData>,
     /// Per triangle, the cage face it came from.
     tri_faces: Vec<u32>,
@@ -144,8 +148,10 @@ fn uv_layer(mesh: &Mesh, uv_set: Option<&str>) -> usize {
         .unwrap_or(0)
 }
 
-fn build_mesh(name: &str, mesh: &Mesh, levels: u32, uv_set: Option<&str>) -> (MeshData, Vec<u32>) {
-    let layer = uv_layer(mesh, uv_set);
+fn build_mesh(name: &str, mesh: &Mesh, levels: u32, source: Option<&str>, target: Option<&str>, uv_slots: &HashMap<String, u32>) -> (MeshData, Vec<u32>) {
+    let target_layer = uv_layer(mesh, target);
+    let source_layer = source.filter(|s| !s.is_empty()).map_or(target_layer, |s| uv_layer(mesh, Some(s)));
+    let max_uv_sets = target_layer.max(source_layer).max(uv_slots.values().copied().max().unwrap_or(0) as usize) as i32 + 1;
     let (mesh, faces): (std::borrow::Cow<Mesh>, Option<Vec<u32>>) = if levels > 0 {
         let mut map = aztek_geo::ops::subdivide::SubdivideMap::default();
         let opts = aztek_geo::ops::subdivide::SubdivideOptions { levels: levels as i32, sharp_boundary: true, keep_hard_edges: false };
@@ -154,13 +160,52 @@ fn build_mesh(name: &str, mesh: &Mesh, levels: u32, uv_set: Option<&str>) -> (Me
     } else {
         (std::borrow::Cow::Borrowed(mesh), None)
     };
-    let opts = aztek_geo::render_mesh::RenderMeshOptions { max_uv_sets: layer as i32 + 1, tangents: false, colors: false, wireframe: false, sections: false, ..Default::default() };
+    let opts = aztek_geo::render_mesh::RenderMeshOptions { max_uv_sets, tangents: false, colors: false, wireframe: false, sections: false, ..Default::default() };
     let rm = aztek_geo::render_mesh::build_render_mesh(&mesh, &opts);
+    let conv = |u: &[[f32; 2]]| u.iter().map(|x| Vec2::new(x[0], x[1])).collect::<Vec<_>>();
+    let uvs: Vec<Vec2> = rm.uvs.get(target_layer).map(|u| conv(u)).unwrap_or_default();
+    let source_uvs: Vec<Vec2> = if source_layer != target_layer {
+        rm.uvs.get(source_layer).map(|u| conv(u)).unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    let mut uv_layers: Vec<(String, Vec<Vec2>)> = Vec::new();
+    if !uv_slots.is_empty() {
+        let mut ordered: Vec<(&String, u32)> = uv_slots.iter().map(|(k, &v)| (k, v)).collect();
+        ordered.sort_by_key(|(_, slot)| *slot);
+        uv_layers.resize(ordered.last().map_or(0, |(_, s)| *s as usize + 1), (String::new(), Vec::new()));
+        for (set, slot) in ordered {
+            let layer = uv_layer(&mesh, Some(set));
+            uv_layers[slot as usize] = (set.clone(), rm.uvs.get(layer).map(|u| conv(u)).unwrap_or_default());
+        }
+    }
     let tris: Vec<[u32; 3]> = rm.indices.chunks(3).map(|c| [c[0], c[1], c[2]]).collect();
-    let uvs: Vec<Vec2> = rm.uvs.get(layer).map(|u| u.iter().map(|x| Vec2::new(x[0], x[1])).collect()).unwrap_or_default();
     let tri_faces: Vec<u32> = rm.triangle_faces.iter().map(|&f| faces.as_ref().map_or(f, |m| m.get(f as usize).copied().unwrap_or(f))).collect();
     let n = tris.len();
-    (MeshData::new(name, rm.positions.clone(), rm.normals.clone(), uvs, tris, vec![0; n]), tri_faces)
+    let normals = if rm.normals.len() == rm.positions.len() { vec![rm.normals.clone()] } else { Vec::new() };
+    let mut data = MeshData {
+        name: name.into(),
+        keys: vec![rm.positions.clone()],
+        normals,
+        uvs,
+        source_uvs,
+        uv_layers,
+        tangents: Vec::new(),
+        source_tangents: Vec::new(),
+        tris,
+        tri_shader: vec![0; n],
+        bvh: Default::default(),
+        tri_soa: Default::default(),
+        curves: None,
+    };
+    data.build();
+    (data, tri_faces)
+}
+
+fn uv_key(source: Option<&str>, target: Option<&str>, uv_slots: &HashMap<String, u32>) -> (String, String, Vec<(String, String)>) {
+    let mut links: Vec<(String, String)> = uv_slots.iter().map(|(set, &slot)| (slot.to_string(), set.clone())).collect();
+    links.sort();
+    (source.unwrap_or("").into(), target.unwrap_or("").into(), links)
 }
 
 impl Translator {
@@ -171,32 +216,32 @@ impl Translator {
         }
     }
 
-    /// The renderer's mesh for a shape, from the cache when its evaluated mesh and UV set are the same, refit when only
-    /// points moved.
-    fn mesh_for(&mut self, shape: NodeId, name: &str, mesh: &Arc<Mesh>, levels: u32, uv_set: Option<&str>) -> (Arc<MeshData>, Vec<u32>) {
-        let wanted = uv_set.unwrap_or("").to_string();
+    /// The renderer's mesh for a shape, from the cache when its evaluated mesh and UV sets are the same, refit when
+    /// only points moved.
+    fn mesh_for(&mut self, shape: NodeId, name: &str, mesh: &Arc<Mesh>, levels: u32, source: Option<&str>, target: Option<&str>, uv_slots: &HashMap<String, u32>) -> (Arc<MeshData>, Vec<u32>) {
+        let wanted = uv_key(source, target, uv_slots);
         if let Some(c) = self.meshes.get(&shape) {
-            if Arc::ptr_eq(&c.source, mesh) && c.levels == levels && c.uv_set == wanted {
+            if Arc::ptr_eq(&c.source, mesh) && c.levels == levels && c.uv_key == wanted {
                 self.reused += 1;
                 return (c.data.clone(), c.tri_faces.clone());
             }
             // Same topology, points moved: a cheaper path when no subdivision is involved.
-            if levels == 0 && c.levels == 0 && c.uv_set == wanted && c.source.only_points_differ(mesh) {
-                let (fresh, tri_faces) = build_mesh(name, mesh, 0, uv_set);
+            if levels == 0 && c.levels == 0 && c.uv_key == wanted && c.source.only_points_differ(mesh) {
+                let (fresh, tri_faces) = build_mesh(name, mesh, 0, source, target, uv_slots);
                 if fresh.tris == c.data.tris {
                     let mut d = MeshData { bvh: c.data.bvh.clone(), ..fresh };
                     d.refit();
                     let data = Arc::new(d);
                     self.refit += 1;
-                    self.meshes.insert(shape, Cached { source: mesh.clone(), levels, uv_set: wanted, data: data.clone(), tri_faces: tri_faces.clone() });
+                    self.meshes.insert(shape, Cached { source: mesh.clone(), levels, uv_key: wanted, data: data.clone(), tri_faces: tri_faces.clone() });
                     return (data, tri_faces);
                 }
             }
         }
-        let (d, tri_faces) = build_mesh(name, mesh, levels, uv_set);
+        let (d, tri_faces) = build_mesh(name, mesh, levels, source, target, uv_slots);
         let data = Arc::new(d);
         self.built += 1;
-        self.meshes.insert(shape, Cached { source: mesh.clone(), levels, uv_set: wanted, data: data.clone(), tri_faces: tri_faces.clone() });
+        self.meshes.insert(shape, Cached { source: mesh.clone(), levels, uv_key: wanted, data: data.clone(), tri_faces: tri_faces.clone() });
         (data, tri_faces)
     }
 }
@@ -379,8 +424,23 @@ pub fn translate(s: &mut Session, tr: &mut Translator, req: &Request) -> Result<
     let mut mats = std::mem::take(&mut scene.materials);
     let mut names = std::mem::take(&mut scene.material_names);
     let mut attrs = std::mem::take(&mut scene.bake_attributes);
+    // Explicit UV links get a slot in the translated mesh's named UV layers. Up to four sets are carried, assigned
+    // in sorted node order so the layout does not depend on hash-map iteration.
+    let mut uv_slots: HashMap<String, u32> = HashMap::new();
+    let mut uv_layer_of: HashMap<String, u32> = HashMap::new();
+    let mut links: Vec<(&String, &String)> = req.uv_links.iter().filter(|(_, set)| !set.is_empty()).collect();
+    links.sort();
+    for (node, set) in links {
+        let next = uv_slots.len() as u32;
+        let slot = *uv_slots.entry(set.clone()).or_insert(next);
+        if slot < 4 {
+            uv_layer_of.insert(node.clone(), slot);
+        } else {
+            warnings.push(format!("{node}: UV set {set} exceeds the four linked UV layers; using the pass source UV"));
+        }
+    }
     {
-        let mut nb = NetBuilder { g, net: &mut net, built: HashMap::new(), warnings: Vec::new(), scene_path: scene_path.clone(), project: project.clone(), ignore_textures: opts.ignore_textures, textures: scene.textures.clone() };
+        let mut nb = NetBuilder { g, net: &mut net, built: HashMap::new(), warnings: Vec::new(), scene_path: scene_path.clone(), project: project.clone(), ignore_textures: opts.ignore_textures, textures: scene.textures.clone(), uv_layer_of: uv_layer_of.clone() };
         let mut mb = materials::MatBuilder { nb: &mut nb, materials: &mut mats, names: &mut names, attributes: &mut attrs, built: HashMap::new() };
         let mid = times.len() / 2;
         let mut instance_shapes: Vec<NodeId> = Vec::new();
@@ -394,12 +454,20 @@ pub fn translate(s: &mut Session, tr: &mut Translator, req: &Request) -> Result<
             let name = mb.nb.g.path(shape);
             let levels = subdiv_levels(mb.nb.g, shape, smooth, ignore_subdiv);
             let uv_set = req.uv_sets.get(&name).filter(|s| !s.is_empty()).cloned();
-            if let Some(set) = &uv_set {
+            let pair = req.uv_pairs.get(&name).cloned();
+            let target = pair.as_ref().map(|(_, t)| t.clone()).or_else(|| uv_set.clone());
+            let source = pair.as_ref().map(|(s, _)| s.clone()).or_else(|| target.clone());
+            if let Some(set) = &target {
                 if crate::uv_sets::layer(&mesh, set).is_none() {
                     warnings.push(format!("{name}: no UV set {set}"));
                 }
             }
-            let (data, tri_faces) = tr.mesh_for(shape, &name, &mesh, levels, uv_set.as_deref());
+            if let Some(set) = &source {
+                if crate::uv_sets::layer(&mesh, set).is_none() {
+                    warnings.push(format!("{name}: no UV set {set}"));
+                }
+            }
+            let (data, tri_faces) = tr.mesh_for(shape, &name, &mesh, levels, source.as_deref(), target.as_deref(), &uv_slots);
             let (shader_ids, groups) = shader_table(&mut mb, shape);
             // Per triangle, which of the shape's shading groups: through the cage face.
             let face_group = crate::shading::face_groups(&mesh, &groups);
@@ -412,7 +480,7 @@ pub fn translate(s: &mut Session, tr: &mut Translator, req: &Request) -> Result<
                     if !Arc::ptr_eq(m, &mesh) && !m.only_points_differ(&mesh) {
                         break;
                     }
-                    let pts = if Arc::ptr_eq(m, &mesh) { data.keys[0].clone() } else { build_mesh(&name, m, levels, uv_set.as_deref()).0.keys[0].clone() };
+                    let pts = if Arc::ptr_eq(m, &mesh) { data.keys[0].clone() } else { build_mesh(&name, m, levels, source.as_deref(), target.as_deref(), &uv_slots).0.keys[0].clone() };
                     if pts.len() != data.keys[0].len() {
                         break;
                     }

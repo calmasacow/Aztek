@@ -22,7 +22,7 @@ static const char* const kIconNames[] = {
     "typeMesh", "unghost", "untrim", "uvAutoSeam", "uvContour", "uvCutSew", "uvCylindrical", "uvDelete", "uvGrab",
     "uvSpherical",
     "absolute", "aimCon", "ambientLight", "ambientOcclusion", "annotationShape", "antiAlias", "areaLight", "attachCurve", "attrEditor", "autokey",
-    "backface", "bevel", "bezierCurve", "blendShape", "bookmark", "boolean", "bounceLight", "bridge", "brushAmplify", "brushBulge",
+    "backface", "bakeRefresh", "bevel", "bezierCurve", "blendShape", "bookmark", "boolean", "bounceLight", "bridge", "brushAmplify", "brushBulge",
     "brushFill", "brushFlatten", "brushFoamy", "brushFreeze", "brushGrab", "brushImprint", "brushKnife",
     "brushPinch", "brushRelax", "brushRepeat", "brushScrape", "brushSculpt", "brushSmear", "brushSmooth",
     "brushSpray", "brushWax", "camera", "channelBoxIcon", "circle", "cluster", "collapse", "combine", "cone", "constructHistory", "cube",

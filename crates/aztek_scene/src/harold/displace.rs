@@ -5,7 +5,7 @@
 use aztek_render::geom::MeshData;
 use aztek_render::shader::{Input, Network, ShadeCtx};
 use aztek_render::texture::TextureCache;
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 
 use super::network::{attr, get_f, NetBuilder};
 use crate::plug::NodeId;
@@ -52,10 +52,31 @@ pub fn displace(mesh: &mut MeshData, disp: &[Option<Disp>], height: f32, net: &N
         }
     }
     let normals = mesh.normals[0].clone();
+    // A remapped bake's displacement follows the source UV layout, with any explicitly linked UV layers.
+    let uvs = if mesh.source_uvs.len() == mesh.uvs.len() { &mesh.source_uvs } else { &mesh.uvs };
+    let tangents = if mesh.source_tangents.len() == n { &mesh.source_tangents } else { &mesh.tangents };
+    let extra_count = mesh.uv_layers.len().min(4) as u8;
     for key in &mut mesh.keys {
         for v in 0..n {
             let Some(d) = which[v] else { continue };
-            let ctx = ShadeCtx { p: key[v], p_obj: key[v], n: normals[v], ng: normals[v], uv: mesh.uvs[v], footprint: 0.0, ..Default::default() };
+            let mut uv_extra = [Vec2::ZERO; 4];
+            for k in 0..extra_count as usize {
+                if let Some(&uv) = mesh.uv_layers[k].1.get(v) {
+                    uv_extra[k] = uv;
+                }
+            }
+            let ctx = ShadeCtx {
+                p: key[v],
+                p_obj: key[v],
+                n: normals[v],
+                ng: normals[v],
+                uv: uvs[v],
+                tangent: tangents.get(v).copied().unwrap_or_default(),
+                uv_extra,
+                uv_extra_count: extra_count,
+                footprint: 0.0,
+                ..Default::default()
+            };
             let h = (net.eval_f(d.height, &ctx, tex) - d.zero) * d.scale * height;
             key[v] += normals[v] * h;
         }

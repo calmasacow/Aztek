@@ -499,6 +499,8 @@ fn request_from(a: &Args) -> Request {
         interactive: false,
         aovs: Vec::new(),
         uv_sets: HashMap::new(),
+        uv_pairs: HashMap::new(),
+        uv_links: HashMap::new(),
     }
 }
 
@@ -694,14 +696,26 @@ const DEFAULT_BAKE_ATTRIBUTES: &[&str] = &[
     "geometryOpacity",
 ];
 
+struct BakeRow {
+    head: String,
+    children: Vec<String>,
+}
+
+#[derive(Clone, Debug)]
 struct BakeTarget {
     name: String,
     path: String,
     uv_sets: Vec<String>,
     current_uv: String,
+    /// Target UV set: lays out the output texels.
     uv_set: String,
-    /// The selected set's index in the object's UV set list.
-    uv_index: u32,
+    uv_set_index: u32,
+    /// Source UV set: drives shader, AOV and attribute evaluation.
+    source_uv: String,
+    source_index: u32,
+    /// Compartment id; targets in one compartment bake into a single image per pass.
+    group: u32,
+    is_head: bool,
 }
 
 fn push_parts(out: &mut Vec<String>, s: &str) {
@@ -786,52 +800,165 @@ fn depth_value(v: &Value) -> Result<BitDepth, String> {
     }
 }
 
-fn split_target(s: &Session, row: &str) -> (String, Option<String>) {
-    if s.graph.find(row).ok().flatten().is_some() {
-        return (row.to_string(), None);
+/// `object`, `object:target` or `object:source>target`. Returns (name, source, target).
+fn split_target(s: &Session, row: &str) -> (String, Option<String>, Option<String>) {
+    let (base, sets) = match row.rsplit_once(':') {
+        Some((name, sets)) if !name.is_empty() && !sets.is_empty() && s.graph.find(name).ok().flatten().is_some() => (name, Some(sets)),
+        _ => (row, None),
+    };
+    let (name, source, target) = match sets {
+        Some(sets) => match sets.split_once('>') {
+            Some((src, tgt)) if !src.is_empty() && !tgt.is_empty() => (base, Some(src.to_string()), Some(tgt.to_string())),
+            _ => (base, None, Some(sets.to_string())),
+        },
+        None => (base, None, None),
+    };
+    if s.graph.find(name).ok().flatten().is_some() {
+        return (name.to_string(), source, target);
     }
-    if let Some((name, uv)) = row.rsplit_once(':') {
-        if !name.is_empty() && !uv.is_empty() && s.graph.find(name).ok().flatten().is_some() {
-            return (name.to_string(), Some(uv.to_string()));
+    if let Some((prefix, uv)) = row.rsplit_once(':') {
+        if !prefix.is_empty() && !uv.is_empty() {
+            let (n, _, _) = split_target(s, prefix);
+            if s.graph.find(&n).ok().flatten().is_some() {
+                let (src, tgt) = match uv.split_once('>') {
+                    Some((a, b)) if !a.is_empty() && !b.is_empty() => (Some(a.to_string()), Some(b.to_string())),
+                    _ => (None, Some(uv.to_string())),
+                };
+                return (n, src, tgt);
+            }
         }
     }
-    (row.to_string(), None)
+    (row.to_string(), None, None)
 }
 
-fn bake_targets(s: &mut Session, rows: &[String], default_uv: Option<&str>, warnings: &mut Vec<String>) -> Result<Vec<BakeTarget>, String> {
+fn parse_rows(rows: &[String]) -> Vec<BakeRow> {
+    rows.iter()
+        .map(|r| {
+            let mut parts = r.split('+');
+            let head = parts.next().unwrap_or("").trim().to_string();
+            let children = parts.filter(|p| !p.trim().is_empty()).map(|p| p.trim().to_string()).collect();
+            BakeRow { head, children }
+        })
+        .filter(|r| !r.head.is_empty())
+        .collect()
+}
+
+fn resolve_target(s: &mut Session, row: &str, default_target: Option<&str>, default_source: Option<&str>, inherited: Option<(&str, &str)>, warnings: &mut Vec<String>) -> Result<Option<BakeTarget>, String> {
+    let (name, row_source, row_target) = split_target(s, row);
+    if name.contains(".f[") {
+        return Err(format!("haroldBake: component names are not supported: {name}"));
+    }
+    let Some(id) = s.graph.find(&name).ok().flatten() else {
+        return Err(format!("haroldBake: no object {name}"));
+    };
+    let Some(shape) = crate::components::as_mesh(&s.graph, id) else {
+        return Err(format!("haroldBake: {name} is not a mesh"));
+    };
+    let path = s.graph.path(shape);
+    let mesh = crate::components::mesh_of(&mut s.graph, shape).ok_or_else(|| format!("haroldBake: {name} has no mesh"))?;
+    let uv_sets = crate::uv_sets::all(&mesh);
+    let current = crate::uv_sets::current(&mesh);
+    let wanted = row_target.or_else(|| inherited.map(|(_, t)| t.to_string())).or_else(|| default_target.map(str::to_string)).unwrap_or_else(|| current.clone());
+    let Some(uv_set_index) = uv_sets.iter().position(|set| set == &wanted) else {
+        warnings.push(format!("haroldBake: {name}: no UV set {wanted}; skipping it"));
+        return Ok(None);
+    };
+    let source_wanted = row_source.or_else(|| inherited.map(|(s, _)| s.to_string())).or_else(|| default_source.map(str::to_string)).unwrap_or_else(|| wanted.clone());
+    let Some(source_index) = uv_sets.iter().position(|set| set == &source_wanted) else {
+        warnings.push(format!("haroldBake: {name}: no source UV set {source_wanted}; skipping it"));
+        return Ok(None);
+    };
+    Ok(Some(BakeTarget {
+        name,
+        path,
+        uv_sets,
+        current_uv: current,
+        uv_set: wanted,
+        uv_set_index: uv_set_index as u32,
+        source_uv: source_wanted,
+        source_index: source_index as u32,
+        group: BakeObject::NO_GROUP,
+        is_head: false,
+    }))
+}
+
+fn bake_targets(s: &mut Session, rows: &[String], default_uv: Option<&str>, default_source: Option<&str>, consolidated: bool, warnings: &mut Vec<String>) -> Result<Vec<BakeTarget>, String> {
     let list: Vec<String> = if rows.is_empty() {
         s.graph.selection().iter().map(|&id| s.graph.path(id)).collect()
     } else {
         rows.to_vec()
     };
+    let parsed = parse_rows(&list);
     let mut out = Vec::new();
     let mut seen = HashSet::new();
-    for row in list {
-        let (name, row_uv) = split_target(s, &row);
-        if name.contains(".f[") {
-            return Err(format!("haroldBake: component names are not supported: {name}"));
-        }
-        let Some(id) = s.graph.find(&name).ok().flatten() else {
-            return Err(format!("haroldBake: no object {name}"));
-        };
-        let Some(shape) = crate::components::as_mesh(&s.graph, id) else {
-            return Err(format!("haroldBake: {name} is not a mesh"));
-        };
-        let path = s.graph.path(shape);
-        let mesh = crate::components::mesh_of(&mut s.graph, shape).ok_or_else(|| format!("haroldBake: {name} has no mesh"))?;
-        let uv_sets = crate::uv_sets::all(&mesh);
-        let current = crate::uv_sets::current(&mesh);
-        let wanted = row_uv.or_else(|| default_uv.map(str::to_string)).unwrap_or_else(|| current.clone());
-        let Some(index) = uv_sets.iter().position(|set| set == &wanted) else {
-            warnings.push(format!("haroldBake: {name}: no UV set {wanted}; skipping it"));
-            continue;
-        };
-        if !seen.insert(path.clone()) {
+    let mut next_group = 0u32;
+    for row in &parsed {
+        let Some(mut head) = resolve_target(s, &row.head, default_uv, default_source, None, warnings)? else { continue };
+        if !seen.insert(head.path.clone()) {
             continue;
         }
-        out.push(BakeTarget { name, path, uv_sets, current_uv: current, uv_set: wanted, uv_index: index as u32 });
+        let compartment = consolidated && !row.children.is_empty();
+        if compartment {
+            head.group = next_group;
+            head.is_head = true;
+            next_group = next_group.wrapping_add(1);
+        }
+        if !consolidated && !row.children.is_empty() {
+            warnings.push(format!("haroldBake: {} has children but consolidated baking is off; baking it alone", head.name));
+        }
+        let inherited = Some((head.source_uv.as_str(), head.uv_set.as_str()));
+        out.push(head.clone());
+        if compartment {
+            for child_row in &row.children {
+                let Some(mut child) = resolve_target(s, child_row, None, None, inherited, warnings)? else { continue };
+                if !seen.insert(child.path.clone()) {
+                    continue;
+                }
+                child.group = head.group;
+                out.push(child);
+            }
+        }
     }
     Ok(out)
+}
+
+fn uv_links_of(s: &mut Session) -> HashMap<String, String> {
+    let mut out = HashMap::new();
+    for (plug, tex) in &s.extras.more.uv_links {
+        let mut set = plug.rsplit('.').next().unwrap_or(plug).to_string();
+        if let Some((shape, rest)) = plug.split_once(".uvSet[") {
+            if let Some((idx, _)) = rest.split_once(']') {
+                if let Ok(idx) = idx.trim().parse::<usize>() {
+                    let resolved = s.graph.find(shape).ok().flatten().and_then(|id| crate::components::as_mesh(&s.graph, id))
+                        .and_then(|shape| crate::components::mesh_of(&mut s.graph, shape))
+                        .and_then(|mesh| crate::uv_sets::all(&mesh).get(idx).cloned());
+                    if let Some(name) = resolved {
+                        set = name;
+                    }
+                }
+            }
+        }
+        let node = tex.split('.').next().unwrap_or(tex).to_string();
+        if s.graph.find(&node).ok().flatten().is_some() {
+            out.insert(node, set);
+        }
+    }
+    // A file or placement node with a `uvSet` string attribute uses that set explicitly.
+    for id in s.graph.nodes() {
+        let Some((name, a)) = s.graph.node(id).and_then(|n| {
+            if matches!(n.ty().name.as_str(), "file" | "psdFileTex" | "aiImage" | "place2dTexture") {
+                n.ty().attr_index("uvSet").map(|a| (n.name().to_string(), a))
+            } else {
+                None
+            }
+        }) else { continue };
+        if let Ok(crate::plug::PlugValue::String(v)) = s.graph.value(&crate::plug::PlugRef::new(id, a as i32)) {
+            if !v.is_empty() {
+                out.insert(name, v);
+            }
+        }
+    }
+    out
 }
 
 fn instance_index(scene: &Scene, path: &str) -> Option<u32> {
@@ -910,6 +1037,15 @@ fn bake_status_json(s: &Session) -> Value {
     })
 }
 
+/// A pass's UV pair override, resolved on a target's own UV set list.
+fn pass_pair(override_src: Option<&str>, override_tgt: Option<&str>, target: &BakeTarget) -> (String, u32, String, u32) {
+    let src_name = override_src.unwrap_or(&target.source_uv);
+    let tgt_name = override_tgt.unwrap_or(&target.uv_set);
+    let si = target.uv_sets.iter().position(|s| s == src_name).map(|i| i as u32).unwrap_or(target.source_index);
+    let ti = target.uv_sets.iter().position(|s| s == tgt_name).map(|i| i as u32).unwrap_or(target.uv_set_index);
+    (src_name.to_string(), si, tgt_name.to_string(), ti)
+}
+
 fn harold_bake(s: &mut Session, a: &Args) -> CmdResult {
     if a.bool("cancel") {
         if let Some(job) = s.extras.harold.bake.as_mut() {
@@ -922,8 +1058,10 @@ fn harold_bake(s: &mut Session, a: &Args) -> CmdResult {
     }
     let rows = arg_list(a.get("objects"));
     let default_uv = a.get("uvSet").and_then(Value::as_str).filter(|s| !s.is_empty());
+    let default_source = a.get("sourceUv").and_then(Value::as_str).filter(|s| !s.is_empty());
+    let consolidated = a.bool("consolidated");
     let mut warnings = Vec::new();
-    let targets = bake_targets(s, &rows, default_uv, &mut warnings).map_err(aztek_ops::CommandError::new)?;
+    let targets = bake_targets(s, &rows, default_uv, default_source, consolidated, &mut warnings).map_err(aztek_ops::CommandError::new)?;
     if targets.is_empty() {
         fail!("haroldBake: no objects with a usable UV set to bake");
     }
@@ -932,7 +1070,7 @@ fn harold_bake(s: &mut Session, a: &Args) -> CmdResult {
     let samples = a.int("samples", 16).clamp(1, 1_000_000) as u32;
     let aa = a.int("aa", 1);
     if aa != 1 && aa != 4 {
-        fail!("haroldBake: -aa takes 1 or 4");
+        fail!("haroldBake: -aa takes 1 or 4 coverage subpixels");
     }
     let aa = aa as u32;
     let padding = a.int("padding", 4).clamp(0, 1024) as u32;
@@ -948,7 +1086,11 @@ fn harold_bake(s: &mut Session, a: &Args) -> CmdResult {
     };
     let isolate = a.bool("isolate");
     let merge = a.bool("mergePasses");
-    let mut specs = vec![BakePassSpec::beauty()];
+    let beauty = !a.has("beauty") || a.bool("beauty");
+    let mut specs: Vec<BakePassSpec> = Vec::new();
+    if beauty {
+        specs.push(BakePassSpec::beauty());
+    }
     for n in arg_list(a.get("aovs")) {
         specs.push(BakePassSpec::aov(n));
     }
@@ -962,6 +1104,24 @@ fn harold_bake(s: &mut Session, a: &Args) -> CmdResult {
     for (pass, value) in arg_pairs(a.get("passDepth")).map_err(aztek_ops::CommandError::new)? {
         let d = parse_bake_depth(&value).map_err(aztek_ops::CommandError::new)?;
         find_spec(&mut specs, &pass).map_err(aztek_ops::CommandError::new)?.depth = Some(d);
+    }
+    if specs.is_empty() {
+        fail!("haroldBake: no passes selected; enable beauty or choose AOVs and attributes");
+    }
+    let mut pass_src: HashMap<String, String> = HashMap::new();
+    let mut pass_tgt: HashMap<String, String> = HashMap::new();
+    for (pass, value) in arg_pairs(a.get("passUvSource")).map_err(aztek_ops::CommandError::new)? {
+        find_spec(&mut specs, &pass).map_err(aztek_ops::CommandError::new)?;
+        pass_src.insert(pass, value);
+    }
+    for (pass, value) in arg_pairs(a.get("passUvTarget")).map_err(aztek_ops::CommandError::new)? {
+        find_spec(&mut specs, &pass).map_err(aztek_ops::CommandError::new)?;
+        pass_tgt.insert(pass, value);
+    }
+    for name in pass_src.values().chain(pass_tgt.values()) {
+        if !targets.iter().any(|t| t.uv_sets.contains(name)) {
+            fail!("haroldBake: no selected object has UV set {name}");
+        }
     }
     if global_depth.is_none() {
         for spec in &mut specs {
@@ -979,27 +1139,65 @@ fn harold_bake(s: &mut Session, a: &Args) -> CmdResult {
         }
     }
 
-    // One translation per distinct UV set name and index, so each object's render mesh carries its selected set.
-    let mut groups: Vec<(String, u32, Vec<usize>)> = Vec::new();
-    for (i, target) in targets.iter().enumerate() {
-        match groups.iter_mut().find(|(name, index, _)| name == &target.uv_set && *index == target.uv_index) {
-            Some((_, _, rows)) => rows.push(i),
-            None => groups.push((target.uv_set.clone(), target.uv_index, vec![i])),
+    // Group by distinct (source UV, target UV) pairs, and within a pair by the subset of passes that uses it. One
+    // translation per group carries both UV layers; output folders, manifests and merged EXRs are combined.
+    let mut combinations: Vec<((String, u32, String, u32), Vec<usize>, Vec<usize>)> = Vec::new();
+    for (ti, target) in targets.iter().enumerate() {
+        let mut by_pair: Vec<((String, u32, String, u32), Vec<usize>)> = Vec::new();
+        for (pi, spec) in specs.iter().enumerate() {
+            let pname = spec.pass.name();
+            let src_override = pass_src.get(pname).map(String::as_str);
+            let tgt_override = pass_tgt.get(pname).map(String::as_str);
+            let missing = src_override.filter(|s| !target.uv_sets.iter().any(|u| u == s))
+                .or_else(|| tgt_override.filter(|s| !target.uv_sets.iter().any(|u| u == s)));
+            if let Some(set) = missing {
+                let warning = format!("haroldBake: {}: no UV set {set}; skipping pass {pname}", target.name);
+                if !warnings.contains(&warning) {
+                    warnings.push(warning);
+                }
+                continue;
+            }
+            let pair = pass_pair(src_override, tgt_override, target);
+            if let Some((_, list)) = by_pair.iter_mut().find(|(k, _)| *k == pair) {
+                list.push(pi);
+            } else {
+                by_pair.push((pair, vec![pi]));
+            }
+        }
+        for (key, pass_indices) in by_pair {
+            if let Some((_, obj_list, _)) = combinations.iter_mut().find(|(k, _, p)| *k == key && *p == pass_indices) {
+                if !obj_list.contains(&ti) {
+                    obj_list.push(ti);
+                }
+            } else {
+                combinations.push((key, vec![ti], pass_indices));
+            }
         }
     }
 
+    let uv_links = uv_links_of(s);
     let mut tr = std::mem::take(&mut s.extras.harold.translator);
-    let mut translated_groups: Vec<(Arc<Scene>, Vec<BakeObject>)> = Vec::new();
-    for (uv_set, _, members) in &groups {
-        let uv_sets: HashMap<String, String> = members.iter().map(|&i| (targets[i].path.clone(), uv_set.clone())).collect();
-        let translated = super::translate(s, &mut tr, &Request { width: Some(width), height: Some(height), uv_sets, ..Default::default() });
+    let mut translated_groups: Vec<(Arc<Scene>, Vec<BakeObject>, Vec<BakePassSpec>)> = Vec::new();
+    for (pair, members, pass_indices) in &combinations {
+        let uv_sets: HashMap<String, String> = members.iter().map(|&i| (targets[i].path.clone(), pair.2.clone())).collect();
+        let uv_pairs: HashMap<String, (String, String)> = members.iter().map(|&i| (targets[i].path.clone(), (pair.0.clone(), pair.2.clone()))).collect();
+        let req = Request { width: Some(width), height: Some(height), uv_sets, uv_pairs, uv_links: uv_links.clone(), ..Default::default() };
+        let translated = super::translate(s, &mut tr, &req);
         let (mut scene, _) = translated.map_err(aztek_ops::CommandError::new)?;
         warnings.extend(scene.warnings.iter().cloned());
         let mut objects = Vec::new();
         for &i in members {
             let target = &targets[i];
             if let Some(instance) = instance_index(&scene, &target.path) {
-                objects.push(BakeObject { instance, uv_set: target.uv_set.clone(), uv_set_index: target.uv_index });
+                let obj = BakeObject {
+                    instance,
+                    uv_set: pair.2.clone(),
+                    uv_set_index: pair.3,
+                    source_uv_set: pair.0.clone(),
+                    source_uv_index: pair.1,
+                    group: if consolidated { target.group } else { BakeObject::NO_GROUP },
+                };
+                objects.push(obj);
             } else {
                 warnings.push(format!("haroldBake: {} is not rendered", target.name));
             }
@@ -1015,22 +1213,25 @@ fn harold_bake(s: &mut Session, a: &Args) -> CmdResult {
                 }
             }
         }
-        translated_groups.push((Arc::new(scene), objects));
+        let group_specs: Vec<BakePassSpec> = pass_indices.iter().map(|&pi| specs[pi].clone()).collect();
+        translated_groups.push((Arc::new(scene), objects, group_specs));
     }
     s.extras.harold.translator = tr;
     if translated_groups.is_empty() {
         fail!("haroldBake: no rendered objects to bake");
     }
-    for spec in &specs {
-        if let BakePass::Aov(aov) = &spec.pass {
-            if aov_kind(aov, &translated_groups[0].0.options.light_groups).is_none() {
-                fail!("haroldBake: unknown AOV {aov}");
+    for group in &translated_groups {
+        for spec in &group.2 {
+            if let BakePass::Aov(aov) = &spec.pass {
+                if aov_kind(aov, &group.0.options.light_groups).is_none() {
+                    fail!("haroldBake: unknown AOV {aov}");
+                }
             }
         }
     }
 
     let mut available = Vec::new();
-    for (scene, objects) in &translated_groups {
+    for (scene, objects, _) in &translated_groups {
         for name in available_attributes(scene, objects) {
             if !available.contains(&name) {
                 available.push(name);
@@ -1045,13 +1246,14 @@ fn harold_bake(s: &mut Session, a: &Args) -> CmdResult {
         }
     }
 
-    if specs[0].format.unwrap_or(format) == BakeFormat::Exr {
+    let beauty_exr = specs.iter().find(|s| s.pass.is_beauty()).is_some_and(|s| s.format.unwrap_or(format) == BakeFormat::Exr);
+    if beauty_exr {
         warnings.push("haroldBake: EXR beauty is linear; sRGB does not apply".into());
     }
 
     let requests: Vec<(Arc<Scene>, BakeRequest)> = translated_groups
         .into_iter()
-        .map(|(scene, objects)| {
+        .map(|(scene, objects, group_specs)| {
             let request = BakeRequest {
                 objects,
                 width,
@@ -1059,7 +1261,7 @@ fn harold_bake(s: &mut Session, a: &Args) -> CmdResult {
                 samples,
                 aa,
                 padding,
-                passes: specs.clone(),
+                passes: group_specs,
                 view,
                 format,
                 depth: global_depth.unwrap_or(BitDepth::Sixteen),
@@ -1070,6 +1272,7 @@ fn harold_bake(s: &mut Session, a: &Args) -> CmdResult {
                 merge_passes: merge,
                 isolate,
                 stream_threshold: 1024 * 1024,
+                adaptive_threshold: 0.01,
             };
             (scene, request)
         })
@@ -1099,7 +1302,7 @@ fn harold_bake_info(s: &mut Session, a: &Args) -> CmdResult {
     let rows = arg_list(a.get("objects"));
     let default_uv = a.get("uvSet").and_then(Value::as_str).filter(|s| !s.is_empty());
     let mut warnings = Vec::new();
-    let targets = bake_targets(s, &rows, default_uv, &mut warnings).map_err(aztek_ops::CommandError::new)?;
+    let targets = bake_targets(s, &rows, default_uv, None, true, &mut warnings).map_err(aztek_ops::CommandError::new)?;
     let mut tr = std::mem::take(&mut s.extras.harold.translator);
     let translated = super::translate(s, &mut tr, &Request::default());
     s.extras.harold.translator = tr;
@@ -1108,7 +1311,7 @@ fn harold_bake_info(s: &mut Session, a: &Args) -> CmdResult {
     let mut objects = Vec::new();
     for target in &targets {
         let Some(instance) = instance_index(&scene, &target.path) else { continue };
-        let object = BakeObject { instance, uv_set: target.uv_set.clone(), uv_set_index: target.uv_index };
+        let object = BakeObject { instance, uv_set: target.uv_set.clone(), uv_set_index: target.uv_set_index, source_uv_set: target.source_uv.clone(), source_uv_index: target.source_index, group: BakeObject::NO_GROUP };
         for name in available_attributes(&scene, std::slice::from_ref(&object)) {
             if !attributes.contains(&name) {
                 attributes.push(name);
@@ -1118,6 +1321,7 @@ fn harold_bake_info(s: &mut Session, a: &Args) -> CmdResult {
             "name": target.name.clone(),
             "path": target.path.clone(),
             "uvSets": target.uv_sets.clone(),
+            "uvSetIndices": (0..target.uv_sets.len() as u32).collect::<Vec<_>>(),
             "currentUvSet": target.current_uv.clone(),
         }));
     }
@@ -1211,16 +1415,21 @@ pub fn register(c: &mut Commands<Session>) {
             .undoable(false),
     );
     c.register(
-        Cmd::new("haroldBake", "Bakes beauty, AOVs and material attributes over object UVs into image files and a manifest. Beauty is always included. Returns the files, manifests and warnings.", harold_bake)
-            .flag(f("objects", "obj", ArgType::List, "Objects to bake, each name or name:uvSet; the selection when empty."))
+        Cmd::new("haroldBake", "Bakes beauty, AOVs and material attributes over object UVs into image files and a manifest. Beauty is optional and on by default. Returns the files, manifests and warnings.", harold_bake)
+            .flag(f("objects", "obj", ArgType::List, "Objects to bake: name, name:target or name:source>target; name:src>tgt+child1+child2 makes a consolidated compartment."))
+            .flag(f("beauty", "bt", ArgType::Bool, "Include the beauty pass; true by default."))
+            .flag(f("consolidated", "cs", ArgType::Bool, "Bake compartments into one image per pass for head and children; off by default."))
             .flag(f("aovs", "aovs", ArgType::List, "AOV names: N, Z, diffuse_direct, RGBA_key and the rest of the renderer's list."))
             .flag(f("attributes", "attr", ArgType::List, "OpenPBR, standard surface or translated attribute names."))
             .flag(f("width", "w", ArgType::Int, "Image width; 512 without it."))
             .flag(f("height", "h", ArgType::Int, "Image height; 512 without it."))
-            .flag(f("samples", "s", ArgType::Int, "Path samples per texel; 16 without it."))
-            .flag(f("aa", "aa", ArgType::Int, "Coverage samples: 1, or 4 for 2x2."))
+            .flag(f("samples", "s", ArgType::Int, "Total path samples per texel, shared across coverage subpixels; 16 without it."))
+            .flag(f("aa", "aa", ArgType::Int, "Coverage subpixels per texel: 1, or 4 for a 2x2 stratified grid."))
             .flag(f("padding", "pad", ArgType::Int, "Texels of seam fill; 4 without it."))
-            .flag(f("uvSet", "uv", ArgType::String, "Default UV set for rows without one; the object's current set without it."))
+            .flag(f("uvSet", "uv", ArgType::String, "Default target UV set for rows without one; the object's current set without it."))
+            .flag(f("sourceUv", "suv", ArgType::String, "Default source UV set for rows without a source; the target set without it."))
+            .flag(f("passUvSource", "pus", ArgType::List, "Per-pass source UV overrides: pass=uvSet pairs."))
+            .flag(f("passUvTarget", "put", ArgType::List, "Per-pass target UV overrides: pass=uvSet pairs."))
             .flag(f("folder", "f", ArgType::String, "Output folder; textures without it."))
             .flag(f("name", "n", ArgType::String, "File name prefix."))
             .flag(f("background", "bg", ArgType::String, "Background outside coverage: red green blue alpha."))

@@ -93,7 +93,7 @@ fn encode(c: f32) -> u8 {
 }
 
 fn builder<'a>(g: &'a mut Graph, net: &'a mut Network, scene: Option<&str>, project: Option<&str>, textures: Arc<TextureCache>) -> NetBuilder<'a> {
-    NetBuilder { g, net, built: HashMap::new(), warnings: Vec::new(), scene_path: scene.map(str::to_string), project: project.map(str::to_string), ignore_textures: false, textures }
+    NetBuilder { g, net, built: HashMap::new(), warnings: Vec::new(), scene_path: scene.map(str::to_string), project: project.map(str::to_string), ignore_textures: false, textures, uv_layer_of: HashMap::new() }
 }
 
 /// A network giving `src`'s colour wherever it is shaded, with the image cache it reads: what a texture deformer

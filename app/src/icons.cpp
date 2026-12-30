@@ -947,6 +947,15 @@ QPixmap draw(const QString& name, int size) {
         p.setFont(f);
         p.setPen(QColor(190, 225, 245));
         p.drawText(QRectF(2, 2, 28, 28), Qt::AlignCenter, "MEL");
+    } else if (name == "bakeRefresh") {
+        // A revolving pair of arrows in the same line weight and palette as the other tool icons.
+        p.setBrush(Qt::NoBrush);
+        pen_color(kBlue, 2.0);
+        p.drawArc(QRectF(5, 5, 22, 22), 25 * 16, 145 * 16);
+        p.drawArc(QRectF(5, 5, 22, 22), 205 * 16, 145 * 16);
+        pen_color(kInk, 1.8);
+        arrow(p, QPointF(8.0, 21.0), QPointF(5.0, 18.0), 5.0);
+        arrow(p, QPointF(24.0, 11.0), QPointF(27.0, 14.0), 5.0);
     } else if (draw_more(name, p)) {
         // Drawn in icons_more.cpp.
     } else if (draw_render_icon(name, p)) {

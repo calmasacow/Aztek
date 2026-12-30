@@ -147,7 +147,7 @@ pub fn bake(s: &mut Session, src: &PlugRef, shapes: &[(NodeId, Option<Vec<Index>
     let tex = super::swatch::textures();
     let mut net = Network::default();
     let input = {
-        let mut nb = NetBuilder { g, net: &mut net, built: HashMap::new(), warnings: Vec::new(), scene_path: scene, project, ignore_textures: false, textures: tex.clone() };
+        let mut nb = NetBuilder { g, net: &mut net, built: HashMap::new(), warnings: Vec::new(), scene_path: scene, project, ignore_textures: false, textures: tex.clone(), uv_layer_of: HashMap::new() };
         let i = input_of(&mut nb, src).ok_or("nothing the renderer shades")?;
         for w in nb.warnings {
             log::warn!("{w}");
@@ -320,7 +320,7 @@ fn color_at_point(s: &mut Session, a: &Args) -> CmdResult {
     let tex = super::swatch::textures();
     let mut net = Network::default();
     let (c_in, a_in) = {
-        let mut nb = NetBuilder { g, net: &mut net, built: HashMap::new(), warnings: Vec::new(), scene_path: scene, project, ignore_textures: false, textures: tex.clone() };
+        let mut nb = NetBuilder { g, net: &mut net, built: HashMap::new(), warnings: Vec::new(), scene_path: scene, project, ignore_textures: false, textures: tex.clone(), uv_layer_of: HashMap::new() };
         let c_in = colour.and_then(|p| input_of(&mut nb, &p));
         let a_in = alpha.and_then(|p| input_of(&mut nb, &p));
         (c_in, a_in)

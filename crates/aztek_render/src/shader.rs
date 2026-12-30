@@ -110,6 +110,9 @@ pub struct ShadeCtx {
     pub dpdv: Vec3,
     /// The mesh's smooth tangent, with v's handedness in w; zero when there is none.
     pub tangent: Vec4,
+    /// Interpolated named UV layers, for textures with explicit UV-set links.
+    pub uv_extra: [Vec2; 4],
+    pub uv_extra_count: u8,
     /// Footprint in UV units, for texture level.
     pub footprint: f32,
     /// Towards the viewer.
@@ -120,7 +123,7 @@ pub struct ShadeCtx {
 
 impl Default for ShadeCtx {
     fn default() -> Self {
-        ShadeCtx { p: Vec3::ZERO, p_obj: Vec3::ZERO, n: Vec3::Z, ng: Vec3::Z, uv: Vec2::ZERO, dpdu: Vec3::X, dpdv: Vec3::Y, tangent: Vec4::ZERO, footprint: 0.0, wo: Vec3::Z, front: true, object_id: 0 }
+        ShadeCtx { p: Vec3::ZERO, p_obj: Vec3::ZERO, n: Vec3::Z, ng: Vec3::Z, uv: Vec2::ZERO, dpdu: Vec3::X, dpdv: Vec3::Y, tangent: Vec4::ZERO, uv_extra: [Vec2::ZERO; 4], uv_extra_count: 0, footprint: 0.0, wo: Vec3::Z, front: true, object_id: 0 }
     }
 }
 
@@ -328,6 +331,8 @@ impl Blend {
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug)]
 pub enum Node {
     Constant(Vec4),
+    /// An interpolated named UV layer of the hit mesh, for a texture with an explicit UV-set link.
+    UvLayer(u32),
     /// An image: the reference's file node and aiImage.
     File { tex: std::sync::Arc<crate::texture::TexHandle>, place: Place2d, uv: Option<Input>, default: Vec3, gain: Vec3, offset: Vec3, alpha_gain: f32, alpha_offset: f32, invert: bool, alpha_is_luminance: bool, exposure: f32 },
     /// A place2dTexture alone: its UV in x and y.
@@ -528,6 +533,7 @@ impl Network {
             }
             Node::Traced { white, black, .. } => max(&[*white, *black]),
             Node::Constant(_)
+            | Node::UvLayer(_)
             | Node::Place { .. }
             | Node::RampTex { .. }
             | Node::Noise { .. }
@@ -569,6 +575,11 @@ impl Network {
         let f = |i: Input| self.sub(i, ctx, tex, depth).x;
         match node {
             Node::Constant(v) => *v,
+            Node::UvLayer(k) => {
+                let i = (*k as usize).min(3);
+                let q = if i < ctx.uv_extra_count as usize { ctx.uv_extra[i] } else { ctx.uv };
+                Vec4::new(q.x, q.y, 0.0, 1.0)
+            }
             Node::Place { place, uv } => {
                 let q = place.apply(self.uv_of(uv, ctx, tex, depth), false).unwrap_or(Vec2::ZERO);
                 Vec4::new(q.x, q.y, 0.0, 1.0)

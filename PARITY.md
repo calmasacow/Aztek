@@ -1170,6 +1170,18 @@ attribute over object UVs, one row per object with its own UV set, one folder pe
 warned about with the last triangle winning, 24-bit sources select 8-bit output and 24-bit output does not exist, mix,
 flat and shadow-matte materials have no attribute source, and there is no atlas, UDIM output, cage or offset bake,
 height pass or motion blur over the shutter. [docs/RENDER_TO_TEXTURE.md](docs/RENDER_TO_TEXTURE.md) is the reference.
+
+On 30/12/2026 (#2182), the bake shares `-samples` as a total budget across the `-aa` coverage subpixels with
+stratified jitter, adaptive per-texel stopping from the film's error and the constant-material shading cache; serial,
+threaded, streamed and buffered bakes stay byte-identical. Beauty is optional and on by default through the Beauty
+checkbox, `haroldBakeSettings.beauty` and `-beauty`; an empty pass list fails and a merged EXR prefixes the first
+remaining pass when Beauty is off. Each object or compartment carries a source and target UV set for remapping, with
+per-pass UV overrides and explicit per-texture `uvLink` links taking precedence; source UVs drive shading and target
+UVs drive coverage, alpha and padding. Optional consolidated baking (off by default) arranges heads and children in
+one-level compartments baked into one image per pass, with detach-to-root drag and drop, a "Drop here to make
+standalone" strip and a Make Standalone action, plus an automated compatibility check requiring exact UV map count
+and ordered name-list equality and a refresh button. Retopologized meshes, cages, a UV linking editor and GPU baking are not implemented; those
+controls are disabled with the tooltip "Not implemented yet".
 ## Unified dynamics (07/11/2026)
 
 One solver (`aztek_dyn`, XPBD on particles in substeps) for cloth, particles and rigid bodies, which collide with and

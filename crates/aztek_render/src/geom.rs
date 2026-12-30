@@ -30,10 +30,19 @@ pub struct MeshData {
     pub normals: Vec<Vec<Vec3>>,
     /// Texture coordinates per vertex; empty when the mesh has none.
     pub uvs: Vec<Vec2>,
+    /// Source UVs for a bake that evaluates one UV layout into another. Empty for ordinary rendering.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub source_uvs: Vec<Vec2>,
+    /// Named per-corner UV layers for textures with explicit UV-set links, in slot order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub uv_layers: Vec<(String, Vec<Vec2>)>,
     /// Per vertex, the direction u grows along the surface and, in w, which way v runs from it (1 or -1): smooth
     /// across the triangles that share the vertex, for tangent-space normal maps. Made from the uvs and normals.
     #[serde(skip)]
     pub tangents: Vec<Vec4>,
+    /// Smooth tangents made from `source_uvs`, used when shading through a source UV layout.
+    #[serde(skip)]
+    pub source_tangents: Vec<Vec4>,
     pub tris: Vec<[u32; 3]>,
     /// Per triangle, the index into its instance's shader list.
     pub tri_shader: Vec<u16>,
@@ -251,7 +260,7 @@ pub struct Curves {
 impl MeshData {
     pub fn new(name: &str, positions: Vec<Vec3>, normals: Vec<Vec3>, uvs: Vec<Vec2>, tris: Vec<[u32; 3]>, tri_shader: Vec<u16>) -> MeshData {
         let normals = if normals.len() == positions.len() { vec![normals] } else { Vec::new() };
-        let mut m = MeshData { name: name.into(), keys: vec![positions], normals, uvs, tangents: Vec::new(), tris, tri_shader, bvh: Bvh::default(), tri_soa: TriSoa::default(), curves: None };
+        let mut m = MeshData { name: name.into(), keys: vec![positions], normals, uvs, source_uvs: Vec::new(), uv_layers: Vec::new(), tangents: Vec::new(), source_tangents: Vec::new(), tris, tri_shader, bvh: Bvh::default(), tri_soa: TriSoa::default(), curves: None };
         m.build();
         m
     }
@@ -295,7 +304,10 @@ impl MeshData {
             keys: vec![points],
             normals: Vec::new(),
             uvs: Vec::new(),
+            source_uvs: Vec::new(),
+            uv_layers: Vec::new(),
             tangents: Vec::new(),
+            source_tangents: Vec::new(),
             tris: Vec::new(),
             tri_shader,
             bvh: Bvh::default(),
@@ -367,17 +379,18 @@ impl MeshData {
         }
         self.bvh = if self.curves.is_some() { Bvh::build_curve(&self.tri_bounds()) } else { Bvh::build(&self.tri_bounds()) };
         self.tri_soa = if self.curves.is_none() && self.keys.len() == 1 { TriSoa::build(&self.keys[0], &self.tris, &self.bvh.order) } else { TriSoa::default() };
-        self.tangents = self.vertex_tangents();
+        self.tangents = self.vertex_tangents(&self.uvs);
+        self.source_tangents = if self.source_uvs.is_empty() { Vec::new() } else { self.vertex_tangents(&self.source_uvs) };
     }
 
     /// Each triangle's uv directions summed onto its corners, then made square to the vertex normal: the tangent frame
     /// a normal map was baked against, so it turns smoothly where the normals do.
-    fn vertex_tangents(&self) -> Vec<Vec4> {
+    fn vertex_tangents(&self, uvs: &[Vec2]) -> Vec<Vec4> {
         let pos = &self.keys[0];
         let Some(nrm) = self.normals.first() else {
             return Vec::new();
         };
-        if self.curves.is_some() || self.uvs.len() != pos.len() || nrm.len() != pos.len() {
+        if self.curves.is_some() || uvs.len() != pos.len() || nrm.len() != pos.len() {
             return Vec::new();
         }
         let mut su = vec![Vec3::ZERO; pos.len()];
@@ -385,7 +398,7 @@ impl MeshData {
         for t in &self.tris {
             let (a, b, c) = (t[0] as usize, t[1] as usize, t[2] as usize);
             let (e1, e2) = (pos[b] - pos[a], pos[c] - pos[a]);
-            let (d1, d2) = (self.uvs[b] - self.uvs[a], self.uvs[c] - self.uvs[a]);
+            let (d1, d2) = (uvs[b] - uvs[a], uvs[c] - uvs[a]);
             let det = d1.x * d2.y - d1.y * d2.x;
             if det.abs() < 1e-20 {
                 continue;
@@ -872,6 +885,9 @@ pub struct SurfacePoint {
     pub inst: u32,
     pub prim: u32,
     pub shader: u32,
+    /// Interpolated named UV layers of the hit mesh, for textures with explicit UV-set links.
+    pub uv_extra: [Vec2; 4],
+    pub uv_extra_count: u8,
     /// On a curve: the offset across its width, -1 to 1, which hair shading reads.
     pub curve_h: Option<f32>,
 }
@@ -884,7 +900,7 @@ impl Geometry {
         if let Some(c) = &mesh.curves {
             return self.curve_surface(ray, h, inst, mesh, c, &m);
         }
-        let mut sp = self.surface_at_with(h.inst, h.prim, h.u, h.v, ray.time, &m, &inv);
+        let mut sp = self.surface_at_with(h.inst, h.prim, h.u, h.v, ray.time, &m, &inv, None, None);
         sp.p = ray.at(h.t);
         sp.front = sp.ng.dot(ray.d) < 0.0;
         if !sp.front {
@@ -901,7 +917,14 @@ impl Geometry {
     /// flips both to face the incoming direction. Curves are not supported here.
     pub fn surface_at(&self, inst: u32, prim: u32, u: f32, v: f32, time: f32) -> SurfacePoint {
         let (m, inv) = self.instances[inst as usize].xform_at(time);
-        self.surface_at_with(inst, prim, u, v, time, &m, &inv)
+        self.surface_at_with(inst, prim, u, v, time, &m, &inv, None, None)
+    }
+
+    /// `surface_at` evaluating a bake's source UV layer instead of the mesh's output UVs. `source_uvs` and
+    /// `source_tangents` carry the per-corner source layout and its tangent frame.
+    pub fn surface_at_with_uv(&self, inst: u32, prim: u32, u: f32, v: f32, time: f32, source_uvs: &[Vec2], source_tangents: &[Vec4]) -> SurfacePoint {
+        let (m, inv) = self.instances[inst as usize].xform_at(time);
+        self.surface_at_with(inst, prim, u, v, time, &m, &inv, Some(source_uvs), Some(source_tangents))
     }
 
     /// The triangle part of `surface_at`, with the instance's transform already resolved. `Geometry::surface` passes
@@ -915,6 +938,8 @@ impl Geometry {
         time: f32,
         m: &Mat4,
         inv: &Mat4,
+        uv_override: Option<&[Vec2]>,
+        tangent_override: Option<&[Vec4]>,
     ) -> SurfacePoint {
         let instance = &self.instances[inst as usize];
         let mesh = &self.meshes[instance.mesh as usize];
@@ -955,9 +980,10 @@ impl Geometry {
         if n.length_squared() < 0.5 {
             n = ng;
         }
+        let uvs = uv_override.filter(|u| u.len() == mesh.keys[0].len()).unwrap_or(&mesh.uvs);
         let (mut uv, mut dpdu, mut dpdv, mut density) = (Vec2::new(u, v), e1, e2, 1.0);
-        if !mesh.uvs.is_empty() {
-            let (ua, ub, uc) = (mesh.uvs[t[0] as usize], mesh.uvs[t[1] as usize], mesh.uvs[t[2] as usize]);
+        if !uvs.is_empty() {
+            let (ua, ub, uc) = (uvs[t[0] as usize], uvs[t[1] as usize], uvs[t[2] as usize]);
             uv = ua * w + ub * u + uc * v;
             let (d1, d2) = (ub - ua, uc - ua);
             let det = d1.x * d2.y - d1.y * d2.x;
@@ -972,8 +998,9 @@ impl Geometry {
                 dpdv = f.1;
             }
         }
-        let tangent = if mesh.tangents.len() == mesh.keys[0].len() {
-            let tg = &mesh.tangents;
+        let tangents = tangent_override.filter(|t| t.len() == mesh.keys[0].len()).unwrap_or(&mesh.tangents);
+        let tangent = if tangents.len() == mesh.keys[0].len() {
+            let tg = tangents;
             let (ta, tb, tc) = (tg[t[0] as usize], tg[t[1] as usize], tg[t[2] as usize]);
             let v = m.transform_vector3(ta.truncate() * w + tb.truncate() * u + tc.truncate() * v).normalize_or_zero();
             // A mirrored transform turns v the other way round.
@@ -982,11 +1009,19 @@ impl Geometry {
         } else {
             Vec4::ZERO
         };
+        let mut uv_extra = [Vec2::ZERO; 4];
+        let uv_extra_count = mesh.uv_layers.len().min(4) as u8;
+        for k in 0..uv_extra_count as usize {
+            let layer = &mesh.uv_layers[k].1;
+            if layer.len() == mesh.keys[0].len() {
+                uv_extra[k] = layer[t[0] as usize] * w + layer[t[1] as usize] * u + layer[t[2] as usize] * v;
+            }
+        }
         if n.dot(ng) < 0.0 {
             n = -n;
         }
         let shader = instance.shaders.get(mesh.tri_shader[prim as usize] as usize).or(instance.shaders.first()).copied().unwrap_or(0);
-        SurfacePoint { p, ng, n, uv, dpdu, dpdv, tangent, front: true, uv_density: density, inst, prim, shader, curve_h: None }
+        SurfacePoint { p, ng, n, uv, dpdu, dpdv, tangent, front: true, uv_density: density, inst, prim, shader, uv_extra, uv_extra_count, curve_h: None }
     }
 
     /// A curve's point: dpdu runs along the curve, the normal faces the ray (a ribbon) or out of the tube (thick).
@@ -1020,7 +1055,7 @@ impl Geometry {
         // offset across and the distance along.
         let uv = c.root_uv.get(ci).copied().unwrap_or(Vec2::new(h.v * 0.5 + 0.5, along));
         let shader = inst.shaders.get(mesh.tri_shader[h.prim as usize] as usize).or(inst.shaders.first()).copied().unwrap_or(0);
-        SurfacePoint { p, ng: facing, n, uv, dpdu: t, dpdv: facing.cross(t), tangent: Vec4::ZERO, front: true, uv_density: 1.0, inst: h.inst, prim: h.prim, shader, curve_h: Some(h.v) }
+        SurfacePoint { p, ng: facing, n, uv, dpdu: t, dpdv: facing.cross(t), tangent: Vec4::ZERO, front: true, uv_density: 1.0, inst: h.inst, prim: h.prim, shader, uv_extra: [Vec2::ZERO; 4], uv_extra_count: 0, curve_h: Some(h.v) }
     }
 }
 

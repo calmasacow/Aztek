@@ -22,6 +22,8 @@ pub struct NetBuilder<'a> {
     /// Textures off: file nodes give their default colour.
     pub ignore_textures: bool,
     pub textures: std::sync::Arc<aztek_render::texture::TextureCache>,
+    /// Per texture or place2dTexture node name, the linked UV layer slot on the translated mesh.
+    pub uv_layer_of: HashMap<String, u32>,
 }
 
 pub fn attr(g: &Graph, id: NodeId, name: &str) -> Option<PlugRef> {
@@ -167,6 +169,22 @@ impl NetBuilder<'_> {
         self.link(&src)
     }
 
+    /// A file node's explicit UV-set link, or the link on the place2dTexture feeding it. Takes precedence over the
+    /// pass's source UV when there is no explicitly connected UV coordinate.
+    fn linked_uv(&mut self, id: NodeId) -> Option<Input> {
+        let name = self.g.node(id)?.name().to_string();
+        let mut slot = self.uv_layer_of.get(&name).copied();
+        if slot.is_none() {
+            if let Some(src) = attr(self.g, id, "uvCoord").and_then(|p| self.g.source(&p)) {
+                if self.g.node(src.node).is_some_and(|n| n.ty().name == "place2dTexture") {
+                    let place = self.g.node(src.node)?.name().to_string();
+                    slot = self.uv_layer_of.get(&place).copied();
+                }
+            }
+        }
+        slot.map(|s| Input::Link(self.net.add(Node::UvLayer(s)), Out::Rgb))
+    }
+
     fn ramp_of(&mut self, id: NodeId, pos: &str, val: &str, interp: Option<&str>, node_interp: RampInterp) -> Ramp {
         let g = &*self.g;
         let Some(n) = g.node(id) else { return Ramp::default() };
@@ -252,7 +270,7 @@ impl NetBuilder<'_> {
                 let file_attr = if ty == "file" { "fileTextureName" } else { "filename" };
                 let key = if self.ignore_textures { None } else { self.texture_key(id, file_attr) };
                 let place = if ty == "file" { self.place(id) } else { Place2d { repeat: Vec2::new(self.num(id, "sscale", 1.0), self.num(id, "tscale", 1.0)), offset: Vec2::new(self.num(id, "soffset", 0.0), self.num(id, "toffset", 0.0)), ..Default::default() } };
-                let uv = self.uv_input(id);
+                let uv = self.uv_input(id).or_else(|| self.linked_uv(id));
                 let g = &mut *self.g;
                 let (default, gain, offset) = if ty == "file" { (get_v(g, id, "defaultColor", Vec3::splat(0.5)), get_v(g, id, "colorGain", Vec3::ONE), get_v(g, id, "colorOffset", Vec3::ZERO)) } else { (get_v(g, id, "missingTextureColor", Vec3::ZERO), get_v(g, id, "multiply", Vec3::ONE), get_v(g, id, "offset", Vec3::ZERO)) };
                 match key {
@@ -262,12 +280,14 @@ impl NetBuilder<'_> {
             }
             "place2dTexture" => {
                 let place = self.place(id);
-                Node::Place { place, uv: None }
+                let uv = self.uv_input(id).or_else(|| self.linked_uv(id));
+                Node::Place { place, uv }
             }
             "checker" => {
                 let (c1, c2) = (self.input(id, "color1"), self.input(id, "color2"));
                 let place = self.place_from_input(id);
-                Node::Checker { c1, c2, contrast: self.num(id, "contrast", 1.0), place, uv: self.uv_input(id) }
+                let uv = self.uv_input(id).or_else(|| self.linked_uv(id));
+                Node::Checker { c1, c2, contrast: self.num(id, "contrast", 1.0), place, uv }
             }
             "ramp" => {
                 let interp = RampInterp::from_index(get_f(self.g, id, "interpolation", 1.0) as i64);
