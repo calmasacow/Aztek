@@ -1724,6 +1724,7 @@ void TraxEditor::build_menus(QMenuBar* mb) {
 void TraxEditor::add_clip_actions(QMenu* m) {
     auto* channels = m->addMenu("Clip Channels");
     connect(channels, &QMenu::aboutToShow, this, [this, channels] {
+        qDeleteAll(channels->findChildren<QMenu*>(QString(), Qt::FindDirectChildrenOnly));
         channels->clear();
         const TraxPick p = canvas_->pick();
         if (!p.ok) {
