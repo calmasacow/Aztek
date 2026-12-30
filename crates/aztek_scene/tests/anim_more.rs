@@ -1436,3 +1436,46 @@ fn peak_removal_only_deletes_selected_peaks() {
         }
     }
 }
+
+#[test]
+fn reduction_only_deletes_selected_keys() {
+    for (filter, time_tol) in [("keyReducer", 0.), ("simplify", 0.), ("simplify", 2.)] {
+        for selected in [vec![2, 4], vec![3]] {
+            let mut s = Session::new();
+            cube(&mut s);
+            let times: Vec<f64> = (0..=6).map(f64::from).collect();
+            for &t in &times {
+                for plug in ["pCube1.tx", "pCube1.ty"] {
+                    key(&mut s, plug, t, 1.);
+                }
+            }
+            for &t in &selected {
+                run(&mut s, "selectKey", json!({"args": ["pCube1.tx"], "time": t, "addTo": true}));
+            }
+            let count = run(&mut s, "filterCurve", json!({"args": ["pCube1"], "filter": filter,
+                "selectedKeys": true, "timeTolerance": time_tol, "startTime": 0, "endTime": 1}));
+            let expected: Vec<_> = times.iter().copied().filter(|t| !selected.contains(&(*t as i32))).collect();
+            assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.tx", "timeChange")), expected);
+            assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.ty", "timeChange")), times);
+            assert_eq!(count, json!(1));
+            s.undo();
+            assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.tx", "timeChange")), times);
+        }
+    }
+}
+
+#[test]
+fn reducer_sync_skips_unselected_channel_groups() {
+    let mut s = Session::new();
+    cube(&mut s);
+    for (plug, middle) in [("pCube1.tx", 2.), ("pCube1.sx", 3.), ("pCube1.sy", 4.)] {
+        key(&mut s, plug, 1., 1.);
+        key(&mut s, plug, middle, 10.);
+        key(&mut s, plug, 6., 1.);
+    }
+    run(&mut s, "selectKey", json!({"args": ["pCube1.tx"], "time": 2}));
+    run(&mut s, "filterCurve", json!({"args": ["pCube1"], "filter": "keyReducer",
+        "selectedKeys": true, "keySync": true}));
+    assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.sx", "timeChange")), vec![1., 3., 6.]);
+    assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.sy", "timeChange")), vec![1., 4., 6.]);
+}

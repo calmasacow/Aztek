@@ -317,11 +317,16 @@ fn euler_filter(g: &mut Graph, node: NodeId, axes: [Option<NodeId>; 3], window: 
 // ---------------------------------------------------------------------------------------------------------------------
 // Reducing keys
 
+fn selected_time(times: &[f64], t: f64) -> bool {
+    let i = times.partition_point(|x| *x <= t - 1e-6);
+    times.get(i).is_some_and(|x| (*x - t).abs() < 1e-6)
+}
+
 /// Removes keys while the curve stays within `tol` of `original` everywhere. `window` limits which keys may go.
-pub(crate) fn reduce(original: &Keys, tol: f64, time_tol: f64, window: Option<(f64, f64)>) -> Keys {
+pub(crate) fn reduce(original: &Keys, tol: f64, time_tol: f64, window: Option<(f64, f64)>, selection: Option<&[f64]>) -> Keys {
     let mut k = original.clone();
     let weighted = original.weighted;
-    let mergeable = |t: f64| anim::in_range(window, t);
+    let mergeable = |t: f64| anim::in_range(window, t) && selection.is_none_or(|times| selected_time(times, t));
     // Keys closer together than the time tolerance become one.
     let mut i = 1;
     while time_tol > 0.0 && i + 1 < k.keys.len() {
@@ -375,7 +380,7 @@ fn simplify(s: &mut Session, a: &Args) -> CmdResult {
         let driven = s.graph.node(c).is_some_and(|x| x.ty().name.starts_with("animCurveU"));
         let time_tol = if driven { float_tol } else { time_tol };
         let k = anim::keys_of(&s.graph, c);
-        let r = reduce(&k, tol, time_tol, pick.range());
+        let r = reduce(&k, tol, time_tol, pick.range(), None);
         if r.keys.len() != k.keys.len() {
             anim::set_keys(&mut s.graph, c, r)?;
         }
@@ -565,10 +570,7 @@ fn remove_peaks(k: &Keys, tol: f64, lo: f64, hi: f64, selection: Option<&[f64]>)
     out.keys.clear();
     for (i, key) in k.keys.iter().enumerate() {
         let keep_end = i == 0 || i + 1 == vals.len() || key.t < lo - 1e-6 || key.t > hi + 1e-6;
-        let unselected = selection.is_some_and(|times| {
-            let j = times.partition_point(|t| *t < key.t - 1e-6);
-            times.get(j).is_none_or(|t| (*t - key.t).abs() >= 1e-6)
-        });
+        let unselected = selection.is_some_and(|times| !selected_time(times, key.t));
         if !keep_end && !unselected {
             let from = i.saturating_sub(2);
             let to = (i + 3).min(vals.len());
@@ -662,6 +664,9 @@ fn filter_curve(s: &mut Session, a: &Args) -> CmdResult {
         "butterworth" | "gaussian" | "keyReducer" | "peakRemover" | "resample" | "simplify" => {}
         o => fail!("filterCurve: unknown filter {o}"),
     }
+    // Reduction and its optional sync fall back to the range only if no target has a selection.
+    let selected = selected && (!matches!(kind.as_str(), "keyReducer" | "simplify")
+        || curves.iter().any(|(_, c)| s.key_selection.iter().any(|x| x.0 == *c)));
     let n = filter_each(s, a, &kind, &curves, window, selected, taps)?;
     // -keySync on the key reducer: a rotate's, translate's or scale's X, Y and Z curves get each other's keys back.
     if kind == "keyReducer" && a.bool("keySync") {
@@ -676,11 +681,10 @@ fn filter_curve(s: &mut Session, a: &Args) -> CmdResult {
             }
         }
         for (_, _, cs) in groups {
-            let use_selection = selected && s.key_selection.iter().any(|(curve, _)| cs.contains(curve));
             let mut times = Vec::new();
             for &c in &cs {
                 for key in anim::keys_of(&s.graph, c).keys {
-                    let include = if use_selection {
+                    let include = if selected {
                         s.key_selection.iter().any(|&(curve, t)| curve == c && (t - key.t).abs() < 1e-6)
                     } else {
                         anim::in_range(window, key.t)
@@ -710,6 +714,7 @@ fn filter_curve(s: &mut Session, a: &Args) -> CmdResult {
 /// The filters that work on each curve by itself.
 fn filter_each(s: &mut Session, a: &Args, kind: &str, curves: &[(PlugRef, NodeId)], window: Option<(f64, f64)>, selected: bool, taps: Option<usize>) -> CmdResult<usize> {
     let fps = anim::fps();
+    let delete_selected = selected && matches!(kind, "keyReducer" | "simplify" | "peakRemover");
     let mut n = 0;
     for (_, c) in curves {
         let unit = aztek_ops::units::factor(anim::curve_unit(&s.graph, *c));
@@ -722,7 +727,7 @@ fn filter_each(s: &mut Session, a: &Args, kind: &str, curves: &[(PlugRef, NodeId
         let mut sel: Vec<f64> = s.key_selection.iter().filter(|x| x.0 == *c).map(|x| x.1).collect();
         let (kl, kh) = (k.keys[0].t, k.keys[k.keys.len() - 1].t);
         let (mut lo, mut hi) = window.unwrap_or((kl, kh));
-        if selected && sel.is_empty() && matches!(kind, "butterworth" | "gaussian" | "peakRemover") {
+        if selected && sel.is_empty() && kind != "resample" {
             continue;
         }
         if selected && !sel.is_empty() {
@@ -730,8 +735,11 @@ fn filter_each(s: &mut Session, a: &Args, kind: &str, curves: &[(PlugRef, NodeId
             hi = sel.iter().copied().fold(f64::NEG_INFINITY, f64::max);
         }
         let (lo, hi) = (lo.max(kl), hi.min(kh));
-        if hi <= lo && !(selected && kind == "peakRemover" && hi == lo) {
+        if hi < lo || (hi == lo && !delete_selected) {
             continue;
+        }
+        if delete_selected {
+            sel.sort_by(f64::total_cmp);
         }
         let new = match kind {
             "butterworth" | "gaussian" => {
@@ -753,18 +761,15 @@ fn filter_each(s: &mut Session, a: &Args, kind: &str, curves: &[(PlugRef, NodeId
             "peakRemover" => {
                 let span = k.keys.iter().map(|x| x.v).fold(f64::NEG_INFINITY, f64::max) - k.keys.iter().map(|x| x.v).fold(f64::INFINITY, f64::min);
                 let tol = a.get("tolerance").and_then(Value::as_f64).map(value_tol).unwrap_or(0.1 * span);
-                if selected {
-                    sel.sort_by(f64::total_cmp);
-                }
                 remove_peaks(&k, tol, lo, hi, selected.then_some(&sel))
             }
             "keyReducer" => {
                 let span = k.keys.iter().map(|x| x.v).fold(f64::NEG_INFINITY, f64::max) - k.keys.iter().map(|x| x.v).fold(f64::INFINITY, f64::min);
                 // -pm 1 (the default): -pre is a percentage of the curve's range; -pm 0: a value.
                 let tol = if a.int("precisionMode", 1) == 0 { value_tol(a.float("precision", 5.0)) } else { a.float("precision", 5.0) * 0.01 * span };
-                reduce(&k, tol, 0.0, Some((lo, hi)))
+                reduce(&k, tol, 0.0, Some((lo, hi)), selected.then_some(&sel))
             }
-            _ => reduce(&k, value_tol(a.float("tolerance", 0.05)), a.float("timeTolerance", 0.05), Some((lo, hi))),
+            _ => reduce(&k, value_tol(a.float("tolerance", 0.05)), a.float("timeTolerance", 0.05), Some((lo, hi)), selected.then_some(&sel)),
         };
         anim::set_keys(&mut s.graph, *c, new)?;
         n += 1;
