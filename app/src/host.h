@@ -49,7 +49,7 @@ public:
     // show the selected clips' source animation; an empty list keeps its ordinary scene-selection behaviour.
     QJsonArray trax_selection() const { return trax_selection_; }
     void set_trax_selection(const QJsonArray& selection);
-    // J held for discrete stepping: updates the Show Manipulator Tool pane without changing its saved settings.
+    // J held in a viewport: updates the Tool Settings panes without changing their saved settings.
     void set_discrete_hold(bool on);
 signals:
     void sceneChanged();

@@ -264,6 +264,9 @@ public:
     static void set_tool_everywhere(const QString& t);
     // What textureWindow's flags ask for.
     void apply_flags(const QJsonObject& props);
+    // J hold-to-snap: step snapping for this editor's contexts only, with prior states restored on release.
+    void set_step_snap_hold(bool on);
+    bool step_snap_held() const { return step_snap_held_; }
 private:
     void run(const QString& cmd, const QJsonObject& call = QJsonObject(), bool on_selection = true);
     // The UV Toolkit side panel (uvtoolkit.cpp, #108).
@@ -285,8 +288,6 @@ private:
     void sync_ui();
     void sync_toolkit_controls();
     std::function<void()> soft_curve_reload_;
-    void begin_step_snap_hold();
-    void end_step_snap_hold();
     void reset_ui();
     // Pinning option boxes / tool settings.
     void show_pin_options();
@@ -294,7 +295,6 @@ private:
     void sync_pin_controls();
     bool step_snap_held_ = false;
     bool tex_move_snap_before_ = false, tex_rotate_snap_before_ = false, tex_scale_snap_before_ = false;
-    bool move_snap_before_ = false, rotate_snap_before_ = false, scale_snap_before_ = false;
     void refresh_uv_sets_list();
     // Toolbar, menu and toolkit controls kept in sync with the canvas.
     QAction* wireframe_act_ = nullptr;

@@ -5,6 +5,7 @@
 #include "uveditor.h"
 #include "host.h"
 #include "icons.h"
+#include "step_snap_cursor.h"
 #include "toolsettings.h"
 #include "uv_icons.h"
 #include "themes.h"
@@ -3525,12 +3526,13 @@ void UvEditor::sync_toolkit_controls() {
         const bool on = ask("optionVar", QJsonObject{{"args", QJsonArray{"textureWindowAutoLoadTextures"}}, {"query", true}}).toInt() != 0;
         if (autoBtn->isChecked() != on) { QSignalBlocker hold(autoBtn); autoBtn->setChecked(on); }
     }
+    const bool held = step_snap_held_;
     if (auto* moveBody = findChild<QWidget*>("uvTkMoveBody")) {
         if (auto* retain = findChild<QCheckBox*>("uvTkRetainSpacing")) {
             const bool on = uv_ctx_bool("texMoveContext", "snapComponentsRelative", true);
             if (retain->isChecked() != on) { QSignalBlocker hold(retain); retain->setChecked(on); }
         }
-        const bool snapOn = uv_ctx_bool("texMoveContext", "snap", false);
+        const bool snapOn = held || uv_ctx_bool("texMoveContext", "snap", false);
         const double snapVal = uv_ctx_float("texMoveContext", "snapValue", 0.10);
         moveBody->setProperty("moveSnapOn", snapOn);
         moveBody->setProperty("moveStep", snapVal > 0 ? snapVal : 0.10);
@@ -3539,19 +3541,21 @@ void UvEditor::sync_toolkit_controls() {
             if (mode->text() != text) { QSignalBlocker hold(mode); mode->setText(text); }
         }
         if (auto* stepSpin = findChild<QDoubleSpinBox*>("uvTkMoveStep")) {
+            if (held) hold_step_field_cursor(stepSpin);
             stepSpin->setEnabled(snapOn);
             spin_value(stepSpin, snapVal > 0 ? snapVal : 0.10);
         }
     }
-    // Rotate and Scale Step Snap state from their contexts.
-    auto sync_snap = [this, &spin_value](const char* ctx, const char* modeName, const char* stepName, double fallback) {
-        const bool on = uv_ctx_bool(ctx, "snap", false);
+    // Rotate and Scale Step Snap state from their contexts, or from the held J overlay.
+    auto sync_snap = [this, held, &spin_value](const char* ctx, const char* modeName, const char* stepName, double fallback) {
+        const bool on = held || uv_ctx_bool(ctx, "snap", false);
         const double val = uv_ctx_float(ctx, "snapValue", fallback);
         if (auto* mode = findChild<QLineEdit*>(modeName)) {
             const QString text = on ? "On" : "Off";
             if (mode->text() != text) { QSignalBlocker hold(mode); mode->setText(text); }
         }
         if (auto* step = findChild<QDoubleSpinBox*>(stepName)) {
+            if (held) hold_step_field_cursor(step);
             step->setEnabled(on);
             spin_value(step, val > 0 ? val : fallback);
         }
@@ -3604,53 +3608,34 @@ void UvEditor::sync_toolkit_controls() {
     sync_pin_controls();
 }
 
-void UvEditor::begin_step_snap_hold() {
-    if (step_snap_held_) return;
-    // J is hold-to-snap: remember the Move/Rotate/Scale states, hold Step Snap on in every context (UV and viewport
-    // manipulators, as the reference's MoveRotateScaleToolToggleSnapMode touches), and update the toolkit live.
-    auto read_snap = [](const QString& command, const QString& name) {
-        const QJsonValue v = ask(command, QJsonObject{{"args", QJsonArray{name}}, {"query", true}, {"queried", QJsonArray{"snap"}}});
-        return v.isBool() ? v.toBool() : (v.isDouble() && v.toDouble() != 0.0);
+void UvEditor::set_step_snap_hold(bool on) {
+    if (step_snap_held_ == on) return;
+    // J is hold-to-snap in this editor only: the UV contexts are turned on for the hold and their prior snap flags
+    // come back on release, without touching the viewport's manipulator contexts or its step settings.
+    auto write_snap = [](const char* ctx, bool snap) {
+        uv_set_ctx(QString::fromLatin1(ctx), QJsonObject{{"snap", snap}});
     };
-    auto write_snap = [](const QString& command, const QString& name, bool on) {
-        if (command == name) uv_set_ctx(name, QJsonObject{{"snap", on}});
-        else exec(command, QJsonObject{{"args", QJsonArray{name}}, {"edit", true}, {"snap", on}});
-    };
-    step_snap_held_ = true;
-    tex_move_snap_before_ = read_snap("texMoveContext", "texMoveContext");
-    tex_rotate_snap_before_ = read_snap("texRotateContext", "texRotateContext");
-    tex_scale_snap_before_ = read_snap("texScaleContext", "texScaleContext");
-    move_snap_before_ = read_snap("manipMoveContext", "Move");
-    rotate_snap_before_ = read_snap("manipRotateContext", "Rotate");
-    scale_snap_before_ = read_snap("manipScaleContext", "Scale");
-    for (const char* ctx : {"texMoveContext", "texRotateContext", "texScaleContext"}) {
-        const QString name = QString::fromLatin1(ctx);
-        write_snap(name, name, true);
-    }
-    for (auto [name, command] : {std::pair{"Move", "manipMoveContext"}, {"Rotate", "manipRotateContext"}, {"Scale", "manipScaleContext"}}) {
-        const QString n = QString::fromLatin1(name), c = QString::fromLatin1(command);
-        write_snap(c, n, true);
+    if (on) {
+        step_snap_held_ = true;
+        tex_move_snap_before_ = uv_ctx_bool("texMoveContext", "snap", false);
+        tex_rotate_snap_before_ = uv_ctx_bool("texRotateContext", "snap", false);
+        tex_scale_snap_before_ = uv_ctx_bool("texScaleContext", "snap", false);
+        write_snap("texMoveContext", true);
+        write_snap("texRotateContext", true);
+        write_snap("texScaleContext", true);
+    } else {
+        step_snap_held_ = false;
+        write_snap("texMoveContext", tex_move_snap_before_);
+        write_snap("texRotateContext", tex_rotate_snap_before_);
+        write_snap("texScaleContext", tex_scale_snap_before_);
     }
     sync_toolkit_controls();
     Host::get()->poke();
-}
-
-void UvEditor::end_step_snap_hold() {
-    if (!step_snap_held_) return;
-    step_snap_held_ = false;
-    // Releasing J puts each context back the way it was before the hold.
-    auto write_snap = [](const QString& command, const QString& name, bool on) {
-        if (command == name) uv_set_ctx(name, QJsonObject{{"snap", on}});
-        else exec(command, QJsonObject{{"args", QJsonArray{name}}, {"edit", true}, {"snap", on}});
-    };
-    write_snap("texMoveContext", "texMoveContext", tex_move_snap_before_);
-    write_snap("texRotateContext", "texRotateContext", tex_rotate_snap_before_);
-    write_snap("texScaleContext", "texScaleContext", tex_scale_snap_before_);
-    write_snap("manipMoveContext", "Move", move_snap_before_);
-    write_snap("manipRotateContext", "Rotate", rotate_snap_before_);
-    write_snap("manipScaleContext", "Scale", scale_snap_before_);
-    sync_toolkit_controls();
-    Host::get()->poke();
+    if (!on) {
+        release_step_field_cursor(findChild<QDoubleSpinBox*>("uvTkMoveStep"));
+        release_step_field_cursor(findChild<QDoubleSpinBox*>("uvTkRotateStep"));
+        release_step_field_cursor(findChild<QDoubleSpinBox*>("uvTkScaleStep"));
+    }
 }
 
 void UvEditor::reset_ui() {

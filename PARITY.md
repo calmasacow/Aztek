@@ -8068,9 +8068,8 @@ that Aztek does not implement yet (Reset, Help, Lock Selection, Options) are gre
 
 Verified by the new tests in `crates/aztek_host/tests/uv_projection_widgets.rs`, the existing node manipulator and
 tool settings suites, `tools/check_app.sh`, `python3 tools/ci/check-mel-paths.py` and
-`tools/ui_checks/show_manipulator_step_snap.py` under the offscreen Qt platform. Limit: the reference software was not
-available for inspection; the pane's labels, defaults and control set come from the issue specification and the
-bundled tool property scripts.
+`tools/ui_checks/show_manipulator_step_snap.py` under the offscreen Qt platform. The pane's labels, defaults and control
+set come from the issue specification and the bundled tool property scripts.
 
 ## Render View's own view transform (#2178)
 
@@ -8079,3 +8078,27 @@ before, it changed the scene's, and the viewports with it. It is `renderWindowEd
 reference. The Render View follows the scene's (`colorManagementPrefs -viewTransformName`, the preferences) until one is
 chosen in it, and again when the scene's own is. Not there yet: `modelEditor -viewTransformName`, one for each viewport.
 Checked by `crates/aztek_scene/tests/harold.rs` and `crates/aztek_host/tests/color_prefs.rs`.
+
+## Pointer-context J hold-to-snap (30/12/2026)
+
+Issue #2184. Holding J now attaches step snapping to the editor under the mouse pointer instead of broadcasting it to
+every editor. Over a viewport, J sets `discreteHold` on that view only, so Move, Rotate and Scale drags step in 1 unit,
+15 degrees or 1 unit when no step is saved, or in the saved step size. The Move, Rotate and Scale section of Tool
+Settings follows the held state: its Step Snap selector shows Relative or Absolute with the step the drag uses and its
+step field enables, then both revert on release without changing the saved `manipMoveContext`, `manipRotateContext` or
+`manipScaleContext` settings. Moving that selector arms `stepMove`, `stepRotate` or `stepScale` on the views directly
+as well as through the saved contexts, and turning Step Snap off clears the view's step, so a saved step size never
+defeats the held-J fallback. Holding J leaves the mouse pointer's cursor unchanged: the disabled Step Snap and Step
+Size fields it enables keep their arrow cursor until release. The Show Manipulator Tool pane's overlay introduced in
+the previous change stays intact.
+Over the UV Editor, J holds Step Snap on for `texMoveContext`, `texRotateContext` and `texScaleContext` only, so the UV
+Toolkit's three On/Off selectors and step fields follow the hold, restore the prior per-context states on release, and
+never touch the viewport's step settings or Tool Settings panes. Other editors, including Graph Editor, Render View,
+Script Editor and Node Editor docked into the main window, do not arm the viewport at all; the topmost window at the
+pointer decides the target even when another window has the keyboard. The UV Editor's Scale manipulator now takes U from
+horizontal pointer movement and V from vertical pointer movement, with step snapping applied to each axis separately.
+
+Verified by `crates/aztek_host/tests/step_snap_hold.rs`, the existing tool settings, node manipulator and UV projection
+suites, `tools/check_app.sh`, `python3 tools/ci/check-mel-paths.py`, and the offscreen UI checks
+`tools/ui_checks/context_aware_j_snap.py`, `show_manipulator_step_snap.py`, `uv_editor.py` and
+`uv_projection_widgets.py`. The behaviour and control layout follow the issue specification and the bundled scripts.

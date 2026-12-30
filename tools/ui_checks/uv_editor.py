@@ -317,8 +317,24 @@ def main():
         after = uvs("snapScaleDrag")
         raw_s = math.exp(30 * 0.01)
         factor = round(1.0 + math.floor((raw_s - 1.0) / 0.5 + 0.5) * 0.5, 4)
-        exp = [(round(0.5 + factor * (p[0] - 0.5), 4), round(0.5 + factor * (p[1] - 0.5), 4)) for p in before]
-        check("Scale Step Snap snaps a canvas scale drag", all_near(after, exp, 2e-3), (before, after, exp, factor, raw_s))
+        exp = [(round(0.5 + factor * (p[0] - 0.5), 4), round(0.5 + 1.0 * (p[1] - 0.5), 4)) for p in before]
+        check("Scale Step Snap snaps horizontal canvas movement to U only",
+              all_near(after, exp, 2e-3), (before, after, exp, factor, raw_s))
+        # Vertical movement drives V, with the same additive step snap on (factor - 1).
+        cmds.polyCube(name="snapScaleDragV"); cmds.select("snapScaleDragV.map[0:3]", replace=True); QTest.qWait(250)
+        canvas.setFocus(); QTest.keyClick(canvas, QtCore.Qt.Key_R); QTest.qWait(60)
+        set_manual_pivot(0.5, 0.5)
+        before = uvs("snapScaleDragV")
+        p0 = uv_screen(0.5, 0.5); p1 = p0 + QtCore.QPoint(0, -30)
+        QTest.mousePress(canvas, QtCore.Qt.LeftButton, pos=p0); QTest.qWait(40)
+        drag_ev = QtGui.QMouseEvent(QtCore.QEvent.MouseMove, QtCore.QPointF(p1), QtCore.QPointF(canvas.mapToGlobal(p1)),
+                                    QtCore.Qt.NoButton, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier)
+        QtWidgets.QApplication.sendEvent(canvas, drag_ev); QTest.qWait(50)
+        QTest.mouseRelease(canvas, QtCore.Qt.LeftButton, pos=p1); QTest.qWait(150)
+        after = uvs("snapScaleDragV")
+        exp = [(round(0.5 + 1.0 * (p[0] - 0.5), 4), round(0.5 + factor * (p[1] - 0.5), 4)) for p in before]
+        check("Scale Step Snap snaps vertical canvas movement to V only",
+              all_near(after, exp, 2e-3), (before, after, exp, factor, raw_s))
 
         # A return-to-origin scale drag is the identity even when the step does not divide 1.
         scale_step.setValue(2.0); QTest.qWait(80)

@@ -51,7 +51,8 @@ private:
     QWidget* build_showmanip_page();
     void refresh_showmanip();
 public:
-    // J held: show the discrete-step overlay on the Show Manipulator Tool pane without changing saved settings.
+    // J held in a viewport: show the discrete-step overlay on the Show Manipulator and Transform panes without changing
+    // their saved settings.
     void set_discrete_hold(bool on);
 private:
     QWidget* build_paint_page();

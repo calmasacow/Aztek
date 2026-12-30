@@ -1,5 +1,6 @@
 #include "toolsettings.h"
 #include "brushsettings.h"
+#include "step_snap_cursor.h"
 #include <QSettings>
 #include "host.h"
 
@@ -1350,6 +1351,12 @@ void ToolSettings::set_discrete_hold(bool on) {
     if (discrete_hold_ == on) return;
     discrete_hold_ = on;
     if (tool_ == "showManip") refresh_showmanip();
+    else if (stack_->currentWidget() == transform_page_) refresh_transform();
+    if (!on) {
+        // Put back the cursors of the step fields the hold enabled.
+        release_step_field_cursor(step_size_);
+        for (auto& row : showmanip_rows_) release_step_field_cursor(row.step);
+    }
 }
 
 void ToolSettings::refresh_showmanip() {
@@ -1366,6 +1373,7 @@ void ToolSettings::refresh_showmanip() {
         auto& row = showmanip_rows_[i];
         const bool shown = ui.isEmpty() || ui.contains(kind);
         const bool on = snap.contains(kind) || discrete_hold_;
+        if (discrete_hold_) hold_step_field_cursor(row.step);
         row.head->setVisible(shown);
         row.body->setVisible(shown && row.head->isChecked());
         row.discrete->setChecked(on);

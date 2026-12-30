@@ -34,6 +34,7 @@ class TimeSlider;
 class RangeSlider;
 class Hotbox;
 class ViewportWidget;
+class UvEditor;
 class ToolSettings;
 class ShelfBar;
 class InViewEditor;
@@ -172,6 +173,8 @@ private:
     bool run_command(const QString& command);
     void view_key(const QString& key, const QString& json);
     void apply_snap();
+    // J hold-to-snap: route the hold to the editor under the pointer and restore its state on release.
+    void set_step_snap_hold(bool on);
     QList<HotkeyBinding> default_hotkeys() const;
     void export_hotkeys(const QString& path) const;
     bool hard_edges_shown_ = false;
@@ -302,6 +305,9 @@ private:
     // The three mask sets the selection mode swaps between, as the reference's selectMaskForm does.
     QWidget *hierarchy_masks_ = nullptr, *object_masks_widget_ = nullptr, *component_masks_widget_ = nullptr;
     QSet<QString> snap_on_;
+    // Editor holding J: a view gets discreteHold, a UV Editor gets step_snap_hold; nothing else is touched.
+    QPointer<ViewportWidget> step_snap_view_;
+    QPointer<UvEditor> step_snap_uv_;
     QList<QAction*> snap_actions_;
     QString snap_held_;
     QLineEdit* symmetry_text_ = nullptr;

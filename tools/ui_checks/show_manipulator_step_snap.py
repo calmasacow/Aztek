@@ -48,6 +48,11 @@ def wait(ms=160):
     QTest.qWait(ms)
 def view():
     return next(w for w in app().allWidgets() if w.isVisible() and w.inherits("az::ViewportWidget"))
+def cursor_state():
+    win = view().window()
+    wh = win.windowHandle() if win is not None else None
+    ov = app().overrideCursor()
+    return (wh.cursor().shape().value if wh else None, ov.shape().value if ov else None)
 def info():
     v = view()
     return json.loads(_aztek.node_manip_widget(int(v.property("viewId"))))
@@ -261,8 +266,14 @@ def main():
         check("controls disable again", not rel.isEnabled() and not step.isEnabled())
 
         def j_overlay(what, expected):
+            v = view(); v.setFocus()
+            QTest.mouseMove(v, QtCore.QPoint(v.width() // 2, v.height() // 2)); wait(100)
+            before_cur = cursor_state()
             mel.eval("DiscreteRotatePress;")
             wait(160)
+            check(what + ": J leaves the pointer cursor unchanged",
+                  cursor_state() == before_cur and app().overrideCursor() is None,
+                  (before_cur, cursor_state()))
             check(what + ": J checks all three Discrete boxes", all(r[1].isChecked() for r in rows))
             check(what + ": J enables Relative and Step Size on all three",
                   all(r[2].isEnabled() and r[3].isEnabled() for r in rows))
@@ -270,6 +281,8 @@ def main():
             check(what + ": J leaves saved incSnap untouched", [k in saved for k in (1, 2, 3)] == expected, saved)
             mel.eval("DiscreteRotateRelease;")
             wait(160)
+            check(what + ": J release leaves the pointer cursor unchanged",
+                  cursor_state() == before_cur, (before_cur, cursor_state()))
             check(what + ": J release restores Discrete boxes", [r[1].isChecked() for r in rows] == expected)
             check(what + ": J release restores enabled controls",
                   [(r[2].isEnabled(), r[3].isEnabled()) for r in rows] == [(e, e) for e in expected])

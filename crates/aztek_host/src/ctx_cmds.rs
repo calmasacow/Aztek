@@ -514,7 +514,7 @@ fn split_ctx_to_views(flags: &Map<String, Value>) {
     }
 }
 
-fn apply_to_views(s: &mut Session, kind: &str, flags: &Map<String, Value>) {
+fn apply_to_views(s: &mut Session, kind: &str, name: &str, flags: &Map<String, Value>) {
     if kind == "polySplitCtx2" {
         split_ctx_to_views(flags);
         return;
@@ -599,13 +599,18 @@ fn apply_to_views(s: &mut Session, kind: &str, flags: &Map<String, Value>) {
         "manipRotateContext" => "stepRotate",
         _ => "stepScale",
     };
-    let on = flags.get("snap").map(|v| v.as_bool().unwrap_or(v.as_i64().is_some_and(|i| i != 0)));
-    if let Some(v) = flags.get("snapValue").and_then(Value::as_f64) {
-        if on != Some(false) {
-            view_all(step, json!(v));
-        }
-    } else if on == Some(false) {
-        view_all(step, json!(0.0));
+    // The views' step follows the context's coherent saved state: a step size with Step Snap off does not arm
+    // snapping, or a stale saved value would override the held-J fallback (#2184).
+    if flags.contains_key("snap") || flags.contains_key("snapValue") {
+        let default_step = if kind == "manipRotateContext" { 15.0 } else { 1.0 };
+        let (on, value) = with_ctx(|c| {
+            let x = c.all.get(name)?;
+            let on = x.props.get("snap").is_some_and(truthy);
+            let value = x.props.get("snapValue").and_then(Value::as_f64).unwrap_or(default_step);
+            Some((on, value))
+        })
+        .unwrap_or((false, default_step));
+        view_all(step, json!(if on { value } else { 0.0 }));
     }
 }
 
@@ -884,7 +889,7 @@ fn context_command(kind: &'static str, s: &mut Session, a: &Args) -> CmdResult {
             Ok(x.kind.clone())
         })
         .map_err(CommandError::new)?;
-        apply_to_views(s, &k, &flags);
+        apply_to_views(s, &k, &n, &flags);
         if flags.get("apply").is_some_and(truthy) {
             filter_apply(s, &k, &n)?;
         }
@@ -1005,7 +1010,7 @@ fn set_tool_to(s: &mut Session, name: &str) -> CmdResult {
             }
             let props = with_ctx(|c| c.all.get(name).map(|x| x.props.clone())).unwrap_or_default();
             if matches!(kind.as_str(), "artPuttyCtx" | "art3dPaintCtx" | "polySplitCtx2" | "curveEditorCtx") {
-                apply_to_views(s, &kind, &props);
+                apply_to_views(s, &kind, name, &props);
             }
             // The tool's own state of a manip context applies as it comes in.
             if kind.starts_with("manip") {

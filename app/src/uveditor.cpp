@@ -1642,17 +1642,22 @@ void UvCanvas::drag_to(QPointF pos, bool final) {
         call["pivotU"] = pivot_.x();
         call["pivotV"] = pivot_.y();
     } else if (tool_ == "scale") {
-        double s = std::exp(px * 0.01);
-        if (scale_snap_on_ && scale_snap_value_ > 0.0) {
-            // The reference scale manip snaps the additive scale delta (factor - 1), so the identity stays 1.0
-            // even when the step does not divide 1 (e.g. step 2 at 0 or 1 px).
-            const double st = scale_snap_value_;
-            const double delta = std::floor((s - 1.0) / st + 0.5) * st;
-            s = 1.0 + delta;
-            if (std::abs(s) < 1e-9) s = 1.0;
-        }
-        const double su = handle_ == 2 ? 1.0 : s;
-        const double sv = handle_ == 1 ? 1.0 : s;
+        // Screen x drives the U scale and screen up (-y) drives V, so each axis follows its own mouse movement.
+        const double py = pos.y() - press_.y();
+        auto axis_scale = [this](double mouse) {
+            double s = std::exp(mouse * 0.01);
+            if (scale_snap_on_ && scale_snap_value_ > 0.0) {
+                // The reference scale manip snaps the additive scale delta (factor - 1), so the identity stays 1.0
+                // even when the step does not divide 1 (e.g. step 2 at 0 or 1 px).
+                const double st = scale_snap_value_;
+                const double delta = std::floor((s - 1.0) / st + 0.5) * st;
+                s = 1.0 + delta;
+                if (std::abs(s) < 1e-9) s = 1.0;
+            }
+            return s;
+        };
+        const double su = handle_ == 2 ? 1.0 : axis_scale(px);
+        const double sv = handle_ == 1 ? 1.0 : axis_scale(-py);
         if (std::abs(su - 1.0) < 1e-12 && std::abs(sv - 1.0) < 1e-12) return;
         call["scaleU"] = su;
         call["scaleV"] = sv;
@@ -2583,8 +2588,8 @@ UvEditor::UvEditor(QWidget* parent) : QWidget(parent) {
     connect(canvas_, &UvCanvas::symmetrizeRequested, this, [this] { symmetrize(); });
     connect(canvas_, &UvCanvas::snapTogetherRequested, this, [this](bool b_to_a) { snap_together(b_to_a); });
     connect(canvas_, &UvCanvas::stitchTogetherRequested, this, [this](bool b_to_a) { stitch_together(b_to_a); });
-    connect(canvas_, &UvCanvas::stepSnapPressRequested, this, [this] { begin_step_snap_hold(); });
-    connect(canvas_, &UvCanvas::stepSnapReleaseRequested, this, [this] { end_step_snap_hold(); });
+    connect(canvas_, &UvCanvas::stepSnapPressRequested, this, [this] { set_step_snap_hold(true); });
+    connect(canvas_, &UvCanvas::stepSnapReleaseRequested, this, [this] { set_step_snap_hold(false); });
     connect(canvas_, &UvCanvas::pinOptionsRequested, this, [this] { show_pin_options(); });
     connect(canvas_, &UvCanvas::pinToolSettingsRequested, this, [this] { show_pin_tool_settings(); });
     connect(canvas_, &UvCanvas::toolChanged, this, [this] { sync_toolkit_controls(); });

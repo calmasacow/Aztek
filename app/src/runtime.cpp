@@ -26,6 +26,7 @@
 #include "uvoptions.h"
 
 #include <QApplication>
+#include <QDockWidget>
 #include <QDesktopServices>
 #include <QUrl>
 #include <QFileInfo>
@@ -134,7 +135,106 @@ void MainWindow::apply_snap() {
     for (ViewportWidget* v : panels_->views()) v->set("snap", "\"" + (m.isEmpty() ? QString("none") : m) + "\"");
 }
 
+// Top-level windows in raising order, bottom to top. On platforms where widgetAt has no windowing backend the visible
+// window last raised at the pointer is the one on top, whether or not it has the keyboard focus.
+static QList<QPointer<QWidget>> step_snap_window_stack;
+
+static void step_snap_track_window(QWidget* w, QEvent::Type type) {
+    if (!w || !w->isWindow()) return;
+    if (type == QEvent::Show || type == QEvent::ZOrderChange || type == QEvent::WindowActivate) {
+        step_snap_window_stack.removeAll(QPointer<QWidget>(w));
+        step_snap_window_stack.append(w);
+    } else if (type == QEvent::Hide || type == QEvent::Destroy) {
+        step_snap_window_stack.removeAll(QPointer<QWidget>(w));
+    }
+}
+
+// The widget at the pointer, also on platforms where widgetAt has no windowing backend (offscreen checks).
+static QWidget* step_snap_widget_at(const QPoint& pos) {
+    if (QWidget* at = QApplication::widgetAt(pos)) return at;
+    QList<QWidget*> tops;
+    for (const QPointer<QWidget>& w : step_snap_window_stack)
+        if (w) tops.append(w);
+    if (tops.isEmpty()) tops = QApplication::topLevelWidgets();
+    QWidget* best = nullptr;
+    for (QWidget* top : tops) {
+        if (!top->isVisible() || !top->geometry().contains(pos)) continue;
+        QWidget* w = top;
+        while (w->isVisible()) {
+            QWidget* child = w->childAt(w->mapFromGlobal(pos));
+            if (!child || !child->isVisible()) break;
+            w = child;
+        }
+        best = w;
+    }
+    return best;
+}
+
+void MainWindow::set_step_snap_hold(bool on) {
+    if (on) {
+        if (step_snap_view_ || step_snap_uv_) return;
+        // J belongs to the editor the pointer is in, not to every editor at once (#2184).
+        QWidget* under = step_snap_widget_at(QCursor::pos());
+        UvEditor* uv = nullptr;
+        ViewportWidget* vp = nullptr;
+        bool other_editor = false;
+        for (QWidget* w = under; w; w = w->parentWidget()) {
+            if (!uv) uv = qobject_cast<UvEditor*>(w);
+            if (!vp) vp = qobject_cast<ViewportWidget*>(w);
+            // Workspace editors docked into the main window keep their dock name, so a Graph Editor, Render View
+            // or the dock chrome around the UV Editor cannot fall through to the active viewport when J is held
+            // over it. The UV Editor's own widget is found in this loop first and handled below.
+            if (auto* dock = qobject_cast<QDockWidget*>(w)) {
+                if (dock->objectName().startsWith("workspace_")) other_editor = true;
+            }
+        }
+        if (uv) {
+            step_snap_uv_ = uv;
+            uv->set_step_snap_hold(true);
+            return;
+        }
+        if (other_editor || (!vp && under && under->window() != this)) return;
+        if (!vp) vp = active_view();
+        if (!vp) return;
+        step_snap_view_ = vp;
+        vp->set("discreteHold", "true");
+        Host::get()->set_discrete_hold(true);
+        return;
+    }
+    // Release always restores the editor that took the hold, wherever the pointer went meanwhile.
+    UvEditor* uv = step_snap_uv_;
+    ViewportWidget* vp = step_snap_view_;
+    step_snap_uv_ = nullptr;
+    step_snap_view_ = nullptr;
+    if (uv) {
+        uv->set_step_snap_hold(false);
+        return;
+    }
+    if (!vp) {
+        // The UV canvas handles its own key press; a hotkey release still clears that hold if it reached here.
+        for (UvEditor* editor : findChildren<UvEditor*>())
+            if (editor->step_snap_held()) {
+                editor->set_step_snap_hold(false);
+                return;
+            }
+    }
+    if (vp) vp->set("discreteHold", "false");
+    Host::get()->set_discrete_hold(false);
+}
+
+// Keeps the top-level raising order for the pointer-context lookup on platforms without widgetAt.
+class StepSnapStackFilter : public QObject {
+public:
+    using QObject::QObject;
+protected:
+    bool eventFilter(QObject* o, QEvent* e) override {
+        if (auto* w = qobject_cast<QWidget*>(o); w && w->isWindow()) step_snap_track_window(w, e->type());
+        return false;
+    }
+};
+
 void MainWindow::build_runtime() {
+    qApp->installEventFilter(new StepSnapStackFilter(qApp));
     auto r = [this](const char* name, const char* cat, const char* ann, std::function<void()> fn) { add_runtime(name, cat, ann, std::move(fn)); };
     auto tool = [this](const char* name, const char* id, const char* ann) {
         QString t = id;
@@ -475,14 +575,8 @@ void MainWindow::build_runtime() {
         const bool tap = QDateTime::currentMSecsSinceEpoch() - pivot_hold_ms_ < 300;
         set_pivot_mode(tap ? !pivot_mode_ : pivot_mode_);
     });
-    r("DiscreteRotatePress", "Tools", "Rotate in steps while held", [this] {
-        for (ViewportWidget* v : panels_->views()) v->set("discreteHold", "true");
-        Host::get()->set_discrete_hold(true);
-    });
-    r("DiscreteRotateRelease", "Tools", "Rotate in steps while held", [this] {
-        for (ViewportWidget* v : panels_->views()) v->set("discreteHold", "false");
-        Host::get()->set_discrete_hold(false);
-    });
+    r("DiscreteRotatePress", "Tools", "Snap transform and UV edits in steps while held", [this] { set_step_snap_hold(true); });
+    r("DiscreteRotateRelease", "Tools", "Snap transform and UV edits in steps while held", [this] { set_step_snap_hold(false); });
     r("DragSelectPress", "Select", "Drag over components to select them while held", [this] {
         for (ViewportWidget* v : panels_->views()) {
             v->set("toolTab", "true");
