@@ -59,7 +59,7 @@ pub fn to_rgba8(px: &[Vec4], exposure: f32, gamma: f32) -> Vec<u8> {
 }
 
 /// 8 bits of display values, after a display gamma (1 leaves them).
-fn display_rgba8(px: &[Vec4], gamma: f32) -> Vec<u8> {
+pub fn display_rgba8(px: &[Vec4], gamma: f32) -> Vec<u8> {
     let g = if gamma > 0.0 { 1.0 / gamma } else { 1.0 };
     let mut out = Vec::with_capacity(px.len() * 4);
     for p in px {
@@ -137,7 +137,13 @@ pub fn write_exr(path: &Path, w: u32, h: u32, layers: &[(String, Vec<Vec4>)], ha
 /// name before the extension.
 pub fn write_film(film: &Film, path: &Path, fmt: Format, half: bool, extra: &[(String, Vec<Vec4>)]) -> Result<Vec<String>, String> {
     let mut layers: Vec<(String, Vec<Vec4>)> = film.aovs.iter().enumerate().map(|(i, (n, _))| (n.clone(), film.pixels(i))).collect();
-    layers.extend(extra.iter().cloned());
+    // An extra layer with a film layer's name takes its place: the beauty after the imagers.
+    for (name, px) in extra {
+        match layers.iter_mut().find(|(n, _)| n == name) {
+            Some(l) => l.1 = px.clone(),
+            None => layers.push((name.clone(), px.clone())),
+        }
+    }
     // The output transform, when on, takes the beauty and its denoised copy to display values.
     let cm = crate::color::current();
     let mut transformed = Vec::new();
@@ -158,17 +164,51 @@ pub fn write_film(film: &Film, path: &Path, fmt: Format, half: bool, extra: &[(S
             let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("image");
             path.with_file_name(format!("{stem}_{name}.{}", fmt.extension()))
         };
-        let px: Vec<Vec4> = if name == "Z" {
-            // Depth as grey, nearest white, for a quick look.
-            let far = px.iter().map(|p| p.x).filter(|z| z.is_finite()).fold(0.0f32, f32::max).max(1e-6);
-            px.iter().map(|p| if p.x.is_finite() { Vec4::new(1.0 - p.x / far, 1.0 - p.x / far, 1.0 - p.x / far, 1.0) } else { Vec4::ZERO }).collect()
+        write_ldr_layer(&p, film.width, film.height, name, px, fmt, transformed.contains(name))?;
+        written.push(p.display().to_string());
+    }
+    Ok(written)
+}
+
+/// One layer to an 8 bit file: depth as grey for a look at it, a layer the output transform took to display values as
+/// such.
+fn write_ldr_layer(p: &Path, w: u32, h: u32, name: &str, px: &[Vec4], fmt: Format, display: bool) -> Result<(), String> {
+    let px: Vec<Vec4> = if name == "Z" {
+        // Depth as grey, nearest white, for a quick look.
+        let far = px.iter().map(|p| p.x).filter(|z| z.is_finite()).fold(0.0f32, f32::max).max(1e-6);
+        px.iter().map(|p| if p.x.is_finite() { Vec4::new(1.0 - p.x / far, 1.0 - p.x / far, 1.0 - p.x / far, 1.0) } else { Vec4::ZERO }).collect()
+    } else {
+        px.to_vec()
+    };
+    if display {
+        write_ldr_bytes(p, w, h, display_rgba8(&px, 1.0), fmt, &px)
+    } else {
+        write_ldr(p, w, h, &px, fmt)
+    }
+}
+
+/// Layers through a driver of their own: all in one EXR at `merged` when it gives one, else each to the path
+/// `path_of` gives it. The beauty and its denoised copy go through the output transform, as `write_film` does.
+pub fn write_layers(w: u32, h: u32, layers: &[(String, Vec<Vec4>)], fmt: Format, half: bool, merged: Option<&Path>, path_of: impl Fn(&str) -> std::path::PathBuf) -> Result<Vec<String>, String> {
+    let cm = crate::color::current();
+    let mut layers = layers.to_vec();
+    let mut transformed = Vec::new();
+    for (name, px) in &mut layers {
+        if (name == "RGBA" || name == "denoised") && cm.apply_output(px) {
+            transformed.push(name.clone());
+        }
+    }
+    if let (Format::Exr, Some(path)) = (fmt, merged) {
+        write_exr(path, w, h, &layers, half)?;
+        return Ok(vec![path.display().to_string()]);
+    }
+    let mut written = Vec::new();
+    for (name, px) in &layers {
+        let p = path_of(name);
+        if fmt == Format::Exr {
+            write_exr(&p, w, h, std::slice::from_ref(&(name.clone(), px.clone())), half)?;
         } else {
-            px.clone()
-        };
-        if transformed.contains(name) {
-            write_ldr_bytes(&p, film.width, film.height, display_rgba8(&px, 1.0), fmt, &px)?;
-        } else {
-            write_ldr(&p, film.width, film.height, &px, fmt)?;
+            write_ldr_layer(&p, w, h, name, px, fmt, transformed.contains(name))?;
         }
         written.push(p.display().to_string());
     }

@@ -81,7 +81,7 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
             let t = hit.map_or(f32::INFINITY, |h| h.t);
             // Fog on the way to the first surface.
             if s.atmosphere.is_some() && !o.ignore_atmosphere {
-                let prev = Prev { pdf: 1.0, delta: true, bsdf_count: 1.0, first: false, cat: Category::Diffuse, n: ray.d, silent: false };
+                let prev = Prev { pdf: 1.0, delta: true, bsdf_count: 1.0, first: false, cat: Category::Diffuse, n: ray.d, silent: false, through: false };
                 let mut g = [Vec3::ZERO; MAX_GROUPS];
                 let a = s.atmosphere.unwrap();
                 let len = self.fog_length(&ray, t);
@@ -102,7 +102,7 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
             let Some(h) = hit else {
                 // The background: domes seen by the camera, alpha stays clear.
                 let mut g = [Vec3::ZERO; MAX_GROUPS];
-                let prev = Prev { pdf: 1.0, delta: true, bsdf_count: 1.0, first: false, cat: Category::Diffuse, n: ray.d, silent: false };
+                let prev = Prev { pdf: 1.0, delta: true, bsdf_count: 1.0, first: false, cat: Category::Diffuse, n: ray.d, silent: false, through: false };
                 let mut bg = self.lights_along(&ray, f32::INFINITY, &prev, 0, true, &mut g, throughput);
                 if !s.lights.iter().any(|l| l.is_dome() && l.camera > 0.0) {
                     bg += throughput * o.background;
@@ -118,7 +118,7 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
             };
             let sp = s.geo.surface(&ray, &h);
             let wo = -ray.d;
-            let footprint = (pixel_angle * h.t + cam.pixel_width(o.width)) * sp.uv_density / wo.dot(sp.n).abs().max(0.2);
+            let footprint = (pixel_angle * h.t + cam.pixel_width(o.width, s.aspect())) * sp.uv_density / wo.dot(sp.n).abs().max(0.2);
             match self.shade_surface_cached(constants, &sp, wo, ray.o, time, footprint, h.t, throughput, sampler, &mut out, Transparency::Camera) {
                 Some((next, next_throughput)) => {
                     ray = next;
@@ -227,7 +227,7 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
                 out.color += throughput * *shadow_color * shadow;
                 if *background {
                     let mut g = [Vec3::ZERO; MAX_GROUPS];
-                    let prev = Prev { pdf: 1.0, delta: true, bsdf_count: 1.0, first: false, cat: Category::Diffuse, n: -wo, silent: false };
+                    let prev = Prev { pdf: 1.0, delta: true, bsdf_count: 1.0, first: false, cat: Category::Diffuse, n: -wo, silent: false, through: false };
                     out.color += self.lights_along(&Ray::new(ray_origin, -wo, time), f32::INFINITY, &prev, 0, true, &mut g, throughput) * (1.0 - shadow);
                 }
                 out.alpha = shadow;
@@ -326,7 +326,7 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
         }
         // Direct light, everything but subsurface which is lit where its walks come out.
         let mut g = [Vec3::ZERO; MAX_GROUPS];
-        let direct = self.direct(sp, bsdf, wo, mask & !Category::Sss.bit(), 0, &counts, true, 0, time, sampler, &mut g);
+        let direct = self.direct(sp, bsdf, wo, mask & !Category::Sss.bit(), 0, &counts, true, true, 0, time, sampler, &mut g);
         for c in 0..6 {
             let v = throughput * direct[c];
             out.slots[DIRECT + c] += v;
@@ -348,14 +348,19 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
             for k in 0..n {
                 let mut sub = sampler.split(k, n, ci as u32 + 1);
                 let Some(smp) = bsdf.sample(wo, c.bit(), sub.next_1d(), sub.next_2d()) else { continue };
+                if !params.internal_reflections && crate::path::internal_reflection(sp, params, &smp) {
+                    continue;
+                }
                 let mut depth = Depth::default();
                 if !self.depth_allows_bsdf(&depth, c, bsdf.hair_extra) {
                     // Depth 0 for this type: direct light only, as the reference's renderer does with a depth of 0.
                     if c != Category::Sss {
                         let mut g2 = [Vec3::ZERO; MAX_GROUPS];
                         let ray = Ray::new(offset(sp.p, sp.ng, !smp.transmit), smp.wi, time);
-                        let hit_t = self.intersect(&ray, f32::INFINITY, vis::ALL).map_or(f32::INFINITY, |h| h.t);
-                        let prev = Prev { pdf: smp.pdf, delta: smp.delta, bsdf_count: counts[ci], first: true, cat: c, n: sp.n, silent: false };
+                        // Exit to background: a specular or transmission ray sees the background through everything.
+                        let exits = params.exit_to_background && matches!(c, Category::Specular | Category::Coat | Category::Transmission);
+                        let hit_t = if exits { f32::INFINITY } else { self.intersect(&ray, f32::INFINITY, vis::ALL).map_or(f32::INFINITY, |h| h.t) };
+                        let prev = Prev { pdf: smp.pdf, delta: smp.delta, bsdf_count: counts[ci], first: true, cat: c, n: sp.n, silent: false, through: c == Category::Transmission };
                         let v = self.lights_along(&ray, hit_t, &prev, 1, false, &mut g2, throughput * smp.weight * inv);
                         out.slots[DIRECT + ci] += v;
                         out.color += v;
@@ -370,12 +375,13 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
                 let mask_vis = self.bump_bsdf(&mut depth, c, bsdf.hair_extra);
                 let mut w = throughput * smp.weight * inv;
                 let mut g2 = [Vec3::ZERO; MAX_GROUPS];
+                let mut nest = crate::integrator::Nest::default();
                 let (ray, prev, medium) = if c == Category::Sss {
                     let Some((exit, ww, _)) = self.sss_walk(sp, params, smp.wi, time, &mut sub) else { continue };
                     w *= ww;
                     // Light where the walk comes out: a diffuse exit lit by every light, then onward.
                     let lam = crate::bsdf::Bsdf::lambert(Vec3::ONE, exit.ng, exit.ng);
-                    let d = self.direct(&exit, &lam, exit.ng, Category::Diffuse.bit(), Category::Diffuse.bit(), &[1.0; 6], false, 1, time, &mut sub, &mut g2);
+                    let d = self.direct(&exit, &lam, exit.ng, Category::Diffuse.bit(), Category::Diffuse.bit(), &[1.0; 6], false, false, 1, time, &mut sub, &mut g2);
                     let v = w * d[0];
                     out.slots[DIRECT + ci] += v;
                     out.color += v;
@@ -394,10 +400,14 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
                     }
                     g2 = [Vec3::ZERO; MAX_GROUPS];
                     w *= s2.weight;
-                    (Ray::new(offset(exit.p, exit.ng, true), s2.wi, time), Prev { pdf: s2.pdf, delta: false, bsdf_count: 1.0, first: false, cat: Category::Diffuse, n: exit.ng, silent: false }, None)
+                    (Ray::new(offset(exit.p, exit.ng, true), s2.wi, time), Prev { pdf: s2.pdf, delta: false, bsdf_count: 1.0, first: false, cat: Category::Diffuse, n: exit.ng, silent: false, through: false }, None)
                 } else {
                     let medium = if smp.transmit && c == Category::Transmission && !params.thin_walled && sp.front && params.transmission_depth > 0.0 { Some(crate::path::transmission_medium(params)) } else { None };
-                    (Ray::new(offset(sp.p, sp.ng, !smp.transmit), smp.wi, time), Prev { pdf: smp.pdf, delta: smp.delta, bsdf_count: counts[ci], first: true, cat: c, n: sp.n, silent: false }, medium)
+                    // Into a dielectric: the rest of the path knows it is inside, for any it overlaps.
+                    if smp.transmit && c == Category::Transmission && !params.thin_walled && sp.front {
+                        nest.enter(sp.inst, params.dielectric_priority, params.specular_ior, medium);
+                    }
+                    (Ray::new(offset(sp.p, sp.ng, !smp.transmit), smp.wi, time), Prev { pdf: smp.pdf, delta: smp.delta, bsdf_count: counts[ci], first: true, cat: c, n: sp.n, silent: false, through: c == Category::Transmission }, medium)
                 };
                 // The first segment's light (lights met directly) is direct; the rest indirect.
                 let hit = self.intersect(&ray, f32::INFINITY, mask_vis);
@@ -415,7 +425,9 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
                     continue;
                 }
                 // The rest of the path, without the lights already counted on its first segment.
-                let l = self.li_after(constants, ray, hit, depth, prev, medium, mask_vis, &mut sub, &mut g2);
+                let l = self.li_after(constants, ray, hit, depth, prev, medium, nest, mask_vis, &mut sub, &mut g2);
+                // Past the first segment the light is indirect: the material's indirect diffuse or specular scales it.
+                let w = w * crate::path::indirect_scale(params, c);
                 let raw = w * l;
                 let v = clamp_max(raw, o.indirect_clamp);
                 let scale = if raw.max_element() > 0.0 { v.max_element() / raw.max_element() } else { 1.0 };
@@ -432,7 +444,7 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
 
     /// The rest of a path whose first segment's lights were counted already: those are skipped, the rest traced.
     #[allow(clippy::too_many_arguments)]
-    fn li_after(&self, constants: &crate::shade::Constants, ray: Ray, _hit: Option<crate::geom::Hit>, depth: Depth, prev: Prev, medium: Option<crate::integrator::Medium>, mask_vis: u8, sampler: &mut Sampler, groups: &mut Groups) -> Vec3 {
-        self.li_cached(constants, ray, depth, Prev { silent: true, ..prev }, Vec3::ONE, medium, mask_vis, sampler, groups)
+    fn li_after(&self, constants: &crate::shade::Constants, ray: Ray, _hit: Option<crate::geom::Hit>, depth: Depth, prev: Prev, medium: Option<crate::integrator::Medium>, nest: crate::integrator::Nest, mask_vis: u8, sampler: &mut Sampler, groups: &mut Groups) -> Vec3 {
+        self.li_cached(constants, ray, depth, Prev { silent: true, ..prev }, Vec3::ONE, medium, nest, mask_vis, sampler, groups)
     }
 }

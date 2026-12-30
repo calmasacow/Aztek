@@ -109,3 +109,21 @@ fn modified_follows_edits_saves_and_undo() {
     assert_eq!(modified(&mut s), json!(false), "new");
     std::fs::remove_dir_all(dir).ok();
 }
+
+#[test]
+fn the_named_attribute_indices_point_at_their_attributes() {
+    // An attribute added in the middle of the camera's list moves every index after it: STARTUP once read a float.
+    aztek_scene::cameras::register_types();
+    let ty = aztek_scene::node::types::find(aztek_scene::cameras::TYPE).unwrap();
+    use aztek_scene::cameras as c;
+    for (i, name) in [
+        (c::FOCAL_LENGTH, "focalLength"),
+        (c::ORTHOGRAPHIC, "orthographic"),
+        (c::LENS_SQUEEZE, "lensSqueezeRatio"),
+        (c::RENDERABLE, "renderable"),
+        (c::HOME_COMMAND, "homeCommand"),
+        (c::STARTUP, "aztekStartupCamera"),
+    ] {
+        assert_eq!(ty.attrs[i].name, name);
+    }
+}

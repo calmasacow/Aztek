@@ -46,7 +46,9 @@ fn unread_type(doc: &Doc, i: usize, chain: &HashSet<usize>) -> bool {
         // Read by name, from a part of Aztek that may not be loaded (USD's shapes).
         && !PLAIN_SHAPES.contains(&n.ty.as_str())
         && !PLAIN_NODES.contains(&n.ty.as_str())
-        && !is_render_type(&n.ty)
+        // Other renderers' nodes are left out; the reference renderer's that Harold has no type for are held, so that
+        // a file keeps them (an imager, a newer shader) when it is saved again.
+        && (!is_render_type(&n.ty) || n.ty.starts_with("ai"))
         && creator_attrs(&n.ty).is_none()
         && !chain.contains(&i)
 }

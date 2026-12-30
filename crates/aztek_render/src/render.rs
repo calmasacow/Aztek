@@ -162,7 +162,8 @@ impl Shared {
         self.cancel.load(Ordering::Relaxed)
     }
 
-    fn pixel_sample<const GROUPS: bool>(&self, tr: &Tracer<GROUPS>, filter: &FilterTable, x: u32, y: u32, index: u32) -> (SampleOut, f32, f32) {
+    /// One camera sample of a pixel: what it saw, its filter weight, its distance from the centre and its offset.
+    fn pixel_sample<const GROUPS: bool>(&self, tr: &Tracer<GROUPS>, filter: &FilterTable, x: u32, y: u32, index: u32) -> (SampleOut, f32, f32, (f32, f32)) {
         let s = &self.scene;
         let o = &s.options;
         let mut sampler = Sampler::new(x, y, index, o.seed);
@@ -171,7 +172,7 @@ impl Shared {
         let (dy, sy) = filter.sample(u.y);
         let ndc = Vec2::new((x as f32 + 0.5 + dx) / o.width as f32, (y as f32 + 0.5 + dy) / o.height as f32);
         let out = tr.camera_sample_cached(&self.constants, ndc, &mut sampler);
-        (out, sx * sy, (dx * dx + dy * dy).sqrt())
+        (out, sx * sy, (dx * dx + dy * dy).sqrt(), (dx, dy))
     }
 
     /// Workers own disjoint buckets. Batch renders take all base samples together.
@@ -201,8 +202,8 @@ impl Shared {
                             if self.cancelled() {
                                 return;
                             }
-                            let (out, wt, d) = self.pixel_sample(&tr, filter, x, y, index);
-                            tile.add(i, &out, wt, d);
+                            let (out, wt, d, offset) = self.pixel_sample(&tr, filter, x, y, index);
+                            tile.add_at(i, &out, wt, d, Some(offset));
                             samples += 1;
                         }
                     }
@@ -237,7 +238,7 @@ impl Shared {
                         }
                         let cx = (x + block / 2).min(x1 - 1);
                         let cy = (y + block / 2).min(y1 - 1);
-                        let (out, _, _) = self.pixel_sample(&tr, &filter, cx, cy, 0);
+                        let (out, _, _, _) = self.pixel_sample(&tr, &filter, cx, cy, 0);
                         let end = (x + block).min(x1) as usize;
                         for pixels in band.chunks_exact_mut(w) {
                             pixels[x as usize..end].fill(out.color.extend(out.alpha));
@@ -282,7 +283,7 @@ impl Shared {
         }
         let workers = rayon::current_num_threads().min(list.len());
         let edge = tile_size(o);
-        let mut scratch: Vec<_> = (0..workers).map(|_| Film::new(edge, edge, &o.aovs, &o.light_groups)).collect();
+        let mut scratch: Vec<_> = (0..workers).map(|_| Film::new(edge, edge, &o.aovs, &o.light_groups).with_filters(o.filter, o.filter_width, &o.aov_filters)).collect();
         let groups = scratch.first().is_some_and(|tile| tile.aovs.iter().any(|(_, kind)| matches!(kind, crate::film::AovKind::Group(_))));
         let mut render = |indices| {
             if groups {
@@ -337,7 +338,7 @@ impl Render {
 
     fn start_job(scene: Arc<Scene>, job: JobOptions, progressive: bool) -> Render {
         let (w, h) = (scene.options.width, scene.options.height);
-        let film = Film::new(w, h, &scene.options.aovs, &scene.options.light_groups);
+        let film = Film::new(w, h, &scene.options.aovs, &scene.options.light_groups).with_filters(scene.options.filter, scene.options.filter_width, &scene.options.aov_filters);
         let constants = scene.materials.iter().map(|m| crate::shade::constant(&scene, m)).collect();
         let shared = Arc::new(Shared { constants, scene, film: Mutex::new(film), preview: Mutex::new(None), cancel: AtomicBool::new(false), rays: AtomicU64::new(0), samples: AtomicU64::new(0), status: Mutex::new(Status::default()), started: Instant::now() });
         let threads = if job.threads > 0 { job.threads } else { std::thread::available_parallelism().map_or(2, |n| n.get()).saturating_sub(1).max(1) };

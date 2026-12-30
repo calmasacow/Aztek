@@ -23,6 +23,9 @@ const OUT: u32 = flags::OUTPUT | flags::HIDDEN;
 
 pub const TYPES: &[&str] = &["ambientLight", "directionalLight", "pointLight", "spotLight", "areaLight", "volumeLight", "aiSkyDomeLight", "aiAreaLight", "aiMeshLight", "aiPhotometricLight"];
 pub const DEFAULT_SET: &str = "defaultLightSet";
+/// The light portal's node type.
+pub const PORTAL: &str = "aiLightPortal";
+pub const BLOCKER: &str = "aiLightBlocker";
 /// Holds a volume light's colorRange and penumbra ramps as the file wrote them: Aztek has no multi compounds to hold them.
 pub const RAMP_LINES: &str = "aztekRampLines";
 
@@ -227,9 +230,30 @@ fn spot_attrs() -> Vec<AttrDef> {
 }
 
 fn area_attrs() -> Vec<AttrDef> {
-    vec![on("legacyIntensity", "lgi", false, STORE), light_glow(), normal_camera(), on("normalize", "nrm", true, STORE), object_type(), point_world()]
-}
+    vec![
+        // Aztek native attributes
+        on("legacyIntensity", "lgi", false, STORE),
+        light_glow(),
+        normal_camera(),
+        on("normalize", "nrm", true, STORE),
+        object_type(),
+        point_world(),
 
+        // =============================================================
+        // Harold
+        // Area light attributes, as the reference's renderer has them
+        // =============================================================
+		AttrDef {
+			name: "ai_translator".into(),
+			short_name: "ait".into(),
+			ty: PlugType::String,
+			default_value: PlugValue::String("quad".into()),
+			flags: flags::INPUT | flags::STORABLE,
+			doc: "Harold: Area light shape translator.".into(),
+			..Default::default()
+		},
+    ]
+}
 fn volume_attrs() -> Vec<AttrDef> {
     vec![
         num("arc", "ac", 360.0, STORE),
@@ -289,6 +313,37 @@ pub fn register_types() {
                 ..Default::default()
             })
             .expect(name);
+        }
+        // A light portal is not a light: a locator whose transform places a quad two units across, facing its -Z, that
+        // a sky dome's light comes in by. It has no render settings of its own.
+        if types::find(PORTAL).is_none() {
+            types::register_type(NodeType {
+                name: PORTAL.into(),
+                base: types::find("locator").or_else(|| types::find("shape")),
+                dag: true,
+                icon: PORTAL.into(),
+                doc: "A window a sky dome's light comes in by: a quad two units across in its transform's XY, letting light through along -Z.".into(),
+                create: Some(Arc::new(|| Box::new(crate::transform::Locator) as Box<dyn NodeBehavior>)),
+                ignores_added_attrs: true,
+                ..Default::default()
+            })
+            .expect(PORTAL);
+        }
+        // A light blocker, a filter lights take by their aiFilters: a locator whose transform places a box, sphere,
+        // plane or cylinder that darkens their light.
+        if types::find(BLOCKER).is_none() {
+            types::register_type(NodeType {
+                name: BLOCKER.into(),
+                base: types::find("locator").or_else(|| types::find("shape")),
+                dag: true,
+                icon: BLOCKER.into(),
+                doc: "A light filter: a box, sphere, plane or cylinder one unit across in its transform's space that darkens the light of the lights it filters.".into(),
+                own_attrs: crate::harold_nodes::light_blocker_attrs(),
+                create: Some(Arc::new(|| Box::new(crate::transform::Locator) as Box<dyn NodeBehavior>)),
+                ignores_added_attrs: true,
+                ..Default::default()
+            })
+            .expect(BLOCKER);
         }
         // A copy of a light is in the default set when the original was.
         crate::duplicate::add_fixup(Arc::new(|g, copies| {
@@ -631,6 +686,49 @@ fn arrow(from: DVec3, to: DVec3, side: DVec3, out: &mut Vec<(DVec3, DVec3)>) {
 }
 
 /// A light's icon in world space, from its world matrix. Own drawings: rays, arrows and outlines that say what it does.
+/// A light blocker's wireframe: its box, sphere, plane or cylinder, one unit across in its transform's space.
+pub fn blocker_lines(n: &Node, w: &DMat4) -> Vec<(DVec3, DVec3)> {
+    let t = n.ty();
+    let kind = t.attr_index("geometryType").and_then(|i| n.value(i).scalar()).unwrap_or(0.0) as i64;
+    let p = |x: f64, y: f64, z: f64| w.transform_point3(DVec3::new(x, y, z));
+    let mut s = Vec::new();
+    let circle = |s: &mut Vec<(DVec3, DVec3)>, f: &dyn Fn(f64, f64) -> DVec3| {
+        for k in 0..32 {
+            let (a, b) = (k as f64 / 32.0 * std::f64::consts::TAU, (k + 1) as f64 / 32.0 * std::f64::consts::TAU);
+            s.push((f(a.cos() * 0.5, a.sin() * 0.5), f(b.cos() * 0.5, b.sin() * 0.5)));
+        }
+    };
+    match kind {
+        1 => {
+            circle(&mut s, &|a, b| p(a, b, 0.0));
+            circle(&mut s, &|a, b| p(a, 0.0, b));
+            circle(&mut s, &|a, b| p(0.0, a, b));
+        }
+        2 => {
+            for (a, b) in [((-0.5, -0.5), (0.5, -0.5)), ((0.5, -0.5), (0.5, 0.5)), ((0.5, 0.5), (-0.5, 0.5)), ((-0.5, 0.5), (-0.5, -0.5))] {
+                s.push((p(a.0, a.1, 0.0), p(b.0, b.1, 0.0)));
+            }
+        }
+        3 => {
+            circle(&mut s, &|a, b| p(a, 0.5, b));
+            circle(&mut s, &|a, b| p(a, -0.5, b));
+            for (x, z) in [(0.5, 0.0), (-0.5, 0.0), (0.0, 0.5), (0.0, -0.5)] {
+                s.push((p(x, -0.5, z), p(x, 0.5, z)));
+            }
+        }
+        _ => {
+            for a in [-0.5, 0.5] {
+                for b in [-0.5, 0.5] {
+                    s.push((p(-0.5, a, b), p(0.5, a, b)));
+                    s.push((p(a, -0.5, b), p(a, 0.5, b)));
+                    s.push((p(a, b, -0.5), p(a, b, 0.5)));
+                }
+            }
+        }
+    }
+    s
+}
+
 pub fn icon_lines(n: &Node, w: &DMat4) -> Vec<(DVec3, DVec3)> {
     let t = n.ty();
     let idx = |name: &str, d: f64| t.attr_index(name).and_then(|i| n.value(i).scalar()).unwrap_or(d);
@@ -781,6 +879,17 @@ fn harold_icon_lines(n: &Node, w: &DMat4, k: f64, s: &mut Vec<(DVec3, DVec3)>) {
                 arrow(c, c - z * k, x, s);
             }
         },
+        "aiLightPortal" => {
+            // As an area light's quad, two units across in its XY, crossed as a window is, with the arrow the way the
+            // sky's light comes in: down its -Z.
+            let q = [p(-1.0, -1.0, 0.0), p(1.0, -1.0, 0.0), p(1.0, 1.0, 0.0), p(-1.0, 1.0, 0.0)];
+            for i in 0..4 {
+                s.push((q[i], q[(i + 1) % 4]));
+            }
+            s.push((p(-1.0, 0.0, 0.0), p(1.0, 0.0, 0.0)));
+            s.push((p(0.0, -1.0, 0.0), p(0.0, 1.0, 0.0)));
+            arrow(c, c - z * k, x, s);
+        }
         "aiSkyDomeLight" => {
             // The dome lights from every direction and turns with its transform: a sphere round the light, with the
             // rings of latitude that show which way up it is.

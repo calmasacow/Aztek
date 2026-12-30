@@ -445,6 +445,9 @@ struct Doc {
     ref_load: Vec<(String, bool)>,
     /// parent -s -add: the shape and the transform it's also under.
     instances: Vec<(String, String)>,
+    /// Connections from a shape by the path of one of its instances (`|g|pCube7|pCubeShape6.iog` for pCubeShape6 under
+    /// pCube7 too): the index in `instances`, and the connection with the shape's own node as its source.
+    instance_conns: Vec<(usize, Conn)>,
     /// What the file connects to :defaultLightSet.dsm.
     light_set: Vec<String>,
     /// relationship lines: the kind, the object's plug, the light's plug.
@@ -507,6 +510,20 @@ impl Doc {
         None
     }
 
+    /// A path to a shape under one of the transforms a `parent -s -add` line put it under: the index in `instances` and
+    /// the shape's node.
+    fn find_instance(&self, path: &str) -> Option<(usize, usize)> {
+        let (parent, leaf) = path.rsplit_once('|')?;
+        if parent.trim_start_matches(':').is_empty() {
+            return None;
+        }
+        let tr = self.find(parent)?;
+        self.instances.iter().enumerate().find_map(|(k, (shape, under))| {
+            let i = self.find(shape)?;
+            (self.nodes[i].name == leaf && self.find(under) == Some(tr)).then_some((k, i))
+        })
+    }
+
     fn add_node(&mut self, n: MaNode) -> usize {
         let i = self.nodes.len();
         self.by_name.entry(n.name.clone()).or_default().push(i);
@@ -533,7 +550,7 @@ impl Doc {
 
     fn parse(text: &str) -> Doc {
         FILE_UNITS.with(|u| u.set((1.0, std::f64::consts::PI / 180.0)));
-        let mut d = Doc { light_set: Vec::new(), relationships: Vec::new(), nodes: Vec::new(), by_name: HashMap::new(), conns: Vec::new(), index: std::sync::OnceLock::new(), lin: 1.0, ang: std::f64::consts::PI / 180.0, fps: None, drop_frame: false, warnings: Vec::new(), refs: Vec::new(), ref_load: Vec::new(), instances: Vec::new(), ref_conns: Vec::new(), up_z: false, requires: Vec::new(), plugin_versions: HashMap::new(), plugin_data_types: HashMap::new(), file_info: Vec::new(), characters: Vec::new(), libraries: Vec::new() };
+        let mut d = Doc { light_set: Vec::new(), relationships: Vec::new(), nodes: Vec::new(), by_name: HashMap::new(), conns: Vec::new(), index: std::sync::OnceLock::new(), lin: 1.0, ang: std::f64::consts::PI / 180.0, fps: None, drop_frame: false, warnings: Vec::new(), refs: Vec::new(), ref_load: Vec::new(), instances: Vec::new(), instance_conns: Vec::new(), ref_conns: Vec::new(), up_z: false, requires: Vec::new(), plugin_versions: HashMap::new(), plugin_data_types: HashMap::new(), file_info: Vec::new(), characters: Vec::new(), libraries: Vec::new() };
         let mut lex = Lexer::new(text);
         let mut st = Vec::new();
         let mut current: Option<usize> = None;
@@ -673,12 +690,29 @@ impl Doc {
                 None if shading::is_named_default(dn) => d.find_or_default(dn),
                 found => found,
             };
+            let mut instance = None;
             let src = match d.find(sn) {
                 None if shading::is_named_default(sn) => d.find_or_default(sn),
+                None => d.find_instance(sn).map(|(k, i)| {
+                    instance = Some(k);
+                    i
+                }),
                 found => found,
             };
             let (Some(src), Some(dst)) = (src, dst) else { continue };
-            d.conns.push(Conn { src, src_attr: sa.to_string(), dst, dst_attr: da.to_string() });
+            let (sa, da) = if d.from_the_reference() {
+                let (st, dt) = (d.type_of(src), d.type_of(dst));
+                let da = crate::harold::compat::attr_path(&dt, da, true);
+                let sa = crate::harold::compat::attr_path(&st, sa, true);
+                (crate::harold::compat::connection_source(&dt, &da, &sa).into_owned(), da)
+            } else {
+                (sa.to_string(), da.to_string())
+            };
+            let c = Conn { src, src_attr: sa, dst, dst_attr: da };
+            match instance {
+                Some(k) => d.instance_conns.push((k, c)),
+                None => d.conns.push(c),
+            }
         }
         // The script node the reference keeps a Z up scene's axis in.
         if let Some(n) = d.by_name.get("upAxisScriptNode").and_then(|v| v.first()).map(|&i| &d.nodes[i]) {
@@ -846,7 +880,34 @@ impl Doc {
             }
         };
         let Some(node) = node else { return };
+        // A shape's render setting under the short name Aztek wrote before it took the reference's (`aiopaque`).
+        let attr = crate::harold_nodes::shape_short_name_before(&attr).unwrap_or(attr);
+        // The reference's names for this node type's attributes become Harold's before anything looks them up.
+        let attr = if self.from_the_reference() { crate::harold::compat::attr_path(&self.type_of(node), &attr, false) } else { attr };
         self.nodes[node].sets.push(SetAttr { path: parse_path(&attr), lock, values, ty });
+    }
+
+    /// A node's type: the one its createNode gave, or for a settings node the file only names (`:defaultArnoldRenderOptions`)
+    /// the type Harold's node of that name has.
+    fn type_of(&self, i: usize) -> String {
+        let n = &self.nodes[i];
+        if !n.ty.is_empty() {
+            return n.ty.clone();
+        }
+        let name = crate::harold::compat::node_name(n.name.trim_start_matches(':'));
+        crate::harold_nodes::DEFAULT_NODES
+            .iter()
+            .find(|d| d.0 == &*name)
+            .map(|d| d.1)
+            .or_else(|| crate::defaults::type_of(&name))
+            .unwrap_or("")
+            .to_string()
+    }
+
+    /// Whether the file's attribute names are the reference's: any file but one Aztek wrote, whose names are Harold's own
+    /// (its `sc` on a sky dome is the shadow colour).
+    fn from_the_reference(&self) -> bool {
+        !self.file_info.iter().any(|(k, v)| k == "application" && v == "aztek")
     }
 
     fn add_attr(&mut self, st: &[Tok], current: Option<usize>) {
@@ -1493,7 +1554,7 @@ fn scales(n: &MaNode) -> bool {
 }
 
 fn is_plain_node(ty: &str) -> bool {
-    crate::scripted::plugin_of_type(ty).is_some_and(|_| !crate::deform::is_deformer(ty)) || ty == "animLayer" || ty.starts_with("animBlendNode") || ty.starts_with("HIK") || ty == "CustomRigRetargeterNode" || ty == "expression" || ty == crate::script_node::TYPE || (ty != "unitConversion" && crate::utility_nodes::classification(ty).is_some()) || PLAIN_NODES.contains(&ty) || PLAIN_SHAPES.contains(&ty)
+    crate::harold_nodes::is_file_settings_type(ty) || crate::scripted::plugin_of_type(ty).is_some_and(|_| !crate::deform::is_deformer(ty)) || ty == "animLayer" || ty.starts_with("animBlendNode") || ty.starts_with("HIK") || ty == "CustomRigRetargeterNode" || ty == "expression" || ty == crate::script_node::TYPE || (ty != "unitConversion" && crate::utility_nodes::classification(ty).is_some()) || PLAIN_NODES.contains(&ty) || PLAIN_SHAPES.contains(&ty)
 }
 /// Matrices a file connection may read: they are never set, so they are no channels to write.
 const MATRIX_OUTPUTS: &[&str] = &["matrix", "inverseMatrix", "xformMatrix", "worldMatrix", "worldInverseMatrix", "parentMatrix", "parentInverseMatrix"];
@@ -1544,6 +1605,10 @@ fn channels_of(t: &NodeType) -> Vec<&'static str> {
     }
     if t.name == "ProxyUsdGeomCamera" {
         v.extend(["stage", "path"]);
+    }
+    // Harold's light blocker: a locator whose settings the file sets on it.
+    if t.name == crate::lights::BLOCKER {
+        v.extend(["geometryType", "density", "shader", "roundness", "widthEdge", "heightEdge", "ramp", "rampAxis"]);
     }
     if t.is_a("mesh") || t.is_a("nurbsCurve") || t.is_a("nurbsSurface") {
         v.extend(["visibility", "intermediateObject"]);
@@ -2056,6 +2121,8 @@ struct Build<'a> {
     used: Vec<bool>,
     meshes: HashMap<usize, MaMesh>,
     warnings: Vec<String>,
+    /// The mesh made for each of the file's `parent -s -add` lines, in their order.
+    instance_ids: Vec<Option<NodeId>>,
 }
 
 impl Build<'_> {
@@ -2242,6 +2309,8 @@ impl Build<'_> {
             // A deformer's handle shape.
             ty if crate::deform::handle_shape_kind(ty).is_some() => true,
             ty if PLAIN_SHAPES.contains(&ty) || crate::lights::is_light_type(ty) => true,
+            // Harold's light portal and light blocker: locators of their own types.
+            crate::lights::PORTAL | crate::lights::BLOCKER => true,
             "mesh" => !n.truth(&["io", "intermediateObject"]).unwrap_or(false)
                 || self.doc.conns_out(i).any(|c| self.doc.nodes[c.dst].ty == "polyUnite" && matches!(unite_input(c), Some(("inputPoly", _)))),
             // A plug-in's locator (mGearWeightDriver).
@@ -3590,24 +3659,36 @@ impl Build<'_> {
         })
     }
 
-    /// Shapes under a second transform: a mesh of its own there, an instance of the first.
+    /// Shapes under a second transform: a mesh of its own there, an instance of the first. In the reference they are
+    /// one node, so the instance takes the shape's name and its values (render stats, the ai settings), as the instance
+    /// command makes one.
     fn instances(&mut self) {
         for (shape, parent) in &self.doc.instances {
             let g = &mut self.s.graph;
             let found = (g.find(shape).ok().flatten(), g.find(parent).ok().flatten());
             let (Some(src), Some(tr)) = found else {
                 self.warnings.push(format!("instance of {shape} under {parent}: no such object"));
+                self.instance_ids.push(None);
                 continue;
             };
             if !crate::components::is_mesh(g, src) {
                 self.warnings.push(format!("instance of {shape}: only meshes are instanced here"));
+                self.instance_ids.push(None);
                 continue;
             }
-            let name = crate::dag::shape_name(&g.node(tr).unwrap().name().to_string());
+            let name = g.node(src).unwrap().name().to_string();
             let t = types::find("mesh").unwrap();
-            let made = g.create_node(&t, &name, tr, false).map_err(|e| e.to_string()).and_then(|m| crate::instancing::connect_instance(g, src, m).map_err(|e| e.to_string()));
-            if let Err(e) = made {
-                self.warnings.push(format!("instance of {shape}: {e}"));
+            let made = g.create_node(&t, &name, tr, false).map_err(|e| e.to_string()).and_then(|m| {
+                crate::duplicate::copy_values(g, src, m).map_err(|e| e.to_string())?;
+                crate::instancing::connect_instance(g, src, m).map_err(|e| e.to_string())?;
+                Ok(m)
+            });
+            match made {
+                Ok(m) => self.instance_ids.push(Some(m)),
+                Err(e) => {
+                    self.warnings.push(format!("instance of {shape}: {e}"));
+                    self.instance_ids.push(None);
+                }
             }
         }
     }
@@ -3839,6 +3920,11 @@ fn plug_value(def: &AttrDef, comp: i32, values: &[Tok], _factor: f64) -> Option<
     Some(match def.ty {
         _ if comp >= 0 => PlugValue::Float(f0.num()? * factor),
         PlugType::Float => PlugValue::Float(f0.num()? * factor),
+        // An enum the reference keeps as a string (aiAreaLight's ai_translator "quad"): the field of that name.
+        PlugType::Enum if matches!(f0, Tok::Str(_)) => {
+            let Tok::Str(word) = f0 else { return None };
+            PlugValue::Int(def.enum_names.iter().position(|n| n == word)? as i64)
+        }
         PlugType::Int | PlugType::Enum => PlugValue::Int(f0.num()? as i64),
         PlugType::Bool => PlugValue::Bool(f0.truth()?),
         PlugType::Vec3 => {
@@ -3970,7 +4056,7 @@ fn build(s: &mut Session, doc: &Doc, import: bool) -> Vec<String> {
             meshes.insert(i, MaMesh::from_node(n));
         }
     }
-    let mut b = Build { s, doc, ids: vec![None; count], used: vec![false; count], meshes, warnings: doc.warnings.clone(), deformers: Vec::new(), post_edits: Vec::new() };
+    let mut b = Build { s, doc, ids: vec![None; count], used: vec![false; count], meshes, warnings: doc.warnings.clone(), deformers: Vec::new(), post_edits: Vec::new(), instance_ids: Vec::new() };
 
     // Cameras are skipped with the transforms that exist only to hold them.
     for i in 0..count {
@@ -4005,7 +4091,8 @@ fn build(s: &mut Session, doc: &Doc, import: bool) -> Vec<String> {
     for i in 0..count {
         // The reference's own configuration scripts stay out: their content is read above and their MEL is for its interface.
         // The up axis script node is run as the file is read and written again on save.
-        if is_plain_node(&doc.nodes[i].ty) && !matches!(doc.nodes[i].name.as_str(), "sceneConfigurationScriptNode" | "uiConfigurationScriptNode" | "upAxisScriptNode") {
+        // The renderer's default driver and filter were read with the other defaults, in create_shading_groups.
+        if is_plain_node(&doc.nodes[i].ty) && !matches!(doc.nodes[i].name.as_str(), "sceneConfigurationScriptNode" | "uiConfigurationScriptNode" | "upAxisScriptNode") && !crate::shading::is_default_node(&doc.nodes[i].name) {
             b.create_plain(i);
         }
         if scales(&doc.nodes[i]) {
@@ -4188,6 +4275,24 @@ fn build(s: &mut Session, doc: &Doc, import: bool) -> Vec<String> {
                 let _ = b.s.graph.connect(&out, &fk, true);
                 b.s.graph.disconnect(&rotate);
             }
+        }
+    }
+    // Attribute aliases a node holds (`.aal`): `exposure` for a light's aiExposure. Blend shapes read theirs above.
+    for (i, n) in doc.nodes.iter().enumerate() {
+        let Some(id) = b.ids[i] else { continue };
+        let Some(set) = n.set_of(&["aal", "attributeAliasList"]) else { continue };
+        let words: Vec<&str> = set.values.iter().filter_map(|t| if let Tok::Str(x) = t { Some(x.as_str()) } else { None }).collect();
+        for pair in words.chunks_exact(2) {
+            let Some(node) = b.s.graph.node(id) else { break };
+            let ty = node.ty();
+            // Kept by the attribute's long name, as aliasAttr keeps it; an alias that is an attribute itself is passed over.
+            let (plain, rest) = pair[1].find(['[', '.']).map_or((pair[1], ""), |k| pair[1].split_at(k));
+            let Some(a) = ty.attr_index(plain) else { continue };
+            if ty.attr_index(pair[0]).is_some() || node.aliases().contains_key(pair[0]) {
+                continue;
+            }
+            let target = format!("{}{rest}", ty.attrs[a].name);
+            b.s.graph.set_alias(id, pair[0], Some(target));
         }
     }
     b.read_characters(&doc.characters, fps);
@@ -4730,6 +4835,8 @@ struct Writer<'a> {
     out: String,
     /// Connections, sorted when written.
     conns: Vec<String>,
+    /// Connections whose order is their meaning (a list filled by -na), written after the sorted ones as they came.
+    ordered_conns: Vec<String>,
     /// Lines with -na, written after the others.
     shading: Vec<String>,
     warnings: Vec<String>,
@@ -5936,6 +6043,8 @@ impl Writer<'_> {
 
     fn write_connections(&mut self) {
         let list = self.s.graph.connections();
+        // The render options' AOVs and imagers: (list, slot, node), written after the loop.
+        let mut listed: Vec<(&'static str, i32, String)> = Vec::new();
         for (dst, src) in list {
             let g = &self.s.graph;
             let (Some(dn), Some(sn)) = (g.node(dst.node), g.node(src.node)) else { continue };
@@ -5960,6 +6069,17 @@ impl Writer<'_> {
             }
             if !self.keep.contains(&dst.node) || !self.keep.contains(&src.node) {
                 continue;
+            }
+            if dn.ty().name == "aiOptions" && dst.element >= 0 {
+                let list = match g.attr(&dst).name.as_str() {
+                    "aovList" => Some("aovs"),
+                    "imagers" => Some("imagers"),
+                    _ => None,
+                };
+                if let Some(list) = list {
+                    listed.push((list, dst.element, g.path(src.node)));
+                    continue;
+                }
             }
             if dn.ty().name == "transferFalloff" && sn.ty().name == "componentFalloff" && dst.element == 0
                 && src.element < 0 && g.attr(&dst).name == "weightFunction" && g.attr(&src).name == "outputWeightFunction"
@@ -6048,8 +6168,8 @@ impl Writer<'_> {
             if plain(dt) || plain(st) {
                 // By full attribute name. The reference's matrix outputs are arrays: worldMatrix[0].
                 let name = |p: &PlugRef| {
-                    // A plug-in's node by its short names, as the reference writes them.
-                    if g.node(p.node).is_some_and(|n| !n.ty().owner.is_empty()) {
+                    // A plug-in's node, and the render settings nodes, by their short names, as the reference writes them.
+                    if g.node(p.node).is_some_and(|n| !n.ty().owner.is_empty() || crate::harold_nodes::is_file_settings_type(&n.ty().name)) {
                         return shading::short_plug(g, p);
                     }
                     let text = g.plug_name(p);
@@ -6089,6 +6209,14 @@ impl Writer<'_> {
             let (Some(from), Some(to)) = (from, to) else { continue };
             let (a, b) = (g.path(src.node), g.path(dst.node));
             self.conn(&format!("{a}.{from}"), &format!("{b}.{to}"));
+        }
+        // As the reference writes them: each AOV's and imager's message added to its list in slot order, so the slots
+        // come back the same.
+        listed.sort();
+        if let Some(options) = crate::harold_nodes::DEFAULT_NODES.iter().find(|d| d.1 == "aiOptions").map(|d| d.0) {
+            for (list, _, node) in listed {
+                self.ordered_conns.push(format!("connectAttr {} {} -na;", quoted(&format!("{node}.msg")), quoted(&format!(":{options}.{list}"))));
+            }
         }
     }
 }
@@ -6262,7 +6390,7 @@ pub fn write_text(s: &mut Session, file_name: &str, only: Option<&[NodeId]>) -> 
     });
     let used: HashSet<String> = g.nodes().iter().filter_map(|&id| g.node(id).map(|n| n.name().to_string())).collect();
     let roots = g.roots().to_vec();
-    let mut w = Writer { s, out: String::new(), conns: Vec::new(), shading: Vec::new(), warnings: Vec::new(), used, keep, pending: Vec::new(), solvers: HashSet::new(), chain_written: HashSet::new(), history_written: HashSet::new(), needs_links: Vec::new(), links_text: String::new(), char_driven: HashMap::new(), char_channels: HashMap::new() };
+    let mut w = Writer { s, out: String::new(), conns: Vec::new(), ordered_conns: Vec::new(), shading: Vec::new(), warnings: Vec::new(), used, keep, pending: Vec::new(), solvers: HashSet::new(), chain_written: HashSet::new(), history_written: HashSet::new(), needs_links: Vec::new(), links_text: String::new(), char_driven: HashMap::new(), char_channels: HashMap::new() };
     w.plan_characters();
 
     let fps = anim::fps();
@@ -6450,6 +6578,7 @@ pub fn write_text(s: &mut Session, file_name: &str, only: Option<&[NodeId]>) -> 
     let mut lines = std::mem::take(&mut w.conns);
     lines.sort();
     lines.dedup();
+    lines.extend(std::mem::take(&mut w.ordered_conns));
     for l in lines {
         let _ = writeln!(w.out, "{l}");
     }
@@ -6814,6 +6943,7 @@ pub fn open_scene(s: &mut Session, path: &str) -> Result<Vec<String>, String> {
     s.scene_type = Some(if binary.is_some() { Format::Mb } else { Format::Ma });
     crate::shading::rewrite_texture_paths(s);
     crate::shading::scene_was_read(s);
+    crate::harold::commands::scene_opened(s);
     warnings.extend(crate::xjen::collections::scene_opened(s));
     s.mark_saved();
     Ok(warnings)

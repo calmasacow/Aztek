@@ -5,3 +5,6 @@
 # takes the same version as everything else.
 PYTHON_VERSION=3.13
 QT_VERSION=6.8.3
+# Intel Open Image Denoise, the release build Harold's denoiser imager loads (tools/oidn/fetch-oidn.sh). 2.5's Linux
+# libraries need glibc 2.27, so Rocky 8 takes it too.
+OIDN_VERSION=2.5.1

@@ -97,6 +97,7 @@ protected:
         refresh_cameras();
         refresh_path();
         refresh_atmosphere();
+        refresh_background();
         refresh_aovs();
     }
 
@@ -402,6 +403,28 @@ private:
         arow->addWidget(cut);
         f->addRow("Atmosphere", arow);
 
+        background_ = new QLabel(body);
+        auto* bmake = new QPushButton("Create", body);
+        bmake->setToolTip("A new sky, made the render's background");
+        connect(bmake, &QPushButton::clicked, this, [] { create_background(); });
+        auto* bpick = new QPushButton("Select", body);
+        connect(bpick, &QPushButton::clicked, this, [this] {
+            QString n = background_node();
+            if (!n.isEmpty()) exec("select", one(n));
+        });
+        auto* bcut = new QPushButton("Break", body);
+        bcut->setToolTip("Stop using this background; the node stays");
+        connect(bcut, &QPushButton::clicked, this, [this] {
+            QString n = background_node();
+            if (!n.isEmpty()) exec("disconnectAttr", QJsonObject{{"args", QJsonArray{n + ".outColor", QString(kOpt) + ".background"}}});
+        });
+        auto* brow = new QHBoxLayout();
+        brow->addWidget(background_, 1);
+        brow->addWidget(bmake);
+        brow->addWidget(bpick);
+        brow->addWidget(bcut);
+        f->addRow("Background (Legacy)", brow);
+
         f = frame(v, body, "Motion Blur", false);
         tick(f, "Enable", o + ".motion_blur_enable");
         tick(f, "Deformation", o + ".mb_object_deform_enable");
@@ -439,8 +462,11 @@ private:
                     I{"Ignore motion blur", "ignoreMotionBlur"}, I{"Ignore depth of field", "ignoreDof"}, I{"Ignore SSS", "ignoreSss"}, I{"Ignore smoothing", "ignoreSmoothing"}})
             tick(f, i.label, o + "." + i.attr);
 
-        f = frame(v, body, "Denoiser", false);
-        tick(f, "Denoise the beauty", o + ".denoiseBeauty");
+        // The imagers run on the beauty, top first: the denoiser is one of them.
+        f = frame(v, body, "Imagers", true);
+        auto* stack = make_imager_stack(body);
+        stack->setMinimumHeight(360);
+        f->addRow(stack);
         v->addStretch(1);
         return body;
     }
@@ -476,7 +502,12 @@ private:
             for (QListWidgetItem* it : available_->selectedItems()) {
                 QString name = it->text();
                 QString node = exec("createNode", QJsonObject{{"args", QJsonArray{"aiAOV"}}, {"name", "aiAOV_" + name}}).toString();
-                if (!node.isEmpty()) set(node + ".name", name);
+                if (node.isEmpty()) continue;
+                set(node + ".name", name);
+                // As the reference makes an AOV: in the options' list, written through the default driver and filter.
+                exec("connectAttr", QJsonObject{{"args", QJsonArray{node + ".message", QString(kOpt) + ".aovList"}}, {"nextAvailable", true}});
+                exec("connectAttr", QJsonObject{{"args", QJsonArray{QString(kDriver) + ".message", node + ".outputs[0].driver"}}});
+                exec("connectAttr", QJsonObject{{"args", QJsonArray{QString(kFilter) + ".message", node + ".outputs[0].filter"}}});
             }
         };
         auto deactivate = [this] {
@@ -545,6 +576,16 @@ private:
         atmosphere_->setText(n.isEmpty() ? QString("(none)") : n);
     }
 
+    QString background_node() const {
+        QJsonArray c = ask("listConnections", QJsonObject{{"args", QJsonArray{QString(kOpt) + ".background"}}, {"source", true}, {"destination", false}}).toArray();
+        return c.isEmpty() ? QString() : c.at(0).toString();
+    }
+
+    void refresh_background() {
+        QString n = background_node();
+        background_->setText(n.isEmpty() ? QString("(none)") : n);
+    }
+
     void refresh_aovs() {
         loading_ = true;
         QSet<QString> on;
@@ -585,6 +626,7 @@ private:
     QLabel* counts_ = nullptr;
     QSpinBox *aa_ = nullptr, *diffuse_ = nullptr, *specular_ = nullptr, *transmission_ = nullptr, *sss_ = nullptr, *volume_ = nullptr;
     QLabel* atmosphere_ = nullptr;
+    QLabel* background_ = nullptr;
     QListWidget* available_ = nullptr;
     QListWidget* active_ = nullptr;
 };

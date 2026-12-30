@@ -281,6 +281,21 @@ impl Image {
         Image { levels, srgb, to_render: None, has_alpha, width, height, source_depth, bytes }
     }
 
+    /// A new image of `out_w` by `out_h` texels, each looked up in this one at `map(uv)`: both in UV with V up. The
+    /// result is in the rendering space already, kept as floats.
+    pub fn resampled(&self, out_w: u32, out_h: u32, map: impl Fn(Vec2) -> Vec2) -> Image {
+        let mut px = Vec::with_capacity((out_w * out_h) as usize);
+        for y in 0..out_h {
+            for x in 0..out_w {
+                // Rows go down, V goes up.
+                let uv = Vec2::new((x as f32 + 0.5) / out_w as f32, 1.0 - (y as f32 + 0.5) / out_h as f32);
+                px.push(self.sample(map(uv), 0.0).to_array());
+            }
+        }
+        let level = Level { w: out_w, h: out_h, texels: Texels::F32(px), source_depth: self.source_depth };
+        Image::from_level(level, false, self.has_alpha, None)
+    }
+
     /// Filtered lookup: `width` is the footprint in UV units, picking the level.
     pub fn sample(&self, uv: Vec2, width: f32) -> Vec4 {
         let size = self.width.max(self.height) as f32;

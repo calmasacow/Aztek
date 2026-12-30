@@ -142,6 +142,45 @@ connectAttr "pieceShape.wm" "polyBevel1.mp";
     assert!(out.contains("connectAttr \"polyBevel1.out\" \"pieceShape.i\";"), "{out}");
 }
 
+/// A chain with the reference's deleteComponent in it, as a sculpted mesh is often cleaned up (close its holes,
+/// delete one cap, close again, reduce, soften): every step is made as history, the deletion as polyDelFacet, so the
+/// mesh is the reduced one and not the one before the chain.
+#[test]
+fn a_deletion_in_a_files_chain_keeps_the_rest_of_it() {
+    let text = r#"//Maya ASCII 2026 scene
+requires maya "2026";
+currentUnit -l centimeter -a degree -t film;
+createNode transform -n "ball";
+createNode mesh -n "ballShape" -p "ball";
+	setAttr -k off ".v";
+createNode polySphere -n "polySphere1";
+createNode deleteComponent -n "deleteComponent1";
+	setAttr ".dc" -type "componentList" 1 "f[0]";
+createNode polyCloseBorder -n "polyCloseBorder1";
+	setAttr ".ics" -type "componentList" 1 "e[*]";
+createNode polyReduce -n "polyReduce1";
+	setAttr ".ics" -type "componentList" 1 "f[*]";
+	setAttr ".ver" 1;
+	setAttr ".p" 75;
+createNode polySoftEdge -n "polySoftEdge1";
+	setAttr ".ics" -type "componentList" 1 "e[*]";
+	setAttr ".a" 180;
+connectAttr "polySphere1.out" "deleteComponent1.ig";
+connectAttr "deleteComponent1.og" "polyCloseBorder1.ip";
+connectAttr "polyCloseBorder1.out" "polyReduce1.ip";
+connectAttr "polyReduce1.out" "polySoftEdge1.ip";
+connectAttr "polySoftEdge1.out" "ballShape.i";
+"#;
+    let mut s = Session::new();
+    let warnings = read_text(&mut s, text, false);
+    assert!(!warnings.iter().any(|w| w.contains("no stored geometry") || w.contains("not represented")), "{warnings:?}");
+    assert_eq!(history_types(&mut s, "ball"), ["polySoftEdge", "polyReduce", "polyCloseBorder", "polyDelFacet", "polySphere"]);
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["deleteComponent1.ics"]})), json!("f[0]"));
+    // The sphere's 760 triangles (one face taken, its hole closed) reduced by three quarters.
+    let faces = run(&mut s, "meshInfo", json!({"args": ["ball"]}))["faces"].as_i64().unwrap();
+    assert!((120..260).contains(&faces), "{faces}");
+}
+
 #[test]
 fn history_under_a_skin_feeds_the_original() {
     let mut s = Session::new();

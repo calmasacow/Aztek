@@ -189,12 +189,9 @@ impl MatBuilder<'_, '_> {
         s.thin_walled = get_b(nb.g, id, if snake { "thin_walled" } else { "thinWalled" }, false);
         s.normal = nb.normal_mod(id, "normalCamera");
         s.coat_normal = nb.normal_mod(id, if snake { "coat_normal" } else { "coatNormal" });
-        if snake {
-            s.caustics = get_b(nb.g, id, "caustics", false);
-            s.internal_reflections = get_b(nb.g, id, "internal_reflections", true);
-            s.indirect_diffuse = get_f(nb.g, id, "indirect_diffuse", 1.0) as f32;
-            s.indirect_specular = get_f(nb.g, id, "indirect_specular", 1.0) as f32;
-        }
+        // aiStandardSurface's own settings; standardSurface has them under the reference's renderer's `ai` names.
+        let n = |snake_name: &'static str, ai: &'static str| if snake { snake_name } else { ai };
+        ai_settings(nb.g, id, &mut s, [n("dielectric_priority", "aiDielectricPriority"), n("caustics", "aiCaustics"), n("internal_reflections", "aiInternalReflections"), n("exit_to_background", "aiExitToBackground"), n("indirect_diffuse", "aiIndirectDiffuse"), n("indirect_specular", "aiIndirectSpecular")]);
         if get_f(nb.g, id, if snake { "transmission_dispersion" } else { "transmissionDispersion" }, 0.0) > 0.0 {
             let n = nb.g.node(id).map(|n| n.name().to_string()).unwrap_or_default();
             nb.warn(format!("{n}: transmission dispersion not honoured"));
@@ -281,7 +278,7 @@ impl MatBuilder<'_, '_> {
     }
 
     /// OpenPBR's layers as the standard surface Harold renders: the base, specular, coat, fuzz as sheen, transmission,
-    /// subsurface, thin film, emission and opacity. Coat darkening and the OpenPBR-only dispersion controls have no
+    /// subsurface, thin film, emission, opacity, and the bump of the whole and of the coat. Coat darkening and the OpenPBR-only dispersion controls have no
     /// standard-surface counterpart and are left out.
     fn openpbr(&mut self, id: NodeId) -> Standard {
         let i = |me: &mut Self, a: &str| me.nb.input(id, a);
@@ -302,9 +299,10 @@ impl MatBuilder<'_, '_> {
         s.transmission_scatter_anisotropy = i(self, "transmissionScatterAnisotropy");
         s.subsurface = i(self, "subsurfaceWeight");
         s.subsurface_color = i(self, "subsurfaceColor");
-        // The source's float subsurfaceRadius is not read here; the translated standard surface uses the
-        // subsurfaceRadiusScale colour as its radius. The bake table still exposes both source attributes.
+        // OpenPBR's mean free path is the float subsurfaceRadius times the subsurfaceRadiusScale colour: the standard
+        // surface's scale and radius.
         s.subsurface_radius = i(self, "subsurfaceRadiusScale");
+        s.subsurface_scale = i(self, "subsurfaceRadius");
         s.subsurface_anisotropy = i(self, "subsurfaceScatterAnisotropy");
         s.sheen = i(self, "fuzzWeight");
         s.sheen_color = i(self, "fuzzColor");
@@ -318,9 +316,14 @@ impl MatBuilder<'_, '_> {
         s.emission_color = i(self, "emissionColor");
         s.opacity = i(self, "geometryOpacity");
         s.thin_walled = get_b(self.nb.g, id, "geometryThinWalled", false);
+        // Bump and normal maps, through a bump2d or a normal map node, as the standard surface takes them.
+        s.normal = self.nb.normal_mod(id, "normalCamera");
+        s.coat_normal = self.nb.normal_mod(id, "geometryCoatNormal");
         let film = get_f(self.nb.g, id, "thinFilmWeight", 0.0);
         s.thin_film_thickness = if film > 0.0 { i(self, "thinFilmThickness") } else { Input::c(0.0) };
         s.thin_film_ior = i(self, "thinFilmIOR");
+        // The reference's renderer's settings on this node.
+        ai_settings(self.nb.g, id, &mut s, ["aiDielectricPriority", "aiCaustics", "aiInternalReflections", "aiExitToBackground", "aiIndirectDiffuse", "aiIndirectSpecular"]);
         s
     }
 
@@ -457,6 +460,17 @@ impl MatBuilder<'_, '_> {
             }
         }
     }
+}
+
+/// The per-material ray settings, by the attribute names the node has them under: dielectric priority, caustics,
+/// internal reflections, exit to background, indirect diffuse and indirect specular.
+fn ai_settings(g: &mut crate::graph::Graph, id: NodeId, s: &mut Standard, names: [&str; 6]) {
+    s.dielectric_priority = get_f(g, id, names[0], 0.0).max(0.0) as u32;
+    s.caustics = get_b(g, id, names[1], false);
+    s.internal_reflections = get_b(g, id, names[2], true);
+    s.exit_to_background = get_b(g, id, names[3], false);
+    s.indirect_diffuse = get_f(g, id, names[4], 1.0).max(0.0) as f32;
+    s.indirect_specular = get_f(g, id, names[5], 1.0).max(0.0) as f32;
 }
 
 /// The 37 openPBRSurface attributes, in the names the source node uses.

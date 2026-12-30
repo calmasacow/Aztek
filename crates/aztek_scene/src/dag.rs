@@ -26,6 +26,8 @@ pub fn transform_stem(shape_type: &str) -> &str {
         "aiAreaLight" => "haroldAreaLight",
         "aiMeshLight" => "haroldMeshLight",
         "aiPhotometricLight" => "haroldPhotometricLight",
+        "aiLightPortal" => "haroldLightPortal",
+        "aiLightBlocker" => "haroldLightBlocker",
         other => other,
     }
 }

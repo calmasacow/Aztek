@@ -86,6 +86,17 @@ if (Test-Path "$dist\aztekpy.exe") {
     if ($LASTEXITCODE -ne 0) { Write-Warning "pip was not added to the bundled Python" }
     $global:LASTEXITCODE = 0
 }
+# Open Image Denoise for the denoiser imager, loaded at run time from beside the exe. The SYCL module (Intel GPUs) and
+# its runtime are left out: there the library runs on the CPU.
+$oidn = & "$PSScriptRoot\tools\oidn\fetch-oidn.ps1" (Join-Path $cache "oidn")
+foreach ($f in "OpenImageDenoise.dll", "OpenImageDenoise_core.dll", "OpenImageDenoise_device_cpu.dll",
+               "OpenImageDenoise_device_cuda.dll", "OpenImageDenoise_device_hip.dll", "tbb12.dll", "tbbbind.dll") {
+    Copy-Item (Join-Path $oidn "bin\$f") $dist -Force
+}
+New-Item -ItemType Directory -Force "$dist\oidn" | Out-Null
+foreach ($f in "LICENSE.txt", "third-party-programs.txt", "third-party-programs-oneTBB.txt") {
+    Copy-Item (Join-Path $oidn "doc\$f") "$dist\oidn" -Force
+}
 if (Test-Path examples) { Copy-Item examples "$dist\examples" -Recurse -Force }
 Write-Host "Built $dist\aztek.exe"
 

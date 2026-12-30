@@ -15616,7 +15616,7 @@ Write the scene to a USD file: usda, usdc, usdz or usd by the file's extension. 
 | `includeEmptyTransforms` | `iet` | Keep transforms with nothing below them (on). |
 | `preserveUVSetNames` | `puv` | Keep UV set names rather than st1, st2 (off). |
 | `defaultMeshScheme` | `dms` | Subdivision scheme of meshes that say nothing: catmullClark, loop, bilinear or none. |
-| `materialsScopeName` | `msn` | The scope materials go under (Looks). |
+| `materialsScopeName` | `msn` | The scope materials go under (Looks, or Materials with haroldUsd). |
 | `rootPrim` | `rpm` | A prim everything is written under. |
 | `parentScope` | `psc` | Older name of rootPrim. |
 | `rootPrimType` | `rpt` | Scope or Xform. |
@@ -15628,7 +15628,7 @@ Write the scene to a USD file: usda, usdc, usdz or usd by the file's extension. 
 | `extraFrame` | `exf` | Further frames to sample. |
 | `exportRelativeTextures` | `rtx` | automatic, relative or absolute. |
 | `filterTypes` | `ft` | Node types to leave out. |
-| `excludeExportTypes` | `eet` | Meshes or Cameras: families to leave out. |
+| `excludeExportTypes` | `eet` | Meshes, Cameras or Lights: families to leave out. |
 | `remapUVSetsTo` | `ruv` | Pairs of a UV set and the primvar name it is written as. |
 | `customLayerData` | `cld` | Triples of key, value and type for the layer's customLayerData. |
 | `metersPerUnit` | `mpu` | metersPerUnit written; 0.01 by default. |
@@ -15637,6 +15637,7 @@ Write the scene to a USD file: usda, usdc, usdz or usd by the file's extension. 
 | `exportStagesAsRefs` | `sar` | Proxy shapes as references to their files (on). |
 | `exportStagesAsPayloads` | `sap` | Aztek's: proxy shapes as payloads rather than references (off). |
 | `flatten` | `flt` | Aztek's: the stage written composed into one layer, references and payloads resolved into it (off). |
+| `haroldUsd` | `hud` | Aztek's: convert Harold to the reference renderer's USD: lights as UsdLux prims with its API schemas (off). |
 | `melPerFrameCallback` | `mfc` | Accepted, not run. |
 | `melPostCallback` | `mpc` | MEL run when the export is done. |
 | `verbose` | `v` | Accepted. |
@@ -24726,6 +24727,7 @@ Arguments: editor
 | `nbImages` | `nim` | How many images are kept. |
 | `exposure` | `exp` | Display exposure, stops. |
 | `gamma` | `ga` | Display gamma. |
+| `colorManage` | `cme` | Show the image through the scene's view transform (on), or its values as they are. |
 | `currentCamera` | `crc` | The camera rendered through. |
 
 ## renderer

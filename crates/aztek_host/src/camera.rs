@@ -54,11 +54,14 @@ pub struct Camera {
     /// The camera node's 2D pan and zoom when it has panZoomEnabled: horizontal and vertical pan in inches of film
     /// back, the zoom, and the horizontal film aperture in inches the pans are measured against.
     pub pan_zoom: Option<[f64; 4]>,
+    /// The camera node's overscan: how much more than its lens the view shows about the same centre, 1 for none. A
+    /// view's only; renders keep to the lens.
+    pub overscan: f64,
 }
 
 impl Camera {
     pub fn new(kind: CamKind) -> Camera {
-        let mut c = Camera { kind, coi: DVec3::ZERO, yaw: 0.0, pitch: 0.0, distance: 1000.0, hfov: 54.43, ortho_width: 30.0, orthographic: kind != CamKind::Persp, roll: 0.0, pan_zoom: None };
+        let mut c = Camera { kind, coi: DVec3::ZERO, yaw: 0.0, pitch: 0.0, distance: 1000.0, hfov: 54.43, ortho_width: 30.0, orthographic: kind != CamKind::Persp, roll: 0.0, pan_zoom: None, overscan: 1.0 };
         match kind {
             CamKind::Persp => c.look_from(to_world(DVec3::new(28.0, 21.0, 28.0))),
             CamKind::Top => {
@@ -124,13 +127,13 @@ impl Camera {
     }
 
     pub fn vfov(&self, aspect: f64) -> f64 {
-        2.0 * ((self.hfov.to_radians() * 0.5).tan() / aspect.max(1e-6)).atan()
+        2.0 * ((self.hfov.to_radians() * 0.5).tan() * self.overscan.max(1e-3) / aspect.max(1e-6)).atan()
     }
 
     /// Reversed depth, y down to match Vulkan and screen pixels.
     pub fn proj(&self, aspect: f64) -> DMat4 {
         let mut p = if self.ortho() {
-            let hw = self.ortho_width * 0.5;
+            let hw = self.ortho_width * self.overscan.max(1e-3) * 0.5;
             let hh = hw / aspect.max(1e-6);
             // far then near: depth runs 1 at the eye to 0 far away.
             DMat4::orthographic_rh(-hw, hw, -hh, hh, self.ortho_far(), 0.0)

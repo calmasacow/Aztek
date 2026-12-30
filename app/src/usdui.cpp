@@ -168,6 +168,7 @@ OptionsPanel usd_export_panel(QWidget* parent) {
     // Aztek's, which the reference doesn't have.
     d.check("Proxy Shapes as Payloads", "exportStagesAsPayloads", false);
     d.check("Flatten", "flatten", false);
+    d.check("Convert Harold to the Reference Renderer's USD", "haroldUsd", false);
     d.choice("Subdivision Scheme", "defaultMeshScheme", {"catmullClark", "loop", "bilinear", "none"});
     d.text("Root Prim", "rootPrim");
     d.text("Materials Scope", "materialsScopeName");

@@ -60,8 +60,8 @@ fn default_material_has_a_hypershade_swatch() {
     assert_eq!((swatch.width, swatch.height, swatch.rgba.len()), (32, 32, 32 * 32 * 4));
 }
 
-/// A plane under a point light with no decay, seen from above: lambert1's diffuse times colour (0.8 x 0.5) times the
-/// light, as the viewport lights it.
+/// A plane under a point light 2 above, seen from above: lambert1's diffuse times colour (0.8 x 0.5) in physical units
+/// by default, as the reference's renderer lights it, and as the viewport does with physical lights off.
 #[test]
 fn lambert_under_a_point_light() {
     let mut s = scene();
@@ -70,11 +70,18 @@ fn lambert_under_a_point_light() {
     small(&mut s, 2);
     set(&mut s, "topShape.orthographicWidth", json!(0.2));
     set(&mut s, "defaultHaroldRenderOptions.GIDiffuseDepth", json!(0));
+    // Physical units by default, as the reference's renderer: albedo over pi, times the intensity over the distance
+    // squared.
     let (film, _) = render(&mut s, "top");
     let c = centre(&film);
-    let expect = 0.8 * 0.5 * 1.0;
+    let expect = 0.8 * 0.5 / std::f32::consts::PI / 4.0;
     assert!((c.x - expect).abs() / expect < 0.03, "{} vs {expect}", c.x);
     assert!((c.w - 1.0).abs() < 1e-4, "covered: alpha {}", c.w);
+    // With physical lights off, as the viewport: the default point light doesn't decay and there is no pi.
+    set(&mut s, "defaultHaroldRenderOptions.physicalLights", json!(false));
+    let (film, _) = render(&mut s, "top");
+    let expect = 0.8 * 0.5;
+    assert!((centre(&film).x - expect).abs() / expect < 0.03, "{} vs {expect}", centre(&film).x);
 }
 
 /// Exposure doubles light per stop; the light's colour tints.
@@ -409,12 +416,20 @@ fn open_pbr_translates_to_the_standard_surface() {
     let (film, warnings) = render(&mut s, "top");
     assert!(!warnings.iter().any(|w| w.contains("default material")), "{warnings:?}");
     let c = centre(&film);
-    assert!((c.y - 1.0).abs() < 0.05 && c.x.abs() < 0.02 && c.z.abs() < 0.02, "green: {c}");
+    // Physical units: white over pi, from a point light 2 above.
+    let green = 1.0 / std::f32::consts::PI / 4.0;
+    assert!((c.y - green).abs() / green < 0.05 && c.x.abs() < 0.002 && c.z.abs() < 0.002, "green: {c}");
 }
 
 fn translated(s: &mut Session) -> aztek_render::scene::Scene {
     let mut tr = Translator::default();
     harold::translate(s, &mut tr, &Request::default()).unwrap().0
+}
+
+/// A file's mesh written without points renders nothing: a sphere in its shading group stands in for it.
+fn shade_a_sphere(s: &mut Session, sg: &str) {
+    let sphere = run(s, "polySphere", json!({}))[0].as_str().unwrap().to_string();
+    run(s, "sets", json!({"args": [sphere], "edit": true, "forceElement": sg}));
 }
 
 fn material_index(scene: &aztek_render::scene::Scene, name: &str) -> usize {
@@ -455,6 +470,71 @@ fn open_pbr_exposes_all_source_attributes() {
     assert!(matches!(a("coatDarkening").input, Input::Const(v) if (v.x - 0.3).abs() < 1e-6));
     assert!(matches!(a("subsurfaceRadius").input, Input::Const(v) if (v.x - 2.0).abs() < 1e-6));
     assert!(matches!(a("transmissionDispersionAbbeNumber").input, Input::Const(v) if (v.x - 25.0).abs() < 1e-6));
+}
+
+/// OpenPBR's Bump Mapping as the reference's: a texture made on its normalCamera goes in through a new bump2d, its
+/// alpha from luminance, and Harold bumps the surface by it; the coat's own normal is read the same way.
+#[test]
+fn open_pbr_takes_a_bump_through_a_bump2d() {
+    use aztek_render::shader::{Material, NormalMod};
+    let mut s = scene();
+    let ball = run(&mut s, "polySphere", json!({}))[0].as_str().unwrap().to_string();
+    let m = run(&mut s, "shadingNode", json!({"args": ["openPBRSurface"], "asShader": true})).as_str().unwrap().to_string();
+    assign(&mut s, &ball, &m);
+    // The reference's names and defaults.
+    assert_eq!(run(&mut s, "getAttr", json!({"args": [format!("{m}.n")]})), json!([1.0, 1.0, 1.0]));
+    assert_eq!(run(&mut s, "getAttr", json!({"args": [format!("{m}.gctn")]})), json!([0.0, 0.0, 0.0]));
+    let tex = run(&mut s, "shadingNode", json!({"args": ["noise"], "asTexture": true})).as_str().unwrap().to_string();
+    run(&mut s, "defaultNavigation", json!({"connectToExisting": true, "source": tex, "destination": format!("{m}.normalCamera")}));
+    assert_eq!(run(&mut s, "listConnections", json!({"args": [format!("{m}.normalCamera")], "plugs": true})), json!(["bump2d1.outNormal"]));
+    assert_eq!(run(&mut s, "listConnections", json!({"args": ["bump2d1.bumpValue"], "plugs": true})), json!([format!("{tex}.outAlpha")]));
+    // One undo takes the bump2d and both connections away.
+    assert!(s.undo());
+    assert_eq!(run(&mut s, "objExists", json!({"args": ["bump2d1"]})), json!(false));
+    assert!(s.redo());
+
+    // A bump or normal map node goes straight in.
+    let coat = run(&mut s, "shadingNode", json!({"args": ["bump2d"], "asUtility": true})).as_str().unwrap().to_string();
+    run(&mut s, "defaultNavigation", json!({"connectToExisting": true, "source": coat, "destination": format!("{m}.geometryCoatNormal")}));
+    assert_eq!(run(&mut s, "listConnections", json!({"args": [format!("{m}.geometryCoatNormal")], "plugs": true})), json!([format!("{coat}.outNormal")]));
+
+    set(&mut s, "bump2d1.bumpDepth", json!(0.5));
+    let scene = translated(&mut s);
+    let Material::Standard(st) = &scene.materials[material_index(&scene, &m)] else { panic!("not a standard surface") };
+    assert!(matches!(st.normal, NormalMod::Bump { .. }), "{:?}", st.normal);
+    assert!(matches!(st.coat_normal, NormalMod::Bump { .. }), "{:?}", st.coat_normal);
+}
+
+/// OpenPBR's subsurface mean free path is subsurfaceRadius times subsurfaceRadiusScale, and a thick object with a
+/// short one comes out its subsurface colour: an orange sphere of radius 1 with a path of 0.1 is orange, the blue it
+/// has none of stays out, as the reference's renderer gives it (0.55, 0.26, 0.0003 at the centre).
+#[test]
+fn open_pbr_subsurface_uses_its_radius_and_keeps_its_colour() {
+    use aztek_render::shader::{Input, Material};
+    let mut s = scene();
+    let ball = run(&mut s, "polySphere", json!({"radius": 1.0, "subdivisionsX": 48, "subdivisionsY": 32}))[0].as_str().unwrap().to_string();
+    let m = run(&mut s, "shadingNode", json!({"args": ["openPBRSurface"], "asShader": true})).as_str().unwrap().to_string();
+    assign(&mut s, &ball, &m);
+    set(&mut s, &format!("{m}.specularWeight"), json!(0.0));
+    set(&mut s, &format!("{m}.subsurfaceWeight"), json!(1.0));
+    set(&mut s, &format!("{m}.subsurfaceColor"), json!([1.0, 0.38333333, 0.0]));
+    set(&mut s, &format!("{m}.subsurfaceRadius"), json!(0.1));
+    set(&mut s, &format!("{m}.subsurfaceRadiusScale"), json!([1.0, 1.0, 1.0]));
+    let scene = translated(&mut s);
+    let Material::Standard(st) = &scene.materials[material_index(&scene, &m)] else { panic!("not a standard surface") };
+    assert!(matches!(st.subsurface_scale, Input::Const(v) if (v.x - 0.1).abs() < 1e-6));
+
+    run(&mut s, "directionalLight", json!({"name": "key", "intensity": 3.0}));
+    run(&mut s, "rotate", json!({"args": [-40.0, 30.0, 0.0, "key"]}));
+    run(&mut s, "camera", json!({"name": "shot"}));
+    run(&mut s, "move", json!({"args": [0.0, 0.0, 6.0, "shot"]}));
+    set(&mut s, "defaultResolution.width", json!(48));
+    set(&mut s, "defaultResolution.height", json!(48));
+    set(&mut s, "defaultHaroldRenderOptions.AASamples", json!(4));
+    let (film, _) = render(&mut s, "shot");
+    let c = centre(&film);
+    assert!(c.x > 0.4 && c.x > 1.6 * c.y, "orange at the centre: {c}");
+    assert!(c.z < 0.02, "no blue gets through: {c}");
 }
 
 /// A file texture feeding baseColor stays a network link, not a constant.
@@ -1180,4 +1260,778 @@ fn imported_glass_scene_ray_depths_and_samples() {
     for (name, expected) in [("GISpecularDepth", 6), ("GITotalDepth", 15), ("GIDiffuseSamples", 0)] {
         assert_eq!(run(&mut s, "getAttr", json!({"args": [format!("defaultHaroldRenderOptions.{name}")]})), json!(expected), "{name}");
     }
+}
+
+/// A glass pane between a light and the floor: the light comes through tinted by the transmission colour whatever the
+/// shape's opaque setting says, as the reference's renderer does (it no longer reads the setting: its 7.4 and 7.5 give
+/// the same picture either way). A pane with no transmission still casts a black shadow.
+#[test]
+fn a_glass_lets_tinted_light_through_for_shadows_whatever_its_opaque_setting() {
+    let floor_under_glass = |opaque: bool, transmission: f64| {
+        let mut s = scene();
+        run(&mut s, "polyPlane", json!({"width": 40, "height": 40, "name": "floor"}));
+        run(&mut s, "polyPlane", json!({"width": 40, "height": 40, "name": "pane"}));
+        set(&mut s, "pane.translateY", json!(1.0));
+        // The camera sees the floor only.
+        set(&mut s, "paneShape.primaryVisibility", json!(false));
+        set(&mut s, "paneShape.aiOpaque", json!(opaque));
+        let m = run(&mut s, "shadingNode", json!({"args": ["standardSurface"], "asShader": true, "name": "glass"}));
+        let m = m.as_str().unwrap().to_string();
+        set(&mut s, &format!("{m}.transmission"), json!(transmission));
+        set(&mut s, &format!("{m}.transmissionColor"), json!([1.0, 0.5, 0.25]));
+        assign(&mut s, "paneShape", &m);
+        run(&mut s, "pointLight", json!({"position": [0.0, 2.0, 0.0]}));
+        small(&mut s, 2);
+        set(&mut s, "topShape.orthographicWidth", json!(0.2));
+        set(&mut s, "defaultHaroldRenderOptions.GIDiffuseDepth", json!(0));
+        centre(&render(&mut s, "top").0)
+    };
+    // The default material under the point light 2 above, in physical units.
+    let open = 0.8 * 0.5 / std::f32::consts::PI / 4.0;
+    for opaque in [true, false] {
+        let through = floor_under_glass(opaque, 1.0);
+        assert!((through.x - open).abs() / open < 0.05, "red comes through whole, opaque {opaque}: {through}");
+        assert!((through.y / through.x - 0.5).abs() < 0.05 && (through.z / through.x - 0.25).abs() < 0.05, "tinted, opaque {opaque}: {through}");
+    }
+    let solid = floor_under_glass(false, 0.0);
+    assert!(solid.x < 1e-3, "a pane with no transmission casts a black shadow: {solid}");
+}
+
+/// A shape under a second transform (`parent -s -add`), its material given through each instance's path as the
+/// reference writes it: both instances render with the material, and the instance has the shape's name and settings.
+#[test]
+fn an_instanced_shape_keeps_its_material_and_settings_under_every_parent() {
+    let path = std::env::temp_dir().join(format!("instanced_glass_{}.ma", std::process::id()));
+    std::fs::write(&path, r#"//Maya ASCII 2026 scene
+requires maya "2026";
+fileInfo "application" "maya";
+createNode transform -n "Glass1";
+createNode transform -n "a" -p "Glass1";
+createNode mesh -n "paneShape" -p "a";
+	setAttr -k on ".ai_opaque" no;
+	setAttr ".csh" no;
+createNode transform -n "b" -p "Glass1";
+	setAttr ".t" -type "double3" 3 0 0 ;
+createNode polyCube -n "polyCube1";
+createNode openPBRSurface -n "GlassPBR";
+	setAttr ".t" 1;
+createNode shadingEngine -n "GlassSG";
+	setAttr ".ihi" 0;
+	setAttr -s 2 ".dsm";
+	setAttr ".ro" yes;
+parent -s -nc -r -add "|Glass1|a|paneShape" "b" ;
+connectAttr "polyCube1.out" "paneShape.i";
+connectAttr "GlassPBR.oc" "GlassSG.ss";
+connectAttr "|Glass1|a|paneShape.iog" "GlassSG.dsm" -na;
+connectAttr "|Glass1|b|paneShape.iog" "GlassSG.dsm" -na;
+"#).unwrap();
+    let mut s = scene();
+    aztek_scene::ma_file::open_scene(&mut s, path.to_str().unwrap()).unwrap();
+    std::fs::remove_file(path).unwrap();
+    assert_eq!(run(&mut s, "objExists", json!({"args": ["|Glass1|b|paneShape"]})), json!(true), "the instance has the shape's name");
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["|Glass1|b|paneShape.aiOpaque"]})), json!(false));
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["|Glass1|b|paneShape.castsShadows"]})), json!(false));
+    let members = run(&mut s, "sets", json!({"args": ["GlassSG"], "query": true}));
+    assert_eq!(members.as_array().map(Vec::len), Some(2), "both instances are in the group: {members}");
+    let scene = translated(&mut s);
+    let glass = material_index(&scene, "GlassPBR") as u32;
+    let panes: Vec<_> = scene.geo.instances.iter().filter(|i| i.name.contains("paneShape")).collect();
+    assert_eq!(panes.len(), 2, "{:?}", scene.geo.instances.iter().map(|i| &i.name).collect::<Vec<_>>());
+    for p in panes {
+        assert_eq!(p.shaders, vec![glass], "{} has the glass", p.name);
+        assert!(!p.opaque, "{} lets light through", p.name);
+    }
+}
+
+/// The reference's render view settings kept on the render options set the render view's exposure and gamma when the
+/// scene opens.
+#[test]
+fn the_reference_render_view_gamma_and_exposure_come_with_the_scene() {
+    assert_eq!(harold::commands::view_options("Test Resolution=100%;Color Management.Gamma=2.2;Color Management.Exposure=0.5;"), (Some(0.5), Some(2.2)));
+    assert_eq!(harold::commands::view_options("Camera=x;"), (None, None));
+    let path = std::env::temp_dir().join(format!("arv_options_{}.ma", std::process::id()));
+    std::fs::write(&path, r#"//Maya ASCII 2026 scene
+requires maya "2026";
+fileInfo "application" "maya";
+createNode aiOptions -s -n "defaultArnoldRenderOptions";
+	addAttr -ci true -sn "ARV_options" -ln "ARV_options" -dt "string";
+	setAttr ".ARV_options" -type "string" "Test Resolution=100%;Camera=RenderCamShape;Color Management.Gamma=2.2;Color Management.Exposure=1;";
+"#).unwrap();
+    let mut s = scene();
+    aztek_scene::ma_file::open_scene(&mut s, path.to_str().unwrap()).unwrap();
+    std::fs::remove_file(path).unwrap();
+    let q = |s: &mut Session, flag: &str| run(s, "renderWindowEditor", json!({"args": ["renderView"], "query": true, "queried": [flag]})).as_f64().unwrap();
+    assert!((q(&mut s, "gamma") - 2.2).abs() < 1e-5);
+    assert!((q(&mut s, "exposure") - 1.0).abs() < 1e-5);
+}
+
+/// The shapes' ai settings take the reference's short names, and still read the ones Aztek wrote before.
+#[test]
+fn shape_ai_settings_read_the_reference_short_names_and_the_earlier_ones() {
+    let path = std::env::temp_dir().join(format!("ai_shape_names_{}.ma", std::process::id()));
+    std::fs::write(&path, "//Maya ASCII 2026 scene\nrequires maya \"2026\";\nfileInfo \"application\" \"maya\";\n\
+createNode transform -n \"a\";\ncreateNode mesh -n \"aShape\" -p \"a\";\n\tsetAttr -k on \".ai_opaque\" no;\n\tsetAttr \".ai_subdiv_type\" 1;\n\
+createNode transform -n \"b\";\ncreateNode mesh -n \"bShape\" -p \"b\";\n\tsetAttr \".aiopaque\" no;\n\tsetAttr \".aisubdiv_iterations\" 3;\n").unwrap();
+    let mut s = scene();
+    aztek_scene::ma_file::open_scene(&mut s, path.to_str().unwrap()).unwrap();
+    std::fs::remove_file(path).unwrap();
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["aShape.aiOpaque"]})), json!(false));
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["aShape.aiSubdivType"]})), json!(1));
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["bShape.aiOpaque"]})), json!(false));
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["bShape.aiSubdivIterations"]})), json!(3));
+}
+
+/// The reference's renderer's dielectric priority and caustics on an openPBRSurface reach the material.
+#[test]
+fn open_pbr_takes_the_dielectric_priority_and_caustics_from_a_file() {
+    let path = std::env::temp_dir().join(format!("priority_{}.ma", std::process::id()));
+    std::fs::write(&path, "//Maya ASCII 2026 scene\nrequires maya \"2026\";\nfileInfo \"application\" \"maya\";\n\
+createNode transform -n \"b\";\ncreateNode mesh -n \"bShape\" -p \"b\";\n\
+createNode openPBRSurface -n \"bubbles1\";\n\tsetAttr \".sior\" 1;\n\tsetAttr \".t\" 1;\n\tsetAttr \".ai_dielectric_priority\" 2;\n\tsetAttr \".ai_caustics\" yes;\n\
+createNode shadingEngine -n \"bubblesSG\";\n\tsetAttr \".ro\" yes;\n\
+connectAttr \"bubbles1.oc\" \"bubblesSG.ss\";\nconnectAttr \"bShape.iog\" \"bubblesSG.dsm\" -na;\n").unwrap();
+    let mut s = scene();
+    aztek_scene::ma_file::open_scene(&mut s, path.to_str().unwrap()).unwrap();
+    std::fs::remove_file(path).unwrap();
+    shade_a_sphere(&mut s, "bubblesSG");
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["bubbles1.aiDielectricPriority"]})), json!(2));
+    let scene = translated(&mut s);
+    let i = material_index(&scene, "bubbles1");
+    match &scene.materials[i] {
+        aztek_render::shader::Material::Standard(st) => {
+            assert_eq!(st.dielectric_priority, 2);
+            assert!(st.caustics);
+        }
+        other => panic!("bubbles1 is {other:?}"),
+    }
+}
+
+/// aiCellNoise from a reference file: its settings, its `out` into a material's base colour, and a cell noise node in
+/// the render's network.
+#[test]
+fn ai_cell_noise_from_a_file_feeds_the_base_colour() {
+    let path = std::env::temp_dir().join(format!("cell_noise_{}.ma", std::process::id()));
+    std::fs::write(&path, "//Maya ASCII 2026 scene\nrequires maya \"2026\";\nfileInfo \"application\" \"maya\";\n\
+createNode transform -n \"stones\";\ncreateNode mesh -n \"stonesShape\" -p \"stones\";\n\
+createNode aiCellNoise -n \"aiCellNoise1\";\n\tsetAttr \".octaves\" 8;\n\tsetAttr \".scale\" -type \"float3\" 8 8 8 ;\n\
+\tsetAttr \".color\" -type \"float3\" 0.72727275 0.72727275 0.72727275 ;\n\
+createNode openPBRSurface -n \"StonesPBR\";\n\
+createNode shadingEngine -n \"stonesSG\";\n\tsetAttr \".ro\" yes;\n\
+connectAttr \"aiCellNoise1.out\" \"StonesPBR.bc\";\n\
+connectAttr \"StonesPBR.oc\" \"stonesSG.ss\";\nconnectAttr \"stonesShape.iog\" \"stonesSG.dsm\" -na;\n").unwrap();
+    let mut s = scene();
+    aztek_scene::ma_file::open_scene(&mut s, path.to_str().unwrap()).unwrap();
+    std::fs::remove_file(path).unwrap();
+    shade_a_sphere(&mut s, "stonesSG");
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["aiCellNoise1.octaves"]})), json!(8));
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["aiCellNoise1.additive"]})), json!(true), "the reference's default");
+    let src = run(&mut s, "listConnections", json!({"args": ["StonesPBR.baseColor"], "source": true, "destination": false, "plugs": true}));
+    assert_eq!(src, json!(["aiCellNoise1.outColor"]));
+    let scene = translated(&mut s);
+    let i = material_index(&scene, "StonesPBR");
+    let aztek_render::shader::Material::Standard(st) = &scene.materials[i] else { panic!("StonesPBR is not a standard surface") };
+    let aztek_render::shader::Input::Link(n, _) = st.base_color else { panic!("base colour is not linked: {:?}", st.base_color) };
+    match &scene.network.nodes[n as usize] {
+        aztek_render::shader::Node::CellNoise { octaves, scale, color, .. } => {
+            assert_eq!(*octaves, 8);
+            assert_eq!(*scale, glam::Vec3::splat(8.0));
+            assert!(matches!(color, aztek_render::shader::Input::Const(c) if (c.x - 0.72727275).abs() < 1e-6));
+        }
+        other => panic!("base colour comes from {other:?}"),
+    }
+}
+
+/// aiAreaLight as the reference writes it: the shape named as its transform, exposure applied once and spread over the
+/// quad, its translator a string, its alias list read.
+#[test]
+fn ai_area_light_from_a_file_lights_as_written() {
+    let light = |translator: &str| {
+        let path = std::env::temp_dir().join(format!("area_{translator}_{}.ma", std::process::id()));
+        std::fs::write(&path, format!("//Maya ASCII 2026 scene\nrequires maya \"2026\";\nfileInfo \"application\" \"maya\";\n\
+createNode transform -n \"aiAreaLight1\";\n\tsetAttr \".s\" -type \"double3\" 2 3 2 ;\n\
+createNode aiAreaLight -n \"aiAreaLight1\" -p \"|aiAreaLight1\";\n\
+\taddAttr -ci true -h true -sn \"aal\" -ln \"attributeAliasList\" -dt \"attributeAlias\";\n\
+\tsetAttr -k off \".v\";\n\tsetAttr \".csh\" no;\n\tsetAttr \".rcsh\" no;\n\tsetAttr \".ai_exposure\" 9;\n\tsetAttr \".ai_samples\" 2;\n\
+\tsetAttr \".ai_translator\" -type \"string\" \"{translator}\";\n\
+\tsetAttr \".aal\" -type \"attributeAlias\" 4 \"exposure\" \"aiExposure\" \"normalize\" \"aiNormalize\" ;\n\
+connectAttr \"|aiAreaLight1.iog\" \":defaultLightSet.dsm\" -na;\n")).unwrap();
+        let mut s = scene();
+        aztek_scene::ma_file::open_scene(&mut s, path.to_str().unwrap()).unwrap();
+        std::fs::remove_file(path).unwrap();
+        s
+    };
+    let mut s = light("quad");
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["|aiAreaLight1|aiAreaLight1.exposure"]})), json!(9.0), "the alias reads aiExposure");
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["|aiAreaLight1|aiAreaLight1.normalize"]})), json!(true));
+    let scene = translated(&mut s);
+    let l = scene.lights.iter().find(|l| l.name.contains("aiAreaLight1")).expect("the area light");
+    assert_eq!(l.samples, 2);
+    let aztek_render::lights::Shape::Quad { u, v, .. } = &l.shape else { panic!("a quad: {:?}", l.shape) };
+    let area = u.cross(*v).length();
+    assert!((area - 4.0 * 6.0).abs() < 1e-3, "2 by 2 scaled 2 and 3: {area}");
+    let expect = 512.0 / area;
+    assert!((l.color.x - expect).abs() / expect < 1e-4, "2^9 once, over the area: {} vs {expect}", l.color.x);
+    // Neither seen through glass nor by the camera, as the reference's defaults, which the file leaves out.
+    assert_eq!((l.transmission, l.camera), (0.0, 0.0));
+    set(&mut s, "|aiAreaLight1|aiAreaLight1.aiTransmission", json!(1.0));
+    set(&mut s, "|aiAreaLight1|aiAreaLight1.aiCamera", json!(1.0));
+    let scene = translated(&mut s);
+    let l = scene.lights.iter().find(|l| l.name.contains("aiAreaLight1")).expect("the area light");
+    assert_eq!((l.transmission, l.camera), (1.0, 1.0));
+    // The translator as a string picks the shape.
+    let mut s = light("disk");
+    let scene = translated(&mut s);
+    let l = scene.lights.iter().find(|l| l.name.contains("aiAreaLight1")).expect("the area light");
+    assert!(matches!(l.shape, aztek_render::lights::Shape::Disk { .. }), "{:?}", l.shape);
+}
+
+/// The render view's colour management: on by default, turned off and back with -colorManage.
+#[test]
+fn render_view_colour_management_turns_off_and_on() {
+    let mut s = scene();
+    let q = |s: &mut Session| run(s, "renderWindowEditor", json!({"args": ["renderView"], "query": true, "queried": ["colorManage"]}));
+    assert_eq!(q(&mut s), json!(true));
+    run(&mut s, "renderWindowEditor", json!({"args": ["renderView"], "edit": true, "colorManage": false}));
+    assert_eq!(q(&mut s), json!(false));
+    run(&mut s, "renderWindowEditor", json!({"args": ["renderView"], "edit": true, "colorManage": true}));
+    assert_eq!(q(&mut s), json!(true));
+}
+
+/// Light portals from a file as the reference writes them: a locator shape under a scaled, turned transform, whose quad
+/// the sky dome gets, in its default mode (interior only) unless the dome says otherwise; the physical sky's sun gets
+/// them too.
+#[test]
+fn light_portals_from_a_file_reach_the_sky_dome_and_its_sun() {
+    let open = |mode: Option<i32>| {
+        let path = std::env::temp_dir().join(format!("portal_{}_{}.ma", mode.unwrap_or(-1), std::process::id()));
+        let mode_line = mode.map(|m| format!("\tsetAttr \".portal_mode\" {m};\n")).unwrap_or_default();
+        std::fs::write(&path, format!("//Maya ASCII 2026 scene\nrequires maya \"2026\";\nfileInfo \"application\" \"maya\";\n\
+createNode transform -n \"Lights\";\n\
+createNode transform -n \"aiLightPortal2\" -p \"Lights\";\n\
+\tsetAttr \".t\" -type \"double3\" 10 4 -20 ;\n\tsetAttr \".r\" -type \"double3\" 0 -179.99999999999994 0 ;\n\
+\tsetAttr \".s\" -type \"double3\" 4 4 4 ;\n\
+createNode aiLightPortal -n \"aiLightPortalShape2\" -p \"aiLightPortal2\";\n\tsetAttr -k off \".v\";\n\
+createNode transform -n \"sky\";\n\
+createNode aiSkyDomeLight -n \"skyShape\" -p \"sky\";\n{mode_line}\
+createNode aiPhysicalSky -n \"aiPhysicalSky1\";\n\
+connectAttr \"aiPhysicalSky1.outColor\" \"skyShape.color\";\n")).unwrap();
+        let mut s = scene();
+        aztek_scene::ma_file::open_scene(&mut s, path.to_str().unwrap()).unwrap();
+        std::fs::remove_file(path).unwrap();
+        s
+    };
+    let mut s = open(None);
+    assert!(aztek_scene::node::types::find("aiLightPortal").unwrap().is_a("locator"), "a locator, with no render settings");
+    // The shape is read under its transform, not left out with only the transform kept.
+    assert_eq!(run(&mut s, "listRelatives", json!({"args": ["aiLightPortal2"], "shapes": true})), json!(["aiLightPortalShape2"]));
+    assert_eq!(run(&mut s, "nodeType", json!({"args": ["aiLightPortalShape2"]})), json!("aiLightPortal"));
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["skyShape.portalMode"]})), json!(1), "interior only by default, as the reference's");
+    let sc = translated(&mut s);
+    assert!(!sc.lights.iter().any(|l| l.name.contains("Portal")), "a portal is not a light");
+    let dome = sc.lights.iter().find(|l| l.is_dome()).expect("the dome");
+    let pt = dome.portals.as_deref().expect("the dome has the portal");
+    assert_eq!((pt.mode, pt.quads.len()), (1, 1));
+    let q = pt.quads[0];
+    assert!((q.u.cross(q.v).length() - 64.0).abs() < 1e-2, "8 by 8: {}", q.u.cross(q.v).length());
+    assert!((q.n - glam::Vec3::Z).length() < 1e-4, "turned half round, light goes through along +Z: {}", q.n);
+    // Inside (in front of the portal along its direction) the sky comes in through it; beside it, not at all.
+    let inside = glam::Vec3::new(10.0, 4.0, -10.0);
+    assert!(!pt.blocks(inside, -glam::Vec3::Z));
+    assert!(pt.blocks(inside, glam::Vec3::Y));
+    let sun = sc.lights.iter().find(|l| l.name.ends_with("_sun")).expect("the sun");
+    assert!(sun.portals.is_some(), "the sun comes in by the portals too");
+    // Saved and opened again, the portal is still a portal under its transform.
+    let saved = std::env::temp_dir().join(format!("portal_saved_{}.ma", std::process::id()));
+    aztek_scene::ma_file::save_scene(&mut s, saved.to_str().unwrap(), aztek_scene::ma_file::Format::of_path(saved.to_str().unwrap())).unwrap();
+    let text = std::fs::read_to_string(&saved).unwrap();
+    assert!(text.contains("createNode aiLightPortal -n \"aiLightPortalShape2\""), "{text}");
+    let mut again = scene();
+    aztek_scene::ma_file::open_scene(&mut again, saved.to_str().unwrap()).unwrap();
+    std::fs::remove_file(saved).unwrap();
+    assert_eq!(run(&mut again, "listRelatives", json!({"args": ["aiLightPortal2"], "shapes": true})), json!(["aiLightPortalShape2"]));
+    // Turned off: no portals.
+    let mut s = open(Some(0));
+    let sc = translated(&mut s);
+    assert!(sc.lights.iter().find(|l| l.is_dome()).unwrap().portals.is_none());
+}
+
+/// Create > Harold > Light Portal runs createNode aiLightPortal: a portal shape under a transform of its own.
+#[test]
+fn creating_a_light_portal_gives_it_a_transform() {
+    let mut s = scene();
+    let shape = run(&mut s, "createNode", json!({"args": ["aiLightPortal"]}));
+    let shape = shape.as_str().unwrap().to_string();
+    assert!(shape.contains("haroldLightPortalShape1"), "{shape}");
+    let parent = run(&mut s, "listRelatives", json!({"args": [shape], "parent": true}));
+    assert_eq!(parent, json!(["haroldLightPortal1"]));
+}
+
+/// Imagers as files from the reference hold them: connected to the render options' imagers, run in that order on the
+/// beauty; one Harold has no type for is kept and saved back.
+#[test]
+fn imagers_from_a_file_run_on_the_beauty_in_order() {
+    let path = std::env::temp_dir().join(format!("imagers_{}.ma", std::process::id()));
+    std::fs::write(&path, "//Maya ASCII 2026 scene\nrequires maya \"2026\";\n\
+requires -nodeType \"aiOptions\" -nodeType \"aiImagerDenoiserOidn\" -nodeType \"aiImagerColorCorrect\" -nodeType \"aiImagerTonemap\" \"mtoa\" \"5.5.5\";\n\
+fileInfo \"application\" \"maya\";\n\
+createNode aiOptions -s -n \"defaultArnoldRenderOptions\";\n\
+createNode aiImagerDenoiserOidn -n \"aiImagerDenoiserOidn1\";\n\
+createNode aiImagerColorCorrect -n \"aiImagerColorCorrect1\";\n\
+\tsetAttr \".main_gamma\" 1.5;\n\tsetAttr \".main_gain\" -type \"float3\" 2 2 2 ;\n\
+createNode aiImagerTonemap -n \"aiImagerTonemap1\";\n\
+connectAttr \"aiImagerDenoiserOidn1.msg\" \":defaultArnoldRenderOptions.imagers\" -na;\n\
+connectAttr \"aiImagerColorCorrect1.msg\" \":defaultArnoldRenderOptions.imagers\" -na;\n\
+connectAttr \"aiImagerTonemap1.msg\" \":defaultArnoldRenderOptions.imagers\" -na;\n").unwrap();
+    let mut s = scene();
+    aztek_scene::ma_file::open_scene(&mut s, path.to_str().unwrap()).unwrap();
+    std::fs::remove_file(&path).unwrap();
+    assert_eq!(run(&mut s, "nodeType", json!({"args": ["aiImagerDenoiserOidn1"]})), json!("aiImagerDenoiserOidn"));
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["aiImagerColorCorrect1.mainGamma"]})), json!(1.5));
+    let linked = run(&mut s, "listConnections", json!({"args": ["defaultHaroldRenderOptions.imagers"]}));
+    for n in ["aiImagerDenoiserOidn1", "aiImagerColorCorrect1"] {
+        assert!(linked.as_array().is_some_and(|l| l.contains(&json!(n))), "{n} not in {linked}");
+    }
+
+    let sc = translated(&mut s);
+    let im = &sc.options.imagers;
+    assert_eq!(im.iter().map(|i| i.name.as_str()).collect::<Vec<_>>(), ["aiImagerDenoiserOidn1", "aiImagerColorCorrect1"]);
+    assert_eq!(im[0].kind, aztek_render::imager::Kind::Denoise(aztek_render::oidn::Device::Auto));
+    let aztek_render::imager::Kind::ColorCorrect(cc) = &im[1].kind else { panic!("{:?}", im[1]) };
+    assert_eq!((cc.main.gamma, cc.main.gain), (1.5, glam::Vec3::splat(2.0)));
+    assert_eq!(sc.options.imager_aovs, ["albedo", "N"], "the denoiser's guides are rendered, not written");
+    // The type Harold has no node for is kept as an unknown node, as loading warns, and is not run.
+    assert_eq!(run(&mut s, "nodeType", json!({"args": ["aiImagerTonemap1"]})), json!("unknown"));
+
+    // Turned off, an imager is left out.
+    set(&mut s, "aiImagerDenoiserOidn1.enable", json!(false));
+    let sc = translated(&mut s);
+    assert_eq!(sc.options.imagers.len(), 1);
+    assert!(sc.options.imager_aovs.is_empty());
+
+    // Saved, all three come back connected as they were.
+    let saved = std::env::temp_dir().join(format!("imagers_saved_{}.ma", std::process::id()));
+    aztek_scene::ma_file::save_scene(&mut s, saved.to_str().unwrap(), aztek_scene::ma_file::Format::of_path(saved.to_str().unwrap())).unwrap();
+    let text = std::fs::read_to_string(&saved).unwrap();
+    std::fs::remove_file(&saved).unwrap();
+    for n in ["createNode aiImagerDenoiserOidn -n \"aiImagerDenoiserOidn1\"", "createNode aiImagerColorCorrect -n \"aiImagerColorCorrect1\"", "createNode aiImagerTonemap -n \"aiImagerTonemap1\"", "\"aiImagerColorCorrect1.msg\" \":defaultArnoldRenderOptions.imagers\" -na;", "aiImagerTonemap1.msg", "setAttr \".main_gamma\" 1.5;"] {
+        assert!(text.contains(n), "{n} not in\n{text}");
+    }
+}
+
+/// Picking objects (in the outliner or the view) changes nothing a render sees: an interactive render keeps going.
+/// An edit still starts it again.
+#[test]
+fn selecting_does_not_restart_an_interactive_render() {
+    use aztek_scene::harold::commands;
+    let mut s = scene();
+    let ball = run(&mut s, "polySphere", json!({}))[0].as_str().unwrap().to_string();
+    run(&mut s, "pointLight", json!({"position": [3.0, 4.0, 5.0]}));
+    small(&mut s, 1);
+    run(&mut s, "hrender", json!({"ipr": "start", "camera": "persp"}));
+    run(&mut s, "select", json!({"args": [ball.clone()]}));
+    assert!(!commands::tick(&mut s), "a selection is no restart");
+    run(&mut s, "select", json!({"clear": true}));
+    assert!(!commands::tick(&mut s), "nor is clearing it");
+    run(&mut s, "setAttr", json!({"args": [format!("{ball}.translateX"), 1.0]}));
+    assert!(commands::tick(&mut s), "a move is");
+    run(&mut s, "hrender", json!({"ipr": "stop"}));
+}
+
+/// A change to the imagers alone runs the new stack on the render there is, with no new render; any other change
+/// doesn't, and an imager that needs AOVs the render lacks starts it again.
+/// A lens effects imager from a file reaches the render with the reference's short attribute names.
+#[test]
+fn a_lens_effects_imager_from_a_file_reaches_the_render() {
+    let path = std::env::temp_dir().join(format!("lens_effects_{}.ma", std::process::id()));
+    std::fs::write(&path, "//Maya ASCII 2026 scene\nrequires maya \"2026\";\n\
+requires -nodeType \"aiOptions\" -nodeType \"aiImagerLensEffects\" \"mtoa\" \"5.5.5\";\n\
+createNode aiOptions -s -n \"defaultArnoldRenderOptions\";\n\
+createNode aiImagerLensEffects -n \"aiImagerLensEffects1\";\n\
+\tsetAttr \".vignetting\" 25;\n\tsetAttr \".bloom_threshold\" 2;\n\
+\tsetAttr \".bloom_tint\" -type \"float3\" 1 0.5 0.25 ;\n\tsetAttr \".bloom_radius\" 6;\n\tsetAttr \".bloom_strength\" 3;\n\
+connectAttr \"aiImagerLensEffects1.msg\" \":defaultArnoldRenderOptions.imagers\" -na;\n").unwrap();
+    let mut s = scene();
+    aztek_scene::ma_file::open_scene(&mut s, path.to_str().unwrap()).unwrap();
+    std::fs::remove_file(&path).unwrap();
+    let sc = translated(&mut s);
+    let im = &sc.options.imagers;
+    assert_eq!(im.len(), 1, "{:?}", sc.warnings);
+    let aztek_render::imager::Kind::LensEffects(le) = &im[0].kind else { panic!("{:?}", im[0]) };
+    assert_eq!((le.vignetting, le.threshold, le.radius, le.strength), (25.0, 2.0, 6, 3.0));
+    assert_eq!(le.tint, glam::Vec3::new(1.0, 0.5, 0.25));
+    assert!(sc.options.imager_aovs.is_empty());
+    // The defaults are the reference's: no bloom, no vignetting, threshold 0.9, radius 4.
+    run(&mut s, "createNode", json!({"args": ["aiImagerLensEffects"], "name": "fresh"}));
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["fresh.bloomRadius"]})), json!(4));
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["fresh.bloomStrength"]})), json!(0.0));
+}
+
+#[test]
+fn changed_imagers_regrade_the_render_without_restarting_it() {
+    use aztek_scene::harold::commands;
+    let mut s = scene();
+    run(&mut s, "polySphere", json!({}));
+    run(&mut s, "pointLight", json!({"position": [3.0, 4.0, 5.0], "name": "key"}));
+    set(&mut s, "keyShape.intensity", json!(200.0));
+    small(&mut s, 1);
+    run(&mut s, "createNode", json!({"args": ["aiImagerColorCorrect"], "name": "grade"}));
+    set(&mut s, "grade.mainGain", json!([2.0, 2.0, 2.0]));
+    run(&mut s, "connectAttr", json!({"args": ["grade.message", "defaultHaroldRenderOptions.imagers[0]"]}));
+    run(&mut s, "hrender", json!({"camera": "persp"}));
+    let raw = s.extras.harold.job.as_ref().unwrap().film().pixels(0);
+    let k = raw.iter().position(|p| p.x > 0.05).expect("something lit");
+    let first = commands::image(&s, "RGBA", None).unwrap().2;
+    assert!((first[k].x - raw[k].x * 2.0).abs() < 1e-5);
+    set(&mut s, "grade.mainGain", json!([3.0, 3.0, 3.0]));
+    assert!(!commands::tick(&mut s), "no restart");
+    assert_eq!(s.extras.harold.imager_generation, 1);
+    let now = commands::image(&s, "RGBA", None).unwrap().2;
+    assert!((now[k].x - raw[k].x * 3.0).abs() < 1e-5, "{} vs {}", now[k].x, raw[k].x * 3.0);
+    // Switched off: the raw beauty.
+    set(&mut s, "grade.enable", json!(false));
+    commands::tick(&mut s);
+    assert!((commands::image(&s, "RGBA", None).unwrap().2[k].x - raw[k].x).abs() < 1e-6);
+    // Anything else is no regrade.
+    set(&mut s, "grade.enable", json!(true));
+    set(&mut s, "keyShape.intensity", json!(2.0));
+    let before = s.extras.harold.imager_generation;
+    commands::tick(&mut s);
+    assert_eq!(s.extras.harold.imager_generation, before, "a light change isn't an imager change");
+}
+/// The colour correction changes the beauty the render view shows and the file written, not the film.
+#[test]
+fn a_colour_correct_imager_grades_the_rendered_beauty() {
+    let mut s = scene();
+    run(&mut s, "polySphere", json!({}));
+    run(&mut s, "pointLight", json!({"position": [3.0, 4.0, 5.0], "name": "key"}));
+    set(&mut s, "keyShape.intensity", json!(200.0));
+    small(&mut s, 1);
+    run(&mut s, "createNode", json!({"args": ["aiImagerColorCorrect"], "name": "grade"}));
+    set(&mut s, "grade.mainGain", json!([2.0, 2.0, 2.0]));
+    run(&mut s, "connectAttr", json!({"args": ["grade.message", "defaultHaroldRenderOptions.imagers[0]"]}));
+    let mut tr = Translator::default();
+    let (sc, _) = harold::translate(&mut s, &mut tr, &Request { camera: Some("persp".into()), ..Default::default() }).unwrap();
+    let imagers = sc.options.imagers.clone();
+    let (film, _) = aztek_render::render::render(Arc::new(sc), 2);
+    let raw = film.pixels(0);
+    let graded = aztek_render::imager::beauty(&film, &imagers).unwrap();
+    let k = raw.iter().position(|p| p.x > 0.05).expect("something lit");
+    assert!((graded[k].truncate() - raw[k].truncate() * 2.0).abs().max_element() < 1e-5);
+    assert_eq!(graded[k].w, raw[k].w);
+}
+
+/// AOVs as files from the reference hold them: aiAOV nodes by the reference's short names, in the options' aovs list,
+/// each output a driver and a filter, the defaults or ones of their own. They load as nodes, render, and save back
+/// in the same form.
+#[test]
+fn aovs_with_their_drivers_and_filters_come_from_a_file_and_go_back() {
+    let path = std::env::temp_dir().join(format!("aovs_{}.ma", std::process::id()));
+    std::fs::write(&path, "//Maya ASCII 2026 scene\nrequires maya \"2026\";\n\
+requires -nodeType \"aiOptions\" -nodeType \"aiAOV\" -nodeType \"aiAOVFilter\" -nodeType \"aiAOVDriver\" \"mtoa\" \"5.5.5\";\n\
+createNode aiOptions -s -n \"defaultArnoldRenderOptions\";\n\
+createNode aiAOVFilter -s -n \"defaultArnoldFilter\";\n\tsetAttr \".ai_translator\" -type \"string\" \"gaussian\";\n\
+createNode aiAOVDriver -s -n \"defaultArnoldDriver\";\n\tsetAttr \".ai_translator\" -type \"string\" \"exr\";\n\tsetAttr \".half_precision\" yes;\n\
+createNode aiAOV -n \"aiAOV_Z\";\n\tsetAttr \".aovn\" -type \"string\" \"Z\";\n\tsetAttr \".aovt\" 4;\n\
+createNode aiAOVFilter -n \"aiAOVFilter1\";\n\tsetAttr \".ai_translator\" -type \"string\" \"closest\";\n\
+createNode aiAOV -n \"aiAOV_N\";\n\tsetAttr \".aovn\" -type \"string\" \"N\";\n\tsetAttr \".aovt\" 7;\n\tsetAttr \".aoven\" no;\n\
+createNode aiAOVDriver -n \"aiAOVDriver1\";\n\tsetAttr \".ai_translator\" -type \"string\" \"png\";\n\tsetAttr \".png_format\" 1;\n\
+connectAttr \"aiAOV_Z.msg\" \":defaultArnoldRenderOptions.aovs\" -na;\n\
+connectAttr \"aiAOV_N.msg\" \":defaultArnoldRenderOptions.aovs\" -na;\n\
+connectAttr \":defaultArnoldDriver.msg\" \"aiAOV_Z.out[0].drvr\";\n\
+connectAttr \"aiAOVFilter1.msg\" \"aiAOV_Z.out[0].ftr\";\n\
+connectAttr \"aiAOVDriver1.msg\" \"aiAOV_N.out[0].drvr\";\n\
+connectAttr \":defaultArnoldFilter.msg\" \"aiAOV_N.out[0].ftr\";\n").unwrap();
+    let mut s = scene();
+    aztek_scene::ma_file::open_scene(&mut s, path.to_str().unwrap()).unwrap();
+    std::fs::remove_file(&path).unwrap();
+    for (n, ty) in [("aiAOV_Z", "aiAOV"), ("aiAOV_N", "aiAOV"), ("aiAOVFilter1", "aiAOVFilter"), ("aiAOVDriver1", "aiAOVDriver")] {
+        assert_eq!(run(&mut s, "nodeType", json!({"args": [n]})), json!(ty), "{n}");
+    }
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["aiAOV_Z.name"]})), json!("Z"));
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["aiAOV_Z.type"]})), json!(4));
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["aiAOVFilter1.aiTranslator"]})), json!("closest"));
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["aiAOVDriver1.pngFormat"]})), json!(1));
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["defaultHaroldDriver.halfPrecision"]})), json!(true));
+    let listed = run(&mut s, "listConnections", json!({"args": ["defaultHaroldRenderOptions.aovList"]}));
+    assert_eq!(listed, json!(["aiAOV_Z", "aiAOV_N"]));
+    assert_eq!(run(&mut s, "listConnections", json!({"args": ["aiAOV_Z.outputs[0].filter"]})), json!(["aiAOVFilter1"]));
+    assert_eq!(run(&mut s, "listConnections", json!({"args": ["aiAOV_N.out[0].drvr"]})), json!(["aiAOVDriver1"]));
+
+    // Z renders; N is turned off.
+    let sc = translated(&mut s);
+    assert!(sc.options.aovs.iter().any(|a| a == "Z"), "{:?}", sc.options.aovs);
+    assert!(!sc.options.aovs.iter().any(|a| a == "N"), "{:?}", sc.options.aovs);
+
+    let saved = std::env::temp_dir().join(format!("aovs_saved_{}.ma", std::process::id()));
+    aztek_scene::ma_file::save_scene(&mut s, saved.to_str().unwrap(), aztek_scene::ma_file::Format::of_path(saved.to_str().unwrap())).unwrap();
+    let text = std::fs::read_to_string(&saved).unwrap();
+    std::fs::remove_file(&saved).unwrap();
+    for line in [
+        "createNode aiAOV -n \"aiAOV_Z\"",
+        "setAttr \".aovn\" -type \"string\" \"Z\";",
+        "setAttr \".aoven\" no;",
+        "createNode aiAOVFilter -n \"aiAOVFilter1\"",
+        "createNode aiAOVDriver -n \"aiAOVDriver1\"",
+        "setAttr \".png_format\" 1;",
+        "connectAttr \"aiAOV_Z.msg\" \":defaultArnoldRenderOptions.aovs\" -na;",
+        "connectAttr \"aiAOV_N.msg\" \":defaultArnoldRenderOptions.aovs\" -na;",
+        "connectAttr \":defaultArnoldDriver.msg\" \"aiAOV_Z.out[0].drvr\";",
+        "connectAttr \"aiAOVFilter1.msg\" \"aiAOV_Z.out[0].ftr\";",
+        "connectAttr \"aiAOVDriver1.msg\" \"aiAOV_N.out[0].drvr\";",
+    ] {
+        assert!(text.contains(line), "{line} not in\n{text}");
+    }
+    assert!(!text.contains("createNode aiAOVDriver -n \"defaultArnoldDriver\""), "the default driver is the scene's own");
+    assert!(text.find("aiAOV_Z.msg").unwrap() < text.find("aiAOV_N.msg").unwrap(), "slot order kept");
+}
+
+/// An AOV with two outputs, one through a box filter of its own and one through the default filter: whichever order
+/// they come in, the different filters are warned about and the first output's filter is the one kept.
+#[test]
+fn an_aovs_outputs_with_different_filters_warn_in_either_order() {
+    for box_first in [true, false] {
+        let mut s = scene();
+        run(&mut s, "polySphere", json!({}));
+        run(&mut s, "pointLight", json!({"position": [3.0, 4.0, 5.0]}));
+        small(&mut s, 1);
+        let node = run(&mut s, "createNode", json!({"args": ["aiAOV"], "name": "aiAOV_diffuse"})).as_str().unwrap().to_string();
+        set(&mut s, &format!("{node}.name"), json!("diffuse"));
+        run(&mut s, "connectAttr", json!({"args": [format!("{node}.message"), "defaultHaroldRenderOptions.aovList"], "nextAvailable": true}));
+        let boxed = run(&mut s, "createNode", json!({"args": ["aiAOVFilter"], "name": "boxFilter"})).as_str().unwrap().to_string();
+        set(&mut s, &format!("{boxed}.ai_translator"), json!("box"));
+        set(&mut s, &format!("{boxed}.width"), json!(1.0));
+        let png = run(&mut s, "createNode", json!({"args": ["aiAOVDriver"], "name": "pngDriver"})).as_str().unwrap().to_string();
+        set(&mut s, &format!("{png}.ai_translator"), json!("png"));
+        let (b, d) = if box_first { (0, 1) } else { (1, 0) };
+        run(&mut s, "connectAttr", json!({"args": ["defaultHaroldDriver.message", format!("{node}.outputs[{b}].driver")]}));
+        run(&mut s, "connectAttr", json!({"args": [format!("{boxed}.message"), format!("{node}.outputs[{b}].filter")]}));
+        run(&mut s, "connectAttr", json!({"args": [format!("{png}.message"), format!("{node}.outputs[{d}].driver")]}));
+        run(&mut s, "connectAttr", json!({"args": ["defaultHaroldFilter.message", format!("{node}.outputs[{d}].filter")]}));
+
+        let mut tr = Translator::default();
+        let (sc, _) = harold::translate(&mut s, &mut tr, &Request { camera: Some("persp".into()), ..Default::default() }).unwrap();
+        assert!(sc.warnings.iter().any(|w| w.contains("AOV diffuse: outputs with different filters")), "box first {box_first}: {:?}", sc.warnings);
+        let kept: Vec<_> = if box_first { vec![("diffuse".to_string(), aztek_render::scene::FilterKind::Box, 1.0)] } else { Vec::new() };
+        assert_eq!(sc.options.aov_filters, kept, "box first {box_first}");
+    }
+}
+
+/// Z with two outputs, one through the default gaussian of width 2 and one through a gaussian of width 2 of its own:
+/// the same kernel, but Z keeps its nearest sample on the first and is filtered by the second, so the two differ and
+/// are warned about in either order, and only a first output of its own gives Z a filter. A colour AOV on the same
+/// pair is filtered the same by both, with no warning.
+#[test]
+fn a_data_aovs_own_and_default_filters_differ_in_either_order() {
+    for (aov, own_first) in [("Z", true), ("Z", false), ("diffuse", true), ("diffuse", false)] {
+        let mut s = scene();
+        run(&mut s, "polySphere", json!({}));
+        run(&mut s, "pointLight", json!({"position": [3.0, 4.0, 5.0]}));
+        small(&mut s, 1);
+        let node = run(&mut s, "createNode", json!({"args": ["aiAOV"], "name": format!("aiAOV_{aov}")})).as_str().unwrap().to_string();
+        set(&mut s, &format!("{node}.name"), json!(aov));
+        run(&mut s, "connectAttr", json!({"args": [format!("{node}.message"), "defaultHaroldRenderOptions.aovList"], "nextAvailable": true}));
+        let gauss = run(&mut s, "createNode", json!({"args": ["aiAOVFilter"], "name": "ownGaussian"})).as_str().unwrap().to_string();
+        set(&mut s, &format!("{gauss}.ai_translator"), json!("gaussian"));
+        set(&mut s, &format!("{gauss}.width"), json!(2.0));
+        let png = run(&mut s, "createNode", json!({"args": ["aiAOVDriver"], "name": "pngDriver"})).as_str().unwrap().to_string();
+        set(&mut s, &format!("{png}.ai_translator"), json!("png"));
+        let (o, d) = if own_first { (0, 1) } else { (1, 0) };
+        run(&mut s, "connectAttr", json!({"args": ["defaultHaroldDriver.message", format!("{node}.outputs[{o}].driver")]}));
+        run(&mut s, "connectAttr", json!({"args": [format!("{gauss}.message"), format!("{node}.outputs[{o}].filter")]}));
+        run(&mut s, "connectAttr", json!({"args": [format!("{png}.message"), format!("{node}.outputs[{d}].driver")]}));
+        run(&mut s, "connectAttr", json!({"args": ["defaultHaroldFilter.message", format!("{node}.outputs[{d}].filter")]}));
+
+        let mut tr = Translator::default();
+        let (sc, _) = harold::translate(&mut s, &mut tr, &Request { camera: Some("persp".into()), ..Default::default() }).unwrap();
+        let warned = sc.warnings.iter().any(|w| w.contains(&format!("AOV {aov}: outputs with different filters")));
+        assert_eq!(warned, aov == "Z", "{aov}, own first {own_first}: {:?}", sc.warnings);
+        let kept: Vec<_> = if own_first { vec![(aov.to_string(), aztek_render::scene::FilterKind::Gaussian, 2.0)] } else { Vec::new() };
+        assert_eq!(sc.options.aov_filters, kept, "{aov}, own first {own_first}");
+    }
+}
+
+/// Each AOV through its own driver and filter: the default driver's file leaves out the AOVs that go only elsewhere,
+/// another driver writes its AOVs in its own format, one file each or merged, and an AOV's own filter is the one its
+/// pixels are made with.
+#[test]
+fn each_aov_goes_through_its_own_driver_and_filter() {
+    let dir = std::env::temp_dir().join(format!("harold_drivers_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut s = scene();
+    run(&mut s, "polySphere", json!({}));
+    run(&mut s, "pointLight", json!({"position": [3.0, 4.0, 5.0]}));
+    small(&mut s, 1);
+    set(&mut s, "defaultRenderGlobals.imageFilePrefix", json!(format!("{}/shot", dir.display())));
+    let aov = |s: &mut Session, name: &str| {
+        let node = run(s, "createNode", json!({"args": ["aiAOV"], "name": format!("aiAOV_{name}")})).as_str().unwrap().to_string();
+        set(s, &format!("{node}.name"), json!(name));
+        run(s, "connectAttr", json!({"args": [format!("{node}.message"), "defaultHaroldRenderOptions.aovList"], "nextAvailable": true}));
+        node
+    };
+    let n = aov(&mut s, "N");
+    let z = aov(&mut s, "Z");
+    let diffuse = aov(&mut s, "diffuse");
+    // N: the default driver. Z and diffuse: a PNG driver of their own; diffuse also a box filter of its own.
+    run(&mut s, "connectAttr", json!({"args": ["defaultHaroldDriver.message", format!("{n}.outputs[0].driver")]}));
+    let png = run(&mut s, "createNode", json!({"args": ["aiAOVDriver"], "name": "pngDriver"})).as_str().unwrap().to_string();
+    set(&mut s, &format!("{png}.ai_translator"), json!("png"));
+    let boxed = run(&mut s, "createNode", json!({"args": ["aiAOVFilter"], "name": "boxFilter"})).as_str().unwrap().to_string();
+    set(&mut s, &format!("{boxed}.ai_translator"), json!("box"));
+    set(&mut s, &format!("{boxed}.width"), json!(1.0));
+    for a in [&z, &diffuse] {
+        run(&mut s, "connectAttr", json!({"args": [format!("{png}.message"), format!("{a}.outputs[0].driver")]}));
+    }
+    run(&mut s, "connectAttr", json!({"args": [format!("{boxed}.message"), format!("{diffuse}.outputs[0].filter")]}));
+
+    let mut tr = Translator::default();
+    let (sc, common) = harold::translate(&mut s, &mut tr, &Request { camera: Some("persp".into()), ..Default::default() }).unwrap();
+    assert_eq!(sc.options.aov_filters, vec![("diffuse".to_string(), aztek_render::scene::FilterKind::Box, 1.0)]);
+    assert_eq!(common.drivers.len(), 1);
+    assert_eq!((common.drivers[0].node.as_str(), common.drivers[0].format.as_str()), ("pngDriver", "png"));
+    assert_eq!(common.drivers[0].aovs, ["Z", "diffuse"]);
+    let mut elsewhere = common.elsewhere.clone();
+    elsewhere.sort();
+    assert_eq!(elsewhere, ["Z", "diffuse"]);
+
+    let files = run(&mut s, "hrender", json!({"camera": "persp", "batch": true}));
+    let files: Vec<String> = files.as_array().unwrap().iter().map(|v| v.as_str().unwrap().replace('\\', "/")).collect();
+    for end in ["shot.exr", "shot_Z.png", "shot_diffuse.png"] {
+        assert!(files.iter().any(|f| f.ends_with(end)), "{end} not in {files:?}");
+    }
+    for f in &files {
+        assert!(std::path::Path::new(f).exists(), "{f}");
+    }
+    // The default driver's EXR has N but neither of the others.
+    let exr = std::fs::read(files.iter().find(|f| f.ends_with("shot.exr")).unwrap()).unwrap();
+    let has = |name: &[u8]| exr.windows(name.len()).any(|w| w == name);
+    assert!(has(b"N.R\0"), "N in the default file");
+    assert!(!has(b"diffuse.R\0"), "diffuse is not");
+
+    // Merged, the driver writes one EXR named after it.
+    set(&mut s, &format!("{png}.ai_translator"), json!("exr"));
+    set(&mut s, &format!("{png}.mergeAOVs"), json!(true));
+    let files = run(&mut s, "hrender", json!({"camera": "persp", "batch": true}));
+    let files: Vec<String> = files.as_array().unwrap().iter().map(|v| v.as_str().unwrap().replace('\\', "/")).collect();
+    assert!(files.iter().any(|f| f.ends_with("shot_pngDriver.exr")), "{files:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Indirect diffuse, indirect specular, internal reflections and exit to background: aiStandardSurface's own
+/// attributes, and the `ai` ones the reference's renderer adds to standardSurface and openPBRSurface, all reach the
+/// material.
+#[test]
+fn surface_ray_settings_reach_the_material_from_every_shader() {
+    use aztek_render::shader::Material;
+    let mut s = scene();
+    let mut names = Vec::new();
+    let snake = ["indirect_diffuse", "indirect_specular", "internal_reflections", "exit_to_background"];
+    let ai = ["aiIndirectDiffuse", "aiIndirectSpecular", "aiInternalReflections", "aiExitToBackground"];
+    for (ty, attrs) in [("aiStandardSurface", snake), ("standardSurface", ai), ("openPBRSurface", ai)] {
+        let ball = run(&mut s, "polySphere", json!({}))[0].as_str().unwrap().to_string();
+        let m = run(&mut s, "shadingNode", json!({"args": [ty], "asShader": true})).as_str().unwrap().to_string();
+        assign(&mut s, &ball, &m);
+        set(&mut s, &format!("{m}.{}", attrs[0]), json!(0.25));
+        set(&mut s, &format!("{m}.{}", attrs[1]), json!(0.5));
+        set(&mut s, &format!("{m}.{}", attrs[2]), json!(false));
+        set(&mut s, &format!("{m}.{}", attrs[3]), json!(true));
+        names.push(m);
+    }
+    let scene = translated(&mut s);
+    for m in &names {
+        let Material::Standard(st) = &scene.materials[material_index(&scene, m)] else { panic!("{m} is not a standard surface") };
+        assert_eq!((st.indirect_diffuse, st.indirect_specular), (0.25, 0.5), "{m}");
+        assert!(!st.internal_reflections && st.exit_to_background, "{m}");
+    }
+}
+
+/// A face lit only by light bounced off the floor: dark with indirect diffuse at 0, lit at 1.
+#[test]
+fn indirect_diffuse_scales_bounced_light() {
+    let mut s = scene();
+    run(&mut s, "polyPlane", json!({"width": 30, "height": 30}));
+    let cube = run(&mut s, "polyCube", json!({"width": 2, "height": 2, "depth": 2}))[0].as_str().unwrap().to_string();
+    run(&mut s, "move", json!({"args": [0.0, 1.0, 0.0, cube.clone()]}));
+    let m = run(&mut s, "shadingNode", json!({"args": ["aiStandardSurface"], "asShader": true})).as_str().unwrap().to_string();
+    assign(&mut s, &cube, &m);
+    set(&mut s, &format!("{m}.specular"), json!(0.0));
+    // Behind the cube and high: it lights the floor in front, never the face the camera sees.
+    run(&mut s, "pointLight", json!({"name": "key", "intensity": 200.0}));
+    run(&mut s, "move", json!({"args": [0.0, 8.0, -3.0, "key"]}));
+    run(&mut s, "camera", json!({"name": "shot"}));
+    run(&mut s, "move", json!({"args": [0.0, 1.0, 6.0, "shot"]}));
+    set(&mut s, "defaultResolution.width", json!(32));
+    set(&mut s, "defaultResolution.height", json!(32));
+    set(&mut s, "defaultHaroldRenderOptions.AASamples", json!(4));
+    let lit = centre(&render(&mut s, "shot").0);
+    set(&mut s, &format!("{m}.indirect_diffuse"), json!(0.0));
+    let unlit = centre(&render(&mut s, "shot").0);
+    assert!(lit.x > 0.01, "bounced light reaches the face: {lit}");
+    assert!(unlit.x < lit.x * 0.05, "none with indirect diffuse at 0: {unlit} against {lit}");
+}
+
+/// Light filters as the reference writes them: a decay and a blocker connected to a point light's ai_filters by
+/// message, the blocker a locator under its transform. A sky dome takes the blocker and not the decay.
+#[test]
+fn light_filters_from_a_file_reach_the_light() {
+    use aztek_render::lights::{BlockerShape, LightFilter};
+    let path = std::env::temp_dir().join(format!("light_filters_{}.ma", std::process::id()));
+    std::fs::write(&path, "//Maya ASCII 2026 scene\nrequires maya \"2026\";\nfileInfo \"application\" \"maya\";\n\
+createNode transform -n \"pointLight1\";\n\tsetAttr \".t\" -type \"double3\" 0 10 0 ;\n\
+createNode pointLight -n \"pointLightShape1\" -p \"pointLight1\";\n\
+createNode transform -n \"aiSkyDomeLight1\";\n\
+createNode aiSkyDomeLight -n \"aiSkyDomeLightShape1\" -p \"aiSkyDomeLight1\";\n\
+createNode transform -n \"transform1\";\n\tsetAttr \".t\" -type \"double3\" 0 5 0 ;\n\tsetAttr \".s\" -type \"double3\" 4 0.2 4 ;\n\
+createNode aiLightBlocker -n \"aiLightBlocker1\" -p \"transform1\";\n\tsetAttr \".dens\" 0.5;\n\tsetAttr \".geometry_type\" 2;\n\tsetAttr \".width_edge\" 0.25;\n\
+createNode aiLightDecay -n \"aiLightDecay1\";\n\tsetAttr \".use_near_atten\" yes;\n\tsetAttr \".near_start\" 2;\n\tsetAttr \".near_end\" 6;\n\
+connectAttr \"aiLightDecay1.msg\" \"pointLightShape1.ai_filters[0]\";\n\
+connectAttr \"aiLightBlocker1.msg\" \"pointLightShape1.ai_filters[1]\";\n\
+connectAttr \"aiLightDecay1.msg\" \"aiSkyDomeLightShape1.ai_filters[0]\";\n\
+connectAttr \"aiLightBlocker1.msg\" \"aiSkyDomeLightShape1.ai_filters[1]\";\n\
+connectAttr \"pointLight1.iog\" \":defaultLightSet.dsm\" -na;\n\
+connectAttr \"aiSkyDomeLight1.iog\" \":defaultLightSet.dsm\" -na;\n").unwrap();
+    let mut s = scene();
+    aztek_scene::ma_file::open_scene(&mut s, path.to_str().unwrap()).unwrap();
+    std::fs::remove_file(&path).unwrap();
+    assert_eq!(run(&mut s, "nodeType", json!({"args": ["aiLightBlocker1"]})), json!("aiLightBlocker"));
+    let scene = translated(&mut s);
+    let point = scene.lights.iter().find(|l| l.name.contains("pointLight")).expect("the point light");
+    assert_eq!(point.filters.len(), 2, "{:?}", point.filters);
+    assert!(matches!(point.filters[0], LightFilter::Decay { near: Some((a, b)), far: None } if a == 2.0 && b == 6.0), "{:?}", point.filters[0]);
+    let LightFilter::Blocker { shape, density, width_edge, to_local, .. } = &point.filters[1] else { panic!("{:?}", point.filters[1]) };
+    assert_eq!((*shape, *density, *width_edge), (BlockerShape::Plane, 0.5, 0.25));
+    assert!(to_local.transform_point3(glam::Vec3::new(2.0, 5.0, 0.0)).abs_diff_eq(glam::Vec3::new(0.5, 0.0, 0.0), 1e-5));
+    let dome = scene.lights.iter().find(|l| l.is_dome()).expect("the dome");
+    assert_eq!(dome.filters.len(), 1, "a dome takes no decay: {:?}", dome.filters);
+    assert!(matches!(dome.filters[0], LightFilter::Blocker { .. }));
+}
+
+/// An area light's exposure and samples are the ones every light has: one attribute for each name and short name, a
+/// number, set by the names files use.
+#[test]
+fn an_area_light_has_one_exposure_and_one_samples() {
+    let mut s = scene();
+    run(&mut s, "shadingNode", json!({"args": ["areaLight"], "asLight": true}));
+    let ty = aztek_scene::node::types::find("areaLight").unwrap();
+    for (long, short) in [("aiExposure", "ai_exposure"), ("aiSamples", "ai_samples")] {
+        let of: Vec<_> = ty.attrs.iter().filter(|a| [&a.name, &a.short_name].iter().any(|n| *n == long || *n == short)).map(|a| a.name.as_str()).collect();
+        assert_eq!(of, [long]);
+        set(&mut s, &format!("areaLightShape1.{short}"), json!(3));
+        assert_eq!(run(&mut s, "getAttr", json!({"args": [format!("areaLightShape1.{long}")]})).as_f64(), Some(3.0), "{short}");
+    }
+}
+
+/// A light's filters are read from whatever elements are connected, however far along, and getAttr -multiIndices, which
+/// the Attribute Editor lists them by, gives the same ones.
+#[test]
+fn light_filters_past_any_fixed_count_are_read() {
+    let mut s = scene();
+    run(&mut s, "pointLight", json!({}));
+    for (n, k) in [("nearDecay", 3), ("midDecay", 40), ("farDecay", 100)] {
+        run(&mut s, "createNode", json!({"args": ["aiLightDecay"], "name": n}));
+        run(&mut s, "connectAttr", json!({"args": [format!("{n}.message"), format!("pointLightShape1.aiFilters[{k}]")]}));
+    }
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["pointLightShape1.aiFilters"], "multiIndices": true})), json!([3, 40, 100]));
+    let id = s.graph.find("pointLightShape1").unwrap().unwrap();
+    let names: Vec<_> = harold::lights::filter_nodes(&s.graph, id).into_iter().map(|n| s.graph.node(n).unwrap().name().to_string()).collect();
+    assert_eq!(names, ["nearDecay", "midDecay", "farDecay"]);
 }

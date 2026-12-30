@@ -9,6 +9,12 @@ package installs them beside Aztek. Qt: https://www.qt.io/licensing. PySide6 and
 https://doc.qt.io/qtforpython-6/licenses.html, LGPL-3.0-only or GPL-2.0-only or GPL-3.0-only. Python 3.13:
 https://docs.python.org/3/license.html.
 
+The programs and packages also carry Intel Open Image Denoise 2.5.1 and the oneTBB it uses, under the Apache License
+2.0, as Intel publishes them at https://github.com/RenderKit/oidn/releases, unmodified. They are not part of the source
+either: every build fetches them (`tools/oidn/fetch-oidn.sh`). Their licence and third-party notices go with them, in
+`share/doc/aztek/oidn` on Linux, `Contents/Resources/oidn` on macOS and `oidn\` beside `aztek.exe` on Windows.
+Copyright 2018 Intel Corporation; oneTBB copyright 2005-2025 Intel Corporation.
+
 ## Binary scene type ids
 
 `crates/aztek_scene/data/mb/typeids.dat`, the four-character ids of node types in `.mb` files, is from

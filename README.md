@@ -50,7 +50,9 @@ The first one fetches Qt 6.8.3 from Qt's own kit with
 `tools/python/fetch-python.sh`, checked against its SHA-256. It then installs PySide6 and shiboken6 6.8.3, the release
 built for that Qt, into that Python, builds against all three and stages the result in `build/Aztek`. 6.8.3's Linux
 wheels need glibc 2.28, so the same versions build on Rocky 8. Nothing comes from the system's Qt or Python; later builds reuse the fetched ones, and
-`tools/bundle/versions.sh` holds the versions.
+`tools/bundle/versions.sh` holds the versions. Intel's Open Image Denoise 2.5.1, which Harold's denoiser imager runs,
+comes the same way (`tools/oidn/fetch-oidn.sh`, release build checked against its SHA-256); Intel publishes none for
+Linux on ARM, where Harold uses its own denoiser.
 
 Run what was built with `build/Aztek/AppRun`, not `build/aztek`: AppRun points the program at its own Qt and Python.
 A build folder that was once configured against the system's Qt is configured again against the fetched one; to
@@ -772,4 +774,5 @@ Questions, show and tell, and talk about where Aztek goes next: [join the Discor
 
 [MIT-0](LICENSE): use, copy, change, sell, re-host and redistribute it however you like, with no attribution required.
 One table of binary file type ids in it comes from an MIT project; its notice is in [THIRD_PARTY.md](THIRD_PARTY.md).
+The packages also carry Qt, Python, PySide6 and Intel's Open Image Denoise (Apache-2.0) under their own licences, listed there too.
 Copies on any other host are welcome (see [Copy it anywhere](#copy-it-anywhere)). It comes with no warranty of any kind.

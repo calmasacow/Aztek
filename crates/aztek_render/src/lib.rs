@@ -22,5 +22,8 @@ pub mod film;
 pub mod procedural;
 pub mod render;
 pub mod denoise;
+pub mod oidn;
+pub mod imager;
 pub mod output;
 pub mod hss;
+pub mod physical_sky;

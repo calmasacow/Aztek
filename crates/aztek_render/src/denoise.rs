@@ -1,5 +1,6 @@
 //! A simple denoiser: non-local means on the beauty, each neighbour's weight also falling with how different its albedo
 //! and normal are, so edges between materials and shapes stay sharp. Pure Rust, parallel over rows. Off by default.
+//! `best` uses Open Image Denoise instead when the program ships it, and this when it doesn't.
 
 use glam::{Vec3, Vec4};
 use rayon::prelude::*;
@@ -24,6 +25,19 @@ impl Default for DenoiseSettings {
 
 fn tonemap(c: Vec3) -> Vec3 {
     c.max(Vec3::ZERO) / (Vec3::ONE + c.max(Vec3::ZERO))
+}
+
+/// Denoises with Open Image Denoise when the program has it (`oidn.rs`), else with `denoise` below. Alpha is kept.
+pub fn best(w: u32, h: u32, color: &[Vec4], albedo: Option<&[Vec4]>, normal: Option<&[Vec4]>, device: crate::oidn::Device) -> Vec<Vec4> {
+    match crate::oidn::denoise(w, h, color, albedo, normal, device) {
+        Ok(px) => px,
+        Err(e) => {
+            if crate::oidn::available() {
+                log::warn!("{e}; Harold's own denoiser runs instead");
+            }
+            denoise(w, h, color, albedo, normal, &DenoiseSettings::default())
+        }
+    }
 }
 
 /// Denoises `color`, guided by `albedo` and `normal` where given.

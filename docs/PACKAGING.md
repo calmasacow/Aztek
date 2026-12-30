@@ -44,6 +44,19 @@ lists, with the versions in `tools/bundle/versions.sh` and `.ps1`:
 OpenEXR, OpenUSD and the rest of the platform's libraries are not linked: `.exr` and USD are read and written by Rust
 crates (`exr`, `openusd`) with no C++ dependency.
 
+Intel Open Image Denoise (2.5.1, `OIDN_VERSION`, Apache-2.0) is not linked either: Harold loads it at run time
+(`crates/aztek_render/src/oidn.rs`) and falls back on its own denoiser without it. `tools/oidn/fetch-oidn.sh` and
+`.ps1` fetch Intel's release build into `build/oidn`, checked against its SHA-256 (from 29/12/2026). The bundle takes
+the library, its core (the trained weights, about 50 MB), the CPU, CUDA and HIP device modules (Metal on macOS) and TBB:
+`usr/lib` on Linux (`packaging/linux/stage-oidn.sh`, from `stage-app.sh` and `build-appimage.sh`), `Contents/Frameworks`
+on macOS, beside `aztek.exe` on Windows; the licence and third-party notices go in `share/doc/aztek/oidn`,
+`Contents/Resources/oidn` and `oidn\`. The SYCL module for Intel GPUs and its runtime (about 30 MB) are left out.
+Its Linux libraries need glibc 2.27, within Rocky 8's. The RPM keeps nothing under `/opt/aztek` as a requirement and the
+deb reads only the program's own, so the CUDA and HIP modules' `libcuda.so.1` and `libamdhip64.so.7` are not required:
+they load only where the drivers are. Intel publishes no build for Linux on aarch64, so the ARM AppImage, Rocky 9 ARM
+and Arch Linux ARM packages run Harold's own denoiser. Tests find the library through `AZTEK_OIDN` (the library or its
+folder): `AZTEK_OIDN=$PWD/build/oidn/lib cargo test -p aztek_render --test oidn`.
+
 | Package | Built on | Script | Qt | Python |
 | --- | --- | --- | --- | --- |
 | `aztek-<version>-1.el8.x86_64.rpm` | `rockylinux:8` container | `packaging/rpm/build-rpm.sh` | 6.8.3 bundled | 3.13 bundled |

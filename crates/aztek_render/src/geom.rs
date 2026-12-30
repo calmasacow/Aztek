@@ -931,6 +931,13 @@ impl Geometry {
         let mut ng = e1.cross(e2);
         let area2 = ng.length();
         ng /= area2.max(1e-30);
+        // A mirrored transform (a negative scale) turns the corners' order round in world space, so the edges' cross
+        // product points into the object; its outside is still the side the mesh's own winding faces, as the
+        // reference's renderer keeps it. Left inward, every hit reads as leaving the object and a dielectric reflects
+        // almost all of the light as it would inside glass.
+        if m.determinant() < 0.0 {
+            ng = -ng;
+        }
         let nmat = inv.transpose();
         let mut n = if !mesh.normals.is_empty() {
             let nn = if mesh.normals.len() == 1 {
@@ -1156,6 +1163,26 @@ mod tests {
             }
         }
         assert!(hits > 500, "only {hits} hits");
+    }
+
+    /// A negative scale mirrors the mesh but keeps its outside: a ray from outside a mirrored sphere hits its front,
+    /// with both normals pointing out, as on the same sphere unmirrored.
+    #[test]
+    fn a_mirrored_instance_keeps_its_outside() {
+        for scale in [Vec3::ONE, Vec3::new(1.0, 1.0, -1.0), Vec3::new(-2.0, 1.0, 1.0)] {
+            let mut g = Geometry::default();
+            g.meshes.push(Arc::new(sphere(Vec3::ZERO, 1.0, 16, 28)));
+            g.instances.push(Instance::new("a", 0, Mat4::from_translation(Vec3::new(0.0, 0.0, -5.0)) * Mat4::from_scale(scale), vec![0]));
+            g.build();
+            for d in [Vec3::new(0.0, 0.0, -1.0), Vec3::new(0.1, 0.05, -1.0).normalize()] {
+                let ray = Ray::new(Vec3::ZERO, d, 0.0);
+                let h = g.intersect(&ray, f32::INFINITY, vis::ALL).expect("a hit");
+                let sp = g.surface(&ray, &h);
+                let out = (sp.p - Vec3::new(0.0, 0.0, -5.0)).normalize();
+                assert!(sp.front, "{scale}: hit from inside");
+                assert!(sp.ng.dot(out) > 0.5 && sp.n.dot(out) > 0.5, "{scale}: ng {} n {}", sp.ng, sp.n);
+            }
+        }
     }
 
     #[test]

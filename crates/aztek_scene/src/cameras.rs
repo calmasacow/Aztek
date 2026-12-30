@@ -34,7 +34,7 @@ pub const DEPTH_NAME: usize = Shape::COUNT + 11;
 pub const MASK_NAME: usize = Shape::COUNT + 12;
 pub const HOME_COMMAND: usize = Shape::COUNT + 13;
 /// Past the ones named here, up to this flag, are plain stored values.
-pub const STARTUP: usize = Shape::COUNT + 65;
+pub const STARTUP: usize = Shape::COUNT + 72;
 
 fn short_bool(name: &str, short: &str, value: bool) -> crate::plug::AttrDef {
     crate::plug::AttrDef { short_name: short.into(), flags: flags::INPUT | flags::STORABLE, ..bool_attr(name, value, "") }
@@ -123,6 +123,52 @@ pub fn register_types() {
                 stored(float_attr_short("fStop", "fs", 5.6, "Lens f-stop.", None, None)),
                 stored(float_attr_short("focusDistance", "fd", 5.0, "Focus distance.", None, None)),
                 stored(float_attr_short("focusRegionScale", "frs", 1.0, "Focus region scale.", None, None)),
+                // =============================================================
+                // Harold
+                // Camera depth-of-field attributes, as the reference's renderer has them.
+                // Independent of Aztek's native camera controls above.
+                // =============================================================
+                stored(float_attr_short(
+                    "ai_focus_distance",
+                    "ai_focus_distance",
+                    5.0,
+                    "Harold: Focus distance, in scene world units.",
+                    Some(0.0),
+                    None,
+                )),
+                stored(float_attr_short(
+                    "ai_aperture_size",
+                    "ai_aperture_size",
+                    0.0,
+                    "Harold: Aperture size, in scene world units.",
+                    Some(0.0),
+                    None,
+                )),
+                stored(crate::plug::AttrDef {
+                    name: "ai_aperture_blades".into(),
+                    short_name: "ai_aperture_blades".into(),
+                    ty: crate::plug::PlugType::Int,
+                    default_value: PlugValue::Int(0),
+                    doc: "Harold: Aperture blade count. Zero produces circular bokeh.".into(),
+                    ..Default::default()
+                }),
+				// Harold: camera settings, as the reference's renderer has them.
+				stored(crate::plug::AttrDef {
+					name: "ai_edof".into(),
+					short_name: "ai_edof".into(),
+					ty: crate::plug::PlugType::Bool,
+					default_value: PlugValue::Bool(false),
+					doc: "Harold: Enable extended depth of field.".into(),
+					..Default::default()
+				}),
+				stored(crate::plug::AttrDef {
+					name: "ai_translator".into(),
+					short_name: "ai_translator".into(),
+					ty: crate::plug::PlugType::String,
+					default_value: PlugValue::String("perspective".into()),
+					doc: "Harold: Camera projection translator.".into(),
+					..Default::default()
+				}),
                 stored(float_attr_short("shutterAngle", "sa", 144.0, "Shutter angle, degrees.", None, None)),
                 stored(float_attr_short("cameraScale", "cs", 1.0, "Camera scale.", None, None)),
                 stored(float_attr_short("locatorScale", "lls", 1.0, "Icon scale.", None, None)),
@@ -147,6 +193,9 @@ pub fn register_types() {
                 short_bool("shakeOverscanEnabled", "soe", false),
                 stored(float_attr_short("stereoHorizontalImageTranslate", "hit", 0.0, "Stereo image translate across.", None, None)),
                 short_bool("stereoHorizontalImageTranslateEnabled", "hte", false),
+                // The gate mask: what the view shows outside the gate, in this colour at this opacity.
+                stored(float_attr_short("displayGateMaskOpacity", "dgo", 0.7, "How opaque the gate mask is.", Some(0.0), Some(1.0))),
+                crate::harold_nodes::c("displayGateMaskColor", "dgc", [0.5, 0.5, 0.5], flags::INPUT | flags::STORABLE),
                 // Not an attribute of the reference's: its startup flag is internal. Hidden, cleared by camera -e -sc off.
                 crate::plug::AttrDef { flags: flags::INPUT | flags::HIDDEN | flags::UNIQUE, ..short_bool("aztekStartupCamera", "azsc", false) },
                 // The image planes attached to it: each one's message.

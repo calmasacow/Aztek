@@ -358,6 +358,10 @@ pub enum Node {
     Tex3d { kind: Box<crate::procedural::Tex3d>, to_texture: glam::Mat4, local: bool, balance: crate::procedural::Balance },
     /// Three scalars into a colour: channels connected one by one.
     Combine(Input, Input, Input),
+    /// The reference's renderer's cell noise (procedural::cell_noise). `space` is its coord_space: 0 world, 1 object,
+    /// 2 Pref (read as object), 3 UV; a connected `p` replaces it. Output is color times the palette at the cell times
+    /// the value times amplitude.
+    CellNoise { pattern: u8, additive: bool, octaves: u32, randomness: f32, lacunarity: f32, amplitude: f32, scale: Vec3, offset: Vec3, space: u8, p: Option<Input>, time: f32, color: Input, palette: Input, density: f32 },
     /// Ambient occlusion and curvature need rays: their result is filled by the integrator, here a stand-in.
     Traced { kind: i64, white: Input, black: Input, samples: u32, distance: f32 },
 }
@@ -518,6 +522,10 @@ impl Network {
             Node::Contrast { input, contrast, bias } => max(&[*input, *contrast, *bias]),
             Node::Utility { color, .. } => self.source_depth_of(*color, depth + 1),
             Node::Combine(a, b, c) => max(&[*a, *b, *c]),
+            Node::CellNoise { color, palette, p, .. } => {
+                let d = max(&[*color, *palette]);
+                p.map_or(d, |i| d.max(self.source_depth_of(i, depth + 1)))
+            }
             Node::Traced { white, black, .. } => max(&[*white, *black]),
             Node::Constant(_)
             | Node::Place { .. }
@@ -734,6 +742,22 @@ impl Network {
                 Some(q) => balance.apply(kind.eval(q)),
                 None => balance.default_color.extend(0.0),
             },
+            Node::CellNoise { pattern, additive, octaves, randomness, lacunarity, amplitude, scale, offset, space, p, time, color, palette, density } => {
+                let at = match p {
+                    Some(i) => s(*i),
+                    None => match space {
+                        0 => ctx.p,
+                        3 => ctx.uv.extend(0.0),
+                        _ => ctx.p_obj,
+                    },
+                };
+                let (v, cell) = crate::procedural::cell_noise(at * *scale + *offset, *pattern, *additive, *octaves, *randomness, *lacunarity, *density, *time);
+                // The palette, read at a point each cell picks.
+                let mut at_cell = *ctx;
+                at_cell.uv = cell;
+                let tint = self.sub(*palette, &at_cell, tex, depth);
+                (s(*color) * tint * v * *amplitude).extend(1.0)
+            }
             Node::Tex3d { kind, to_texture, local, balance } => {
                 let p = crate::procedural::texture_point(to_texture, ctx.p, ctx.p_obj, *local);
                 let n = to_texture.transform_vector3(ctx.n).normalize_or_zero();
@@ -841,6 +865,9 @@ pub struct Standard {
     pub exit_to_background: bool,
     pub indirect_diffuse: f32,
     pub indirect_specular: f32,
+    /// Where dielectrics overlap (water in a glass), the one with the higher priority is the surface there; 0 the lowest.
+    #[serde(default)]
+    pub dielectric_priority: u32,
     /// Set for aiStandardHair: the fibre model replaces the surface's lobes.
     #[serde(default)]
     pub hair: Option<HairInputs>,
@@ -943,6 +970,7 @@ impl Default for Standard {
             caustics: false,
             internal_reflections: true,
             exit_to_background: false,
+            dielectric_priority: 0,
             indirect_diffuse: 1.0,
             indirect_specular: 1.0,
             hair: None,
@@ -991,6 +1019,13 @@ pub struct Params {
     pub ambient: Vec3,
     pub opacity: Vec3,
     pub thin_walled: bool,
+    pub dielectric_priority: u32,
+    /// The material's ray settings, as the standard surface's (only shade::params sets them; a Params built
+    /// otherwise turns indirect light off).
+    pub internal_reflections: bool,
+    pub exit_to_background: bool,
+    pub indirect_diffuse: f32,
+    pub indirect_specular: f32,
     /// The shading normal after bump or normal map, and the coat's.
     pub n: Vec3,
     pub coat_n: Vec3,

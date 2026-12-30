@@ -30,14 +30,23 @@ scene holds is rendered by it; there is no choice of renderer.
   tessellation, references; hidden, templated and intermediate shapes left out. Catmull-Clark subdivision at render from
   `aiSubdivType` and `aiSubdivIterations`, or from smooth preview (2 and 3 keys) at `smoothLevel`. Height displacement
   from the shading group's `displacementShader` (or a texture straight into it), after subdivision, scaled by the
-  shape's `aiDispHeight`. Instances share one mesh.
+  shape's `aiDispHeight`. Instances share one mesh. A file's shape under a second transform (`parent -s -add`) becomes
+  a mesh there with the shape's name and values, and connections from that instance's path (its `iog` into a shading
+  group) reach it.
 - **Render stats.** `primaryVisibility`, `castsShadows`, `receiveShadows`, `visibleInReflections`,
-  `visibleInRefractions`, the `aiVisibleIn*` flags, `aiOpaque`, `aiMatte`, `aiSelfShadows` read per shape. Light linking
-  from the light linker.
+  `visibleInRefractions`, the `aiVisibleIn*` flags, `aiMatte`, `aiSelfShadows` read per shape. Light linking
+  from the light linker. `aiOpaque` is kept but not read: the reference's renderer no longer reads it either (its 7.4
+  and 7.5 report it deprecated and render the same with it on or off). Shadow rays go through any material with
+  transmission or less than full opacity, tinted by the transmission colour.
 - **Motion blur.** Transforms and deformation, keys evaluated across the shutter from the options' range type, length
   and steps; camera motion when asked. Off in interactive rendering.
 - **Camera.** Focal length over the film back in inches, film fit (fill, horizontal, vertical, overscan), film offset,
-  orthographic width, depth of field from `fStop` and `focusDistance` with a thin lens.
+  orthographic width, depth of field from `fStop` and `focusDistance` with a thin lens. Framed as the reference hands
+  its cameras to its renderer, checked on 52 cases (29/12/2026): camera scale and lens squeeze widen the film (the
+  horizontal offset is squeezed, the pan is not); pre and post scale and the 2D zoom (when `renderPanZoom` is on) narrow
+  the image; film translate, film offset, shake and pan move it; film fit offset slides it along the side it overhangs
+  the film, with horizontal or vertical fit only. Orthographic width goes to the fitted side; translate, scales and pan
+  apply to it, offset, shake, camera scale and fit offset do not. `overscan` and film roll do not change the render.
 - **Integrator.** At the camera's first hit each lobe category takes its own samples squared (diffuse, specular for
   specular, coat and sheen, transmission, subsurface), and each light its `aiSamples` squared, weighted by the power
   heuristic with the counts. Below the first hit, one sample per bounce, Russian roulette from the fourth. Ray depths
@@ -49,11 +58,28 @@ scene holds is rendered by it; there is no choice of renderer.
 - **Standard surface.** Base with Oren-Nayar roughness; specular (GGX, anisotropic, rotation, IOR, thin film); metal
   with an F82-tint Fresnel and multiple scattering compensation; transmission (rough refraction, colour at the surface
   or by absorption over the depth, scatter in the volume, extra roughness, thin walled); subsurface by random walk with
-  the colour mapped to albedo, radius and scale, anisotropy (translucency when thin walled); sheen; coat with its own
+  the colour mapped to albedo, radius times scale as each channel's mean free path (openPBRSurface: subsurfaceRadius
+  times subsurfaceRadiusScale), anisotropy (translucency when thin walled); sheen; coat with its own
   normal, colour, IOR and the affect colour and roughness controls; emission; opacity; bump and normal maps. Layers
   combine by albedo scaling.
-- **Lights.** One light model with the viewport: the reference's six lights light a matte surface in a render exactly as
-  they light it in the viewport (Use All Lights, 7), and a render adds only what a path tracer has: shadows, bounce
+- Overlapping dielectrics (water modelled into the wall of its glass, as the reference's renderer asks for): a path
+  keeps the dielectrics it is inside. A surface inside one of higher dielectric priority isn't there. At any other
+  surface the path bends by the index it is in against the one it goes into: going in, the surface's own; going out,
+  the highest priority of the rest, the latest entered of equals. A wall with the same index on both sides is not
+  there either: with glass and water of equal priority, the path goes from glass into water once, at the water's
+  surface in the wall, and the glass's inner wall, met in the water, passes it straight (since 29/12/2026; before,
+  it bent a second time there, as if still in glass).
+- Per-material ray settings (since 29/12/2026), aiStandardSurface's own attributes and the `ai` ones the reference's
+  renderer adds to standardSurface and openPBRSurface (`aiIndirectDiffuse` and so on):
+  - Indirect diffuse and indirect specular scale what a diffuse or a specular and coat bounce brings back from past the
+    surface it meets. Light met on that first segment (a light, an emissive mesh, the sky) is direct and is not
+    scaled.
+  - Internal reflections off: a reflection off the inside of a transmissive, not thin walled object ends the path, so
+    glass lets light out at the first exit and loses what it would have reflected.
+  - Exit to background: a specular, coat or transmission ray past its depth sees the background (and the lights
+    along it) instead of ending black. At a depth of 0 that ray sees the background through everything.
+- **Lights.** With `physicalLights` off, one light model with the viewport: the reference's six lights light a matte
+  surface in a render exactly as they light it in the viewport (Use All Lights, 7), and a render adds only what a path tracer has: shadows, bounce
   light, soft light from lights with a size. `decayRate` none, linear, quadratic or cubic; colour times intensity;
   spot cone, penumbra (linear across it, either sign) and dropoff; ambient with `ambientShade`; area lights as the
   viewport's, sized so that far off they light as its one point does, `normalize` honoured; volume lights in a box,
@@ -61,8 +87,11 @@ scene holds is rendered by it; there is no choice of renderer.
   emit ambient; `emitDiffuse` and `emitSpecular`; light linking. The viewport's formula is
   `aztek_scene::lights::viewport_diffuse`, the shader's GLSL its copy; `tests/light_parity.rs` compares the renderer
   with it for every type, decay rate and setting. A scene with no lights renders with the viewport's default lighting
-  (a key and a fill that follow the camera, and a little all round). `physicalLights` on the options node switches
-  to physical units instead: quadratic falloff, intensity as radiant intensity, `aiDecayType` honoured.
+  (a key and a fill that follow the camera, and a little all round). That viewport model applies only with
+  `physicalLights` off on the options node. It is on by default (since 29/12/2026), as the reference's renderer always
+  lights in physical units: quadratic falloff, intensity as radiant intensity, `aiDecayType` honoured. Measured against
+  it on the same exported scene, directional, point, spot and area lights agree within 1%; the viewport model was
+  pi times brighter for a directional light and about 13 times for a point light 2 units away.
   The Realtime viewport renderer reads the same ai lights: `aiAreaLight` and `aiMeshLight` as area lights,
   `aiPhotometricLight` as a spot, and `aiSkyDomeLight` as its image-based lighting.
   Harold's own lights: point radius (`aiRadius`), directional angle (`aiAngle`), sky dome (colour or a latitude-longitude
@@ -71,6 +100,43 @@ scene holds is rendered by it; there is no choice of renderer.
   physical units, times two to `aiExposure`. Shadows with `shadowColor` and `aiShadowDensity`; `aiCastShadows`,
   `aiDiffuse`, `aiSpecular`, `aiSss`, `aiVolume`, `aiTransmission`, `aiMaxBounces`; `aiAov` puts a light in a light
   group. Specular highlights are the standard surface's, not the viewport's blinn and phong shapes.
+  - `aiTransmission` (seen through glass) and `aiCamera` (seen by the camera) are off by default on point, area and
+    volume lights, as the reference's renderer has them. Transmission hides the light only where it is seen through
+    glass: on a path that has done nothing but refract since the camera (measured against the reference's renderer through a glass ball
+    and a pane, smooth and rough). Once the path has reflected, the light is a highlight, weighted by `aiSpecular`,
+    whatever glass it then passes: the highlights a glass bowl shows through its front wall stay with the light's
+    transmission off. A shape's `aiVisibleInSpecularTransmission` is separate: off, refracted rays don't meet it. Spot and directional lights, which don't have the setting, always show;
+    the sky dome has its own `camera` and `transmission`, both on.
+  - Area lights fall off with the square of the distance, as light from a surface does, with no light filter: the
+    reference's renderer has no decay setting on them. The quadratic `aiDecayType` Aztek shows is that; constant is
+    Aztek's own departure from it.
+  - Light filters, connected by message to a light's `aiFilters` in order, each scaling the light that reaches a point
+    (measured against the reference's renderer on 29/12/2026 with a point light over a matte floor):
+    - `aiLightDecay`: near attenuation rises by a smoothstep from `nearStart` to `nearEnd`, far attenuation falls by
+      one from `farStart` to `farEnd`, on the distance from the light. Point, spot, area, mesh and photometric lights
+      take it.
+    - `aiLightBlocker`: a locator whose transform places a unit box, sphere, cylinder (round Y) or plane (in XY).
+      The box, sphere and cylinder darken the points inside them, whatever lies between them and the light; the plane
+      darkens the light that passes through it. Light is scaled by 1 - `density` x mask: the mask is 1 inside, falls
+      by a smoothstep over `widthEdge` past the X border and `heightEdge` past the Y border, and a `ramp` makes it rise
+      linearly from 0 at the shape's -0.5 along `rampAxis` to 1 at -0.5 + ramp. `shader`, a colour, changes nothing
+      unless something is connected to it, as measured, and Harold takes no connection there. `roundness` rounds the
+      rectangle's corners, not measured. Every light but volume lights takes it.
+    - On spot lights, measured against the reference's renderer on 30/12/2026 with a spot pointing at a matte floor, both in the cone's
+      own square: s from 0 on the light's -X side to 1 on its +X side, t from 0 on its +Y side to 1 on its -Y side,
+      flat across the cone (by the tangent of the angle) and 0 and 1 at its edge:
+      - `aiGobo`: a slide over the cone, `slidemap` a colour or a file texture, the image's top at the light's +Y.
+        The image is turned by `rotate[0]` degrees and scaled by `sscale` and `tscale` about its centre, then moved
+        by `offset` (s less offsetX, t plus offsetY). Past its edges `swrap` and `twrap` repeat it (periodic), give
+        black, or give the file's default colour (clamp and file, as measured); mirror mirrors it. With density d
+        the slide's colour c goes on the light by `filterMode`: blend and replace c (1 - d), add 1 + c (1 - d), sub
+        1 - c (1 - d), mix 1 + (c - 1) d.
+      - `aiBarndoor`: four flaps, each a straight line across the cone between its two ends (the top flap from t
+        `barndoorTopLeft` at s 0 to `barndoorTopRight` at s 1, the right one from s `barndoorRightTop` to
+        `barndoorRightBottom`), keeping out what lies past it, with a linear fade `Edge` wide on the flap's side.
+      - The slide's angle is an array in the reference's files; the Attribute Editor doesn't show it yet.
+    - The camera sees a light and its dome unfiltered. Rays that meet a mesh light's surface are not filtered; its
+      samples are.
 - **Background.** Camera rays that meet nothing see the options' `background` colour (black by default) where there is
   no sky dome; a shader connected to it (`aiFlat`, as the reference connects one) gives its colour.
   The background adds to the colour and leaves alpha clear, so the image is premultiplied. EXR keeps alpha; eight bit
@@ -89,8 +155,53 @@ scene holds is rendered by it; there is no choice of renderer.
   transmission), emission, background, volume, albedo, N, P, Z, object and material ID mattes as colours, shadow matte,
   alpha, light groups as `RGBA_<group>`, and a denoised beauty. All AOVs go into one EXR, half or full float, or the
   beauty and one file per AOV for the eight bit formats.
-- **Denoiser.** Non-local means on the beauty with albedo and normal guides, pure Rust, off by default
-  (`denoiseBeauty` on the options node; the render view's "denoised").
+- **Denoiser.** Intel Open Image Denoise (since 29/12/2026), its ray tracing filter in HDR with the noisy albedo and
+  normals as guides, loaded at run time from the copy each build ships (`oidn.rs`, docs/PACKAGING.md); `AZTEK_OIDN`
+  names another copy. Without it, as on Linux for ARM, Harold's own denoiser runs: non-local means on the beauty with
+  albedo and normal guides, pure Rust (`denoise.rs`). It runs as the denoiser imager, on the device its `renderDevice`
+  asks for (Auto and GPU take a supported GPU, CUDA or HIP, Metal on macOS, else the CPU), and as the render view's
+  "denoised" AOV. `denoiseBeauty` on the options node, off by default, still writes a denoised
+  layer beside the beauty; it has no control in Render Settings any more, the imager taking its place.
+- **AOV, driver and filter nodes.** `aiAOV`, `aiAOVDriver` and `aiAOVFilter` carry the reference's attributes under
+  its long and short names (listed from it, 29/12/2026): an AOV's `aovn` name, `aovt` type, `aoven` enabled and its
+  `out[n].drvr` and `out[n].ftr` outputs; a driver's format settings (`exr_compression`, `half_precision`,
+  `merge_AOVs`, `png_format`...); a filter's `ai_translator`, `width` and the rest. A file's AOVs and the drivers and
+  filters made for them load as nodes with their connections and save back in the reference's form (`.msg` added to
+  the options' `aovs` with `-na`, in slot order); the default driver and filter are read into `defaultHaroldDriver`
+  and `defaultHaroldFilter`. An AOV made in Render Settings is connected the same way, to the options' list and the
+  default driver and filter. Harold uses them (since 29/12/2026):
+  - An AOV's filter, when it is not the default one, makes its pixels. Camera samples follow the render's filter;
+    each is weighted for that AOV by its own filter over the render's, so the AOV gets its own filter's mean. A filter
+    wider than the render's is cut to it. `closest` keeps the sample nearest each pixel's centre. Data AOVs (Z, N, P,
+    the ids) on the default filter keep the nearest sample, as before. An AOV has one image: with outputs naming
+    different filters, the first is used, with a warning.
+  - An AOV's driver, when it is not the default one (or the display driver), writes it in a batch render: in the
+    driver's format (`ai_translator`; one Harold doesn't write is written as EXR, with a warning) and precision, under
+    its `prefix` or the scene's. With `mergeAOVs` on and EXR, the driver's AOVs go into one file named after the
+    driver (`shot_aiAOVDriver1.exr`), else one file each named after the AOV (`shot_Z.png`). An AOV whose every output
+    is on other drivers is left out of the default driver's file. The Render View's Save writes everything into the
+    file it is given, as before.
+- **Imagers.** The nodes connected to the options node's `imagers` run on the finished beauty in slot order, before it
+  is shown or written (`imager.rs`). `aiImagerColorCorrect` matches the reference's measurements (29/12/2026):
+  saturation about a fixed luminance, contrast about 0.18, gamma, gain, offset; shadows, midtones and highlights graded
+  on the input and blended by luminance weights, the whole image after them. `aiImagerDenoiserOidn` runs Open Image
+  Denoise; the albedo and normals it needs are rendered but not written. `outputSuffix` is kept for the reference's
+  files: Harold denoises the beauty in place. `aiImagerLensEffects` matches the reference's measurements (30/12/2026):
+  bloom first, then vignetting. A pixel whose luminance (the colour correction's weights) is above `bloomThreshold`
+  spreads its whole colour, nothing taken off, times `bloomStrength` and `bloomTint`; one at or below it spreads
+  nothing. The spread is a base blur holding the pixel's energy once and a level per step of `bloomRadius` holding half
+  of it, each about 1.79 times wider than the one before (Gaussians fitted to the reference's spread of one pixel,
+  within a few percent near it), so a flat field gains 1 + radius / 2 times the strength; an image takes as many levels
+  as it can halve its smaller side. Past the image's edges the base blur repeats them and the levels see black, so a
+  border gains about half of what the levels give. Vignetting multiplies by (1 + r^2 / 3)^(-vignetting / 2), r reaching
+  1 at the middle of each edge and taken from pixel corners, as the reference's is to 1e-4. A file's imagers are read as nodes
+  with their slots and saved back the reference's way (`.msg` added to `imagers` with `-na`, in slot order, short
+  attribute names). Other imager types are kept in the file and left out of the render with a warning. The imager stack (`app/src/imagers.cpp`) lists them in Render
+  Settings (Harold tab, Imagers) and beside the Render View's image (the Imagers button): Add (Denoiser (OIDN), Color
+  Correct, Lens Effects), Remove, Up and Down, a tick each for `enable`, and the picked imager's settings below; an imager selected in the scene is picked there too.
+  The Render View shows the stack unless its Imagers button was turned off. When only imagers
+  changed, the render view runs the new stack on the render it has, finished or in IPR, with no new render; a new
+  imager that needs AOVs the render lacks (the denoiser's albedo and normals) starts it again.
 
 ## Materials from older renderers
 
@@ -104,7 +215,7 @@ named in a warning.
 | phong | roughness from the cosine power (alpha squared is 2 / (n + 2)) | as blinn's |
 | phongE | roughness from `roughness` | as blinn's |
 | anisotropic | anisotropy and rotation from the spreads and angle | as blinn's, Fresnel index |
-| openPBRSurface | base weight and colour, metalness, diffuse and specular roughness, specular weight/colour/IOR, coat, fuzz as sheen, transmission, subsurface, thin film, emission, opacity | coat darkening, dispersion |
+| openPBRSurface | base weight and colour, metalness, diffuse and specular roughness, specular weight/colour/IOR, coat, fuzz as sheen, transmission, subsurface (radius and radius scale), thin film, emission, opacity, the `ai` ray settings, bump and normal maps on `normalCamera` and `geometryCoatNormal` (a texture made from Bump Mapping's map button goes in through a new bump2d, as the reference's) | coat darkening, dispersion, the anisotropy tangents |
 | rampShader | lambert's from `color` | the colour, specular and transparency ramps |
 | transparency on any of them | opacity, or transmission with `refractiveIndex` when refractions are on | |
 | incandescence | emission | |
@@ -168,11 +279,20 @@ interface stays free), Harold RenderView, IPR Render Current Frame, Redo Previou
 Texture ([RENDER_TO_TEXTURE.md](RENDER_TO_TEXTURE.md)). The render
 view: render, IPR, refresh, stop, region of interest, snapshots with an A/B wipe, the AOV list, exposure and gamma, zoom
 and pan, Save Image, and a status line with passes, time, rays per second, memory, camera and the interactive restart
-time. Interactive rendering restarts on any change to the scene or the frame, reusing every mesh that didn't change.
+time. Interactive rendering restarts on any change to the scene or the frame, reusing every mesh that didn't change;
+selecting (in the outliner, the view or by script) is no change to it (`Graph::scene_version`).
+Exposure applies before the view transform and gamma after it, as in the reference's render view. A scene that keeps
+that render view's settings (the render options' `ARV_options` string, `Color Management.Gamma` and `.Exposure`) opens
+with them.
 Render Settings: Common (file output, frames, camera, image size and presets), Harold (sampling with the effective
 counts, adaptive, clamping, ray depth, environment, motion blur, lights, textures, subdivision, diagnostics,
 denoiser), AOVs. Create > Harold: sky dome, area, mesh and photometric lights, atmosphere, standard surface. The
-Attribute Editor groups the standard surface's attributes and adds Harold frames for lights, shapes and cameras.
+Attribute Editor groups the standard surface's attributes and adds Harold frames for lights, shapes and cameras. A
+light's Harold frame is followed by Visibility (camera, transmission, the contributions, Max Bounces and AOV Light
+Group) and Light Filters (its filters in order, with Add, which makes a decay, blocker, gobo or barn door, as the light
+takes them, or connects one the scene has,
+Remove, Up and Down; a double click selects one). The Render View's imager list turns each imager off and on with the
+button at the right of its row.
 A Rendering shelf.
 
 ## Checks

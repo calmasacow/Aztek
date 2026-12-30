@@ -48,6 +48,9 @@ pub struct Prev {
     pub n: Vec3,
     /// The lights along the next segment were counted already.
     pub silent: bool,
+    /// Every bounce from the camera to here was a refraction: a light met is seen through glass, which its
+    /// transmission setting allows. After any other bounce it is lit or reflected light, its specular setting's.
+    pub through: bool,
 }
 
 /// A homogeneous medium a ray is inside: glass with depth, or fog.
@@ -56,6 +59,109 @@ pub struct Medium {
     pub sigma_a: Vec3,
     pub sigma_s: Vec3,
     pub g: f32,
+}
+
+/// The dielectrics a path is inside, for overlapping ones (water in a glass, bubbles in the water), as the reference's
+/// renderer's dielectric priority: where they overlap, the one with the higher priority is the surface, and the others'
+/// surfaces there are passed through. A surface between two of them refracts by both indices of refraction.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Nest {
+    len: usize,
+    items: [Inside; 8],
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+struct Inside {
+    inst: u32,
+    priority: u32,
+    ior: f32,
+    medium: Option<Medium>,
+}
+
+impl Nest {
+    fn all(&self) -> &[Inside] {
+        &self.items[..self.len]
+    }
+
+    /// The one that is the medium here, of those other than `inst`: the highest priority, the latest entered of equals.
+    fn top(&self, except: Option<u32>) -> Option<&Inside> {
+        let mut best: Option<&Inside> = None;
+        for e in self.all().iter().filter(|e| Some(e.inst) != except) {
+            if best.is_none_or(|b| e.priority >= b.priority) {
+                best = Some(e);
+            }
+        }
+        best
+    }
+
+    /// Whether a surface of `inst` with `priority` lies inside a dielectric of higher priority, and so isn't there.
+    pub fn hides(&self, inst: u32, priority: u32) -> bool {
+        self.all().iter().any(|e| e.inst != inst && e.priority > priority)
+    }
+
+    /// The index of refraction on the far side of a surface of `inst` from the one it bounds: air when the path is in
+    /// no other dielectric.
+    pub fn outside_ior(&self, inst: u32) -> f32 {
+        self.top(Some(inst)).map_or(1.0, |e| e.ior)
+    }
+
+    /// The index of refraction the path is travelling in: the top dielectric's, air outside them all.
+    pub fn ior_here(&self) -> f32 {
+        self.top(None).map_or(1.0, |e| e.ior)
+    }
+
+    /// Whether the path is inside a dielectric other than `inst`.
+    pub fn contains_other(&self, inst: u32) -> bool {
+        self.all().iter().any(|e| e.inst != inst)
+    }
+
+    /// Whether the path is inside `inst`.
+    pub fn contains(&self, inst: u32) -> bool {
+        self.all().iter().any(|e| e.inst == inst)
+    }
+
+    /// The indices of refraction either side of a surface of `inst` (index `ior`) a path meets: the one it is in, and
+    /// the one it will be in. Going in, `inst` becomes the medium (none of higher priority holds it, or its surface
+    /// would be hidden); going out, the top of the others takes over. Overlapping dielectrics of equal priority (water
+    /// modelled into the wall of its glass) then bend the path once, where it passes from one into the other: the
+    /// glass's inner wall, met in the water, is water on both sides and not there.
+    pub fn sides(&self, inst: u32, ior: f32, going_in: bool) -> (f32, f32) {
+        if going_in {
+            (self.ior_here(), ior)
+        } else {
+            let here = if self.contains(inst) { self.ior_here() } else { ior };
+            (here, self.outside_ior(inst))
+        }
+    }
+
+    /// The medium the path is in: the top dielectric's.
+    pub fn medium(&self) -> Option<Medium> {
+        self.top(None).and_then(|e| e.medium)
+    }
+
+    pub fn enter(&mut self, inst: u32, priority: u32, ior: f32, medium: Option<Medium>) {
+        if self.all().iter().any(|e| e.inst == inst) {
+            return;
+        }
+        if self.len == self.items.len() {
+            // Deeper than any real nesting: forget the first entered.
+            self.items.copy_within(1.., 0);
+            self.len -= 1;
+        }
+        self.items[self.len] = Inside { inst, priority, ior, medium };
+        self.len += 1;
+    }
+
+    pub fn leave(&mut self, inst: u32) {
+        let mut k = 0;
+        for i in 0..self.len {
+            if self.items[i].inst != inst {
+                self.items[k] = self.items[i];
+                k += 1;
+            }
+        }
+        self.len = k;
+    }
 }
 
 pub fn hg_sample(wo: Vec3, g: f32, u: glam::Vec2) -> Vec3 {
@@ -128,7 +234,17 @@ impl<'a, const GROUPS: bool> Tracer<'a, GROUPS> {
             let ctx = shade::ctx_of(self.s, &sp, -wi, 0.0, time);
             let (mat, _) = shade::resolve(self.s, sp.shader, &ctx, rng);
             let o = shade::opacity(self.s, &mat, &ctx);
-            t *= Vec3::ONE - o;
+            // What the opaque part lets through: a transmissive material's transmission colour, straight on, as the
+            // reference's renderer does for a shape whose opaque setting is off.
+            let through = match &mat {
+                Resolved::Standard(st) if st.hair.is_none() => {
+                    let net = &self.s.network;
+                    let w = net.eval_f(st.transmission, &ctx, &self.s.textures) * (1.0 - net.eval_f(st.metalness, &ctx, &self.s.textures));
+                    if w > 0.0 { net.eval(st.transmission_color, &ctx, &self.s.textures).clamp(Vec3::ZERO, Vec3::ONE) * w.clamp(0.0, 1.0) } else { Vec3::ZERO }
+                }
+                _ => Vec3::ZERO,
+            };
+            t *= Vec3::ONE - o + o * through;
             t.max_element() > 1e-4
         });
         if let (Some(a), false) = (self.s.atmosphere, self.s.options.ignore_atmosphere) {
@@ -155,7 +271,7 @@ impl<'a, const GROUPS: bool> Tracer<'a, GROUPS> {
     /// first hit each category's samples are weighted against its own count and density; below it, against the
     /// mixture of the categories in `cont` the path goes on with, and not at all for those it can't take any more.
     #[allow(clippy::too_many_arguments)]
-    pub fn direct(&self, sp: &SurfacePoint, bsdf: &Bsdf, wo: Vec3, mask: u8, cont: u8, bsdf_counts: &[f32; 6], first: bool, depth_total: u32, time: f32, sampler: &mut Sampler, groups: &mut Groups) -> [Vec3; 6] {
+    pub fn direct(&self, sp: &SurfacePoint, bsdf: &Bsdf, wo: Vec3, mask: u8, cont: u8, bsdf_counts: &[f32; 6], first: bool, through: bool, depth_total: u32, time: f32, sampler: &mut Sampler, groups: &mut Groups) -> [Vec3; 6] {
         let mut out = [Vec3::ZERO; 6];
         if self.s.options.ignore_lights {
             return out;
@@ -207,7 +323,9 @@ impl<'a, const GROUPS: bool> Tracer<'a, GROUPS> {
                         continue;
                     }
                     let cat = crate::bsdf::CATEGORIES[c];
-                    let lw = light.weight_for(cat);
+                    // Through the transmission lobe: the light seen through glass (its transmission setting) where
+                    // the path has only refracted so far, else light passing glass on its way (its specular).
+                    let lw = if cat == Category::Transmission && !through { light.specular } else { light.weight_for(cat) };
                     if lw <= 0.0 {
                         continue;
                     }
@@ -286,7 +404,13 @@ impl<'a, const GROUPS: bool> Tracer<'a, GROUPS> {
             if depth_total > light.max_bounces {
                 continue;
             }
-            let lw = if camera { light.camera } else { light.weight_for(prev.cat) };
+            let lw = if camera {
+                light.camera
+            } else if prev.cat == Category::Transmission && !prev.through {
+                light.specular
+            } else {
+                light.weight_for(prev.cat)
+            };
             if lw <= 0.0 {
                 continue;
             }
@@ -294,7 +418,7 @@ impl<'a, const GROUPS: bool> Tracer<'a, GROUPS> {
                 if t.is_finite() {
                     None
                 } else {
-                    light.dome_eval(ray.d, prev.n).map(|(le, pdf)| (le, pdf))
+                    light.dome_eval(ray.o, ray.d, prev.n, camera)
                 }
             } else {
                 light.intersect(ray, t).map(|(_, le, pdf)| (le, pdf))
@@ -320,10 +444,14 @@ impl<'a, const GROUPS: bool> Tracer<'a, GROUPS> {
 
     /// A random walk inside an object from where a ray went in, until it finds the surface again. The exit point, and
     /// the walk's weight. Chromatic: one channel picks each distance, the three are weighted together.
+    ///
+    /// The radius is each channel's mean free path, as the reference's renderer takes it: measured against it, a
+    /// sphere ten radii across comes out the subsurface colour, red 0.55 against 0.55 and blue under 0.002 for an
+    /// orange (1, 0.38, 0), where stretching the path by Chiang's s(A) (four times longer for a dark channel) let
+    /// that channel through and greyed thick parts. Thin parts, a few radii through, still let light out the back.
     pub fn walk(&self, sp: &SurfacePoint, wi: Vec3, color: Vec3, radius: Vec3, g: f32, time: f32, sampler: &mut Sampler) -> Option<(SurfacePoint, Vec3, Vec3)> {
         let albedo = Vec3::new(Self::sss_albedo(color.x), Self::sss_albedo(color.y), Self::sss_albedo(color.z));
-        let s = |a: f32| 1.9 - a + 3.5 * (a - 0.8) * (a - 0.8);
-        let sigma_t = Vec3::new(1.0 / (radius.x * s(color.x)).max(1e-5), 1.0 / (radius.y * s(color.y)).max(1e-5), 1.0 / (radius.z * s(color.z)).max(1e-5));
+        let sigma_t = Vec3::ONE / radius.max(Vec3::splat(1e-5));
         let sigma_s = sigma_t * albedo;
         let mut p = offset(sp.p, sp.ng, false);
         let mut d = wi;
@@ -404,6 +532,28 @@ impl<'a, const GROUPS: bool> Tracer<'a, GROUPS> {
         Some((b, p))
     }
 
+    /// As bsdf_at_cached, for a surface with a dielectric other than air on its far side (index `outside`): its index of
+    /// refraction is taken relative to that one. Where the relative index is below 1 the sides swap, which gives the
+    /// same Fresnel and refraction.
+    pub(crate) fn bsdf_between(&self, constants: &crate::shade::Constants, sp: &SurfacePoint, mat: &Resolved, ctx: &crate::shader::ShadeCtx, ao: f32, sides: Option<(f32, f32)>) -> Option<(Bsdf, crate::shader::Params)> {
+        let (b, p) = self.bsdf_at_cached(constants, sp, mat, ctx, ao)?;
+        let plain = matches!(mat, Resolved::Standard(st) if st.hair.is_none());
+        let Some((here, there)) = sides else { return Some((b, p)) };
+        if !plain || p.thin_walled || p.transmission <= 0.0 {
+            return Some((b, p));
+        }
+        // The surface's own index against air, as bsdf_at_cached made it: nothing to change.
+        let own = if sp.front { (1.0, p.specular_ior) } else { (p.specular_ior, 1.0) };
+        if (here - own.0).abs() < 1e-4 && (there - own.1).abs() < 1e-4 {
+            return Some((b, p));
+        }
+        // Into the denser side or out of it, by the ratio of the two.
+        let t = there.max(1e-4) / here.max(1e-4);
+        let (ior, entering) = if t >= 1.0 { (t.max(1.0001), true) } else { (1.0 / t, false) };
+        let q = crate::shader::Params { specular_ior: ior, ..p };
+        Some((Bsdf::standard(&q, ctx.wo, sp.ng, entering), p))
+    }
+
     /// Ambient occlusion at a point: the share of short rays that get away.
     pub fn occlusion(&self, sp: &SurfacePoint, samples: u32, distance: f32, time: f32, sampler: &mut Sampler) -> f32 {
         let n = samples.max(1);
@@ -482,5 +632,53 @@ impl<'a, const GROUPS: bool> Tracer<'a, GROUPS> {
             m &= !(Category::Specular.bit() | Category::Coat.bit() | Category::Transmission.bit());
         }
         m & ALL
+    }
+}
+
+#[cfg(test)]
+mod nest_tests {
+    use super::Nest;
+
+    #[test]
+    fn a_higher_priority_dielectric_hides_the_surfaces_inside_it() {
+        // Water (1) in a glass (1), a bubble (2) in the water.
+        let mut n = Nest::default();
+        n.enter(1, 1, 1.52, None);
+        assert!(!n.hides(2, 1), "equal priorities both show");
+        assert_eq!(n.sides(2, 1.33, true), (1.52, 1.33), "water met inside the glass is glass to water");
+        n.enter(2, 1, 1.33, None);
+        assert_eq!(n.sides(1, 1.52, false), (1.33, 1.33), "the glass's inner wall, met in the water, is water on both sides");
+        n.leave(1);
+        assert_eq!(n.sides(1, 1.52, true), (1.33, 1.52), "back into the glass from the water");
+        assert!(!n.hides(3, 2));
+        n.enter(3, 2, 1.0, None);
+        assert!(n.hides(2, 1), "inside the bubble the water's surface is not there");
+        n.leave(3);
+        assert_eq!(n.sides(1, 1.52, true), (1.33, 1.52));
+        n.enter(1, 1, 1.52, None);
+        assert_eq!(n.sides(2, 1.33, false), (1.52, 1.52), "the water's surface in the glass wall, met in the glass, is not there");
+        n.leave(2);
+        assert_eq!(n.sides(1, 1.52, false), (1.52, 1.0), "out of the glass into air");
+        n.enter(2, 1, 1.33, None);
+        n.leave(1);
+        assert_eq!(n.outside_ior(2), 1.0, "out of the glass, the water meets air");
+        n.leave(2);
+        assert_eq!(n.outside_ior(2), 1.0);
+    }
+
+    #[test]
+    fn the_medium_is_the_top_dielectrics() {
+        let m = |a: f32| Some(super::Medium { sigma_a: glam::Vec3::splat(a), sigma_s: glam::Vec3::ZERO, g: 0.0 });
+        let mut n = Nest::default();
+        n.enter(1, 0, 1.5, m(1.0));
+        n.enter(2, 3, 1.33, m(2.0));
+        n.enter(3, 1, 1.4, m(3.0));
+        assert_eq!(n.medium().unwrap().sigma_a.x, 2.0);
+        n.leave(2);
+        assert_eq!(n.medium().unwrap().sigma_a.x, 3.0, "of equals and lower, the highest priority left");
+        // Entering the same one twice keeps one entry.
+        n.enter(3, 1, 1.4, m(3.0));
+        n.leave(3);
+        assert_eq!(n.medium().unwrap().sigma_a.x, 1.0);
     }
 }

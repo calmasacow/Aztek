@@ -1035,6 +1035,31 @@ fn default_navigation(s: &mut Session, a: &Args) -> CmdResult {
             None => fail!("defaultNavigation: {dst} has no default input"),
         }
     };
+    // A material's normal takes a bump or normal map node's outNormal; a texture goes in through a new bump2d, its
+    // alpha (luminance, for a file) the bump's value, as the reference's Bump Mapping button does.
+    let normal_in = dst_plug.component < 0 && matches!(g.attr(&dst_plug).name.as_str(), "normalCamera" | "geometryCoatNormal" | "coatNormal" | "coat_normal");
+    if normal_in && !src_named {
+        if let Some(out) = plug_named(g, src_id, "outNormal") {
+            g.connect(&out, &dst_plug, true)?;
+            return Ok(json!([]));
+        }
+        g.open_chunk("defaultNavigation");
+        let r = (|| -> CmdResult<()> {
+            let bump = g.create_node(&types::find("bump2d").unwrap(), "bump2d1", NO_NODE, true)?;
+            let value = plug_named(g, bump, "bumpValue").unwrap();
+            let Some(from) = default_out(g, src_id, Some(&value)) else { fail!("defaultNavigation: {src} has no default output") };
+            g.connect(&from, &value, true)?;
+            if let Some(lum) = plug_named(g, src_id, "alphaIsLuminance") {
+                g.set_value(lum, PlugValue::Bool(true))?;
+            }
+            let out = plug_named(g, bump, "outNormal").unwrap();
+            g.connect(&out, &dst_plug, true)?;
+            Ok(())
+        })();
+        g.close_chunk();
+        r?;
+        return Ok(json!([]));
+    }
     let src_plug = if src_named {
         g.plug(src)?
     } else {

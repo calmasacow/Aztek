@@ -19,7 +19,9 @@ fn scene() -> Scene {
     s.geo.instances.push(Instance::new("ball", 0, Mat4::IDENTITY, vec![red]));
     s.geo.instances.push(Instance::new("floor", 1, Mat4::IDENTITY, vec![grey]));
     s.lights.push(Light::new("key", Shape::Point { pos: Vec3::new(2.0, 4.0, 3.0), radius: 0.2 }, Vec3::splat(60.0)));
-    s.lights.push(Light::new("sky", Shape::Dome { to_local: Mat4::IDENTITY, image: None, dist: None, source: None }, Vec3::new(0.2, 0.25, 0.3)));
+    s.lights.push(Light::new("sky", Shape::Dome { to_local: Mat4::IDENTITY, image: None, dist: None,
+            physical_sky: None,
+            physical_sky_params: None, source: None }, Vec3::new(0.2, 0.25, 0.3)));
     s.prepare();
     s
 }

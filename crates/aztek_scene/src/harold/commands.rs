@@ -68,8 +68,53 @@ pub struct State {
     /// Display settings of the render view.
     pub exposure: f32,
     pub gamma: f32,
+    /// The render view shows values as they are, not through the view transform: its colour management off.
+    pub display_raw: bool,
     /// Seconds the last translation took, and the restart latency of the last interactive change.
     pub translate_seconds: f64,
+    /// The beauty with the imagers run, and the samples it was made at: the render view asks often, a denoiser is slow.
+    pub imaged: std::sync::Mutex<Option<(u64, Vec<Vec4>)>>,
+    /// The imagers as they are now, when only they changed since the render started: run on its film in place of the
+    /// ones it was started with, so an interactive render isn't restarted for a grade.
+    pub live_imagers: Option<Vec<aztek_render::imager::Imager>>,
+    /// Set by a graph listener on any change other than to an imager or to the options' list of them.
+    pub other_change: Arc<std::sync::atomic::AtomicBool>,
+    pub listener: Option<i32>,
+    /// Counts imager chains run without a restart, so the render view knows to fetch the image again.
+    pub imager_generation: u64,
+}
+
+impl State {
+    /// The imagers the current render's beauty goes through.
+    pub fn imagers(&self) -> Option<&Vec<aztek_render::imager::Imager>> {
+        self.live_imagers.as_ref().or_else(|| self.job.as_ref().map(|j| &j.scene().options.imagers))
+    }
+}
+
+/// Whether a change touches only imagers: an imager node, or the options' imagers list. Selection changes count as none.
+fn listen_for_other_changes(s: &mut Session) {
+    if s.extras.harold.listener.is_some() {
+        return;
+    }
+    let flag = s.extras.harold.other_change.clone();
+    let id = s.graph.add_listener(
+        Arc::new(move |g: &crate::graph::Graph, change: crate::graph::Change, id: crate::plug::NodeId| {
+            if matches!(change, crate::graph::Change::Selection) {
+                return;
+            }
+            let Some(n) = g.node(id) else {
+                flag.store(true, std::sync::atomic::Ordering::Relaxed);
+                return;
+            };
+            let imager = n.ty().name.starts_with("aiImager");
+            let slot = n.name() == settings::OPTIONS && g.changed_plug().is_some_and(|p| n.ty().attr_index("imagers") == Some(p.attr as usize));
+            if !imager && !slot {
+                flag.store(true, std::sync::atomic::Ordering::Relaxed);
+            }
+        }),
+        true,
+    );
+    s.extras.harold.listener = Some(id);
 }
 
 fn f(name: &str, short: &str, ty: ArgType, doc: &str) -> FlagDef {
@@ -104,34 +149,101 @@ pub fn start(s: &mut Session, req: Request, interactive: bool) -> Result<(), Str
         b.cancel();
     }
     let t = std::time::Instant::now();
+    listen_for_other_changes(s);
     let mut tr = std::mem::take(&mut s.extras.harold.translator);
     let r = super::translate(s, &mut tr, &Request { interactive, ..req.clone() });
     s.extras.harold.translator = tr;
     let (scene, _) = r?;
-    let made_from = (s.graph.version(), time_key(s));
+    let made_from = (s.graph.scene_version(), time_key(s));
     let st = &mut s.extras.harold;
     st.translate_seconds = t.elapsed().as_secs_f64();
     st.log.extend(scene.warnings.iter().cloned());
     st.request = req;
     let threads = scene.options.threads;
+    *st.imaged.lock().unwrap() = None;
+    st.live_imagers = None;
     st.job = Some(Render::start(Arc::new(scene), JobOptions { preview: interactive, threads }));
     st.made_from = made_from;
+    st.other_change.store(false, std::sync::atomic::Ordering::Relaxed);
     Ok(())
 }
 
+/// The reference's render view keeps its display settings in a string on the render options
+/// (`Color Management.Gamma=2.2;Color Management.Exposure=0;...`). A scene that holds them opens with the render view's
+/// exposure and gamma set from them; both apply to the display only, exposure before the view transform and gamma
+/// after, as here.
+pub fn scene_opened(s: &mut Session) {
+    let g = &mut s.graph;
+    let Ok(p) = g.plug(&format!("{}.ARV_options", super::settings::OPTIONS)) else { return };
+    let Ok(crate::plug::PlugValue::String(text)) = g.value(&p) else { return };
+    let (exposure, gamma) = view_options(&text);
+    let st = &mut s.extras.harold;
+    if let Some(e) = exposure {
+        st.exposure = e;
+    }
+    if let Some(gm) = gamma.filter(|x| *x > 0.0) {
+        st.gamma = gm;
+    }
+}
+
+/// Exposure (stops) and gamma from the reference's render view settings string, where it names them.
+pub fn view_options(text: &str) -> (Option<f32>, Option<f32>) {
+    let mut out = (None, None);
+    for item in text.split(';') {
+        let Some((k, v)) = item.split_once('=') else { continue };
+        let v = v.trim().parse::<f32>().ok().filter(|x| x.is_finite());
+        match k.trim() {
+            "Color Management.Exposure" => out.0 = v,
+            "Color Management.Gamma" => out.1 = v,
+            _ => {}
+        }
+    }
+    out
+}
+
 /// For the render view's poll: restarts an interactive render when the scene or the frame changed. True if it did.
+/// When only imagers changed, the render, interactive or finished, goes through them again without restarting.
 pub fn tick(s: &mut Session) -> bool {
-    if !s.extras.harold.ipr {
+    let now = (s.graph.scene_version(), time_key(s));
+    if now == s.extras.harold.made_from {
         return false;
     }
-    let now = (s.graph.version(), time_key(s));
-    if now == s.extras.harold.made_from {
+    if now.1 == s.extras.harold.made_from.1 && regrade(s) {
+        s.extras.harold.made_from = now;
+        return false;
+    }
+    if !s.extras.harold.ipr {
         return false;
     }
     let req = s.extras.harold.request.clone();
     if let Err(e) = start(s, req, true) {
         s.extras.harold.log.push(e);
     }
+    true
+}
+
+/// When only imagers changed since the render started, and the film has every AOV they need: the new chain is run on
+/// the render as it goes, with no restart. False when the render has to start again.
+fn regrade(s: &mut Session) -> bool {
+    use std::sync::atomic::Ordering;
+    if s.extras.harold.other_change.load(Ordering::Relaxed) || s.extras.harold.job.is_none() {
+        return false;
+    }
+    let mut warnings = Vec::new();
+    let now = settings::current_imagers(&mut s.graph, &mut warnings);
+    let st = &mut s.extras.harold;
+    let Some(job) = st.job.as_ref() else { return false };
+    let film_aovs = job.aov_names();
+    if !aztek_render::imager::needed_aovs(&now).iter().all(|n| film_aovs.iter().any(|a| a == n)) {
+        return false;
+    }
+    // Nothing an imager reads changed: something the listener didn't hear did, so start again.
+    if st.imagers() == Some(&now) {
+        return false;
+    }
+    st.live_imagers = Some(now);
+    st.imager_generation += 1;
+    *st.imaged.lock().unwrap() = None;
     true
 }
 
@@ -159,6 +271,7 @@ pub fn status(s: &Session) -> Value {
         "warnings": st.log.iter().rev().take(50).cloned().collect::<Vec<_>>(),
         "exposure": st.exposure,
         "gamma": if st.gamma > 0.0 { st.gamma } else { 1.0 },
+        "imagerGeneration": st.imager_generation,
     })
 }
 
@@ -175,10 +288,58 @@ pub fn image(s: &Session, aov: &str, snapshot: Option<usize>) -> Option<(u32, u3
         let c = film.pixels(film.index_of("RGBA")?);
         let al = film.index_of("albedo").map(|i| film.pixels(i));
         let n = film.index_of("N").map(|i| film.pixels(i));
-        let out = aztek_render::denoise::denoise(film.width, film.height, &c, al.as_deref(), n.as_deref(), &Default::default());
+        let out = aztek_render::denoise::best(film.width, film.height, &c, al.as_deref(), n.as_deref(), Default::default());
         return Some((film.width, film.height, out));
     }
+    let imagers = st.imagers().unwrap_or(&job.scene().options.imagers);
+    if (aov == "RGBA" || aov == "beauty") && !imagers.is_empty() {
+        let status = job.status();
+        // The coarse preview before the first pass is shown as it is.
+        if status.preview {
+            return job.image(aov);
+        }
+        // A finished render is imaged once; one in progress again when it has more samples.
+        let key = if status.done { u64::MAX } else { status.samples };
+        let mut cache = st.imaged.lock().unwrap();
+        if let Some((k, px)) = cache.as_ref() {
+            if *k == key {
+                let film = job.film();
+                return Some((film.width, film.height, px.clone()));
+            }
+        }
+        let film = job.film();
+        let px = aztek_render::imager::beauty(&film, imagers)?;
+        *cache = Some((key, px.clone()));
+        return Some((film.width, film.height, px));
+    }
     job.image(aov)
+}
+
+/// The layers to write beside a film: the beauty through the imagers, and the denoised beauty when asked for.
+fn written_extra(film: &aztek_render::film::Film, options: &aztek_render::scene::Options) -> Vec<(String, Vec<Vec4>)> {
+    let mut extra = Vec::new();
+    if !options.imagers.is_empty() {
+        if let Some(px) = aztek_render::imager::beauty(film, &options.imagers) {
+            extra.push(("RGBA".to_string(), px));
+        }
+    }
+    if options.denoise {
+        if let Some(i) = film.index_of("RGBA") {
+            let c = film.pixels(i);
+            let al = film.index_of("albedo").map(|i| film.pixels(i));
+            let n = film.index_of("N").map(|i| film.pixels(i));
+            extra.push(("denoised".to_string(), aztek_render::denoise::best(film.width, film.height, &c, al.as_deref(), n.as_deref(), Default::default())));
+        }
+    }
+    extra
+}
+
+/// A film without the AOVs only the imagers needed.
+fn without_imager_aovs(film: aztek_render::film::Film, options: &aztek_render::scene::Options) -> aztek_render::film::Film {
+    if options.imager_aovs.is_empty() {
+        return film;
+    }
+    film.without(&options.imager_aovs)
 }
 
 /// Keeps the current image in the render view's list.
@@ -199,13 +360,40 @@ pub fn write_current(s: &mut Session, path: &str) -> Result<Vec<String>, String>
     let film = job.film();
     let p = Path::new(path);
     let fmt = aztek_render::output::Format::of_path(p).ok_or_else(|| format!("{path}: no image format for that extension"))?;
-    let mut extra = Vec::new();
-    if job.scene().options.denoise {
-        if let Some((_, _, px)) = image(s, "denoised", None) {
-            extra.push(("denoised".to_string(), px));
+    let mut options = job.scene().options.clone();
+    if let Some(live) = &st.live_imagers {
+        options.imagers = live.clone();
+    }
+    let extra = written_extra(&film, &options);
+    aztek_render::output::write_film(&without_imager_aovs(film, &options), p, fmt, false, &extra)
+}
+
+/// An aiAOVDriver of an AOV's own writes its AOVs: in its format and precision, under its prefix or the scene's, one EXR
+/// named after the driver when it merges them, else a file each named after the AOV.
+#[allow(clippy::too_many_arguments)]
+fn write_driver(film: &aztek_render::film::Film, extra: &[(String, Vec<Vec4>)], d: &settings::Driver, common: &settings::Common, scene: &str, cam: &str, frame: Option<f64>, dir: &str) -> Result<Vec<String>, String> {
+    let mut layers = Vec::new();
+    for aov in &d.aovs {
+        // The beauty after the imagers, when they ran.
+        if let Some((_, px)) = extra.iter().find(|(n, _)| n == aov) {
+            layers.push((aov.clone(), px.clone()));
+        } else if let Some(i) = film.index_of(aov) {
+            layers.push((aov.clone(), film.pixels(i)));
         }
     }
-    aztek_render::output::write_film(&film, p, fmt, false, &extra)
+    if layers.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut c = common.clone();
+    c.format = d.format.clone();
+    if !d.prefix.is_empty() {
+        c.prefix = d.prefix.clone();
+    }
+    let fmt = aztek_render::output::Format::from_name(&d.format).unwrap_or(aztek_render::output::Format::Exr);
+    let merged = d.merge.then(|| settings::output_path(&c, scene, cam, "masterLayer", Some(&d.node), frame, dir));
+    aztek_render::output::write_layers(film.width, film.height, &layers, fmt, d.half, merged.as_deref().map(Path::new), |aov| {
+        std::path::PathBuf::from(settings::output_path(&c, scene, cam, "masterLayer", Some(aov), frame, dir))
+    })
 }
 
 /// Renders frames to completion and writes them, as batch rendering does. Returns the files written.
@@ -224,7 +412,7 @@ pub fn render_frames(s: &mut Session, req: &Request, frames: &[f64]) -> Result<V
         let (sc, common) = r?;
         let warnings = sc.warnings.clone();
         let cam = sc.camera.name.clone();
-        let denoise = sc.options.denoise;
+        let options = sc.options.clone();
         let threads = sc.options.threads;
         let (film, status) = aztek_render::render::render(Arc::new(sc), threads);
         for w in &warnings {
@@ -233,14 +421,15 @@ pub fn render_frames(s: &mut Session, req: &Request, frames: &[f64]) -> Result<V
         let frame = if frames.len() > 1 || common.animation { Some(fr) } else { None };
         let path = settings::output_path(&common, &scene, &cam, "masterLayer", None, frame, &dir.display().to_string());
         let fmt = aztek_render::output::Format::from_name(&common.format).unwrap_or(aztek_render::output::Format::Exr);
-        let mut extra = Vec::new();
-        if denoise {
-            let c = film.pixels(0);
-            let al = film.index_of("albedo").map(|i| film.pixels(i));
-            let n = film.index_of("N").map(|i| film.pixels(i));
-            extra.push(("denoised".to_string(), aztek_render::denoise::denoise(film.width, film.height, &c, al.as_deref(), n.as_deref(), &Default::default())));
+        let extra = written_extra(&film, &options);
+        // AOVs on drivers of their own: written by each of those, and left out of the default driver's files when
+        // that is the only place they go.
+        let mut files = Vec::new();
+        for d in &common.drivers {
+            files.extend(write_driver(&film, &extra, d, &common, &scene, &cam, frame, &dir.display().to_string())?);
         }
-        let files = aztek_render::output::write_film(&film, Path::new(&path), fmt, common.half, &extra)?;
+        let default_film = without_imager_aovs(film, &options).without(&common.elsewhere);
+        files.splice(0..0, aztek_render::output::write_film(&default_film, Path::new(&path), fmt, common.half, &extra)?);
         s.extras.harold.log.push(format!("frame {fr}: {:.2}s, {:.1} M rays/s, {}", status.elapsed.as_secs_f64(), status.rays_per_second / 1e6, files.join(", ")));
         written.extend(files);
     }
@@ -455,6 +644,9 @@ fn render_window_editor(s: &mut Session, a: &Args) -> CmdResult {
     if let Some(gm) = a.get("gamma").and_then(Value::as_f64).filter(|_| !query) {
         s.extras.harold.gamma = gm as f32;
     }
+    if !query && a.has("colorManage") {
+        s.extras.harold.display_raw = !a.bool("colorManage");
+    }
     if query {
         let q = crate::system_cmds::q_one(a).unwrap_or_default();
         let st = &s.extras.harold;
@@ -462,6 +654,7 @@ fn render_window_editor(s: &mut Session, a: &Args) -> CmdResult {
             "nbImages" | "nim" => json!(st.snapshots.len()),
             "exposure" | "exp" => json!(st.exposure),
             "gamma" | "ga" => json!(if st.gamma > 0.0 { st.gamma } else { 1.0 }),
+            "colorManage" | "cme" => json!(!st.display_raw),
             "currentCamera" | "crc" => json!(st.job.as_ref().map(|j| j.scene().camera.name.clone()).unwrap_or_default()),
             _ => json!(status(s)),
         });
@@ -993,6 +1186,7 @@ pub fn register(c: &mut Commands<Session>) {
             .flag(f("nbImages", "nim", ArgType::Bool, "How many images are kept."))
             .flag(f("exposure", "exp", ArgType::Float, "Display exposure, stops."))
             .flag(f("gamma", "ga", ArgType::Float, "Display gamma."))
+            .flag(f("colorManage", "cme", ArgType::Bool, "Show the image through the scene's view transform (on), or its values as they are."))
             .flag(f("currentCamera", "crc", ArgType::Bool, "The camera rendered through."))
             .undoable(false),
     );

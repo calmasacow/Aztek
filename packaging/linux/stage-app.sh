@@ -2,8 +2,9 @@
 # Stages a self-contained Linux build: the program, the Qt 6 it was built against, Python with its standard library and
 # PySide6/shiboken6, and the libraries they load that a desktop may not have. AppRun starts it with PYTHONHOME,
 # PYTHONNOUSERSITE and LD_LIBRARY_PATH set to the tree, so nothing comes from the distribution's Qt, PySide or Python.
-#   packaging/linux/stage-app.sh <build dir> <output dir> <python> <qt>
-# The output is an AppDir: AppRun, usr/bin, usr/lib, usr/plugins.
+#   packaging/linux/stage-app.sh <build dir> <output dir> <python> <qt> [oidn]
+# The output is an AppDir: AppRun, usr/bin, usr/lib, usr/plugins. [oidn]: Open Image Denoise as tools/oidn/fetch-oidn.sh
+# unpacked it, which goes into usr/lib (packaging/linux/stage-oidn.sh); without it Harold uses its own denoiser.
 set -euo pipefail
 
 BUILD=${1:?usage: stage-app.sh <build dir> <output dir> <python> <qt>}
@@ -92,6 +93,8 @@ for f in $(find "$PYDEST/site-packages/PySide6" "$PYDEST/site-packages/shiboken6
 for f in "$PS/Qt/lib"/*.so*; do
   [ -e "$f" ] && [ -e "$LIB/$(basename "$f")" ] && rm -f "$f"
 done
+# Open Image Denoise: loaded at run time, so ldd above does not see it.
+"$(dirname "$0")/stage-oidn.sh" "${5:-}" "$LIB"
 find "$LIB" -maxdepth 1 -name '*.so*' -exec strip --strip-unneeded {} + 2>/dev/null || true
 
 cat >"$OUT/AppRun" <<'RUN'

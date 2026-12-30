@@ -43,8 +43,18 @@ pub extern "C" fn aztek_render_image(aov: *const c_char, snapshot: i32, exposure
     } else {
         px
     };
-    // Colour through the scene's view transform, as the reference's Render View shows it; depth and normals as values.
-    let bytes = if data { aztek_render::output::to_rgba8(&px, exposure as f32, gamma as f32) } else { aztek_render::output::view_rgba8(&px, exposure as f32, gamma as f32) };
+    // Colour through the scene's view transform, as the reference's Render View shows it, unless its colour management
+    // is turned off there: then the values as they are. Depth and normals as values.
+    let raw = with(|h| h.core.s.extras.harold.display_raw);
+    let bytes = if data {
+        aztek_render::output::to_rgba8(&px, exposure as f32, gamma as f32)
+    } else if raw {
+        let k = 2f32.powf(exposure as f32);
+        let scaled: Vec<glam::Vec4> = px.iter().map(|p| (p.truncate() * k).extend(p.w)).collect();
+        aztek_render::output::display_rgba8(&scaled, gamma as f32)
+    } else {
+        aztek_render::output::view_rgba8(&px, exposure as f32, gamma as f32)
+    };
     unsafe {
         *width = w as i32;
         *height = h as i32;

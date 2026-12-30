@@ -459,3 +459,211 @@ mod tests {
         }
     }
 }
+
+/// The cell noise patterns, in the order of the reference's renderer's `pattern` enum.
+pub const CELL_PATTERNS: &[&str] = &["noise1", "noise2", "cell1", "cell2", "worley1", "worley2", "alligator"];
+
+// What follows is the reference renderer's cell noise as measured, exactly where it does not
+// depend on its random numbers, and with the same distributions where it does:
+// - One feature point per unit cell, at the cell's lowest corner plus `randomness` times a random offset in [0, 1) on
+//   each axis. With `time` each offset runs at 2 a unit of time in a random direction per axis, turning back at the
+//   cell's walls, so the pattern repeats every unit of time.
+// - Each point has a value, sin^2 of a uniform number times pi/2 (most values near 0 or 1), a second number that hides
+//   it from the cell patterns when it is not below `density`, and a u and v for the palette.
+// - noise1 and cell1 use one set of points, noise2, cell2 and the Worley patterns another with the same law.
+// - cell: the value of the nearest point, 0 when hidden. noise: the points' values weighted by smoothstep(1 - d/sqrt 2),
+//   over the sum of the weights. worley1: the distance to the nearest point, F1. worley2: F2 / sqrt 2. alligator:
+//   F2 - F1.
+// - Octave k is taken at the point times lacunarity^k with points of its own, weighted 1 / lacunarity^k: added and
+//   divided by the weights' sum (additive), or the largest weighted one taken.
+
+/// Points nearer than this are looked for: the noise's weights reach it, and a second nearest point is almost always
+/// within it.
+const CELL_REACH: f32 = 1.5;
+
+fn cell_hash(cell: [i32; 3], k: u32) -> u32 {
+    crate::math::hash_u32(hash3(cell[0] as u32, cell[1] as u32, cell[2] as u32) ^ k.wrapping_mul(0x9e37_79b9))
+}
+
+fn cell_unit(cell: [i32; 3], k: u32) -> f32 {
+    crate::math::to_unit(cell_hash(cell, k))
+}
+
+/// A cell's feature point at `time`, for the set of points `set` (its octave and pattern family).
+fn cell_point(cell: [i32; 3], set: u32, randomness: f32, time: f32) -> Vec3 {
+    let k = set * 16;
+    let mut h = [0.0f32; 3];
+    for (a, v) in h.iter_mut().enumerate() {
+        let x = cell_unit(cell, k + a as u32);
+        *v = if time == 0.0 {
+            x
+        } else {
+            // A triangle wave: running at 2 a unit of time, turning back at 0 and 1.
+            let dir = if cell_hash(cell, k + 3 + a as u32) & 1 == 0 { 1.0 } else { -1.0 };
+            let m = (x + 2.0 * time * dir).rem_euclid(2.0);
+            1.0 - (1.0 - m).abs()
+        };
+    }
+    Vec3::new(cell[0] as f32, cell[1] as f32, cell[2] as f32) + Vec3::from_array(h) * randomness
+}
+
+/// One octave of one pattern at `p`: its value, and the palette's u and v of the nearest point.
+fn cell_octave(p: Vec3, pattern: u8, set: u32, randomness: f32, density: f32, time: f32) -> (f32, Vec2) {
+    let k = set * 16;
+    let lo = (p - Vec3::splat(CELL_REACH + randomness)).floor();
+    let hi = (p + Vec3::splat(CELL_REACH)).floor();
+    let (mut f1, mut f2) = (f32::MAX, f32::MAX);
+    let mut near = [0i32; 3];
+    let (mut num, mut den) = (0.0f32, 0.0f32);
+    let noise = pattern <= 1;
+    for z in lo.z as i32..=hi.z as i32 {
+        for y in lo.y as i32..=hi.y as i32 {
+            for x in lo.x as i32..=hi.x as i32 {
+                let cell = [x, y, z];
+                let d = (p - cell_point(cell, set, randomness, time)).length();
+                if d < f1 {
+                    f2 = f1;
+                    f1 = d;
+                    near = cell;
+                } else if d < f2 {
+                    f2 = d;
+                }
+                if noise && d < std::f32::consts::SQRT_2 {
+                    let t = 1.0 - d / std::f32::consts::SQRT_2;
+                    let w = t * t * (3.0 - 2.0 * t);
+                    num += w * cell_value(cell, k);
+                    den += w;
+                }
+            }
+        }
+    }
+    let f2 = f2.min(CELL_REACH + 1.0);
+    let v = match pattern {
+        0 | 1 => if den > 0.0 { num / den } else { 0.5 },
+        2 | 3 => if cell_unit(near, k + 7) < density { cell_value(near, k) } else { 0.0 },
+        4 => f1,
+        5 => f2 * std::f32::consts::FRAC_1_SQRT_2,
+        _ => f2 - f1,
+    };
+    (v, Vec2::new(cell_unit(near, k + 8), cell_unit(near, k + 9)))
+}
+
+/// A point's value: sin^2 of a uniform number times pi/2.
+fn cell_value(cell: [i32; 3], k: u32) -> f32 {
+    let s = (cell_unit(cell, k + 6) * std::f32::consts::FRAC_PI_2).sin();
+    s * s
+}
+
+/// The reference's renderer's cell noise: a pattern (CELL_PATTERNS) in octaves, each `lacunarity` times finer and
+/// fainter, added (`additive`) or the largest taken; see the notes above. Its value before `amplitude`, and the
+/// palette's u and v from the first octave's nearest point.
+#[allow(clippy::too_many_arguments)]
+pub fn cell_noise(q: Vec3, pattern: u8, additive: bool, octaves: u32, randomness: f32, lacunarity: f32, density: f32, time: f32) -> (f32, Vec2) {
+    let lacunarity = lacunarity.max(1e-4);
+    let randomness = randomness.clamp(0.0, 1.0);
+    // noise1 and cell1 have their own points.
+    let family = if matches!(pattern, 0 | 2) { 1 } else { 0 };
+    let (mut freq, mut weight) = (1.0f32, 1.0f32);
+    let (mut sum, mut weights, mut top) = (0.0f32, 0.0f32, f32::MIN);
+    let mut uv = Vec2::ZERO;
+    for o in 0..octaves.clamp(1, 16) {
+        let (v, cell_uv) = cell_octave(q * freq, pattern, 2 * o + family, randomness, density, time);
+        if o == 0 {
+            uv = cell_uv;
+        }
+        sum += v * weight;
+        weights += weight;
+        top = top.max(v * weight);
+        freq *= lacunarity;
+        weight /= lacunarity;
+    }
+    (if additive { sum / weights } else { top }, uv)
+}
+
+#[cfg(test)]
+mod cell_noise_tests {
+    use super::*;
+
+    const WORLEY1: u8 = 4;
+
+    /// The distance to the nearest lattice point: what worley1 is without randomness.
+    fn lattice_f1(p: Vec3) -> f32 {
+        (p - p.round()).length()
+    }
+
+    #[test]
+    fn without_randomness_the_points_are_the_lattice() {
+        for k in 0..40 {
+            let p = Vec3::new(k as f32 * 0.37 - 3.0, k as f32 * 0.11, 1.7 - k as f32 * 0.23);
+            let (v, _) = cell_noise(p, WORLEY1, true, 1, 0.0, 1.92, 0.5, 0.0);
+            assert!((v - lattice_f1(p)).abs() < 1e-5, "{p}: {v}");
+        }
+    }
+
+    #[test]
+    fn the_other_distance_patterns_are_measured_combinations() {
+        // Measured on a line y = 0.25 between lattice points: worley2 is F2 / sqrt 2 and alligator F2 - F1.
+        let p = Vec3::new(0.25, 0.25, 0.0);
+        let (f1, f2) = (0.353_553, 0.790_569);
+        assert!((cell_noise(p, 5, true, 1, 0.0, 1.92, 0.5, 0.0).0 - f2 / 2f32.sqrt()).abs() < 1e-4);
+        assert!((cell_noise(p, 6, true, 1, 0.0, 1.92, 0.5, 0.0).0 - (f2 - f1)).abs() < 1e-4);
+    }
+
+    #[test]
+    fn octaves_are_weighted_as_measured() {
+        // Additive: normalised weights 1 and 1 / lacunarity. Not additive: the larger weighted one.
+        let p = Vec3::new(0.3, 0.7, 0.1);
+        let (a, b) = (lattice_f1(p), lattice_f1(p * 1.5));
+        let add = cell_noise(p, WORLEY1, true, 2, 0.0, 1.5, 0.5, 0.0).0;
+        assert!((add - (a + b / 1.5) / (1.0 + 1.0 / 1.5)).abs() < 1e-5);
+        let top = cell_noise(p, WORLEY1, false, 2, 0.0, 1.5, 0.5, 0.0).0;
+        assert!((top - a.max(b / 1.5)).abs() < 1e-5);
+    }
+
+    #[test]
+    fn noise_at_a_lattice_point_weights_its_own_value_and_its_six_neighbours() {
+        // Measured: 0.4459 of its own value and 0.09235 of each face neighbour's.
+        let k = 16;
+        let own = cell_value([3, 4, 5], k);
+        let faces: f32 = [[2, 4, 5], [4, 4, 5], [3, 3, 5], [3, 5, 5], [3, 4, 4], [3, 4, 6]].iter().map(|c| cell_value(*c, k)).sum();
+        let v = cell_noise(Vec3::new(3.0, 4.0, 5.0), 0, true, 1, 0.0, 1.92, 0.5, 0.0).0;
+        assert!((v - (0.4459 * own + 0.092_35 * faces)).abs() < 1e-3, "{v}");
+    }
+
+    #[test]
+    fn values_have_the_measured_spread_and_density_hides_cells() {
+        let (mut n, mut sum, mut sq, mut shown) = (0, 0.0f64, 0.0f64, 0);
+        for x in 0..60 {
+            for y in 0..60 {
+                let p = Vec3::new(x as f32, y as f32, 0.0);
+                let v = cell_noise(p, 3, true, 1, 0.0, 1.92, 1.0, 0.0).0 as f64;
+                (n, sum, sq) = (n + 1, sum + v, sq + v * v);
+                shown += (cell_noise(p, 3, true, 1, 0.0, 1.92, 0.25, 0.0).0 > 0.0) as i32;
+            }
+        }
+        let (mean, sd) = (sum / n as f64, (sq / n as f64 - (sum / n as f64).powi(2)).sqrt());
+        // Measured: mean 0.500, standard deviation 0.354 (sin^2 of a uniform angle), and a quarter shown.
+        assert!((mean - 0.5).abs() < 0.03 && (sd - 0.354).abs() < 0.02, "{mean} {sd}");
+        assert!((shown as f32 / n as f32 - 0.25).abs() < 0.03);
+    }
+
+    #[test]
+    fn time_moves_the_points_and_comes_back_each_unit() {
+        let p = Vec3::new(2.3, 1.1, 0.4);
+        let at = |t: f32| cell_noise(p, WORLEY1, true, 1, 1.0, 1.92, 0.5, t).0;
+        assert!((at(0.0) - at(1.0)).abs() < 1e-4 && (at(0.0) - at(3.0)).abs() < 1e-4);
+        assert!((at(0.0) - at(0.3)).abs() > 1e-4);
+    }
+
+    #[test]
+    fn values_stay_in_range_and_are_repeatable() {
+        for pattern in 0..CELL_PATTERNS.len() as u8 {
+            for k in 0..40 {
+                let q = Vec3::new(k as f32 * 0.53, 0.25, -(k as f32) * 0.31);
+                let a = cell_noise(q, pattern, false, 3, 1.0, 1.92, 0.5, 0.0);
+                assert_eq!(a, cell_noise(q, pattern, false, 3, 1.0, 1.92, 0.5, 0.0));
+                assert!((0.0..=2.0).contains(&a.0), "{} {}", CELL_PATTERNS[pattern as usize], a.0);
+            }
+        }
+    }
+}

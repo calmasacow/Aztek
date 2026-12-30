@@ -947,6 +947,8 @@ pub struct Graph {
     ctx: EvalContext,
     naming: NamingPolicy,
     version: AtomicU64,
+    /// As version, but not moved by selection: what a render is made from.
+    scene_version: AtomicU64,
     structure: u64,
     visibility_version: u64,
     /// nodes() sorted, kept until the next structure change.
@@ -1082,6 +1084,7 @@ impl Graph {
             ctx: EvalContext::default(),
             naming: NamingPolicy::default(),
             version: AtomicU64::new(1),
+            scene_version: AtomicU64::new(1),
             structure: next_structure(),
             visibility_version: 0,
             sorted: Mutex::new((0, Vec::new())),
@@ -3740,6 +3743,7 @@ impl Graph {
     fn mark_dirty(&mut self, id: NodeId) {
         self.any_dirty = true;
         self.version.fetch_add(1, Ordering::Relaxed);
+        self.scene_version.fetch_add(1, Ordering::Relaxed);
         // The start is walked even when dirty, once, to drop the held values on its outputs. With none held there is
         // nothing to do; loading a rig connects into the same high fan-out nodes thousands of times.
         if self.held.is_empty() && self.nodes.get(&id).is_some_and(|n| n.dirty) {
@@ -3855,6 +3859,7 @@ impl Graph {
             self.mark_dirty(id);
         }
         self.version.fetch_add(1, Ordering::Relaxed);
+        self.scene_version.fetch_add(1, Ordering::Relaxed);
     }
 
     /// Counts evaluations that computed something.
@@ -3864,6 +3869,11 @@ impl Graph {
     /// Bumped on every change; the renderer uses it to skip unchanged frames.
     pub fn version(&self) -> u64 {
         self.version.load(Ordering::Relaxed)
+    }
+    /// Bumped on every change but a selection change: an interactive render restarts on this, so picking objects in
+    /// the outliner or the view doesn't start it again.
+    pub fn scene_version(&self) -> u64 {
+        self.scene_version.load(Ordering::Relaxed)
     }
     /// Changes whenever a node is created or deleted or the graph is cleared, to a value no other graph has had.
     pub fn structure(&self) -> u64 {
@@ -4336,6 +4346,9 @@ impl Graph {
 
     fn changed(&mut self, c: Change, id: NodeId, plug: Option<PlugRef>) {
         self.version.fetch_add(1, Ordering::Relaxed);
+        if c != Change::Selection {
+            self.scene_version.fetch_add(1, Ordering::Relaxed);
+        }
         if self.changes_visibility(c, plug.map(|p| p.node).unwrap_or(id), plug.as_ref()) {
             self.visibility_version += 1;
         }

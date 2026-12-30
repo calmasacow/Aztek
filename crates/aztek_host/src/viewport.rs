@@ -5164,6 +5164,14 @@ pub fn rig_items(g: &Graph) -> Vec<RigItem> {
             out.push(rig_item(g, id, id, "ikHandle", [200, 200, 255, 255], segs));
         } else if let Some(items) = crate::dyn_draw::glyph(g, id) {
             out.extend(items);
+        } else if ty.name == aztek_scene::lights::PORTAL {
+            // Drawn as the lights are, in their colour: its quad and the arrow the way the sky's light comes in.
+            let factory = ds::palette_bytes(ds::display_index("light", false).unwrap_or(16));
+            out.push(rig_item(g, id, aztek_scene::dag::transform_of(g, id), "light", factory, aztek_scene::lights::icon_lines(n, &w)));
+        } else if ty.name == aztek_scene::lights::BLOCKER {
+            // In the lights' colour: its box, sphere, plane or cylinder.
+            let factory = ds::palette_bytes(ds::display_index("light", false).unwrap_or(16));
+            out.push(rig_item(g, id, aztek_scene::dag::transform_of(g, id), "light", factory, aztek_scene::lights::blocker_lines(n, &w)));
         } else if ty.is_a("locator") {
             let lp = n.data().vec3(Locator::LOCAL_POSITION);
             let ls = n.data().vec3(Locator::LOCAL_SCALE);

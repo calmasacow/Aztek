@@ -29350,8 +29350,8 @@ renderWindowEditor	cif	missing
 renderWindowEditor	cl	missing	
 renderWindowEditor	clear	missing	
 renderWindowEditor	cmEnabled	missing	
-renderWindowEditor	cme	missing	
-renderWindowEditor	colorManage	missing	
+renderWindowEditor	cme	done	auto
+renderWindowEditor	colorManage	done	auto
 renderWindowEditor	com	missing	
 renderWindowEditor	compDisplay	missing	
 renderWindowEditor	compImageFile	missing	

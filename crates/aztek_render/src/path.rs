@@ -4,7 +4,7 @@ use glam::Vec3;
 
 use crate::bsdf::{Bsdf, Category};
 use crate::geom::vis;
-use crate::integrator::{clamp_max, hg_pdf, hg_sample, Depth, Groups, Medium, Prev, Tracer};
+use crate::integrator::{clamp_max, hg_pdf, hg_sample, Depth, Groups, Medium, Nest, Prev, Tracer};
 use crate::math::{luminance, offset, power_heuristic, Ray, Sampler};
 use crate::shade::{self, Resolved};
 
@@ -52,14 +52,19 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
     /// Radiance arriving back along `ray`, for a path already `depth` deep, weighted by `throughput` on the way.
     #[allow(clippy::too_many_arguments)]
     pub fn li(&self, ray: Ray, depth: Depth, prev: Prev, throughput: Vec3, medium: Option<Medium>, mask_vis: u8, sampler: &mut Sampler, groups: &mut Groups) -> Vec3 {
-        self.li_cached(&[], ray, depth, prev, throughput, medium, mask_vis, sampler, groups)
+        self.li_cached(&[], ray, depth, prev, throughput, medium, Nest::default(), mask_vis, sampler, groups)
     }
 
-    pub(crate) fn li_cached(&self, constants: &crate::shade::Constants, mut ray: Ray, mut depth: Depth, mut prev: Prev, mut throughput: Vec3, mut medium: Option<Medium>, mut mask_vis: u8, sampler: &mut Sampler, groups: &mut Groups) -> Vec3 {
+    /// As li, with the dielectrics the path is inside in `nest`.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn li_cached(&self, constants: &crate::shade::Constants, mut ray: Ray, mut depth: Depth, mut prev: Prev, mut throughput: Vec3, mut medium: Option<Medium>, mut nest: Nest, mut mask_vis: u8, sampler: &mut Sampler, groups: &mut Groups) -> Vec3 {
         let mut sum = Vec3::ZERO;
         let s = self.s;
         let o = &s.options;
         let mut caustics = false;
+        // A material's indirect diffuse or specular, for the bounce just taken: it scales what the path finds past the
+        // next hit, not the light met on the way there, which is direct.
+        let mut indirect_k = 1.0f32;
         for _ in 0..256 {
             let hit = self.intersect(&ray, f32::INFINITY, mask_vis);
             let t = hit.map_or(f32::INFINITY, |h| h.t);
@@ -96,7 +101,7 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
                 depth.volume += 1;
                 depth.total += 1;
                 let d2 = hg_sample(-ray.d, fm.g, sampler.next_2d());
-                prev = Prev { pdf: hg_pdf(ray.d.dot(d2), fm.g), delta: false, bsdf_count: 1.0, first: false, cat: Category::Diffuse, n: d2, silent: false };
+                prev = Prev { pdf: hg_pdf(ray.d.dot(d2), fm.g), delta: false, bsdf_count: 1.0, first: false, cat: Category::Diffuse, n: d2, silent: false, through: false };
                 ray = Ray::new(p, d2, ray.time);
                 mask_vis = vis::VOLUME;
                 continue;
@@ -104,11 +109,38 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
             sum += self.lights_along(&ray, t, &prev, depth.total, false, groups, throughput);
             prev.silent = false;
             let Some(h) = hit else { break };
+            throughput *= indirect_k;
+            indirect_k = 1.0;
             let sp = s.geo.surface(&ray, &h);
             let wo = -ray.d;
             let inst = &s.geo.instances[h.inst as usize];
             let footprint = 0.0;
             let (ctx, mat, mw, opacity) = shade::surface(s, constants, &sp, wo, footprint, ray.time, sampler.rng());
+            // Overlapping dielectrics: a surface inside one of higher priority isn't there. The ray goes on through it,
+            // noting that it went in or out.
+            let mut sides = None;
+            if let Resolved::Standard(st) = &mat {
+                let transmission = s.network.eval_f(st.transmission, &ctx, &s.textures);
+                if st.hair.is_none() && !st.thin_walled && transmission > 0.0 {
+                    let ior = s.network.eval_f(st.specular_ior, &ctx, &s.textures);
+                    let (here, there) = nest.sides(sp.inst, ior, sp.front);
+                    // Hidden inside one of higher priority, or, all glass, with the same index either side (the glass's
+                    // inner wall met in the water that overlaps it): not there.
+                    let matched = transmission >= 0.999 && (here - there).abs() < 1e-4 && nest.contains_other(sp.inst);
+                    if matched || nest.hides(sp.inst, st.dielectric_priority) {
+                        if sp.front {
+                            let p = shade::params(s, st, &ctx, 1.0);
+                            nest.enter(sp.inst, p.dielectric_priority, p.specular_ior, (p.transmission_depth > 0.0).then(|| transmission_medium(&p)));
+                        } else {
+                            nest.leave(sp.inst);
+                        }
+                        medium = nest.medium();
+                        ray = Ray::new(offset(sp.p, sp.ng, false), ray.d, ray.time);
+                        continue;
+                    }
+                    sides = Some((here, there));
+                }
+            }
             throughput *= mw;
             // Matte objects block and show nothing.
             if inst.matte {
@@ -143,7 +175,7 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
                 }
                 Resolved::Standard(st) => {
                     caustics |= st.caustics;
-                    match self.bsdf_at_cached(constants, &sp, &mat, &ctx, ao) {
+                    match self.bsdf_between(constants, &sp, &mat, &ctx, ao, sides) {
                         Some(x) => x,
                         None => break,
                     }
@@ -172,10 +204,14 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
             // unless asked for.
             let spec = Category::Specular.bit() | Category::Coat.bit() | Category::Transmission.bit();
             let lit = bsdf.mask() & !Category::Sss.bit() & if depth.after_diffuse && !caustics { !spec } else { 0xff };
-            let cont = bsdf.mask() & mask;
+            // Exit to background: a specular or transmission ray past its depth goes on to the background rather than
+            // ending black. Those lobes are sampled too, so lights weigh against them.
+            let exits = params.exit_to_background && !(depth.after_diffuse && !caustics);
+            let sample_mask = if exits { mask | (spec & bsdf.mask()) } else { mask };
+            let cont = bsdf.mask() & sample_mask;
             if lit != 0 && !bsdf.is_delta(lit) {
                 let mut g2 = [Vec3::ZERO; crate::integrator::MAX_GROUPS];
-                let d = self.direct(&sp, &bsdf, wo, lit, cont & !Category::Sss.bit(), &counts, false, depth.total, ray.time, sampler, &mut g2);
+                let d = self.direct(&sp, &bsdf, wo, lit, cont & !Category::Sss.bit(), &counts, false, prev.through, depth.total, ray.time, sampler, &mut g2);
                 let dsum: Vec3 = d.iter().copied().sum();
                 let c = clamp_max(throughput * dsum, o.indirect_clamp);
                 let scale = if (throughput * dsum).max_element() > 0.0 { c.max_element() / (throughput * dsum).max_element() } else { 1.0 };
@@ -186,34 +222,49 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
                     }
                 }
             }
-            if mask == 0 {
+            if sample_mask == 0 {
                 break;
             }
-            let Some(smp) = bsdf.sample(wo, mask & bsdf.mask(), sampler.next_1d(), sampler.next_2d()) else { break };
+            let Some(smp) = bsdf.sample(wo, sample_mask & bsdf.mask(), sampler.next_1d(), sampler.next_2d()) else { break };
             if !self.depth_allows_bsdf(&depth, smp.cat, bsdf.hair_extra) {
+                if exits && spec & smp.cat.bit() != 0 {
+                    let out = Ray::new(offset(sp.p, sp.ng, !smp.transmit), smp.wi, ray.time);
+                    let p2 = Prev { pdf: smp.pdf, delta: smp.delta, bsdf_count: 1.0, first: false, cat: smp.cat, n: sp.n, silent: false, through: prev.through && smp.cat == Category::Transmission };
+                    sum += clamp_max(self.lights_along(&out, f32::INFINITY, &p2, depth.total + 1, false, groups, throughput * smp.weight), o.indirect_clamp);
+                }
+                break;
+            }
+            // Internal reflections off: a reflection inside a transmissive object ends there.
+            if !params.internal_reflections && internal_reflection(&sp, &params, &smp) {
                 break;
             }
             mask_vis = self.bump_bsdf(&mut depth, smp.cat, bsdf.hair_extra);
             throughput *= smp.weight;
+            indirect_k = indirect_scale(&params, smp.cat);
             if smp.cat == Category::Sss {
                 let Some((exit, w, _)) = self.sss_walk(&sp, &params, smp.wi, ray.time, sampler) else { break };
                 throughput *= w;
                 // Out of the walk: light the exit point as a diffuse surface facing out.
                 let out_n = exit.ng;
                 bsdf = Bsdf::lambert(Vec3::ONE, out_n, out_n);
-                let d = self.direct(&exit, &bsdf, out_n, Category::Diffuse.bit(), Category::Diffuse.bit(), &counts, false, depth.total, ray.time, sampler, groups);
+                let d = self.direct(&exit, &bsdf, out_n, Category::Diffuse.bit(), Category::Diffuse.bit(), &counts, false, false, depth.total, ray.time, sampler, groups);
                 sum += clamp_max(throughput * d[0], o.indirect_clamp);
                 let Some(s2) = bsdf.sample(out_n, Category::Diffuse.bit(), 0.0, sampler.next_2d()) else { break };
                 throughput *= s2.weight;
-                prev = Prev { pdf: s2.pdf, delta: false, bsdf_count: 1.0, first: false, cat: Category::Diffuse, n: out_n, silent: false };
+                prev = Prev { pdf: s2.pdf, delta: false, bsdf_count: 1.0, first: false, cat: Category::Diffuse, n: out_n, silent: false, through: false };
                 ray = Ray::new(offset(exit.p, exit.ng, true), s2.wi, ray.time);
                 medium = None;
                 continue;
             }
             if smp.transmit && smp.cat == Category::Transmission && !params.thin_walled {
-                medium = if sp.front && params.transmission_depth > 0.0 { Some(transmission_medium(&params)) } else { None };
+                if sp.front {
+                    nest.enter(sp.inst, params.dielectric_priority, params.specular_ior, (params.transmission_depth > 0.0).then(|| transmission_medium(&params)));
+                } else {
+                    nest.leave(sp.inst);
+                }
+                medium = nest.medium();
             }
-            prev = Prev { pdf: smp.pdf, delta: smp.delta, bsdf_count: 1.0, first: false, cat: smp.cat, n: sp.n, silent: false };
+            prev = Prev { pdf: smp.pdf, delta: smp.delta, bsdf_count: 1.0, first: false, cat: smp.cat, n: sp.n, silent: false, through: prev.through && smp.cat == Category::Transmission };
             ray = Ray::new(offset(sp.p, sp.ng, !smp.transmit), smp.wi, ray.time);
             // Russian roulette past a few bounces.
             if depth.total >= 3 {
@@ -238,6 +289,20 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
         // The walk's albedo mapping gives the colour on average; keep it bounded.
         Some((exit, w.min(Vec3::splat(4.0)), d))
     }
+}
+
+/// A material's indirect diffuse or indirect specular, for a bounce of that category.
+pub(crate) fn indirect_scale(p: &crate::shader::Params, cat: Category) -> f32 {
+    match cat {
+        Category::Diffuse => p.indirect_diffuse,
+        Category::Specular | Category::Coat => p.indirect_specular,
+        _ => 1.0,
+    }
+}
+
+/// A sample reflecting off the inside of a transmissive object, which the internal reflections setting turns off.
+pub(crate) fn internal_reflection(sp: &crate::geom::SurfacePoint, p: &crate::shader::Params, smp: &crate::bsdf::Sample) -> bool {
+    !sp.front && !p.thin_walled && p.transmission > 0.0 && !smp.transmit && matches!(smp.cat, Category::Specular | Category::Coat)
 }
 
 /// The volume inside glass with transmission depth: coloured by absorption at that depth, scattering if asked.

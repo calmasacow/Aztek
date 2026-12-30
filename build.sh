@@ -58,6 +58,8 @@ QTDIR=$(tools/qt/fetch-qt.sh "$QT_VERSION" "$CACHE/qt" "$PY")
 SITE=$(PYTHONHOME= "$PY" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')
 tools/python/fetch-pyside.sh "$PY" "$QT_VERSION" "$SITE"
 PYINC=$(PYTHONHOME= "$PY" -c 'import sysconfig; print(sysconfig.get_paths()["include"])')
+# Open Image Denoise for the denoiser imager; empty where Intel publishes no build for the machine.
+OIDN=$(tools/oidn/fetch-oidn.sh "$CACHE/oidn")
 PYLIB=$PYBUNDLE/lib/libpython3.13.so
 [ -f "$PYLIB" ] || { echo "libpython3.13.so is missing from $PYBUNDLE/lib" >&2; exit 1; }
 
@@ -78,7 +80,7 @@ fi
 cmake -B "$DIR" -G Ninja -DCMAKE_BUILD_TYPE="$TYPE" "${EXTRA[@]}"
 cmake --build "$DIR"
 APP=$DIR/Aztek
-packaging/linux/stage-app.sh "$DIR" "$APP" "$PY" "$QTDIR"
+packaging/linux/stage-app.sh "$DIR" "$APP" "$PY" "$QTDIR" "$OIDN"
 echo "Built $APP (run $APP/AppRun)"
 
 if [ "$INSTALL" = 1 ]; then

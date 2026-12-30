@@ -127,6 +127,8 @@ if [ -n "${copy_needed_later:-}" ]; then
     [ -e "$LIB/$(basename "$f")" ] && rm -f "$f"
   done
 fi
+# Open Image Denoise for the denoiser imager, loaded at run time; none where Intel publishes no build for the machine.
+"$SRC/packaging/linux/stage-oidn.sh" "$("$SRC/tools/oidn/fetch-oidn.sh" "$BUILD/oidn")" "$LIB"
 find "$LIB" -maxdepth 1 -name '*.so*' -exec strip --strip-unneeded {} + 2>/dev/null || true
 
 cat >"$APPDIR/AppRun" <<'RUN'

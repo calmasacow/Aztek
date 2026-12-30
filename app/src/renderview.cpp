@@ -14,6 +14,7 @@
 #include "viewport.h"
 
 #include <QAction>
+#include <QSplitter>
 #include <QActionGroup>
 #include <QApplication>
 #include <QCheckBox>
@@ -505,10 +506,40 @@ public:
                 fetch_now();
                 update_b();
             });
+        // Colour management, as the reference's Render View has it: on shows the image through the view transform,
+        // off shows its values as they are. The view transform is the scene's (colorManagementPrefs).
+        color_manage_ = new QToolButton(tb);
+        color_manage_->setText("CM");
+        color_manage_->setCheckable(true);
+        color_manage_->setChecked(true);
+        color_manage_->setToolTip("Colour management: the image through the view transform. Off shows its values as they are.");
+        connect(color_manage_, &QToolButton::toggled, this, [this](bool on) {
+            exec_quiet("renderWindowEditor", QJsonObject{{"args", QJsonArray{"renderView"}}, {"edit", true}, {"colorManage", on}});
+            view_transform_->setEnabled(on && cm_enabled_);
+            fetch_now();
+            update_b();
+        });
+        tb->addWidget(color_manage_);
+        view_transform_ = new QComboBox(tb);
+        view_transform_->setMinimumWidth(190);
+        view_transform_->setToolTip("The view transform the image is shown through: the scene's colour management setting");
+        connect(view_transform_, &QComboBox::activated, this, [this](int) {
+            exec("colorManagementPrefs", QJsonObject{{"edit", true}, {"viewTransformName", view_transform_->currentText()}});
+            view_key_.clear();
+            fill_view_transforms();
+            fetch_now();
+            update_b();
+        });
+        tb->addWidget(view_transform_);
         tb->addSeparator();
         tb->addAction(icon("zoomFit"), "Frame the image", [this] { view_->set_fit(); });
         tb->addAction(icon("zoomOne"), "Real size, one image pixel to one screen pixel", [this] { view_->set_one(); });
         tb->addAction(icon("saveImage"), "Save Image", [this] { save_image(); });
+        tb->addSeparator();
+        // The imager stack beside the image: what runs on the beauty, edited while it shows.
+        auto* imagers_on = tb->addAction("Imagers");
+        imagers_on->setToolTip("Show the imagers: denoise and grade the beauty, in order, each one on or off");
+        imagers_on->setCheckable(true);
         v->addWidget(tb);
 
         view_ = new ImageView(this);
@@ -523,7 +554,22 @@ public:
             if (ipr_->isChecked()) refresh_render();
             else render_now();
         };
-        v->addWidget(view_, 1);
+        auto* split = new QSplitter(Qt::Horizontal, this);
+        split->addWidget(view_);
+        QWidget* stack = make_imager_stack(split);
+        stack->setMinimumWidth(260);
+        split->addWidget(stack);
+        split->setStretchFactor(0, 1);
+        split->setStretchFactor(1, 0);
+        split->setCollapsible(0, false);
+        bool shown = QSettings().value("renderView/imagers", true).toBool();
+        stack->setVisible(shown);
+        imagers_on->setChecked(shown);
+        connect(imagers_on, &QAction::toggled, this, [stack](bool on) {
+            stack->setVisible(on);
+            QSettings().setValue("renderView/imagers", on);
+        });
+        v->addWidget(split, 1);
 
         snaps_ = new QListWidget(this);
         snaps_->setViewMode(QListView::IconMode);
@@ -562,7 +608,9 @@ public:
         timer_.setInterval(150);
         connect(&timer_, &QTimer::timeout, this, [this] { poll(); });
         connect(Host::get(), &Host::sceneChanged, this, [this] {
-            if (isVisible()) fill_cameras();
+            if (!isVisible()) return;
+            fill_cameras();
+            fill_view_transforms();
         });
         resize(980, 700);
     }
@@ -658,6 +706,7 @@ protected:
     void showEvent(QShowEvent* e) override {
         QWidget::showEvent(e);
         fill_cameras();
+        fill_view_transforms();
         timer_.start();
         poll();
     }
@@ -750,6 +799,32 @@ private:
         camera_->setCurrentIndex(k < 0 ? 0 : k);
     }
 
+    // The view transforms the scene's config offers, the current one chosen; disabled when the scene's colour
+    // management is off.
+    void fill_view_transforms() {
+        auto q = [](const char* flag) { return ask("colorManagementPrefs", QJsonObject{{"query", true}, {flag, true}}); };
+        QStringList names;
+        for (const QJsonValue& v : q("viewTransformNames").toArray()) names << v.toString();
+        QString current = q("viewTransformName").toString();
+        bool enabled = q("cmEnabled").toBool();
+        QString key = names.join('\n') + '\n' + current + (enabled ? "1" : "0");
+        if (key == view_key_) return;
+        view_key_ = key;
+        cm_enabled_ = enabled;
+        QSignalBlocker block(view_transform_);
+        view_transform_->clear();
+        view_transform_->addItems(names);
+        int k = view_transform_->findText(current);
+        if (k < 0 && !current.isEmpty()) {
+            view_transform_->addItem(current);
+            k = view_transform_->count() - 1;
+        }
+        view_transform_->setCurrentIndex(k);
+        view_transform_->setEnabled(enabled && color_manage_->isChecked());
+        color_manage_->setEnabled(enabled);
+        fetch_now();
+    }
+
     void fetch_now() { force_ = true; }
 
     void update_b() {
@@ -786,12 +861,22 @@ private:
             int k = aov_->findText(keep);
             aov_->setCurrentIndex(k < 0 ? 0 : k);
         }
+        // Exposure and gamma set from elsewhere: a scene that keeps the reference's render view settings, or
+        // renderWindowEditor -e -exposure / -gamma from a script.
+        for (auto [spin, name] : {std::pair{exposure_, "exposure"}, std::pair{gamma_, "gamma"}}) {
+            double v = st.value(QLatin1String(name)).toDouble(spin == gamma_ ? 1.0 : 0.0);
+            if (!spin->hasFocus() && std::abs(v - spin->value()) > 1e-4) {
+                QSignalBlocker b(spin);
+                spin->setValue(v);
+                force_ = true;
+            }
+        }
         view_->full = QSize(st["width"].toInt(), st["height"].toInt());
         if (st.contains("restartSeconds")) {
             restart_ = st["restartSeconds"].toDouble();
             force_ = true;
         }
-        QString key = QString("%1/%2/%3/%4/%5x%6/%7/%8").arg(st["pass"].toInt()).arg(st["passes"].toInt()).arg(st["preview"].toVariant().toString()).arg(st["done"].toBool()).arg(st["width"].toInt()).arg(st["height"].toInt()).arg(st["running"].toBool()).arg(st["camera"].toString());
+        QString key = QString("%1/%2/%3/%4/%5x%6/%7/%8/%9").arg(st["pass"].toInt()).arg(st["passes"].toInt()).arg(st["preview"].toVariant().toString()).arg(st["done"].toBool()).arg(st["width"].toInt()).arg(st["height"].toInt()).arg(st["running"].toBool()).arg(st["camera"].toString()).arg(st["imagerGeneration"].toInteger());
         QString aov = aov_->currentText();
         bool denoised = aov == "denoised";
         if (key != key_ || force_) {
@@ -874,6 +959,10 @@ private:
     QComboBox* aov_ = nullptr;
     QDoubleSpinBox* exposure_ = nullptr;
     QDoubleSpinBox* gamma_ = nullptr;
+    QToolButton* color_manage_ = nullptr;
+    QComboBox* view_transform_ = nullptr;
+    QString view_key_;
+    bool cm_enabled_ = true;
     QListWidget* snaps_ = nullptr;
     QLabel* status_ = nullptr;
     QTimer timer_;
@@ -1180,11 +1269,24 @@ void create_mesh_light() {
     exec("select", one(tr));
 }
 
+// A light portal: a window a sky dome's light comes in by. Not a light, so a node of its own with its transform.
+void create_light_portal() {
+    exec("createNode", one("aiLightPortal"));
+}
+
 // An atmosphere volume, made the scene's atmosphere.
 void create_atmosphere() {
     QString n = exec("createNode", one("aiAtmosphereVolume")).toString();
     if (n.isEmpty()) return;
     exec("connectAttr", QJsonObject{{"args", QJsonArray{n + ".message", "defaultHaroldRenderOptions.atmosphere[0]"}}, {"force", true}});
+    exec("select", one(n));
+}
+
+// A sky, made the render's background (Background (Legacy)).
+void create_background() {
+    QString n = exec("createNode", one("aiSky")).toString();
+    if (n.isEmpty()) return;
+    exec("connectAttr", QJsonObject{{"args", QJsonArray{n + ".outColor", "defaultHaroldRenderOptions.background"}}, {"force", true}});
     exec("select", one(n));
 }
 
@@ -1204,6 +1306,7 @@ void harold_create_menu(QMenu* create, QWidget*) {
     m->addAction(icon("haroldAreaLight", 16), "Area Light", [] { create_harold_light("aiAreaLight"); });
     m->addAction(icon("meshLight", 16), "Mesh Light", [] { create_mesh_light(); })->setStatusTip("Mesh Light: light from the selected mesh");
     m->addAction(icon("photometricLight", 16), "Photometric Light", [] { create_harold_light("aiPhotometricLight"); });
+    m->addAction(icon("lightPortal", 16), "Light Portal", [] { create_light_portal(); })->setStatusTip("Light Portal: a window a sky dome's light comes in by");
     m->addSeparator();
     m->addAction(icon("atmosphere", 16), "Atmosphere Volume", [] { create_atmosphere(); });
     m->addAction(icon("standardSurface", 16), "Standard Surface", [] { create_standard_surface(); })->setStatusTip("Standard Surface: a new material, assigned to the selection");
@@ -1239,6 +1342,7 @@ QMenu* harold_menu(QWidget* parent) {
     lights->addAction(icon("haroldAreaLight", 16), "Area Light", [] { create_harold_light("aiAreaLight"); });
     lights->addAction(icon("meshLight", 16), "Mesh Light", [] { create_mesh_light(); });
     lights->addAction(icon("photometricLight", 16), "Photometric Light", [] { create_harold_light("aiPhotometricLight"); });
+    lights->addAction(icon("lightPortal", 16), "Light Portal", [] { create_light_portal(); })->setStatusTip("Light Portal: a window a sky dome's light comes in by");
     m->addAction(icon("atmosphere", 16), "Atmosphere Volume", [] { create_atmosphere(); });
     m->addAction(icon("standardSurface", 16), "Standard Surface", [] { create_standard_surface(); });
     m->addSeparator();

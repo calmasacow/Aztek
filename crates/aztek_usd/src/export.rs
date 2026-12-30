@@ -62,6 +62,8 @@ pub struct Opts {
     pub stages_as_payloads: bool,
     /// Aztek's: the written stage composed into one layer.
     pub flatten: bool,
+    /// Aztek's: convert Harold to the reference renderer's USD: lights are written as UsdLux prims with its API schemas.
+    pub harold_usd: bool,
 }
 
 /// One prim's attribute: its type and value over the frames, plus the fields written beside it.
@@ -116,6 +118,8 @@ pub enum Kind {
     Curve,
     Surface,
     Proxy,
+    /// A UsdLux light: see `export_light::light_prim` for the types written.
+    Light,
 }
 
 #[derive(Clone, Debug)]
@@ -208,7 +212,8 @@ fn opts_of(a: &Args, _s: &Session) -> CmdResult<Opts> {
         include_empty: flag("includeEmptyTransforms", true),
         preserve_uv_names: flag("preserveUVSetNames", false),
         default_scheme: a.string("defaultMeshScheme", "catmullClark"),
-        materials_scope: a.string("materialsScopeName", "Looks"),
+        // The reference's USD keeps its materials under Materials: with haroldUsd that is the default.
+        materials_scope: a.string("materialsScopeName", if flag("haroldUsd", false) { "Materials" } else { "Looks" }),
         root_prim: { let r = a.string("rootPrim", ""); if r.is_empty() { a.string("parentScope", "") } else { r } },
         root_prim_type: a.string("rootPrimType", "Scope"),
         default_prim: a.get("defaultPrim").and_then(J::as_str).map(str::to_string),
@@ -225,6 +230,7 @@ fn opts_of(a: &Args, _s: &Session) -> CmdResult<Opts> {
         stages_as_refs: flag("exportStagesAsRefs", true),
         stages_as_payloads: flag("exportStagesAsPayloads", false),
         flatten: flag("flatten", false),
+        harold_usd: flag("haroldUsd", false),
     })
 }
 
@@ -238,17 +244,23 @@ fn kind_of_shape(type_name: &str) -> Option<Kind> {
         "nurbsCurve" => Some(Kind::Curve),
         "nurbsSurface" => Some(Kind::Surface),
         "mayaUsdProxyShape" | "AL_usdmaya_ProxyShape" => Some(Kind::Proxy),
+        "directionalLight" | "pointLight" | "spotLight" | "areaLight" | "aiAreaLight" | "aiSkyDomeLight" => Some(Kind::Light),
         _ => None,
     }
 }
 
 fn excluded(o: &Opts, type_name: &str, k: Kind) -> bool {
+    // Lights are only written when the export converts Harold to the reference renderer's USD.
+    if k == Kind::Light && !o.harold_usd {
+        return true;
+    }
     if o.filter_types.iter().any(|t| t == type_name) {
         return true;
     }
     let family = match k {
         Kind::Mesh | Kind::Curve | Kind::Surface => "Meshes",
         Kind::Camera => "Cameras",
+        Kind::Light => "Lights",
         _ => "",
     };
     o.exclude_types.iter().any(|t| t == family)
@@ -596,6 +608,7 @@ fn export_inner(s: &mut Session, o: &Opts) -> Result<(), String> {
     crate::export_skel::write(s, o, &plan, &mut out, &mut tracks)?;
     let looks = crate::export_mat::write(s, o, &items, &roots, &base, &mut out, &proto)?;
     let _ = looks;
+    crate::export_render::write(s, o, &items, &mut out)?;
 
     // What the walk left over: everything sampled on prims that exist, written as sampled.
     let rest: Vec<String> = tracks.map.keys().cloned().collect();
@@ -705,6 +718,7 @@ fn sample_item(s: &mut Session, o: &Opts, it: &Item, time: Option<f64>, t: &mut 
     match it.kind {
         Kind::Mesh => crate::export_geo::sample_mesh(s, o, it, time, t, plan),
         Kind::Camera => crate::export_geo::sample_camera(s, it, time, t),
+        Kind::Light => crate::export_light::sample_light(s, o, it, time, t),
         Kind::Curve => crate::export_geo::sample_curve(s, it, time, t),
         Kind::Surface => crate::export_geo::sample_surface(s, it, time, t),
         Kind::Group | Kind::Proxy => {}
@@ -719,6 +733,7 @@ fn write_item(s: &mut Session, o: &Opts, it: &Item, out: &mut Out, t: &mut Track
         Kind::Curve => "NurbsCurves",
         Kind::Surface => "NurbsPatch",
         Kind::Proxy => "Xform",
+        Kind::Light => crate::export_light::light_prim(&mut s.graph, it.shape).map_or("Xform", |l| l.0),
     };
     if it.xform == NO_NODE {
         // A shape of its own, under its transform's prim.
@@ -737,6 +752,7 @@ fn write_item(s: &mut Session, o: &Opts, it: &Item, out: &mut Out, t: &mut Track
     match it.kind {
         Kind::Mesh => crate::export_geo::write_mesh_static(s, o, it, out, t, plan)?,
         Kind::Proxy => crate::export_geo::write_proxy(s, o, it, out)?,
+        Kind::Light => crate::export_light::write_light_apis(s, o, it, out)?,
         _ => {}
     }
     Ok(())
@@ -776,7 +792,7 @@ pub fn register(c: &mut Commands<Session>) {
         ("includeEmptyTransforms", "iet", "Keep transforms with nothing below them (on)."),
         ("preserveUVSetNames", "puv", "Keep UV set names rather than st1, st2 (off)."),
         ("defaultMeshScheme", "dms", "Subdivision scheme of meshes that say nothing: catmullClark, loop, bilinear or none."),
-        ("materialsScopeName", "msn", "The scope materials go under (Looks)."),
+        ("materialsScopeName", "msn", "The scope materials go under (Looks, or Materials with haroldUsd)."),
         ("rootPrim", "rpm", "A prim everything is written under."),
         ("parentScope", "psc", "Older name of rootPrim."),
         ("rootPrimType", "rpt", "Scope or Xform."),
@@ -788,7 +804,7 @@ pub fn register(c: &mut Commands<Session>) {
         ("extraFrame", "exf", "Further frames to sample."),
         ("exportRelativeTextures", "rtx", "automatic, relative or absolute."),
         ("filterTypes", "ft", "Node types to leave out."),
-        ("excludeExportTypes", "eet", "Meshes or Cameras: families to leave out."),
+        ("excludeExportTypes", "eet", "Meshes, Cameras or Lights: families to leave out."),
         ("remapUVSetsTo", "ruv", "Pairs of a UV set and the primvar name it is written as."),
         ("customLayerData", "cld", "Triples of key, value and type for the layer's customLayerData."),
         ("metersPerUnit", "mpu", "metersPerUnit written; 0.01 by default."),
@@ -797,6 +813,7 @@ pub fn register(c: &mut Commands<Session>) {
         ("exportStagesAsRefs", "sar", "Proxy shapes as references to their files (on)."),
         ("exportStagesAsPayloads", "sap", "Aztek's: proxy shapes as payloads rather than references (off)."),
         ("flatten", "flt", "Aztek's: the stage written composed into one layer, references and payloads resolved into it (off)."),
+        ("haroldUsd", "hud", "Aztek's: convert Harold to the reference renderer's USD: lights as UsdLux prims with its API schemas (off)."),
         ("melPerFrameCallback", "mfc", "Accepted, not run."),
         ("melPostCallback", "mpc", "MEL run when the export is done."),
         ("verbose", "v", "Accepted."),

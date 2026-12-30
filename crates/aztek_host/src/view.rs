@@ -132,7 +132,10 @@ pub struct View {
     joint_curves: Vec<(DVec3, DVec3)>,
     /// The camera node this view looks through, by name, and what was last read from or written to it.
     pub cam_node: String,
-    cam_sync: Option<[f64; 14]>,
+    cam_sync: Option<[f64; 15]>,
+    /// The camera and its displayFilmGate and displayResolution as last read, so a change to them (a file, a script)
+    /// reaches the view's gate toggles and a toggle in the view isn't undone by the next read.
+    cam_gates: Option<(String, bool, bool)>,
     /// The modelling tools' state.
     pub ts: crate::tools::ToolState,
     /// A sculpt stroke in progress.
@@ -240,6 +243,7 @@ impl View {
             joint_curves: Vec::new(),
             cam_node: kind.name().to_string(),
             cam_sync: None,
+            cam_gates: None,
             ts: Default::default(),
             sculpt: None,
             groom: None,
@@ -1031,6 +1035,7 @@ impl View {
         let hud_parts = if hud_shown { self.hud_parts() } else { Vec::new() };
         let readout = self.readout();
         let gate = self.gate_aspects(core);
+        let mask_colour = self.gate_mask(core);
         let numbers = self.weight_numbers(core, items);
         let [_, _, w, h] = self.vp.rect;
         if w < 2.0 || h < 2.0 {
@@ -1059,14 +1064,13 @@ impl View {
                 seg(c + DVec2::new(a0.cos(), a0.sin()) * r, c + DVec2::new(a1.cos(), a1.sin()) * r, [255, 220, 90, 255]);
             }
         }
-        // Gates: the film and resolution frames, fitted to the view, and the safe areas inside the latter.
-        let frame_rect = |aspect: f64, inset: f64| {
-            let (mut rw, mut rh) = (w * 0.9, w * 0.9 / aspect);
-            if rh > h * 0.9 {
-                rh = h * 0.9;
-                rw = rh * aspect;
-            }
-            let (rw, rh) = (rw * inset, rh * inset);
+        // Gates: the film and resolution frames where the lens puts them, and the safe areas inside the latter. The
+        // view spans the film's width times the camera's view scale (its overscan about the gate shown, see
+        // view_scale), so the film gate is the view's width over it; the resolution gate sits on the film by the fit.
+        let film_w = w / self.vp.cam.overscan.max(1e-3);
+        let frame_rect = |aspect: f64, inset: f64, film: bool| {
+            let (rw, rh) = if film { (1.0, 1.0 / gate.0.max(1e-6)) } else { res_rect(gate.0, aspect, gate.2) };
+            let (rw, rh) = (rw * film_w * inset, rh * film_w * inset);
             (DVec2::new((w - rw) * 0.5, (h - rh) * 0.5), DVec2::new((w + rw) * 0.5, (h + rh) * 0.5))
         };
         let mut rect = |lo: DVec2, hi: DVec2, c: [u8; 4]| {
@@ -1075,16 +1079,33 @@ impl View {
             seg(hi, DVec2::new(lo.x, hi.y), c);
             seg(DVec2::new(lo.x, hi.y), lo, c);
         };
+        // The gate mask: the view outside the gate shown (the resolution gate before the film gate) in the camera's
+        // mask colour at its opacity.
+        let mut mask_quads: Vec<(DVec2, DVec2, [u8; 4])> = Vec::new();
+        if let Some(col) = mask_colour.filter(|_| self.vp.disp.res_gate || self.vp.disp.film_gate) {
+            let (a, b) = if self.vp.disp.res_gate { frame_rect(gate.1, 1.0, false) } else { frame_rect(gate.0, 1.0, true) };
+            let (a, b) = (a.max(DVec2::ZERO), b.min(DVec2::new(w, h)));
+            for (lo, hi) in [
+                (DVec2::ZERO, DVec2::new(w, a.y)),
+                (DVec2::new(0.0, b.y), DVec2::new(w, h)),
+                (DVec2::new(0.0, a.y), DVec2::new(a.x, b.y)),
+                (DVec2::new(b.x, a.y), DVec2::new(w, b.y)),
+            ] {
+                if hi.x > lo.x && hi.y > lo.y {
+                    mask_quads.push((lo, hi, col));
+                }
+            }
+        }
         if self.vp.disp.film_gate {
-            let (a, b) = frame_rect(gate.0, 1.0);
+            let (a, b) = frame_rect(gate.0, 1.0, true);
             rect(a, b, [190, 190, 190, 255]);
         }
         if self.vp.disp.res_gate {
-            let (a, b) = frame_rect(gate.1, 1.0);
+            let (a, b) = frame_rect(gate.1, 1.0, false);
             rect(a, b, [230, 230, 230, 255]);
         }
         if self.vp.disp.safe_action {
-            let (a, b) = frame_rect(gate.1, 0.9);
+            let (a, b) = frame_rect(gate.1, 0.9, false);
             rect(a, b, [190, 190, 120, 255]);
         }
         let mut seg = |a: DVec2, b: DVec2, c: [u8; 4]| {
@@ -1092,8 +1113,13 @@ impl View {
             lines.push(LineVertex { pos: [b.x as f32, b.y as f32, 0.5], color: c8(c) });
         };
         let s = self.dpr;
-        // The ViewCube.
         let mut tris: Vec<LineVertex> = Vec::new();
+        for (lo, hi, col) in &mask_quads {
+            for q in [*lo, DVec2::new(hi.x, lo.y), *hi, *lo, *hi, DVec2::new(lo.x, hi.y)] {
+                tris.push(LineVertex { pos: [q.x as f32, q.y as f32, 0.5], color: c8(*col) });
+            }
+        }
+        // The ViewCube.
         if let Some(cube) = crate::view_cube::layout(w, h, s, &self.vp.cam) {
             let mut tri = |a: DVec2, b: DVec2, c: DVec2, col: [u8; 4]| {
                 for q in [a, b, c] {
@@ -1375,18 +1401,87 @@ impl View {
         Some((self.vp.screen().project(d.pivot)?, t.join(" ")))
     }
 
-    /// Film gate and resolution aspect ratios of the view's camera.
-    fn gate_aspects(&self, core: &mut Core) -> (f64, f64) {
+    /// The view's camera shape, when it looks through a camera.
+    fn camera_shape(&self, core: &Core) -> Option<aztek_scene::plug::NodeId> {
+        let g = &core.s.graph;
+        let id = g.find(&self.cam_node).ok().flatten()?;
+        aztek_scene::cameras::shape_of(g, id)
+    }
+
+    /// Two of the camera's boolean attributes by name.
+    fn camera_flags(&self, core: &Core, names: [&str; 2]) -> Option<(bool, bool)> {
+        let sh = self.camera_shape(core)?;
+        let n = core.s.graph.node(sh)?;
+        let read = |name: &str| n.ty().attr_index(name).and_then(|i| n.value(i).scalar()).is_some_and(|x| x != 0.0);
+        Some((read(names[0]), read(names[1])))
+    }
+
+    /// Writes the view's gate toggles to its camera, without undo, as the reference's view menu sets the camera.
+    fn write_camera_gates(&mut self, core: &mut Core) {
+        let Some(sh) = self.camera_shape(core) else { return };
+        let (film, res) = (self.vp.disp.film_gate, self.vp.disp.res_gate);
+        let g = &mut core.s.graph;
+        g.without_undo(|g| {
+            for (name, on) in [("displayFilmGate", film), ("displayResolution", res)] {
+                if let Some(i) = g.node(sh).and_then(|n| n.ty().attr_index(name)) {
+                    let _ = g.set_value(aztek_scene::plug::PlugRef::new(sh, i as i32), aztek_scene::plug::PlugValue::Bool(on));
+                }
+            }
+        });
+        self.cam_gates = Some((self.cam_node.clone(), film, res));
+    }
+
+    /// The gate mask's colour with its opacity as alpha, when the camera shows one.
+    fn gate_mask(&self, core: &Core) -> Option<[u8; 4]> {
+        let sh = self.camera_shape(core)?;
+        let n = core.s.graph.node(sh)?;
+        let idx = |name: &str| n.ty().attr_index(name);
+        if !idx("displayGateMask").and_then(|i| n.value(i).scalar()).is_some_and(|x| x != 0.0) {
+            return None;
+        }
+        let a = idx("displayGateMaskOpacity").and_then(|i| n.value(i).scalar()).unwrap_or(0.7).clamp(0.0, 1.0);
+        let c = idx("displayGateMaskColor").map(|i| n.value(i).as_vec3()).unwrap_or(glam::DVec3::splat(0.5));
+        let b = |x: f64| (x.clamp(0.0, 1.0) * 255.0).round() as u8;
+        Some([b(c.x), b(c.y), b(c.z), b(a)])
+    }
+
+    /// How many film widths across the view is, before the camera's overscan: with the resolution gate shown, that
+    /// gate fitted inside the view, with only the film gate shown, the film gate; with neither, the film's width, as
+    /// the camera's horizontal angle of view says. The reference frames a camera's view by the gate it shows, so a
+    /// square render's gate is whole in a wide panel.
+    fn view_scale(&self, gate: (f64, f64, i64)) -> f64 {
+        let (gw, gh) = if self.vp.disp.res_gate {
+            res_rect(gate.0, gate.1, gate.2)
+        } else if self.vp.disp.film_gate {
+            (1.0, 1.0 / gate.0.max(1e-6))
+        } else {
+            return 1.0;
+        };
+        gw.max(gh * self.vp.aspect())
+    }
+
+    /// Film gate and resolution aspect ratios of the view's camera, and its film fit (fill, horizontal, vertical,
+    /// overscan).
+    fn gate_aspects(&self, core: &mut Core) -> (f64, f64, i64) {
         use aztek_scene::cameras as cam;
         let g = &core.s.graph;
         let mut film = 1.5;
+        let mut fit = 1;
         if let Ok(Some(id)) = g.find(&self.cam_node) {
             if let Some(sh) = cam::shape_of(g, id) {
-                let d = g.node(sh).unwrap().data();
+                let n = g.node(sh).unwrap();
+                let d = n.data();
                 film = d.float(cam::H_APERTURE) / d.float(cam::V_APERTURE).max(1e-6);
+                fit = n.ty().attr_index("filmFit").and_then(|i| n.value(i).scalar()).unwrap_or(1.0) as i64;
             }
         }
-        (film, crate::ui_cmds::pref_f64("resolutionAspect", 960.0 / 540.0))
+        // The resolution gate is the render's image: the scene's defaultResolution, width over height times its pixel
+        // aspect, as the reference draws it (a square render, a square gate).
+        let res = g.find("defaultResolution").ok().flatten().and_then(|r| g.node(r)).map(|n| {
+            let read = |name: &str, d: f64| n.ty().attr_index(name).and_then(|i| n.value(i).scalar()).unwrap_or(d);
+            read("width", 960.0).max(1.0) / read("height", 540.0).max(1.0) * read("pixelAspect", 1.0).max(1e-6)
+        });
+        (film, res.unwrap_or_else(|| crate::ui_cmds::pref_f64("resolutionAspect", 960.0 / 540.0)), fit)
     }
 
     /// Remembers the camera before a move, for [.
@@ -1440,6 +1535,17 @@ impl View {
     /// Follows the camera node when a script moved it.
     fn read_camera(&mut self, core: &mut Core) {
         use aztek_scene::cameras as cam;
+        // The gates the camera shows are its own attributes, as the reference keeps them: a scene saved with the
+        // resolution gate on opens with it.
+        if let Some((film, res)) = self.camera_flags(core, ["displayFilmGate", "displayResolution"]) {
+            let now = (self.cam_node.clone(), film, res);
+            if self.cam_gates.as_ref() != Some(&now) {
+                self.vp.disp.film_gate = film;
+                self.vp.disp.res_gate = res;
+                self.cam_gates = Some(now);
+            }
+        }
+        let gate = self.gate_aspects(core);
         let g = &mut core.s.graph;
         let Ok(Some(id)) = g.find(&self.cam_node) else { return };
         let light = aztek_scene::lights::shape_of(g, id);
@@ -1484,7 +1590,15 @@ impl View {
             None
         };
         let pz = pan_zoom.unwrap_or([0.0, 0.0, 1.0, 0.0]);
-        let state = [eye.x, eye.y, eye.z, yaw, pitch, coi, ow, hfov, ortho as i32 as f64, roll, pz[0], pz[1], pz[2], pz[3]];
+        // A camera's overscan widens the view about the same centre, as the reference's views show it, round the gate
+        // the view shows.
+        let overscan = if light.is_none() {
+            let n = g.node(sh).unwrap();
+            n.ty().attr_index("overscan").and_then(|i| n.value(i).scalar()).unwrap_or(1.0).max(1e-3) * self.view_scale(gate)
+        } else {
+            1.0
+        };
+        let state = [eye.x, eye.y, eye.z, yaw, pitch, coi, ow, hfov, ortho as i32 as f64, roll, pz[0], pz[1], pz[2], pz[3], overscan];
         let same = self.cam_sync.is_some_and(|s| s.iter().zip(&state).all(|(a, b)| (a - b).abs() < 1e-6));
         if same {
             return;
@@ -1499,6 +1613,7 @@ impl View {
         c.hfov = hfov;
         c.orthographic = ortho;
         c.pan_zoom = pan_zoom;
+        c.overscan = overscan;
         c.coi = eye - c.dir_to_eye() * coi;
     }
 
@@ -2763,6 +2878,7 @@ impl View {
                 core.version += 1;
             }
             "disp" => {
+                let mut gates_changed = false;
                 let d = &mut self.vp.disp;
                 if let Some(o) = v.as_object() {
                     for (k, x) in o {
@@ -2799,8 +2915,14 @@ impl View {
                             "xrayJoints" => d.xray_joints = b,
                             "xrayActive" => d.xray_active = b,
                             "backface" => d.backface = b,
-                            "filmGate" => d.film_gate = b,
-                            "resGate" => d.res_gate = b,
+                            "filmGate" => {
+                                d.film_gate = b;
+                                gates_changed = true;
+                            }
+                            "resGate" => {
+                                d.res_gate = b;
+                                gates_changed = true;
+                            }
                             "safeAction" => d.safe_action = b,
                             "highlight" => d.highlight = b,
                             "borderEdges" => d.border_edges = b,
@@ -2813,6 +2935,9 @@ impl View {
                             _ => {}
                         }
                     }
+                }
+                if gates_changed {
+                    self.write_camera_gates(core);
                 }
             }
             "camState" => {
@@ -3312,5 +3437,21 @@ fn leave_preserves_the_last_real_move_on_release() {
     unsafe {
         let close = x.get::<unsafe extern "C" fn(*mut c_void) -> i32>(b"XCloseDisplay").unwrap();
         close(display);
+    }
+}
+
+/// The resolution gate in film widths, for a film of aspect `film` and an image of aspect `image`, by the camera's
+/// film fit: horizontal and vertical match the film's width or height, fill keeps the image inside the film, overscan
+/// keeps the film inside the image.
+fn res_rect(film: f64, image: f64, fit: i64) -> (f64, f64) {
+    let image = image.max(1e-6);
+    let film_h = 1.0 / film.max(1e-6);
+    let by_width = (1.0, 1.0 / image);
+    let by_height = (film_h * image, film_h);
+    match fit {
+        1 => by_width,
+        2 => by_height,
+        3 => if image >= film { by_height } else { by_width },
+        _ => if image >= film { by_width } else { by_height },
     }
 }

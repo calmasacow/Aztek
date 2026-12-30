@@ -163,6 +163,7 @@ add_executable(aztek WIN32
   app/src/icons_shelf.cpp
   app/src/renderview.cpp
   app/src/rendersettings.cpp
+  app/src/imagers.cpp
   app/src/rendertotexture.cpp
   app/src/scriptui.cpp
   app/src/examples.cpp

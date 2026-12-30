@@ -56,6 +56,8 @@ pub(super) enum Step {
     Transform(usize),
     /// An intermediate mesh the chain passes through, holding no geometry: the original before deformers.
     Mesh(usize),
+    /// The reference's deleteComponent: made as the delete history node here for the kind it deletes.
+    Delete(usize),
 }
 
 #[derive(Debug)]
@@ -93,6 +95,7 @@ pub(super) fn walk_ordered(doc: &Doc, shape: usize, stored: &HashMap<usize, MaMe
             }
             "groupParts" | "groupId" | "unitConversion" => {}
             "polyTweak" => o.steps.push(Step::Tweak(next)),
+            "deleteComponent" => o.steps.push(Step::Delete(next)),
             "skinCluster" => o.steps.push(Step::Skin(next)),
             "transformGeometry" => o.steps.push(Step::Transform(next)),
             t if file_deformer(t) => o.steps.push(Step::Deformer(next, index)),
@@ -115,7 +118,7 @@ pub(super) fn walk_ordered(doc: &Doc, shape: usize, stored: &HashMap<usize, MaMe
     o.steps.reverse();
     // Only a chain with an edit, or an original fed by history, that wasn't read before: cuts alone are read as they
     // were (#180).
-    let has_edit = o.steps.iter().any(|s| matches!(s, Step::History(h) if doc.nodes[*h].ty != "polySplit") || matches!(s, Step::Mesh(_)));
+    let has_edit = o.steps.iter().any(|s| matches!(s, Step::History(h) if doc.nodes[*h].ty != "polySplit") || matches!(s, Step::Mesh(_) | Step::Delete(_)));
     let starts = o.creator.is_some() || o.base.is_some();
     (o.unite.is_some() || (has_edit && starts)).then_some(o)
 }
@@ -182,6 +185,7 @@ impl Build<'_> {
             let made = match *step {
                 Step::History(h) => self.create_history(h),
                 Step::Tweak(t) => self.create_chain_tweak(t),
+                Step::Delete(d) => self.create_deletion(d),
                 Step::Skin(s) => self.create_skin(s),
                 Step::Deformer(d, k) => self.create_deformer(d, k, shape),
                 // Made with the plain nodes, matrix and all.
@@ -252,6 +256,45 @@ impl Build<'_> {
             let _ = self.s.graph.set_value(PlugRef::element(id, na as i32, k as i32), PlugValue::String(name));
             let _ = self.s.graph.set_value(PlugRef::element(id, ca as i32, k as i32), PlugValue::String(contents));
         }
+    }
+
+    /// A file's deleteComponent as the delete history node here: polyDelFacet for faces, polyDelEdge for edges, with
+    /// its name and the components it deletes. Kept in the chain whatever it holds, so what comes after it is still made;
+    /// a kind it can't delete is a warning.
+    fn create_deletion(&mut self, i: usize) -> Option<NodeId> {
+        let n = &self.doc.nodes[i];
+        let list = n.set_of(&["dc", "deleteComponents"]).map(|set| component_string(&set.values)).unwrap_or_default();
+        let (mut faces, mut edges, mut other) = (Vec::new(), Vec::new(), Vec::new());
+        for item in list.split_whitespace() {
+            if item.starts_with("f[") {
+                faces.push(item);
+            } else if item.starts_with("e[") {
+                edges.push(item);
+            } else {
+                other.push(item);
+            }
+        }
+        let (ty, kept, dropped) = if !faces.is_empty() || edges.is_empty() {
+            ("polyDelFacet", faces, edges.into_iter().chain(other).collect::<Vec<_>>())
+        } else {
+            ("polyDelEdge", edges, other)
+        };
+        if !dropped.is_empty() {
+            self.warnings.push(format!("{}: deletes {}, which is left in", n.name, dropped.join(" ")));
+        }
+        let t = types::find(ty)?;
+        let name = if Graph::valid_name(&n.name) { n.name.clone() } else { String::new() };
+        let id = match self.s.graph.create_node(&t, &name, NO_NODE, false) {
+            Ok(id) => id,
+            Err(e) => {
+                self.warnings.push(format!("{}: {e}", n.name));
+                return None;
+            }
+        };
+        self.ids[i] = Some(id);
+        self.used[i] = true;
+        let _ = self.s.graph.set_value(PlugRef::new(id, history::INPUT_COMPONENTS as i32), PlugValue::String(kept.join(" ")));
+        Some(id)
     }
 
     /// A file's history node as the node of that type here, with its settings.

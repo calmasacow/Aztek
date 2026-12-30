@@ -294,6 +294,31 @@ impl NetBuilder<'_> {
                     offset: get_v(g, id, "colorOffset", Vec3::ZERO),
                 }
             }
+            "aiCellNoise" => {
+                let color = self.input(id, "color");
+                let palette = self.input(id, "palette");
+                let p = match self.input(id, "P") {
+                    i @ Input::Link(..) => Some(i),
+                    Input::Const(_) => None,
+                };
+                let g = &mut *self.g;
+                Node::CellNoise {
+                    pattern: get_f(g, id, "pattern", 0.0).clamp(0.0, 6.0) as u8,
+                    additive: get_b(g, id, "additive", true),
+                    octaves: get_f(g, id, "octaves", 1.0).max(1.0) as u32,
+                    randomness: get_f(g, id, "randomness", 1.0).clamp(0.0, 1.0) as f32,
+                    lacunarity: get_f(g, id, "lacunarity", 1.92).max(1e-4) as f32,
+                    amplitude: get_f(g, id, "amplitude", 1.0) as f32,
+                    scale: get_v(g, id, "scale", Vec3::ONE),
+                    offset: get_v(g, id, "offset", Vec3::ZERO),
+                    space: get_f(g, id, "coordSpace", 1.0).clamp(0.0, 3.0) as u8,
+                    p,
+                    time: get_f(g, id, "time", 0.0) as f32,
+                    color,
+                    palette,
+                    density: get_f(g, id, "density", 0.5).clamp(0.0, 1.0) as f32,
+                }
+            }
             "layeredTexture" => {
                 let mut layers = Vec::new();
                 let elems: Vec<i32> = self.elements(id, "inputs.color");
@@ -571,7 +596,7 @@ impl NetBuilder<'_> {
 fn is_shading(ty: &str) -> bool {
     matches!(
         ty,
-        "file" | "psdFileTex" | "aiImage" | "place2dTexture" | "checker" | "ramp" | "noise" | "layeredTexture" | "multiplyDivide" | "plusMinusAverage" | "blendColors" | "remapValue" | "reverse" | "clamp" | "luminance" | "gammaCorrect" | "setRange" | "condition" | "contrast" | "hsvToRgb" | "rgbToHsv" | "samplerInfo" | "aiAmbientOcclusion" | "aiCurvature" | "aiUtility" | "aiFlat" | "surfaceShader" | "standardSurface" | "aiStandardSurface" | "openPBRSurface" | "lambert" | "blinn" | "phong" | "phongE" | "anisotropic" | "projection" | "fractal" | "cloth" | "grid" | "bulge" | "stucco" | "leather" | "marble" | "wood" | "granite" | "rock" | "crater" | "solidFractal" | "volumeNoise" | "mountain" | "water" | "envSphere" | "envBall" | "brownian" | "cloud" | "snow"
+        "file" | "psdFileTex" | "aiImage" | "place2dTexture" | "checker" | "ramp" | "noise" | "layeredTexture" | "multiplyDivide" | "plusMinusAverage" | "blendColors" | "remapValue" | "reverse" | "clamp" | "luminance" | "gammaCorrect" | "setRange" | "condition" | "contrast" | "hsvToRgb" | "rgbToHsv" | "samplerInfo" | "aiCellNoise" | "aiAmbientOcclusion" | "aiCurvature" | "aiUtility" | "aiFlat" | "surfaceShader" | "standardSurface" | "aiStandardSurface" | "openPBRSurface" | "lambert" | "blinn" | "phong" | "phongE" | "anisotropic" | "projection" | "fractal" | "cloth" | "grid" | "bulge" | "stucco" | "leather" | "marble" | "wood" | "granite" | "rock" | "crater" | "solidFractal" | "volumeNoise" | "mountain" | "water" | "envSphere" | "envBall" | "brownian" | "cloud" | "snow"
     )
 }
 

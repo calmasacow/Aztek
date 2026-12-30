@@ -57,7 +57,7 @@ fn harold_at(scene: &Scene, p: DVec3, n: DVec3, samples: u32) -> Vec3 {
         let mut sampler = Sampler::new(7, 11, k, 3);
         let mut groups = [Vec3::ZERO; aztek_render::integrator::MAX_GROUPS];
         // No BSDF samples are taken here, so the light's own carry full weight: cont is empty.
-        let d = t.direct(&sp, &b, nf, Category::Diffuse.bit(), 0, &[1.0; 6], false, 0, 0.5, &mut sampler, &mut groups);
+        let d = t.direct(&sp, &b, nf, Category::Diffuse.bit(), 0, &[1.0; 6], false, false, 0, 0.5, &mut sampler, &mut groups);
         sum += d[0];
     }
     sum / samples as f32

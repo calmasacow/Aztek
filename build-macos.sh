@@ -89,6 +89,8 @@ tools/python/fetch-pyside.sh "$PY" "$QT_VERSION" "$SITE"
 PYINC=$(PYTHONHOME= "$PY" -c 'import sysconfig; print(sysconfig.get_paths()["include"])')
 PYLIB=$PYBUNDLE/lib/libpython3.13.dylib
 [ -f "$PYLIB" ] || { echo "libpython3.13.dylib is missing from $PYBUNDLE/lib" >&2; exit 1; }
+# Open Image Denoise for the denoiser imager, loaded at run time from Frameworks.
+OIDN=$(tools/oidn/fetch-oidn.sh "$CACHE/oidn")
 MVK="$(brew --prefix molten-vk 2>/dev/null || true)/lib/libMoltenVK.dylib"
 [ -f "$MVK" ] || { echo "MoltenVK is missing from Homebrew: brew reinstall molten-vk"; exit 1; }
 
@@ -149,6 +151,22 @@ install_name_tool -add_rpath "@executable_path/../Resources/python/lib/python3.1
 cp -f "$DIR/harold" "$APP/Contents/MacOS/"
 rm -rf "$APP/Contents/Resources/examples"
 cp -R examples "$APP/Contents/Resources/examples"
+# Open Image Denoise in Frameworks, each library under the name its users ask for, finding the others beside it. The
+# signature below covers them.
+if [ -n "$OIDN" ]; then
+  . tools/bundle/versions.sh
+  for f in libOpenImageDenoise.2.dylib "libOpenImageDenoise_core.$OIDN_VERSION.dylib" \
+           "libOpenImageDenoise_device_cpu.$OIDN_VERSION.dylib" "libOpenImageDenoise_device_metal.$OIDN_VERSION.dylib" \
+           libtbb.12.dylib; do
+    [ -e "$OIDN/lib/$f" ] || continue
+    cp -fL "$OIDN/lib/$f" "$APP/Contents/Frameworks/$f"
+    chmod u+w "$APP/Contents/Frameworks/$f"
+    install_name_tool -add_rpath "@loader_path" "$APP/Contents/Frameworks/$f" 2>/dev/null || true
+  done
+  mkdir -p "$APP/Contents/Resources/oidn"
+  cp -f "$OIDN/doc/LICENSE.txt" "$OIDN/doc/third-party-programs.txt" "$OIDN/doc/third-party-programs-oneTBB.txt" \
+    "$APP/Contents/Resources/oidn/"
+fi
 # Ad hoc, or with a Developer ID when AZTEK_SIGN_IDENTITY names one (packaging/macos/sign.sh).
 packaging/macos/sign.sh "$APP"
 

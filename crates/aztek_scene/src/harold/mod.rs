@@ -225,6 +225,8 @@ fn camera_at(g: &mut Graph, shape: NodeId) -> aztek_render::camera::Camera {
     // Remove scale from the camera's matrix: a scaled camera still looks the same way.
     let (_, r, t) = world.to_scale_rotation_translation();
     let m = Mat4::from_rotation_translation(r.as_quat(), t.as_vec3());
+    let pan_zoom = get_b(g, shape, "panZoomEnabled", false) && get_b(g, shape, "renderPanZoom", false);
+    let shake = if get_b(g, shape, "shakeEnabled", false) { Vec2::new(f(g, "horizontalShake", 0.0), f(g, "verticalShake", 0.0)) } else { Vec2::ZERO };
     Camera {
         name: g.node(shape).map(|n| n.name().to_string()).unwrap_or_default(),
         xforms: vec![m],
@@ -233,7 +235,8 @@ fn camera_at(g: &mut Graph, shape: NodeId) -> aztek_render::camera::Camera {
         focal_mm: f(g, "focalLength", 35.0),
         h_aperture: f(g, "horizontalFilmAperture", 1.41732),
         v_aperture: f(g, "verticalFilmAperture", 0.94488),
-        film_offset: Vec2::new(f(g, "horizontalFilmOffset", 0.0), f(g, "verticalFilmOffset", 0.0)),
+        // Shake moves the image as the film offset does.
+        film_offset: Vec2::new(f(g, "horizontalFilmOffset", 0.0), f(g, "verticalFilmOffset", 0.0)) + shake,
         film_fit: FilmFit::from_index(get_f(g, shape, "filmFit", 1.0) as i64),
         lens_squeeze: f(g, "lensSqueezeRatio", 1.0),
         dof: get_b(g, shape, "depthOfField", false),
@@ -241,6 +244,13 @@ fn camera_at(g: &mut Graph, shape: NodeId) -> aztek_render::camera::Camera {
         focus_distance: f(g, "focusDistance", 5.0) * f(g, "focusRegionScale", 1.0),
         units_per_cm: 1.0,
         near: 0.0,
+        camera_scale: f(g, "cameraScale", 1.0),
+        pre_scale: f(g, "preScale", 1.0),
+        post_scale: f(g, "postScale", 1.0),
+        film_translate: Vec2::new(f(g, "filmTranslateH", 0.0), f(g, "filmTranslateV", 0.0)),
+        pan: if pan_zoom { Vec2::new(f(g, "horizontalPan", 0.0), f(g, "verticalPan", 0.0)) } else { Vec2::ZERO },
+        zoom: if pan_zoom { f(g, "zoom", 1.0) } else { 1.0 },
+        fit_offset: f(g, "filmFitOffset", 0.0),
     }
 }
 
@@ -448,9 +458,7 @@ pub fn translate(s: &mut Session, tr: &mut Translator, req: &Request) -> Result<
             inst.receive_shadows = get_b(g, shape, "receiveShadows", true);
             inst.self_shadows = get_b(g, shape, "aiSelfShadows", true);
             inst.id = crate::harold::object_id(&name);
-            let opaque_attr = get_b(g, shape, "aiOpaque", true);
-            let all_opaque = inst.shaders.iter().all(|&m| material_opaque(&mats_view(&mb), m));
-            inst.opaque = opaque_attr && all_opaque;
+            inst.opaque = inst.shaders.iter().all(|&m| material_opaque(mats_view(&mb), m));
             let _ = k;
             scene.geo.instances.push(inst);
             instance_shapes.push(shape);
@@ -477,7 +485,7 @@ pub fn translate(s: &mut Session, tr: &mut Translator, req: &Request) -> Result<
             inst.visibility = visibility_of(g, st.shape);
             inst.receive_shadows = get_b(g, st.shape, "receiveShadows", true);
             inst.id = crate::harold::object_id(&name);
-            inst.opaque = get_b(g, st.shape, "aiOpaque", true);
+            inst.opaque = inst.shaders.iter().all(|&m| material_opaque(mats_view(&mb), m));
             scene.geo.instances.push(inst);
             instance_shapes.push(st.shape);
         }
@@ -581,10 +589,16 @@ fn mats_view<'a>(mb: &'a materials::MatBuilder) -> &'a [Material] {
     mb.materials
 }
 
-/// Whether a material is solid everywhere: then shadow rays need not shade it.
+/// Whether a material is solid everywhere and lets no light through: then shadow rays need not shade it. A shape's
+/// opaque setting plays no part: the reference's renderer no longer reads it, and lets shadow rays through a
+/// transmissive or cut out material whatever it says.
 fn material_opaque(mats: &[Material], m: u32) -> bool {
     match mats.get(m as usize) {
-        Some(Material::Standard(s)) => matches!(s.opacity, Input::Const(v) if v.min_element() >= 1.0),
+        Some(Material::Standard(s)) => {
+            let solid = matches!(s.opacity, Input::Const(v) if v.min_element() >= 1.0);
+            let no_transmission = matches!(s.transmission, Input::Const(v) if v.max_element() <= 0.0) || matches!(s.metalness, Input::Const(v) if v.min_element() >= 1.0);
+            solid && no_transmission
+        }
         Some(Material::Flat { opacity, .. }) => matches!(opacity, Input::Const(v) if v.min_element() >= 1.0),
         Some(Material::Mix { a, b, .. }) => *a != m && *b != m && material_opaque(mats, *a) && material_opaque(mats, *b),
         Some(Material::ShadowMatte { .. }) => false,

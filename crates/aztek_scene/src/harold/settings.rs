@@ -3,7 +3,7 @@
 
 use aztek_render::scene::{FilterKind, Options};
 
-use super::network::{get_b, get_f, get_s};
+use super::network::{get_b, get_f, get_s, get_v};
 use crate::graph::Graph;
 use crate::plug::NodeId;
 
@@ -26,6 +26,58 @@ pub struct Common {
     pub padding: usize,
     pub half: bool,
     pub merge_aovs: bool,
+    /// The drivers besides the default one that AOVs' outputs name, each with the AOVs it writes.
+    pub drivers: Vec<Driver>,
+    /// AOVs whose every output is on another driver: left out of the default driver's files.
+    pub elsewhere: Vec<String>,
+}
+
+/// An aiAOVDriver of an AOV's own: where and how it writes the AOVs connected to it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Driver {
+    pub node: String,
+    /// File format by extension, as Common's.
+    pub format: String,
+    /// Its own prefix, or empty for the scene's.
+    pub prefix: String,
+    pub half: bool,
+    /// One EXR holding all its AOVs, else a file each.
+    pub merge: bool,
+    pub aovs: Vec<String>,
+}
+
+/// An AOV's outputs: per element, the driver and the filter connected to it.
+fn aov_outputs(g: &Graph, aov: NodeId) -> Vec<(Option<NodeId>, Option<NodeId>)> {
+    let Some(t) = g.node(aov).map(|n| n.type_arc().clone()) else { return Vec::new() };
+    let (Some(di), Some(fi)) = (t.attr_index("outputs.driver"), t.attr_index("outputs.filter")) else { return Vec::new() };
+    let mut out: std::collections::BTreeMap<i32, (Option<NodeId>, Option<NodeId>)> = std::collections::BTreeMap::new();
+    for (dst, src) in g.connections() {
+        if dst.node != aov || dst.element < 0 {
+            continue;
+        }
+        if dst.attr as usize == di {
+            out.entry(dst.element).or_default().0 = Some(src.node);
+        } else if dst.attr as usize == fi {
+            out.entry(dst.element).or_default().1 = Some(src.node);
+        }
+    }
+    out.into_values().collect()
+}
+
+/// A driver's format, as Harold writes it: its translator when Harold has that format, else EXR with a warning.
+fn driver_format(g: &mut Graph, d: NodeId, warnings: &mut Vec<String>) -> String {
+    let t = get_s(g, d, "ai_translator").to_lowercase();
+    match t.as_str() {
+        "" => "exr".into(),
+        "jpeg" => "jpg".into(),
+        "tiff" => "tif".into(),
+        _ if super::FORMATS.contains(&t.as_str()) => t,
+        _ => {
+            let name = g.node(d).map(|n| n.name().to_string()).unwrap_or_default();
+            warnings.push(format!("driver {name}: {t} is not a format Harold writes, written as exr"));
+            "exr".into()
+        }
+    }
 }
 
 /// Motion blur: frame offsets of the shutter and how many keys to take.
@@ -139,7 +191,12 @@ pub fn read(g: &mut Graph, warnings: &mut Vec<String>) -> (Options, Common, Moti
         o.filter = FilterKind::parse(if t.is_empty() { "gaussian" } else { &t });
         o.filter_width = get_f(g, f, "width", 2.0) as f32;
     }
-    // AOVs: every enabled aiAOV node.
+    // AOVs: every enabled aiAOV node, each output through its driver and filter (the defaults when none is connected).
+    let default_driver = find(g, DRIVER, "aiAOVDriver");
+    let default_filter = find(g, FILTER, "aiAOVFilter");
+    let display_driver = g.find("defaultHaroldDisplayDriver").ok().flatten();
+    let mut drivers: Vec<Driver> = Vec::new();
+    let mut elsewhere: Vec<String> = Vec::new();
     for id in g.nodes() {
         if !g.node(id).is_some_and(|n| n.ty().name == "aiAOV") {
             continue;
@@ -155,11 +212,73 @@ pub fn read(g: &mut Graph, warnings: &mut Vec<String>) -> (Options, Common, Moti
             warnings.push(format!("AOV {name}: not one Harold makes, left out"));
             continue;
         }
+        let outputs = aov_outputs(g, id);
+        let mut to_default = outputs.is_empty();
+        // The filter each output really gets: its own node's, or the render's when it has none or the default one.
+        // A data AOV (Z, N, P, ids) keeps its nearest sample on the render's filter but is filtered by one of its own,
+        // even of the same kernel, so for it whether the filter is its own counts too.
+        let main = (o.filter, o.filter_width);
+        let data = aztek_render::film::aov_kind(&name, &["default".to_string()]).is_some_and(|k| k.closest());
+        let effective = |g: &mut Graph, filter: Option<NodeId>| match filter.filter(|f| Some(*f) != default_filter) {
+            Some(f) => {
+                let t = get_s(g, f, "ai_translator");
+                (FilterKind::parse(if t.is_empty() { "gaussian" } else { &t }), get_f(g, f, "width", 2.0) as f32, data)
+            }
+            None => (main.0, main.1, false),
+        };
+        let mut first: Option<(FilterKind, f32, bool)> = None;
+        let mut warned = false;
+        for (driver, filter) in outputs {
+            match driver {
+                Some(d) if Some(d) != default_driver && Some(d) != display_driver => {
+                    let node = g.node(d).map(|n| n.name().to_string()).unwrap_or_default();
+                    if !drivers.iter().any(|x| x.node == node) {
+                        let format = driver_format(g, d, warnings);
+                        drivers.push(Driver { node: node.clone(), format, prefix: get_s(g, d, "prefix"), half: get_b(g, d, "halfPrecision", false), merge: get_b(g, d, "mergeAOVs", false), aovs: Vec::new() });
+                    }
+                    let entry = drivers.iter_mut().find(|x| x.node == node).unwrap();
+                    if !entry.aovs.contains(&name) {
+                        entry.aovs.push(name.clone());
+                    }
+                }
+                _ => to_default = true,
+            }
+            // One filter an AOV: its first output's. Harold keeps one image an AOV, so a later output filtered
+            // otherwise, the render's own filter included, is warned about whatever the order.
+            let this = effective(&mut *g, filter);
+            match first {
+                None => {
+                    first = Some(this);
+                    // A filter node of its own is passed on even when it matches the render's: a data AOV is
+                    // filtered by it rather than keeping its nearest sample.
+                    if filter.is_some_and(|f| Some(f) != default_filter) {
+                        o.aov_filters.push((name.clone(), this.0, this.1));
+                    }
+                }
+                Some((k, w, own)) if !warned && (k != this.0 || (w - this.1).abs() > 1e-6 || own != this.2) => {
+                    warned = true;
+                    warnings.push(format!("AOV {name}: outputs with different filters; Harold filters it by the first"));
+                }
+                _ => {}
+            }
+        }
+        if !to_default && !elsewhere.contains(&name) {
+            elsewhere.push(name.clone());
+        }
         if !o.aovs.contains(&name) {
             o.aovs.push(name);
         }
     }
-    let mut common = Common { prefix: String::new(), format: "exr".into(), animation: false, start: 1.0, end: 10.0, by: 1.0, padding: 4, half: false, merge_aovs: true };
+    if let Some(a) = find(g, OPTIONS, "aiOptions") {
+        o.imagers = imagers(g, a, warnings);
+        for n in aztek_render::imager::needed_aovs(&o.imagers) {
+            if !o.aovs.iter().any(|x| x == n) {
+                o.aovs.push(n.to_string());
+                o.imager_aovs.push(n.to_string());
+            }
+        }
+    }
+    let mut common = Common { prefix: String::new(), format: "exr".into(), animation: false, start: 1.0, end: 10.0, by: 1.0, padding: 4, half: false, merge_aovs: true, drivers, elsewhere };
     if let Some(r) = find(g, GLOBALS, "renderGlobals") {
         common.prefix = get_s(g, r, "imageFilePrefix");
         common.animation = get_b(g, r, "animation", false);
@@ -218,4 +337,64 @@ pub fn output_path(common: &Common, scene: &str, camera: &str, layer: &str, aov:
     } else {
         format!("{dir}/{p}.{ext}")
     }
+}
+
+/// The imagers connected to the render options' `imagers`, in the order of their slots, those turned off left out.
+/// The scene's imagers now, in order, as a render would run them.
+pub fn current_imagers(g: &mut Graph, warnings: &mut Vec<String>) -> Vec<aztek_render::imager::Imager> {
+    match find(g, OPTIONS, "aiOptions") {
+        Some(a) => imagers(g, a, warnings),
+        None => Vec::new(),
+    }
+}
+
+fn imagers(g: &mut Graph, options: NodeId, warnings: &mut Vec<String>) -> Vec<aztek_render::imager::Imager> {
+    use aztek_render::imager::{ColorCorrect, Grade, Imager, Kind, LensEffects};
+    let Some(slots) = super::network::attr(g, options, "imagers") else { return Vec::new() };
+    let mut nodes: Vec<(i32, NodeId)> = Vec::new();
+    // Pairs are (destination, source).
+    for (dst, src) in g.connections() {
+        if dst.node == options && dst.attr == slots.attr && dst.element >= 0 {
+            nodes.push((dst.element, src.node));
+        }
+    }
+    nodes.sort();
+    let mut out = Vec::new();
+    for (_, id) in nodes {
+        let Some((ty, name)) = g.node(id).map(|n| (n.ty().name.clone(), n.name().to_string())) else { continue };
+        if !get_b(g, id, "enable", true) {
+            continue;
+        }
+        let layers = get_s(g, id, "layerSelection");
+        if !layers.is_empty() && !["RGBA", "*", "beauty"].iter().any(|l| layers.split_whitespace().any(|x| x == *l)) {
+            warnings.push(format!("imager {name}: layer selection {layers}: Harold runs imagers on the beauty only"));
+            continue;
+        }
+        let kind = match ty.as_str() {
+            "aiImagerColorCorrect" => {
+                let mut grade = |band: &str| Grade {
+                    saturation: get_f(g, id, &format!("{band}Saturation"), 1.0) as f32,
+                    contrast: get_f(g, id, &format!("{band}Contrast"), 1.0) as f32,
+                    gamma: get_f(g, id, &format!("{band}Gamma"), 1.0) as f32,
+                    gain: get_v(g, id, &format!("{band}Gain"), glam::Vec3::ONE),
+                    offset: get_v(g, id, &format!("{band}Offset"), glam::Vec3::ZERO),
+                };
+                Kind::ColorCorrect(ColorCorrect { main: grade("main"), shadows: grade("shadows"), midtones: grade("midtones"), highlights: grade("highlights") })
+            }
+            "aiImagerLensEffects" => Kind::LensEffects(LensEffects {
+                vignetting: get_f(g, id, "vignetting", 0.0).max(0.0) as f32,
+                threshold: get_f(g, id, "bloomThreshold", 0.9).max(0.0) as f32,
+                tint: get_v(g, id, "bloomTint", glam::Vec3::ONE),
+                radius: get_f(g, id, "bloomRadius", 4.0).max(1.0) as u32,
+                strength: get_f(g, id, "bloomStrength", 0.0).max(0.0) as f32,
+            }),
+            "aiImagerDenoiserOidn" => Kind::Denoise(aztek_render::oidn::Device::from_index(get_f(g, id, "renderDevice", 0.0) as i64)),
+            _ => {
+                warnings.push(format!("imager {name}: {ty} is not one Harold runs, left out"));
+                continue;
+            }
+        };
+        out.push(Imager { name, kind });
+    }
+    out
 }

@@ -332,6 +332,10 @@ const TYPES: &[(&str, &str, &str, &str)] = &[
         float fuzzWeight fw 0
         float geometryOpacity geop 1
         bool geometryThinWalled getw 0
+        v3 geometryCoatNormal gctn 0 gctnx,gctny,gctnz
+        v3 geometryCoatTangent gctt 0 gcttx,gctty,gcttz
+        v3 normalCamera n 1 nx,ny,nz
+        v3 tangentUCamera utan 1 utnx,utny,utnz
         c3 specularColor sc 1 scr,scg,spb
         float specularIOR sior 1.5
         float specularRoughness sr 0.3
@@ -352,6 +356,12 @@ const TYPES: &[(&str, &str, &str, &str)] = &[
         c3 transmissionScatter ts 0
         float transmissionScatterAnisotropy tsa 0
         float transmissionWeight t 0
+        int aiDielectricPriority ai_dielectric_priority 0
+        bool aiCaustics ai_caustics 0
+        bool aiInternalReflections ai_internal_reflections 1
+        bool aiExitToBackground ai_exit_to_background 0
+        float aiIndirectDiffuse ai_indirect_diffuse 1
+        float aiIndirectSpecular ai_indirect_specular 1
         c3 outColor oc 0 out
         c3 outTransparency ot 0 out"),
     ("particleCloud", "shader/volume/particle", "The volume material particles render with.", "

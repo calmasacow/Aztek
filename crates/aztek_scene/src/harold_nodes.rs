@@ -68,6 +68,11 @@ fn ranged(mut a: AttrDef, lo: f64, hi: f64) -> AttrDef {
     a.soft_max = Some(hi);
     a
 }
+/// One child of an AOV's outputs: the driver or filter connected to it, by message.
+fn output_slot(name: &str, short: &str) -> AttrDef {
+    base(name, short, PlugType::Int, PlugValue::Int(0), flags::INPUT | flags::ARRAY | flags::HIDDEN | flags::MESSAGE)
+}
+
 fn slots(name: &str, short: &str) -> AttrDef {
     base(name, short, PlugType::Int, PlugValue::Int(0), flags::INPUT | flags::ARRAY | flags::HIDDEN)
 }
@@ -135,6 +140,19 @@ const OLD_SHORT: &[(&str, &str)] = &[
 ];
 
 /// The standard surface's attributes, camelCase (the reference's standardSurface) or snake_case (aiStandardSurface).
+/// The reference's renderer's per-material settings it adds to standardSurface and openPBRSurface, under its `ai`
+/// names: aiStandardSurface has them as its own attributes.
+pub fn ai_surface_settings() -> Vec<AttrDef> {
+    vec![
+        i("aiDielectricPriority", "ai_dielectric_priority", 0),
+        b("aiCaustics", "ai_caustics", false),
+        b("aiInternalReflections", "ai_internal_reflections", true),
+        b("aiExitToBackground", "ai_exit_to_background", false),
+        f("aiIndirectDiffuse", "ai_indirect_diffuse", 1.0),
+        f("aiIndirectSpecular", "ai_indirect_specular", 1.0),
+    ]
+}
+
 pub fn standard_attrs(snake: bool) -> Vec<AttrDef> {
     let mut out = Vec::new();
     for &(camel, short, sn, colour, d) in STANDARD {
@@ -169,6 +187,7 @@ pub fn standard_attrs(snake: bool) -> Vec<AttrDef> {
         out.push(b("caustics", "caustics", false));
         out.push(b("internal_reflections", "internal_reflections", true));
         out.push(b("exit_to_background", "exit_to_background", false));
+        out.push(i("dielectric_priority", "dielectric_priority", 0));
         out.push(f("indirect_diffuse", "indirect_diffuse", 1.0));
         out.push(f("indirect_specular", "indirect_specular", 1.0));
         out.push(v("normalCamera", "n", IN));
@@ -177,6 +196,8 @@ pub fn standard_attrs(snake: bool) -> Vec<AttrDef> {
         out.push(s("aov_id1", "aov_id1", ""));
     } else {
         out.push(b("thinWalled", "tw", false));
+        // The reference's renderer's settings on this node, as on openPBRSurface.
+        out.extend(ai_surface_settings());
         out.push(v("normalCamera", "n", IN));
         let mut coat_normal = v("coatNormal", "ctn", IN);
         coat_normal.file_alias = "cn".into();
@@ -267,6 +288,11 @@ fn hair_out(d: &mut NodeData) {
     put(d, "outTransparency", DVec3::ONE - get_v(d, "opacity"));
 }
 
+fn sky_out(d: &mut NodeData) {
+    let col = get_v(d, "color") * get_f(d, "intensity");
+    put(d, "outColor", col);
+}
+
 fn flat_out(d: &mut NodeData) {
     let col = get_v(d, "color");
     put(d, "outColor", col);
@@ -289,9 +315,47 @@ fn table() -> Vec<(&'static str, &'static str, &'static str, Vec<AttrDef>, fn(&m
         ("aiUtility", "shader/surface", "A debug view: flat colour, normals, UVs or object ids.", vec![e("shadeMode", "shadeMode", 2, &["ndoteye", "lambert", "flat", "ambocc", "plastic", "metal"]), e("colorMode", "colorMode", 0, &["color", "ng", "ns", "n", "bary", "uv", "u", "v", "dpdu", "dpdv", "p", "prims", "wire", "polywire", "obj", "edgelength", "floatgrid", "reflectline", "bad_uvs", "nlights", "id"]), c("color", "color", [1.0; 3], IN), c("outColor", "oc", [0.0; 3], OUT), message()], flat_out),
         ("aiAmbientOcclusion", "shader/surface", "How open a point is: white where nothing is near, black in corners.", vec![sampling("samples", "samples", 3), f("spread", "spread", 1.0), f("falloff", "falloff", 0.0), f("nearClip", "nearClip", 0.0), f("farClip", "farClip", 100.0), c("white", "white", [1.0; 3], IN), c("black", "black", [0.0; 3], IN), b("invertNormals", "invertNormals", false), c("outColor", "oc", [0.0; 3], OUT), message()], none),
         ("aiCurvature", "texture/2d", "Convex and concave areas as a value, from rays near the point.", vec![e("output", "output", 0, &["convex", "concave", "both"]), sampling("samples", "samples", 3), f("radius", "radius", 0.1), f("spread", "spread", 1.0), f("threshold", "threshold", 0.0), f("bias", "bias", 0.5), f("multiply", "multiply", 1.0), c("outColor", "oc", [0.0; 3], OUT), base("outAlpha", "oa", PlugType::Float, PlugValue::Float(0.0), OUT), message()], none),
+        ("aiPhysicalSky", "texture/2d", "Procedural Hosek-Wilkie atmospheric sky.", vec![
+            ranged(f("turbidity", "turbidity", 3.0), 1.0, 10.0),
+            c("groundAlbedo", "groundAlbedo", [0.1; 3], IN),
+            ranged(f("elevation", "elevation", 45.0), 0.0, 180.0),
+            ranged(f("azimuth", "azimuth", 90.0), 0.0, 360.0),
+            f("intensity", "intensity", 1.0),
+            c("skyTint", "skyTint", [1.0; 3], IN),
+            c("sunTint", "sunTint", [1.0; 3], IN),
+            f("sunSize", "sunSize", 0.51),
+            b("enableSun", "enableSun", true),
+            b("enableSky", "enableSky", true),
+            c("outColor", "out", [0.0; 3], OUT),
+            message(),
+        ], none),
+        ("aiCellNoise", "texture/3d", "Cells and the edges between them through space: Worley noise in octaves, tinted, or coloured from a palette by cell.", {
+            let mut scale = v("scale", "scale", IN);
+            scale.default_value = PlugValue::Vec3(DVec3::ONE);
+            vec![
+                e("pattern", "pattern", 0, aztek_render::procedural::CELL_PATTERNS),
+                b("additive", "additive", true),
+                i("octaves", "octaves", 1),
+                ranged(f("randomness", "randomness", 1.0), 0.0, 1.0),
+                f("lacunarity", "lacunarity", 1.92),
+                f("amplitude", "amplitude", 1.0),
+                scale,
+                v("offset", "offset", IN),
+                e("coordSpace", "coord_space", 1, &["world", "object", "Pref", "uv"]),
+                s("prefName", "pref_name", "Pref"),
+                v("P", "P", IN),
+                f("time", "time", 0.0),
+                c("color", "color", [1.0; 3], IN),
+                c("palette", "palette", [1.0; 3], IN),
+                ranged(f("density", "density", 0.5), 0.0, 1.0),
+                c("outColor", "oc", [0.0; 3], OUT),
+                message(),
+            ]
+        }, none),
         ("aiImage", "texture/2d", "An image file as a texture, with its own colour space.", with(vec![s("filename", "filename", ""), s("colorSpace", "colorSpace", "sRGB"), e("filter", "filter", 3, &["closest", "bilinear", "bicubic", "smart_bicubic"]), b("ignoreMissingTextures", "ignoreMissingTextures", false), c("missingTextureColor", "missingTextureColor", [0.0; 3], IN), c("multiply", "multiply", [1.0; 3], IN), c("offset", "offset", [0.0; 3], IN), f("sscale", "sscale", 1.0), f("tscale", "tscale", 1.0), f("soffset", "soffset", 0.0), f("toffset", "toffset", 0.0), b("sflip", "sflip", false), b("tflip", "tflip", false), b("swapSt", "swapSt", false), s("uvset", "uvset", "")], common_tex()), none),
         ("aiNormalMap", "utility/general", "Bends the normal by a normal map's colours.", vec![v("input", "input", IN), v("tangent", "tangent", IN), v("normal", "normal", IN), b("order", "order", false), b("invertX", "invertX", false), b("invertY", "invertY", false), b("invertZ", "invertZ", false), b("colorToSigned", "colorToSigned", true), b("tangentSpace", "tangentSpace", true), f("strength", "strength", 1.0), v("outValue", "outValue", OUT), message()], none),
         ("aiBump2d", "utility/general", "Bends the normal by a height.", vec![f("bumpMap", "bumpMap", 0.0), f("bumpHeight", "bumpHeight", 1.0), v("normal", "normal", IN), v("outValue", "outValue", OUT), message()], none),
+        ("aiSky", "rendernode/arnold/shader/background", "The legacy sky: a colour with an intensity, shown behind the scene, in a mirrored ball, angular or latlong layout.", vec![e("format", "format", 2, &["mirrored_ball", "angular", "latlong"]), c("color", "color", [1.0; 3], IN), f("intensity", "intensity", 1.0), c("outColor", "oc", [0.0; 3], OUT), message()], sky_out),
         ("aiAtmosphereVolume", "rendernode/arnold/shader/volume/atmosphere", "Fog through the whole scene, lit by the lights.", vec![f("density", "density", 0.0), sampling("samples", "samples", 5), c("color", "color", [1.0; 3], IN), f("anisotropy", "anisotropy", 0.0), message()], none),
         ("checker", "texture/2d", "Two colours in squares.", with(vec![c("color1", "c1", [1.0; 3], IN), c("color2", "c2", [0.0; 3], IN), ranged(f("contrast", "ct", 1.0), 0.0, 1.0), c("defaultColor", "dc", [0.5; 3], IN), c("colorGain", "cg", [1.0; 3], IN), c("colorOffset", "co", [0.0; 3], IN), f("alphaGain", "ag", 1.0), f("alphaOffset", "ao", 0.0), b("alphaIsLuminance", "ail", false), b("invert", "i", false)], common_tex()), none),
         ("noise", "texture/2d", "Fractal noise.", with(vec![ranged(f("threshold", "th", 0.0), 0.0, 1.0), ranged(f("amplitude", "a", 1.0), 0.0, 1.0), ranged(f("ratio", "ra", 0.707), 0.0, 1.0), f("frequencyRatio", "fr", 2.0), i("depthMax", "dm", 3), f("frequency", "fq", 8.0), b("inflection", "in", false), f("time", "ti", 0.0), e("noiseType", "nty", 1, &["Perlin Noise", "Billow", "Wave", "Wispy", "SpaceTime"]), c("defaultColor", "dc", [0.5; 3], IN), c("colorGain", "cg", [1.0; 3], IN), c("colorOffset", "co", [0.0; 3], IN), f("alphaGain", "ag", 1.0), f("alphaOffset", "ao", 0.0), b("invert", "i", false)], common_tex()), none),
@@ -436,9 +500,11 @@ fn settings_table() -> Vec<(&'static str, &'static str, Vec<AttrDef>)> {
                 s("log_filename", "log_filename", ""),
                 b("aovMode", "aovMode", true),
                 b("denoiseBeauty", "denoiseBeauty", false),
-                b("physicalLights", "physicalLights", false),
+                b("physicalLights", "physicalLights", true),
+                // Background (Legacy): the colour the render shows where nothing is hit, or the sky or image connected to it.
                 c("background", "background", [0.0; 3], IN),
                 hidden(slots("atmosphere", "atmosphere")),
+                hidden(slots("imagers", "imagers")),
                 hidden(slots("aovList", "aovs")),
                 hidden(slots("drivers", "drivers")),
                 hidden(slots("drvr", "drvr")),
@@ -447,7 +513,25 @@ fn settings_table() -> Vec<(&'static str, &'static str, Vec<AttrDef>)> {
                 message(),
             ],
         ),
-        ("aiAOV", "One output beside the beauty: its name, data type and which light group or lobe it holds.", vec![s("name", "name", ""), i("type", "type", 5), b("enabled", "enabled", true), s("lightGroupsList", "lightGroupsList", ""), b("lightGroups", "lightGroups", false), b("globalAov", "globalAov", true), hidden(slots("outputs", "outputs")), message()]),
+        // aiAOV, aiAOVDriver and aiAOVFilter carry the reference's attributes under its long and short names (listed
+        // from it), so a file's AOVs, drivers and filters load and save as they are.
+        ("aiAOV", "One output beside the beauty: its name, data type and which light group or lobe it holds; each of its outputs a driver and a filter.", vec![
+            b("enabled", "aoven", true),
+            s("name", "aovn", ""),
+            // 1 int, 2 uint, 3 bool, 4 float, 5 rgb, 6 rgba, 7 vector, 9 vector2, 11 pointer.
+            i("type", "aovt", 6),
+            s("prefix", "aovpre", ""),
+            s("layerName", "aovln", ""),
+            output_slot("outputs.driver", "out.drvr"),
+            output_slot("outputs.filter", "out.ftr"),
+            s("lightPathExpression", "lpe", ""),
+            b("lightGroups", "lg", false),
+            b("globalAov", "ga", true),
+            s("lightGroupsList", "lgl", ""),
+            s("camera", "cam", ""),
+            b("denoise", "den", false),
+            message(),
+        ]),
         ("haroldBakeSettings", "Render to texture settings saved with the scene: objects and UV sets, passes, output and format.", vec![
             s("objects", "objects", "[]"),
             s("aovs", "aovs", ""),
@@ -469,8 +553,167 @@ fn settings_table() -> Vec<(&'static str, &'static str, Vec<AttrDef>)> {
             i("depth", "depth", 16),
             message(),
         ]),
-        ("aiAOVDriver", "Where AOVs go: a file format and its settings, or the render view.", vec![s("ai_translator", "ai_translator", "exr"), e("exrCompression", "exrCompression", 3, &["none", "rle", "zips", "zip", "piz", "pxr24", "b44", "b44a", "dwaa", "dwab"]), b("halfPrecision", "halfPrecision", false), b("mergeAOVs", "mergeAOVs", false), b("tiled", "tiled", false), i("outputMode", "output_mode", 2), b("prefix", "prefix", false), i("quality", "quality", 100), message()]),
-        ("aiAOVFilter", "How samples are weighted into pixels: the filter and its width.", vec![s("ai_translator", "ai_translator", "gaussian"), f("width", "width", 2.0), message()]),
+        ("aiAOVDriver", "Where AOVs go: a file format and its settings, or the render view.", vec![
+            b("mergeAOVs", "merge_AOVs", false),
+            s("aiTranslator", "ai_translator", "exr"),
+            s("prefix", "pre", ""),
+            e("outputMode", "output_mode", 2, &["GUI Only", "Batch Only", "GUI and Batch"]),
+            e("colorManagement", "color_management", 2, &["Raw", "Use View Transform", "Use Output Transform"]),
+            s("aiUserOptions", "ai_user_options", ""),
+            i("quality", "quality", 100),
+            b("outputPadded", "output_padded", false),
+            b("dither", "dither", true),
+            e("pngFormat", "png_format", 0, &["int8", "int16"]),
+            b("pngUnpremultAlpha", "png_unpremult_alpha", false),
+            b("pngSkipAlpha", "png_skip_alpha", true),
+            e("tiffCompression", "tiff_compression", 1, &["none", "lzw", "ccittrle", "zip", "packbits"]),
+            e("tiffFormat", "tiff_format", 0, &["int8", "int16", "float32"]),
+            b("tiffTiled", "tiff_tiled", false),
+            b("unpremultAlpha", "unpremult_alpha", false),
+            b("skipAlpha", "skip_alpha", false),
+            b("append", "append", false),
+            b("deepexrTiled", "deepexr_tiled", false),
+            b("subpixelMerge", "subpixel_merge", true),
+            b("useRGBOpacity", "use_RGB_opacity", false),
+            f("alphaTolerance", "alpha_tolerance", 0.01),
+            f("depthTolerance", "depth_tolerance", 0.01),
+            b("alphaHalfPrecision", "alpha_half_precision", false),
+            b("depthHalfPrecision", "depth_half_precision", false),
+            e("exrCompression", "exr_compression", 3, &["none", "rle", "zips", "zip", "piz", "pxr24", "b44", "b44a", "dwaa", "dwab"]),
+            b("halfPrecision", "half_precision", false),
+            b("exrTiled", "tiled", true),
+            b("multipart", "multipart", false),
+            b("preserveLayerName", "preserve_layer_name", false),
+            b("autocrop", "autocrop", false),
+            message(),
+        ]),
+        ("aiAOVFilter", "How samples are weighted into pixels: the filter and its width.", vec![
+            s("aiTranslator", "ai_translator", "gaussian"),
+            s("aiUserOptions", "ai_user_options", ""),
+            f("width", "width", 2.0),
+            e("domain", "domain", 0, &["first_hit", "all_hits"]),
+            b("scalarMode", "scalar_mode", false),
+            e("filterWeights", "filter_weights", 1, &["blackman_harris", "box", "catrom", "gaussian", "mitnet", "sinc", "triangle"]),
+            f("minimum", "minimum", 0.0),
+            f("maximum", "maximum", 1.0),
+            f("aiWidth", "ai_width", 2.0),
+            e("aiFilterWeights", "ai_filter_weights", 1, &["blackman_harris", "box", "catrom", "gaussian", "mitnet", "sinc", "triangle"]),
+            message(),
+        ]),
+        ("aiImagerLensEffects", "An imager for what a lens does to the image: vignetting, and bloom around what is bright.", {
+            let mut v = imager_common();
+            // As the reference's: none below 0 (the radius 1), the sliders to 100, 10, 12 and 10.
+            let low = |mut a: AttrDef, lo: f64, top: f64| {
+                a = ranged(a, lo, top);
+                a.min_value = Some(lo);
+                a
+            };
+            v.push(low(f("vignetting", "vignetting", 0.0), 0.0, 100.0));
+            v.push(low(f("bloomThreshold", "bloom_threshold", 0.9), 0.0, 10.0));
+            v.push(c("bloomTint", "bloom_tint", [1.0; 3], IN));
+            v.push(low(base("bloomRadius", "bloom_radius", PlugType::Int, PlugValue::Int(4), IN), 1.0, 12.0));
+            v.push(low(f("bloomStrength", "bloom_strength", 0.0), 0.0, 10.0));
+            v
+        }),
+        ("aiImagerDenoiserOidn", "An imager that denoises the beauty after rendering, guided by the albedo and normals.", {
+            let mut v = imager_common();
+            v.extend([s("outputSuffix", "output_suffix", ""), s("albedo", "albedo", "denoise_albedo_noisy"), e("renderDevice", "render_device", 0, &["auto", "cpu", "gpu"])]);
+            v
+        }),
+        ("aiImagerColorCorrect", "An imager that grades the beauty: saturation, contrast, gamma, gain and offset, over the whole \
+            image and for its shadows, midtones and highlights.", {
+            let mut v = imager_common();
+            for band in ["main", "shadows", "midtones", "highlights"] {
+                // As the reference's: none below 0, the slider to 2 (gamma 5), a greater value typed.
+                for (name, d, top) in [("Saturation", 1.0, 2.0), ("Contrast", 1.0, 2.0), ("Gamma", 1.0, 5.0)] {
+                    let mut a = ranged(f(&format!("{band}{name}"), &format!("{band}_{}", name.to_lowercase()), d), 0.0, top);
+                    a.min_value = Some(0.0);
+                    v.push(a);
+                }
+                v.push(c(&format!("{band}Gain"), &format!("{band}_gain"), [1.0; 3], IN));
+                v.push(c(&format!("{band}Offset"), &format!("{band}_offset"), [0.0; 3], IN));
+            }
+            v
+        }),
+        ("aiLightDecay", "A light filter: near and far attenuation by the distance from the light.", vec![
+            b("useNearAtten", "use_near_atten", false),
+            b("useFarAtten", "use_far_atten", false),
+            fs("nearStart", "near_start", 0.0),
+            fs("nearEnd", "near_end", 0.0),
+            fs("farStart", "far_start", 0.0),
+            fs("farEnd", "far_end", 0.0),
+            message(),
+        ]),
+        ("aiGobo", "A spot light filter: a slide, an image or a colour, over its cone.", vec![
+            c("slidemap", "slidemap", [1.0; 3], IN),
+            // An array in the reference's files (rotate[0]); the first is the angle, degrees.
+            base("rotate", "rotate", PlugType::Float, PlugValue::Float(0.0), STORE | flags::ARRAY),
+            float_pair("offset", "offset", [("offsetX", "offsetx"), ("offsetY", "offsety")], [0.0, 0.0]),
+            fs("density", "density", 0.0),
+            e("filterMode", "filter_mode", 0, &["blend", "replace", "add", "sub", "mix"]),
+            e("swrap", "swrap", 2, &["periodic", "black", "clamp", "mirror", "file"]),
+            e("twrap", "twrap", 2, &["periodic", "black", "clamp", "mirror", "file"]),
+            fs("sscale", "sscale", 1.0),
+            fs("tscale", "tscale", 1.0),
+            message(),
+        ]),
+        ("aiBarndoor", "A spot light filter: four flaps, each a line across the cone with a soft edge.", {
+            let mut v = Vec::new();
+            for (side, ends, d) in [("Top", ["Left", "Right"], 0.0), ("Right", ["Top", "Bottom"], 1.0), ("Bottom", ["Left", "Right"], 1.0), ("Left", ["Top", "Bottom"], 0.0)] {
+                for end in ends {
+                    v.push(ranged(fs(&format!("barndoor{side}{end}"), &format!("barndoor_{}_{}", side.to_lowercase(), end.to_lowercase()), d), 0.0, 1.0));
+                }
+                v.push(ranged(fs(&format!("barndoor{side}Edge"), &format!("barndoor_{}_edge", side.to_lowercase()), 0.0), 0.0, 1.0));
+            }
+            v.push(message());
+            v
+        }),
+    ]
+}
+
+/// Two floats under one name, as the reference's float2: a vector with two children.
+fn float_pair(name: &str, short: &str, kids: [(&str, &str); 2], d: [f64; 2]) -> AttrDef {
+    let mut a = base(name, short, PlugType::Vec3, PlugValue::Vec3(DVec3::new(d[0], d[1], 0.0)), STORE);
+    for (i, (l, s)) in kids.iter().enumerate() {
+        a.child_names[i] = l.to_string();
+        a.child_short[i] = s.to_string();
+    }
+    a
+}
+
+/// The light blocker's own attributes. It is a locator: its transform places the shape.
+pub fn light_blocker_attrs() -> Vec<AttrDef> {
+    vec![
+        e("geometryType", "geometry_type", 0, &["box", "sphere", "plane", "cylinder"]),
+        ranged(fs("density", "dens", 0.0), 0.0, 1.0),
+        c("shader", "shad", [0.0; 3], STORE),
+        ranged(fs("roundness", "rnds", 0.0), 0.0, 1.0),
+        ranged(fs("widthEdge", "width_edge", 0.0), 0.0, 1.0),
+        ranged(fs("heightEdge", "height_edge", 0.0), 0.0, 1.0),
+        ranged(fs("ramp", "rmp", 0.0), 0.0, 1.0),
+        e("rampAxis", "ramp_axis", 0, &["x", "y", "z"]),
+    ]
+}
+
+/// The light filter types each light type takes, as the reference's renderer offers them: decay on lights with a
+/// position, blockers on all but volume lights, gobos and barn doors on spot lights.
+pub fn light_filter_types(light_type: &str) -> &'static [&'static str] {
+    match light_type {
+        "volumeLight" => &[],
+        "aiSkyDomeLight" | "directionalLight" | "ambientLight" => &["aiLightBlocker"],
+        "spotLight" => &["aiGobo", "aiBarndoor", "aiLightBlocker", "aiLightDecay"],
+        _ => &["aiLightBlocker", "aiLightDecay"],
+    }
+}
+
+/// What every imager has, as the reference's names them: whether it runs, which layers it changes, and `out`, which
+/// the next imager or the render options take.
+fn imager_common() -> Vec<AttrDef> {
+    vec![
+        base("out", "out", PlugType::Int, PlugValue::Int(0), OUT | flags::HIDDEN | flags::MESSAGE),
+        b("enable", "enable", true),
+        s("layerSelection", "layer_selection", "RGBA"),
+        message(),
     ]
 }
 
@@ -509,32 +752,40 @@ pub fn shape_render_attrs() -> Vec<AttrDef> {
         b("doubleSided", "ds", true),
         b("smoothShading", "smo", true),
         b("motionBlur", "mb", true),
-        e("aiSubdivType", "aisubdiv_type", 0, &["none", "catclark", "linear"]),
-        ranged(i("aiSubdivIterations", "aisubdiv_iterations", 1), 0.0, 6.0),
-        e("aiSubdivAdaptiveMetric", "aisubdiv_adaptive_metric", 0, &["auto", "edge_length", "flatness"]),
-        fs("aiSubdivPixelError", "aisubdiv_pixel_error", 0.0),
-        e("aiSubdivUvSmoothing", "aisubdiv_uv_smoothing", 0, &["pin_corners", "pin_borders", "linear", "smooth"]),
-        b("aiSubdivSmoothDerivs", "aisubdiv_smooth_derivs", false),
-        b("aiOpaque", "aiopaque", true),
-        b("aiMatte", "aimatte", false),
-        b("aiSelfShadows", "aiself_shadows", true),
-        b("aiVisibleInDiffuseReflection", "aivisible_in_diffuse_reflection", true),
-        b("aiVisibleInSpecularReflection", "aivisible_in_specular_reflection", true),
-        b("aiVisibleInDiffuseTransmission", "aivisible_in_diffuse_transmission", true),
-        b("aiVisibleInSpecularTransmission", "aivisible_in_specular_transmission", true),
-        b("aiVisibleInVolume", "aivisible_in_volume", true),
-        fs("aiDispHeight", "aidisp_height", 1.0),
-        fs("aiDispZeroValue", "aidisp_zero_value", 0.0),
-        fs("aiDispPadding", "aidisp_padding", 0.0),
-        b("aiDispAutobump", "aidisp_autobump", false),
-        s("aiTraceSets", "aitrace_sets", ""),
-        s("aiSssSetname", "aisss_setname", ""),
-        b("aiExportTangents", "aiexport_tangents", false),
-        b("aiExportColors", "aiexport_colors", false),
-        b("aiExportRefPoints", "aiexport_ref_points", false),
-        b("aiExportRefNormals", "aiexport_ref_normals", false),
-        b("aiMotionVectorSource", "aimotion_vector_source", false),
+        e("aiSubdivType", "ai_subdiv_type", 0, &["none", "catclark", "linear"]),
+        ranged(i("aiSubdivIterations", "ai_subdiv_iterations", 1), 0.0, 6.0),
+        e("aiSubdivAdaptiveMetric", "ai_subdiv_adaptive_metric", 0, &["auto", "edge_length", "flatness"]),
+        fs("aiSubdivPixelError", "ai_subdiv_pixel_error", 0.0),
+        e("aiSubdivUvSmoothing", "ai_subdiv_uv_smoothing", 0, &["pin_corners", "pin_borders", "linear", "smooth"]),
+        b("aiSubdivSmoothDerivs", "ai_subdiv_smooth_derivs", false),
+        b("aiOpaque", "ai_opaque", true),
+        b("aiMatte", "ai_matte", false),
+        b("aiSelfShadows", "ai_self_shadows", true),
+        b("aiVisibleInDiffuseReflection", "ai_visible_in_diffuse_reflection", true),
+        b("aiVisibleInSpecularReflection", "ai_visible_in_specular_reflection", true),
+        b("aiVisibleInDiffuseTransmission", "ai_visible_in_diffuse_transmission", true),
+        b("aiVisibleInSpecularTransmission", "ai_visible_in_specular_transmission", true),
+        b("aiVisibleInVolume", "ai_visible_in_volume", true),
+        fs("aiDispHeight", "ai_disp_height", 1.0),
+        fs("aiDispZeroValue", "ai_disp_zero_value", 0.0),
+        fs("aiDispPadding", "ai_disp_padding", 0.0),
+        b("aiDispAutobump", "ai_disp_autobump", false),
+        s("aiTraceSets", "ai_trace_sets", ""),
+        s("aiSssSetname", "ai_sss_setname", ""),
+        b("aiExportTangents", "ai_export_tangents", false),
+        b("aiExportColors", "ai_export_colors", false),
+        b("aiExportRefPoints", "ai_export_ref_points", false),
+        b("aiExportRefNormals", "ai_export_ref_normals", false),
+        b("aiMotionVectorSource", "ai_motion_vector_source", false),
     ]
+}
+
+/// The short name of shape_render_attrs for a name Aztek wrote before they took the reference's form: `aiopaque` for
+/// `ai_opaque`, `aisubdiv_type` for `ai_subdiv_type`. None for any other name.
+pub fn shape_short_name_before(name: &str) -> Option<String> {
+    let rest = name.strip_prefix("ai").filter(|r| r.starts_with(|c: char| c.is_ascii_lowercase()))?;
+    let now = format!("ai_{rest}");
+    shape_render_attrs().iter().any(|a| a.short_name == now).then_some(now)
 }
 
 /// What renders read on every light, beside the reference's own attributes.
@@ -553,7 +804,8 @@ pub fn light_render_attrs() -> Vec<AttrDef> {
         fs("aiSss", "ai_sss", 1.0),
         fs("aiIndirect", "ai_indirect", 1.0),
         fs("aiVolume", "ai_volume", 1.0),
-        fs("aiTransmission", "ai_transmission", 1.0),
+        // Off by default, as the reference's: a light is not seen through glass unless asked.
+        fs("aiTransmission", "ai_transmission", 0.0),
         i("aiMaxBounces", "ai_max_bounces", 999),
         ranged(i("aiVolumeSamples", "ai_volume_samples", 2), 0.0, 10.0),
         s("aiAov", "ai_aov", "default"),
@@ -563,13 +815,16 @@ pub fn light_render_attrs() -> Vec<AttrDef> {
         i("aiResolution", "ai_resolution", 512),
         e("aiDecayType", "ai_decay_type", 1, &["constant", "quadratic"]),
         fs("aiCamera", "ai_camera", 0.0),
+        // Its light filters, by message, in order.
+        output_slot("aiFilters", "ai_filters"),
     ]
 }
 
 /// The ai lights: (name, doc, own attributes). Their base is renderLight.
 pub fn ai_lights() -> Vec<(&'static str, &'static str, Vec<AttrDef>)> {
     vec![
-        ("aiSkyDomeLight", "Light from a sphere around the scene: a colour or an HDR image, importance sampled.", vec![e("format", "format", 2, &["mirrored_ball", "angular", "latlong"]), f("camera", "camera", 1.0), f("skyRadius", "sky_radius", 1000.0), f("aiPortalMode", "portal_mode", 0.0), base("inMesh", "inMesh", PlugType::Mesh, PlugValue::Mesh(None), flags::INPUT | flags::HIDDEN)]),
+        ("aiSkyDomeLight", "Light from a sphere around the scene: a colour or an HDR image, importance sampled.", vec![e("format", "format", 2, &["mirrored_ball", "angular", "latlong"]), f("camera", "camera", 1.0), f("transmission", "transmission", 1.0), f("skyRadius", "sky_radius", 1000.0), e("portalMode", "portal_mode", 1, &["off", "interior_only", "interior_exterior"]), base("inMesh", "inMesh", PlugType::Mesh, PlugValue::Mesh(None), flags::INPUT | flags::HIDDEN)]),
+        // Its camera setting is aiCamera, which every light has here; `camera` stays for files Aztek wrote with it.
         ("aiAreaLight", "Light from a quad, disc or cylinder.", vec![e("aiTranslator", "ai_translator", 0, &["quad", "disk", "cylinder"]), f("camera", "camera", 0.0)]),
         ("aiMeshLight", "Light from the surface of a mesh.", vec![b("lightVisible", "light_visible", false), base("inMesh", "inMesh", PlugType::Mesh, PlugValue::Mesh(None), flags::INPUT | flags::HIDDEN)]),
         ("aiPhotometricLight", "Light from a point shaped by a measured profile (IES file).", vec![s("aiFilename", "ai_filename", "")]),
@@ -592,6 +847,14 @@ pub fn register_types() {
             types::register_type(NodeType { name: name.into(), doc: doc.into(), own_attrs: attrs, create: Some(Arc::new(|| Box::new(Plain(none)))), ignores_added_attrs: true, ..Default::default() }).expect(name);
         }
     });
+}
+
+/// The render settings types a file holds as nodes of their own rather than as the scene's defaults, read and saved as
+/// plain nodes with the reference's short names: AOVs, the drivers and filters made for them, and the imagers Harold
+/// has a type for. A file's other imagers are kept as unknown nodes. The defaults (defaultArnoldDriver and the like)
+/// are the scene's own and are read into Harold's.
+pub fn is_file_settings_type(ty: &str) -> bool {
+    matches!(ty, "aiAOV" | "aiAOVDriver" | "aiAOVFilter" | "aiImagerDenoiserOidn" | "aiImagerColorCorrect" | "aiImagerLensEffects" | "aiLightDecay" | "aiGobo" | "aiBarndoor")
 }
 
 /// classification for shadingNode and the Hypershade.

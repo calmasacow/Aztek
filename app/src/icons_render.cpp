@@ -84,8 +84,8 @@ void circular_arrows(QPainter& p, QPointF c, double r, const QColor& col) {
 
 bool draw_render_icon(const QString& name_in, QPainter& p) {
     // The outliner names icons by node type: Harold's lights draw as their shelf buttons.
-    static const QHash<QString, QString> alias{{"aiSkyDomeLight", "skyDome"}, {"aiAreaLight", "haroldAreaLight"}, {"aiMeshLight", "meshLight"},
-                                               {"aiPhotometricLight", "photometricLight"}, {"aiAtmosphereVolume", "atmosphere"}, {"aiStandardSurface", "standardSurface"}};
+    static const QHash<QString, QString> alias{{"aiSkyDomeLight", "skyDome"}, {"aiSky", "skyDome"}, {"aiAreaLight", "haroldAreaLight"}, {"aiMeshLight", "meshLight"},
+                                               {"aiPhotometricLight", "photometricLight"}, {"aiLightPortal", "lightPortal"}, {"aiAtmosphereVolume", "atmosphere"}, {"aiStandardSurface", "standardSurface"}};
     const QString name = alias.value(name_in, name_in);
     if (name == "renderFrame") {
         // Render: a picture with a spark at its corner.
@@ -180,6 +180,17 @@ bool draw_render_icon(const QString& name_in, QPainter& p) {
         p.setPen(QPen(kInk, 1.4));
         p.setBrush(QColor(250, 240, 190));
         p.drawPolygon(QPolygonF({{6, 6}, {24, 4}, {27, 13}, {8, 15}}));
+        return true;
+    }
+    if (name == "lightPortal") {
+        // A window, sky behind its panes, and the light it lets in.
+        p.setPen(QPen(kInk, 1.4));
+        p.setBrush(QColor(150, 195, 235));
+        const QPolygonF frame({{6, 4}, {24, 3}, {26, 16}, {8, 18}});
+        p.drawPolygon(frame);
+        p.drawLine(QPointF(15, 3.5), QPointF(17, 17));
+        p.drawLine(QPointF(7, 11), QPointF(25, 9.5));
+        rays(p, QPointF(16, 18), M_PI * 0.3, M_PI * 0.7, 5, 13, kYellow);
         return true;
     }
     if (name == "meshLight") {

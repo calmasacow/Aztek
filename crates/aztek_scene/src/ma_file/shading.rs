@@ -23,7 +23,7 @@ pub(super) fn short_plug(g: &Graph, p: &PlugRef) -> String {
 
 /// Whether a node's setAttr lines use short names, as the reference's do for these.
 pub(super) fn writes_short(g: &Graph, id: NodeId) -> bool {
-    g.node(id).is_some_and(|n| n.ty().is_a(SG_TYPE) || crate::defaults::is_scene_node(n.name()) || n.ty().is_a("light") || shading::classification(&n.ty().name).is_some() || crate::utility_nodes::classification(&n.ty().name).is_some() || n.ty().name == "animLayer" || n.ty().name.starts_with("animBlendNode") || !n.ty().owner.is_empty())
+    g.node(id).is_some_and(|n| n.ty().is_a(SG_TYPE) || crate::defaults::is_scene_node(n.name()) || n.ty().is_a("light") || shading::classification(&n.ty().name).is_some() || crate::utility_nodes::classification(&n.ty().name).is_some() || n.ty().name == "animLayer" || n.ty().name.starts_with("animBlendNode") || !n.ty().owner.is_empty() || crate::harold_nodes::is_file_settings_type(&n.ty().name))
 }
 
 fn node_ref(g: &Graph, id: NodeId) -> String {
@@ -104,11 +104,14 @@ impl Build<'_> {
     pub(super) fn read_shading_members(&mut self) {
         let doc = self.doc;
         let mut held: BTreeMap<NodeId, Vec<Member>> = BTreeMap::new();
-        for c in &doc.conns {
+        // From an instance's path, the member is the mesh made for that instance.
+        let from_instances = doc.instance_conns.iter().map(|(k, c)| (c, self.instance_ids.get(*k).copied().flatten()));
+        let all: Vec<(&Conn, Option<NodeId>)> = doc.conns.iter().map(|c| (c, self.id(c.src))).chain(from_instances).collect();
+        for (c, shape) in all {
             if !matches!(plain_attr(&c.dst_attr).as_str(), "dsm" | "dagSetMembers") {
                 continue;
             }
-            let (Some(sg), Some(shape)) = (self.id(c.dst), self.id(c.src)) else { continue };
+            let (Some(sg), Some(shape)) = (self.id(c.dst), shape) else { continue };
             let g = &mut self.s.graph;
             // An intermediate shape's place in a group is never drawn, and isn't written back.
             let drawn = g.node(shape).is_some_and(|n| (n.ty().is_a("mesh") || n.ty().is_a("nurbsSurface")) && !n.bool(DagNode::INTERMEDIATE_OBJECT));
