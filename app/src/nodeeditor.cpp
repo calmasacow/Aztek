@@ -18,7 +18,17 @@
 namespace az {
 
 namespace {
-const int kHeader = 22, kRow = 16, kWidth = 170;
+const int kHeader = 22, kRow = 16, kMinWidth = 170;
+
+QFont title_font(QFont f) {
+    f.setBold(true);
+    return f;
+}
+
+QFont row_font(QFont f) {
+    if (f.pointSizeF() > 0) f.setPointSizeF(f.pointSizeF() * 0.95);
+    return f;
+}
 
 QColor node_ink(const QColor& bg) { return bg.lightness() > 140 ? QColor(20, 20, 20) : QColor(244, 244, 244); }
 
@@ -68,8 +78,13 @@ void NodeEditor::add_nodes(const QStringList& names, int mode) {
 }
 
 void NodeEditor::place_node(const QString& name, QPointF at) {
-    placed_[name] = to_graph(at) - QPointF(kWidth / 2.0, kHeader / 2.0);
     add_nodes({name});
+    for (NodeBox& n : nodes_)
+        if (n.name == name) {
+            n.pos = to_graph(at) - QPointF(n.width / 2.0, kHeader / 2.0);
+            placed_[name] = n.pos;
+            break;
+        }
 }
 
 bool NodeEditor::wired(const QString& name) const {
@@ -114,7 +129,6 @@ void NodeEditor::load(const QJsonObject& data) {
             return ox && !oy;
         });
         b.mode = asked_modes_.contains(b.name) ? asked_modes_.take(b.name) : modes.value(b.name, 2);
-        b.pos = placed_.value(b.name, QPointF(1e9, 0));
         nodes_.append(b);
     }
     edges_.clear();
@@ -138,17 +152,37 @@ void NodeEditor::layout_new() {
     for (int pass = 0; pass < nodes_.size() + 1; ++pass)
         for (const Edge& e : edges_)
             if (depth.contains(e.dst) && depth.contains(e.src) && depth[e.dst] < depth[e.src] + 1 && depth[e.src] < nodes_.size()) depth[e.dst] = depth[e.src] + 1;
+    // Measure in graph coordinates. Only positions chosen by the user stay fixed on reflow.
+    const QFontMetricsF title(title_font(font()), this), row(row_font(font()), this);
+    QVector<double> columns(nodes_.size() + 1, 0.0);
+    for (NodeBox& n : nodes_) {
+        n.width = qMax(double(kMinWidth), title.horizontalAdvance(n.name) + 16);
+        for (const QString& attr : shown_attrs(n)) n.width = qMax(n.width, row.horizontalAdvance(attr) + 20);
+        double& width = columns[depth[n.name]];
+        width = qMax(width, n.width);
+    }
+    double x = 0;
+    for (double& column : columns) {
+        const double width = column;
+        column = x;
+        x += width + 90;
+    }
     QHash<int, double> y;
     for (NodeBox& n : nodes_) {
         int c = depth[n.name];
-        if (n.pos.x() < 1e8) {
+        if (placed_.contains(n.name)) {
+            n.pos = placed_.value(n.name);
             y[c] = qMax(y.value(c), n.pos.y() + box_rect(n).height() / zoom_ + 20);
             continue;
         }
-        n.pos = QPointF(c * (kWidth + 90), y.value(c));
+        n.pos = QPointF(columns[c], y.value(c));
         y[c] = n.pos.y() + kHeader + shown_attrs(n).size() * kRow + 24;
-        placed_[n.name] = n.pos;
     }
+}
+
+void NodeEditor::changeEvent(QEvent* e) {
+    QWidget::changeEvent(e);
+    if (e->type() == QEvent::FontChange) layout_new();
 }
 
 QStringList NodeEditor::shown_attrs(const NodeBox& n) const {
@@ -164,7 +198,7 @@ QStringList NodeEditor::shown_attrs(const NodeBox& n) const {
 
 QRectF NodeEditor::box_rect(const NodeBox& n) const {
     QPointF p = to_screen(n.pos);
-    return QRectF(p, QSizeF(kWidth * zoom_, (kHeader + shown_attrs(n).size() * kRow + 4) * zoom_));
+    return QRectF(p, QSizeF(n.width * zoom_, (kHeader + shown_attrs(n).size() * kRow + 4) * zoom_));
 }
 
 QPointF NodeEditor::port_pos(const NodeBox& n, const QString& attr, bool output) const {
@@ -219,11 +253,14 @@ void NodeEditor::paintEvent(QPaintEvent*) {
             else wire(wire_to_, a, wirePreview, 1.5);
         }
     }
-    QFont title = font();
-    title.setBold(true);
-    title.setPointSizeF(qMax(5.0, title.pointSizeF() * zoom_));
-    QFont row = font();
-    row.setPointSizeF(qMax(5.0, row.pointSizeF() * zoom_ * 0.95));
+    const QFont title = title_font(font()), row = row_font(font());
+    auto label = [&](QPointF at, double width, double height, const QString& text) {
+        p.save();
+        p.translate(at);
+        p.scale(zoom_, zoom_);
+        p.drawText(QRectF(0, 0, width, height), Qt::AlignVCenter | Qt::AlignLeft, text);
+        p.restore();
+    };
     for (const NodeBox& n : nodes_) {
         QRectF r = box_rect(n);
         if (!r.intersects(rect())) continue;
@@ -237,7 +274,7 @@ void NodeEditor::paintEvent(QPaintEvent*) {
         p.drawRoundedRect(head, 4, 4);
         p.setPen(classic ? QColor(240, 240, 240) : node_ink(headColour));
         p.setFont(title);
-        p.drawText(head.adjusted(6 * zoom_, 0, -4, 0), Qt::AlignVCenter | Qt::AlignLeft, QFontMetrics(title).elidedText(n.name, Qt::ElideMiddle, int(head.width() - 10 * zoom_)));
+        label(head.topLeft() + QPointF(6 * zoom_, 0), n.width - 12, kHeader, n.name);
         p.setFont(row);
         // The two ports on the title stand for every input and every output: a wire from one asks which.
         for (bool out : {false, true}) {
@@ -248,9 +285,8 @@ void NodeEditor::paintEvent(QPaintEvent*) {
         QStringList s = shown_attrs(n);
         for (int i = 0; i < s.size(); ++i) {
             double y = r.top() + (kHeader + i * kRow) * zoom_;
-            QRectF rr(r.left() + 8 * zoom_, y, r.width() - 16 * zoom_, kRow * zoom_);
             p.setPen(n.connected.contains(s[i]) ? attrOnInk : attrOffInk);
-            p.drawText(rr, Qt::AlignVCenter | Qt::AlignLeft, s[i]);
+            label(QPointF(r.left() + 8 * zoom_, y), n.width - 16, kRow, s[i]);
             auto port = [&](QPointF c, bool on) {
                 p.setPen(QPen(portRing, 1));
                 p.setBrush(on ? portOn : portOff);
@@ -519,6 +555,7 @@ void NodeEditor::keyPressEvent(QKeyEvent* e) {
         // How much of each node shows: none, connected, all its attributes.
         for (NodeBox& n : nodes_)
             if (sel_.isEmpty() || sel_.contains(n.name)) n.mode = e->key() - Qt::Key_0;
+        layout_new();
         update();
         break;
     case Qt::Key_F:
@@ -535,12 +572,12 @@ void NodeEditor::keyPressEvent(QKeyEvent* e) {
         QRectF box;
         for (const NodeBox& n : nodes_) {
             if (!want.isEmpty() && !want.contains(n.name) && !want.contains(n.name.section('|', -1))) continue;
-            QRectF g(n.pos, QSizeF(kWidth, kHeader + shown_attrs(n).size() * kRow));
+            QRectF g(n.pos, QSizeF(n.width, kHeader + shown_attrs(n).size() * kRow));
             box = box.isNull() ? g : box.united(g);
         }
         if (box.isNull())
             for (const NodeBox& n : nodes_) {
-                QRectF g(n.pos, QSizeF(kWidth, kHeader + shown_attrs(n).size() * kRow));
+                QRectF g(n.pos, QSizeF(n.width, kHeader + shown_attrs(n).size() * kRow));
                 box = box.isNull() ? g : box.united(g);
             }
         zoom_ = qBound(0.1, qMin(width() / (box.width() + 120), height() / (box.height() + 120)), 1.5);

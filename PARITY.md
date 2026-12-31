@@ -1943,6 +1943,9 @@ reference, the view under the pointer now fills the pane too; Ctrl+Space again p
 
 ### F in the Node Editor and Hypergraph frames the selected node (19/11/2026, #182)
 
+31/12/2026 (#2213). Hypergraph Connections and the Node Editor size each box to its name and displayed
+attributes. Automatic columns, wire ports and framing use the measured widths.
+
 F framed the whole graph, at its top left. It now frames the selected nodes, those picked in the editor or else those
 selected in the scene, in the middle and at a size that reads (up to one and a half times). A, or F with nothing
 selected, frames them all, also in the middle.

@@ -14,6 +14,7 @@ namespace az {
 struct NodeBox {
     QString name, type;
     QPointF pos;
+    double width = 0;
     int mode = 2; // 1 no attributes, 2 connected ones, 3 all. Every mode keeps the two ports on the title.
     QStringList attrs;
     QStringList connected;
@@ -35,6 +36,7 @@ public:
     bool wired(const QString& name) const;
     void refresh();
 protected:
+    void changeEvent(QEvent*) override;
     void paintEvent(QPaintEvent*) override;
     void mousePressEvent(QMouseEvent*) override;
     void mouseMoveEvent(QMouseEvent*) override;
