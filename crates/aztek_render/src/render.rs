@@ -1,6 +1,7 @@
 //! Running a render: buckets over a thread pool of its own, so the caller's threads and the interface stay free.
-//! Progressive: a coarse preview first, then one camera sample per pixel per pass, each pass refining the whole image,
+//! Progressive: a preview in ever smaller blocks first, then one camera sample per pixel per pass, each pass refining the whole image,
 //! until every pixel has its AA samples squared, or with adaptive sampling until its noise is under the threshold.
+//! Each finished bucket can be seen at once: `Render::image` lays the buckets done so far over the preview.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -31,6 +32,8 @@ pub struct Status {
     pub memory_bytes: usize,
     /// A coarse preview is all there is yet.
     pub preview: bool,
+    /// Counts what was added to the image (a preview, a bucket): 0 while there is nothing to show.
+    pub image: u64,
     pub warnings: Vec<String>,
 }
 
@@ -38,8 +41,10 @@ struct Shared {
     constants: Vec<Option<Box<crate::shade::Constant>>>,
     scene: Arc<Scene>,
     film: Mutex<Film>,
-    /// The coarse image shown before the first full pass: beauty only.
-    preview: Mutex<Option<Vec<Vec4>>>,
+    /// The coarse image shown under the buckets of the first full pass: beauty only.
+    preview: Mutex<Option<Arc<Vec<Vec4>>>>,
+    /// `Status::image`.
+    image: AtomicU64,
     cancel: AtomicBool,
     rays: AtomicU64,
     samples: AtomicU64,
@@ -65,6 +70,12 @@ impl Default for JobOptions {
         JobOptions { preview: true, threads: 0 }
     }
 }
+
+/// The preview's block edges in pixels, coarsest first. Together about 8% of a pass's camera samples.
+const PREVIEW_BLOCKS: [u32; 3] = [16, 8, 4];
+
+/// Rows normalised per lock of the film when an image is read, so buckets wait for a band at most.
+const READ_ROWS: usize = 64;
 
 fn pixel_range(o: &crate::scene::Options) -> [u32; 4] {
     match o.region {
@@ -211,13 +222,14 @@ impl Shared {
                 if samples > 0 {
                     self.film.lock().unwrap().copy_rect(tile, [x0, y0], [0, 0], size);
                     self.samples.fetch_add(samples, Ordering::Relaxed);
+                    self.image.fetch_add(1, Ordering::Release);
                 }
                 self.rays.fetch_add(tr.rays.replace(0), Ordering::Relaxed);
             }
         });
     }
 
-    /// A coarse image: one sample per block of pixels, filling the block.
+    /// A coarse image: one sample per block of pixels, filling the block. Cancelled part way it is dropped.
     fn preview_pass(&self, block: u32) {
         let s = &self.scene;
         let o = &s.options;
@@ -247,7 +259,11 @@ impl Shared {
                     self.rays.fetch_add(tr.rays.get(), Ordering::Relaxed);
                 });
         }
-        *self.preview.lock().unwrap() = Some(img);
+        if self.cancelled() {
+            return;
+        }
+        *self.preview.lock().unwrap() = Some(Arc::new(img));
+        self.image.fetch_add(1, Ordering::Release);
     }
 
     fn update_status(&self, pass: u32, passes: u32, done: bool, preview: bool) {
@@ -277,9 +293,15 @@ impl Shared {
         let max = max_passes(o);
         let mut err = Vec::new();
         let mut horiz = Vec::new();
-        if job.preview && !self.cancelled() {
-            self.preview_pass(16);
-            self.update_status(0, base, false, true);
+        self.update_status(0, base, false, false);
+        if job.preview {
+            for block in PREVIEW_BLOCKS {
+                if self.cancelled() {
+                    break;
+                }
+                self.preview_pass(block);
+                self.update_status(0, base, false, true);
+            }
         }
         let workers = rayon::current_num_threads().min(list.len());
         let edge = tile_size(o);
@@ -340,7 +362,7 @@ impl Render {
         let (w, h) = (scene.options.width, scene.options.height);
         let film = Film::new(w, h, &scene.options.aovs, &scene.options.light_groups).with_filters(scene.options.filter, scene.options.filter_width, &scene.options.aov_filters);
         let constants = scene.materials.iter().map(|m| crate::shade::constant(&scene, m)).collect();
-        let shared = Arc::new(Shared { constants, scene, film: Mutex::new(film), preview: Mutex::new(None), cancel: AtomicBool::new(false), rays: AtomicU64::new(0), samples: AtomicU64::new(0), status: Mutex::new(Status::default()), started: Instant::now() });
+        let shared = Arc::new(Shared { constants, scene, film: Mutex::new(film), preview: Mutex::new(None), image: AtomicU64::new(0), cancel: AtomicBool::new(false), rays: AtomicU64::new(0), samples: AtomicU64::new(0), status: Mutex::new(Status::default()), started: Instant::now() });
         let threads = if job.threads > 0 { job.threads } else { std::thread::available_parallelism().map_or(2, |n| n.get()).saturating_sub(1).max(1) };
         let sh = shared.clone();
         let thread = std::thread::Builder::new()
@@ -368,8 +390,24 @@ impl Render {
         }
     }
 
+    /// The status now: while the render runs, its counts and time are live rather than the last pass's.
     pub fn status(&self) -> Status {
-        self.shared.status.lock().unwrap().clone()
+        // Read first, so an image fetched after this holds at least what is counted here.
+        let image = self.shared.image.load(Ordering::Acquire);
+        let mut st = self.shared.status.lock().unwrap().clone();
+        st.image = image;
+        if !st.done {
+            st.rays = self.shared.rays.load(Ordering::Relaxed);
+            st.samples = self.shared.samples.load(Ordering::Relaxed);
+            st.elapsed = self.age();
+            st.rays_per_second = st.rays as f64 / st.elapsed.as_secs_f64().max(1e-6);
+        }
+        st
+    }
+
+    /// Time since the render started, running or not.
+    pub fn age(&self) -> Duration {
+        self.shared.started.elapsed()
     }
 
     pub fn is_done(&self) -> bool {
@@ -380,17 +418,31 @@ impl Render {
         &self.shared.scene
     }
 
-    /// An AOV as it stands, normalised; the coarse preview stands in for the beauty before the first pass.
+    /// An AOV as it stands, normalised. Until the first pass is over the coarse preview fills the beauty where no bucket
+    /// is done yet. The film is locked for a band of rows at a time, so the workers hardly wait for it.
     pub fn image(&self, aov: &str) -> Option<(u32, u32, Vec<Vec4>)> {
-        if aov == "RGBA" || aov == "beauty" {
-            if let Some(p) = self.shared.preview.lock().unwrap().as_ref() {
-                let o = &self.shared.scene.options;
-                return Some((o.width, o.height, p.clone()));
+        let beauty = aov == "RGBA" || aov == "beauty";
+        let preview = if beauty { self.shared.preview.lock().unwrap().clone() } else { None };
+        let (w, h, i) = {
+            let film = self.shared.film.lock().unwrap();
+            (film.width, film.height, film.index_of(if beauty { "RGBA" } else { aov })?)
+        };
+        let n = w as usize * h as usize;
+        let band = (w as usize * READ_ROWS).max(1);
+        let mut out = Vec::with_capacity(n);
+        for start in (0..n).step_by(band) {
+            let range = start..(start + band).min(n);
+            let film = self.shared.film.lock().unwrap();
+            film.pixels_in(i, range.clone(), &mut out);
+            if let Some(p) = &preview {
+                for k in range {
+                    if film.counts[k] == 0 {
+                        out[k] = p[k];
+                    }
+                }
             }
         }
-        let film = self.shared.film.lock().unwrap();
-        let i = film.index_of(aov)?;
-        Some((film.width, film.height, film.pixels(i)))
+        Some((w, h, out))
     }
 
     pub fn aov_names(&self) -> Vec<String> {

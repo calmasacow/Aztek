@@ -483,6 +483,14 @@ public:
         camera_->setMinimumWidth(110);
         camera_->setMaximumWidth(130);
         camera_->setToolTip("The camera to render through");
+        // Chosen by the user, not filled in: the render shown, under way or finished, starts again through it. One that
+        // was stopped stays stopped. Polled first, for a render stopped or started from elsewhere since the last time.
+        connect(camera_, &QComboBox::activated, this, [this](int) {
+            poll();
+            if (ipr_->isChecked()) refresh_render();
+            else if (rendered_) render_now();
+            else remember_camera();
+        });
         tb->addWidget(camera_);
         tb->addWidget(new QLabel(" Exposure ", tb));
         exposure_ = new QDoubleSpinBox(tb);
@@ -626,7 +634,7 @@ public:
         status_->setTextInteractionFlags(Qt::TextSelectableByMouse);
         v->addWidget(status_);
 
-        timer_.setInterval(150);
+        timer_.setInterval(kIdlePoll);
         connect(&timer_, &QTimer::timeout, this, [this] { poll(); });
         connect(Host::get(), &Host::sceneChanged, this, [this] {
             if (!isVisible()) return;
@@ -674,9 +682,14 @@ public:
             return;
         }
         QJsonObject c = call();
+        last_render() = LastRender{c, true, true};
         c["ipr"] = "refresh";
         exec("hrender", c);
         fetch_now();
+    }
+    // A camera chosen without rendering: Redo Previous Render goes through it.
+    void remember_camera() {
+        if (last_render().any) last_render().call = call();
     }
     void redo(const LastRender& l) {
         if (l.ipr) {
@@ -700,6 +713,7 @@ public:
             ipr_->setChecked(false);
         }
         exec("hrender", QJsonObject{{"ipr", "stop"}});
+        rendered_ = false;
     }
     void snapshot() {
         exec("renderWindowEditor", QJsonObject{{"args", QJsonArray{"renderView"}}, {"edit", true}, {"snapShot", true}});
@@ -783,7 +797,10 @@ private:
             for (const QString& cam : cameras_) {
                 group.sub.append({cam, -1, [this, cam, label] {
                     camera_->setCurrentIndex(camera_->findData(cam));
-                    if (label == "Snapshot") wire_snapshot(cam);
+                    if (label == "Snapshot") {
+                        wire_snapshot(cam);
+                        remember_camera();
+                    }
                     else if (label == "IPR Render") start_ipr();
                     else render_now();
                 }});
@@ -846,7 +863,13 @@ private:
         fetch_now();
     }
 
-    void fetch_now() { force_ = true; }
+    void fetch_now() {
+        force_ = true;
+        poll_every(kLivePoll);
+    }
+    void poll_every(int ms) {
+        if (timer_.interval() != ms) timer_.setInterval(ms);
+    }
 
     void update_b() {
         view_->wipe = wipe_->isChecked();
@@ -897,16 +920,26 @@ private:
             restart_ = st["restartSeconds"].toDouble();
             force_ = true;
         }
-        QString key = QString("%1/%2/%3/%4/%5x%6/%7/%8/%9").arg(st["pass"].toInt()).arg(st["passes"].toInt()).arg(st["preview"].toVariant().toString()).arg(st["done"].toBool()).arg(st["width"].toInt()).arg(st["height"].toInt()).arg(st["running"].toBool()).arg(st["camera"].toString()).arg(st["imagerGeneration"].toInteger());
+        // Buckets show as they finish and an edit restarts at once: poll often while something renders or may.
+        poll_every(st["running"].toBool() || st["ipr"].toBool() ? kLivePoll : kIdlePoll);
+        QString key = QString("%1/%2/%3/%4/%5x%6/%7/%8/%9").arg(st["pass"].toInt()).arg(st["passes"].toInt()).arg(st["preview"].toVariant().toString()).arg(st["done"].toBool()).arg(st["width"].toInt()).arg(st["height"].toInt()).arg(st["running"].toBool()).arg(st["camera"].toString()).arg(st["imagerGeneration"].toInteger())
+                      + QString("/%1").arg(st["image"].toInteger());
         QString aov = aov_->currentText();
         bool denoised = aov == "denoised";
-        if (key != key_ || force_) {
+        // A render that has nothing to show yet leaves the last image up. Only the beauty has a preview.
+        bool beauty = aov == "RGBA" || denoised;
+        bool ready = st["width"].toInt() == 0 || st[beauty ? "image" : "samples"].toDouble() > 0;
+        // Fetching takes the interface's time: at most a quarter of it.
+        bool rested = force_ || st["done"].toBool() || !fetch_clock_.isValid() || fetch_clock_.elapsed() >= 3 * fetch_ms_;
+        if (ready && rested && (key != key_ || force_)) {
             // Denoising the whole image is slow: while it refines, at most once a second and a half.
             bool now = !denoised || force_ || st["done"].toBool() || !denoise_clock_.isValid() || denoise_clock_.elapsed() > 1500;
             if (now) {
                 key_ = key;
                 force_ = false;
+                fetch_clock_.start();
                 QImage img = fetch(aov, -1, exposure_->value(), gamma_->value());
+                fetch_ms_ = fetch_clock_.restart();
                 // A region render fills only its box: keep the last image around it, as the render view does.
                 QRect r = view_->region;
                 if (!img.isNull() && region_on_->isChecked() && !r.isEmpty()
@@ -956,6 +989,7 @@ private:
         // The status line.
         QStringList parts;
         bool running = st["running"].toBool();
+        rendered_ = !st["stopped"].toBool() && (running || st["done"].toBool());
         int pass = st["pass"].toInt(), passes = st["passes"].toInt();
         if (running) parts << QString("%1 pass %2 of %3").arg(st["ipr"].toBool() ? "IPR" : "Rendering").arg(pass).arg(passes);
         else if (st["done"].toBool()) parts << QString("Done, %1 passes").arg(passes);
@@ -986,9 +1020,16 @@ private:
     bool cm_enabled_ = true;
     QListWidget* snaps_ = nullptr;
     QLabel* status_ = nullptr;
+    // Milliseconds between polls, with a render under way or interactive, and otherwise.
+    static constexpr int kLivePoll = 33;
+    static constexpr int kIdlePoll = 150;
     QTimer timer_;
+    QElapsedTimer fetch_clock_;
+    qint64 fetch_ms_ = 0;
     QString key_;
     bool force_ = true;
+    // A render is under way or finished, not stopped: another camera renders again.
+    bool rendered_ = false;
     int snap_count_ = -1;
     double restart_ = -1;
     QSet<QString> warned_;

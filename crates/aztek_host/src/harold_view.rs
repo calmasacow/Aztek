@@ -14,7 +14,7 @@ use crate::{cstr, out_json, with};
 pub extern "C" fn aztek_render_status() -> *mut c_char {
     with(|h| {
         let t = std::time::Instant::now();
-        let restarted = commands::tick(&mut h.core.s);
+        let restarted = commands::poll(&mut h.core.s);
         let mut v = commands::status(&h.core.s);
         if restarted {
             v["restartSeconds"] = json!(t.elapsed().as_secs_f64());

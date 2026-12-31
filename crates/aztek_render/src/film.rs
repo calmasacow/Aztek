@@ -362,21 +362,24 @@ impl Film {
 
     /// An AOV's pixels, normalised, top row first.
     pub fn pixels(&self, aov: usize) -> Vec<Vec4> {
+        let mut out = Vec::with_capacity(self.weights.len());
+        self.pixels_in(aov, 0..self.weights.len(), &mut out);
+        out
+    }
+
+    /// A range of an AOV's pixels, normalised, added to `out`.
+    pub(crate) fn pixels_in(&self, aov: usize, range: std::ops::Range<usize>, out: &mut Vec<Vec4>) {
         let closest = self.keeps_nearest(aov);
         let weights = if self.own_weights[aov].is_empty() { &self.weights } else { &self.own_weights[aov] };
-        self.sums[aov]
-            .iter()
-            .zip(weights)
-            .map(|(s, w)| {
-                if closest {
-                    *s
-                } else if w.abs() > 1e-12 {
-                    *s / *w
-                } else {
-                    Vec4::ZERO
-                }
-            })
-            .collect()
+        out.extend(self.sums[aov][range.clone()].iter().zip(&weights[range]).map(|(s, w)| {
+            if closest {
+                *s
+            } else if w.abs() > 1e-12 {
+                *s / *w
+            } else {
+                Vec4::ZERO
+            }
+        }));
     }
 }
 

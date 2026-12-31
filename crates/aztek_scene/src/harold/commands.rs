@@ -52,6 +52,21 @@ pub struct Snapshot {
     pub info: String,
 }
 
+/// How far a render was when its beauty went through the imagers.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ImagedAt {
+    /// Before the first pass was over, at this count of its image, or stopped there.
+    Coarse(u64),
+    /// Later, at this count of its image.
+    Image(u64),
+    /// Later, at this pass: a denoiser is too slow to run for every bucket.
+    Pass(u32),
+    Done,
+}
+
+/// The longest an interactive restart waits for the render under way to be seen.
+const SHOW_FIRST: std::time::Duration = std::time::Duration::from_millis(150);
+
 #[derive(Default)]
 pub struct State {
     pub translator: Translator,
@@ -59,6 +74,8 @@ pub struct State {
     pub bake: Option<Bake>,
     /// Interactive: restart when the scene changes.
     pub ipr: bool,
+    /// The render was stopped, or interactive rendering ended, and none has started since.
+    pub stopped: bool,
     /// The graph version and time the running render was made from.
     pub made_from: (u64, u64),
     pub request: Request,
@@ -72,8 +89,10 @@ pub struct State {
     pub display_raw: bool,
     /// Seconds the last translation took, and the restart latency of the last interactive change.
     pub translate_seconds: f64,
-    /// The beauty with the imagers run, and the samples it was made at: the render view asks often, a denoiser is slow.
-    pub imaged: std::sync::Mutex<Option<(u64, Vec<Vec4>)>>,
+    /// The beauty with the imagers run, and what it was made from: the render view asks often, a denoiser is slow.
+    pub imaged: std::sync::Mutex<Option<(ImagedAt, Vec<Vec4>)>>,
+    /// Something of the current render was fetched for display.
+    pub shown: std::sync::atomic::AtomicBool,
     /// The imagers as they are now, when only they changed since the render started: run on its film in place of the
     /// ones it was started with, so an interactive render isn't restarted for a grade.
     pub live_imagers: Option<Vec<aztek_render::imager::Imager>>,
@@ -82,6 +101,12 @@ pub struct State {
     pub other_change: Arc<std::sync::atomic::AtomicBool>,
     /// Set by the same listener when the view transform changed: how the picture is shown, not what is rendered.
     pub view_change: Arc<std::sync::atomic::AtomicBool>,
+    /// Set by the same listener on a change to an imager or to the options' list of them.
+    pub imager_change: Arc<std::sync::atomic::AtomicBool>,
+    /// The cameras, and transforms that hold only cameras, changed since the render started.
+    pub moved_cameras: Arc<std::sync::Mutex<std::collections::HashSet<crate::plug::NodeId>>>,
+    /// The camera shape the render looks through.
+    pub camera: Option<crate::plug::NodeId>,
     pub listener: Option<i32>,
     /// Counts imager chains run without a restart, so the render view knows to fetch the image again.
     pub imager_generation: u64,
@@ -94,7 +119,33 @@ impl State {
     }
 }
 
-/// Whether a change touches only imagers (an imager node, or the options' imagers list) or only the view transform.
+/// Whether moving a node moves cameras and nothing else that renders: it is a camera's shape, or holds one at any depth,
+/// with nothing beside it but what Harold doesn't draw (transforms, image planes, locators, curves with Render Curve off, constraints),
+/// and nothing outside takes a value from any of it.
+fn only_a_camera(g: &crate::graph::Graph, id: crate::plug::NodeId) -> bool {
+    let mut all = vec![id];
+    let mut cameras = false;
+    let mut at = 0;
+    while let Some(&n) = all.get(at) {
+        let Some(node) = g.node(n) else { return false };
+        let ty = node.ty().name.as_str();
+        if ty == crate::cameras::TYPE {
+            cameras = true;
+        } else if ty == crate::curves::SHAPE_TYPE {
+            if super::strands::may_render(g, n) {
+                return false;
+            }
+        } else if !matches!(ty, "transform" | "locator") && ty != crate::image_plane::TYPE && !crate::constraint::CONSTRAINT_TYPES.contains(&ty) {
+            return false;
+        }
+        all.extend(g.children(n));
+        at += 1;
+    }
+    cameras && !g.drives_outside(&all)
+}
+
+/// Sorts changes into those to cameras, those to imagers (an imager node, or the options' imagers list), those to the view
+/// transform and the others.
 /// Selection changes count as none.
 fn listen_for_other_changes(s: &mut Session) {
     if s.extras.harold.listener.is_some() {
@@ -102,6 +153,8 @@ fn listen_for_other_changes(s: &mut Session) {
     }
     let flag = s.extras.harold.other_change.clone();
     let view = s.extras.harold.view_change.clone();
+    let imagers = s.extras.harold.imager_change.clone();
+    let cameras = s.extras.harold.moved_cameras.clone();
     let id = s.graph.add_listener(
         Arc::new(move |g: &crate::graph::Graph, change: crate::graph::Change, id: crate::plug::NodeId| {
             if matches!(change, crate::graph::Change::Selection) {
@@ -117,7 +170,11 @@ fn listen_for_other_changes(s: &mut Session) {
             }
             let imager = n.ty().name.starts_with("aiImager");
             let slot = n.name() == settings::OPTIONS && g.changed_plug().is_some_and(|p| n.ty().attr_index("imagers") == Some(p.attr as usize));
-            if !imager && !slot {
+            if imager || slot {
+                imagers.store(true, std::sync::atomic::Ordering::Relaxed);
+            } else if matches!(change, crate::graph::Change::Value) && only_a_camera(g, id) {
+                cameras.lock().unwrap().insert(id);
+            } else {
                 flag.store(true, std::sync::atomic::Ordering::Relaxed);
             }
         }),
@@ -164,6 +221,7 @@ pub fn start(s: &mut Session, req: Request, interactive: bool) -> Result<(), Str
     s.extras.harold.translator = tr;
     let (scene, _) = r?;
     let made_from = (s.graph.scene_version(), time_key(s));
+    let camera = super::find_camera(&s.graph, req.camera.as_deref());
     let st = &mut s.extras.harold;
     st.translate_seconds = t.elapsed().as_secs_f64();
     st.log.extend(scene.warnings.iter().cloned());
@@ -171,10 +229,15 @@ pub fn start(s: &mut Session, req: Request, interactive: bool) -> Result<(), Str
     let threads = scene.options.threads;
     *st.imaged.lock().unwrap() = None;
     st.live_imagers = None;
+    st.stopped = false;
     st.job = Some(Render::start(Arc::new(scene), JobOptions { preview: interactive, threads }));
     st.made_from = made_from;
+    st.shown.store(false, std::sync::atomic::Ordering::Relaxed);
     st.other_change.store(false, std::sync::atomic::Ordering::Relaxed);
     st.view_change.store(false, std::sync::atomic::Ordering::Relaxed);
+    st.imager_change.store(false, std::sync::atomic::Ordering::Relaxed);
+    st.moved_cameras.lock().unwrap().clear();
+    st.camera = camera;
     Ok(())
 }
 
@@ -211,15 +274,38 @@ pub fn view_options(text: &str) -> (Option<f32>, Option<f32>) {
     out
 }
 
-/// For the render view's poll: restarts an interactive render when the scene or the frame changed. True if it did.
-/// When only imagers changed, the render, interactive or finished, goes through them again without restarting; when
-/// only the view transform did, it goes on as it is.
+/// How long after its start an interactive render is left alone when an edit waits: one that hasn't been shown gets
+/// SHOW_FIRST to be, and one that has as long as the scene took to translate, up to the same.
+pub fn hold(shown: bool, translate_seconds: f64) -> std::time::Duration {
+    if shown {
+        std::time::Duration::from_secs_f64(translate_seconds.max(0.0)).min(SHOW_FIRST)
+    } else {
+        SHOW_FIRST
+    }
+}
+
+/// For the render view's poll: `tick`, held back while an edit goes on (`hold`). The view polls often, and restarting
+/// each time would cancel every render before it could be seen. A render with nothing to show by the end of its hold is
+/// restarted unseen.
+pub fn poll(s: &mut Session) -> bool {
+    let st = &s.extras.harold;
+    if let Some(job) = st.job.as_ref().filter(|_| st.ipr) {
+        if job.age() < hold(st.shown.load(std::sync::atomic::Ordering::Relaxed), st.translate_seconds) {
+            return false;
+        }
+    }
+    tick(s)
+}
+
+/// Restarts an interactive render when the scene or the frame changed. True if it did.
+/// When only imagers changed, the render, interactive or finished, goes through them again without restarting. Moving a
+/// camera other than the one rendered through is no change to the render, and nor is another view transform.
 pub fn tick(s: &mut Session) -> bool {
     let now = (s.graph.scene_version(), time_key(s));
     if now == s.extras.harold.made_from {
         return false;
     }
-    if now.1 == s.extras.harold.made_from.1 && regrade(s) {
+    if now.1 == s.extras.harold.made_from.1 && (only_other_cameras_moved(s) || regrade(s)) {
         s.extras.harold.made_from = now;
         return false;
     }
@@ -229,13 +315,44 @@ pub fn tick(s: &mut Session) -> bool {
     let req = s.extras.harold.request.clone();
     if let Err(e) = start(s, req, true) {
         s.extras.harold.log.push(e);
+        // Not tried again until something else changes.
+        s.extras.harold.made_from = now;
     }
     true
 }
 
+/// Whether all that changed since the render started is cameras it doesn't look through. A move of the rendered camera or
+/// of what holds it, or another camera becoming the one to render through, counts with the other changes.
+fn only_other_cameras_moved(s: &mut Session) -> bool {
+    use std::sync::atomic::Ordering;
+    let st = &s.extras.harold;
+    let g = &s.graph;
+    let moved = std::mem::take(&mut *st.moved_cameras.lock().unwrap());
+    if moved.is_empty() || st.job.is_none() {
+        return false;
+    }
+    let camera = super::find_camera(g, st.request.camera.as_deref());
+    let mut at = camera.unwrap_or(crate::plug::NO_NODE);
+    let mut seen = camera.is_none() || st.camera != camera;
+    while !seen && at != crate::plug::NO_NODE {
+        seen = moved.contains(&at);
+        at = g.parent(at);
+    }
+    if seen {
+        st.other_change.store(true, Ordering::Relaxed);
+    }
+    let only = !st.other_change.load(Ordering::Relaxed) && !st.imager_change.load(Ordering::Relaxed);
+    if only {
+        // The view transform may have changed with them: how the picture is shown, with nothing to run.
+        st.view_change.store(false, Ordering::Relaxed);
+    }
+    only
+}
+
 /// When only imagers changed since the render started, and the film has every AOV they need: the new chain is run on
-/// the render as it goes, with no restart. Nor is there one when only the view transform changed. False when the render
-/// has to start again.
+/// the render as it goes, with no restart. An imager the render doesn't use (not connected, or turned off) leaves the
+/// chain as it was, and nothing is run; nor is it when only the view transform changed. False when the render has to
+/// start again.
 fn regrade(s: &mut Session) -> bool {
     use std::sync::atomic::Ordering;
     if s.extras.harold.other_change.load(Ordering::Relaxed) || s.extras.harold.job.is_none() {
@@ -246,15 +363,17 @@ fn regrade(s: &mut Session) -> bool {
     let st = &mut s.extras.harold;
     let view = st.view_change.swap(false, Ordering::Relaxed);
     let Some(job) = st.job.as_ref() else { return false };
+    if st.imagers() == Some(&now) {
+        // Heard from an imager that doesn't run, or the view transform: nothing to do. Neither: something the listener
+        // didn't hear changed, so start again.
+        return st.imager_change.swap(false, Ordering::Relaxed) || view;
+    }
     let film_aovs = job.aov_names();
     if !aztek_render::imager::needed_aovs(&now).iter().all(|n| film_aovs.iter().any(|a| a == n)) {
         return false;
     }
-    // Nothing an imager reads changed: the view transform did, or else something the listener didn't hear, so start again.
-    if st.imagers() == Some(&now) {
-        return view;
-    }
     st.live_imagers = Some(now);
+    st.imager_change.store(false, Ordering::Relaxed);
     st.imager_generation += 1;
     *st.imaged.lock().unwrap() = None;
     true
@@ -267,10 +386,13 @@ pub fn status(s: &Session) -> Value {
     json!({
         "running": st.job.as_ref().is_some_and(|_| !status.done),
         "ipr": st.ipr,
+        "stopped": st.stopped,
         "pass": status.pass,
         "passes": status.passes,
         "done": status.done,
         "preview": status.preview,
+        "image": status.image,
+        "samples": status.samples,
         "rays": status.rays,
         "raysPerSecond": status.rays_per_second,
         "seconds": status.elapsed.as_secs_f64(),
@@ -296,6 +418,15 @@ pub fn image(s: &Session, aov: &str, snapshot: Option<usize>) -> Option<(u32, u3
         return Some((sn.width, sn.height, sn.pixels.clone()));
     }
     let job = st.job.as_ref()?;
+    let status = job.status();
+    if status.image > 0 {
+        st.shown.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+    // Before the first pass is over there are no whole guides to denoise by.
+    let coarse = status.pass == 0;
+    if aov == "denoised" && coarse {
+        return job.image("RGBA");
+    }
     if aov == "denoised" {
         let film = job.film();
         let c = film.pixels(film.index_of("RGBA")?);
@@ -306,24 +437,36 @@ pub fn image(s: &Session, aov: &str, snapshot: Option<usize>) -> Option<(u32, u3
     }
     let imagers = st.imagers().unwrap_or(&job.scene().options.imagers);
     if (aov == "RGBA" || aov == "beauty") && !imagers.is_empty() {
-        let status = job.status();
-        // The coarse preview before the first pass is shown as it is.
-        if status.preview {
-            return job.image(aov);
-        }
-        // A finished render is imaged once; one in progress again when it has more samples.
-        let key = if status.done { u64::MAX } else { status.samples };
+        let is_denoiser = |i: &aztek_render::imager::Imager| matches!(i.kind, aztek_render::imager::Kind::Denoise(_));
+        // A finished render is imaged once; one in progress again when there is more of it.
+        let key = if coarse {
+            ImagedAt::Coarse(status.image)
+        } else if status.done {
+            ImagedAt::Done
+        } else if imagers.iter().any(is_denoiser) {
+            ImagedAt::Pass(status.pass)
+        } else {
+            ImagedAt::Image(status.image)
+        };
         let mut cache = st.imaged.lock().unwrap();
         if let Some((k, px)) = cache.as_ref() {
             if *k == key {
-                let film = job.film();
-                return Some((film.width, film.height, px.clone()));
+                let o = &job.scene().options;
+                return Some((o.width, o.height, px.clone()));
             }
         }
-        let film = job.film();
-        let px = aztek_render::imager::beauty(&film, imagers)?;
+        // The imagers grade the preview and the first buckets too, so the colours hold when the first pass is over.
+        let (w, h, mut px) = job.image("RGBA")?;
+        if coarse {
+            let quick: Vec<_> = imagers.iter().filter(|i| !is_denoiser(i)).cloned().collect();
+            aztek_render::imager::apply(&quick, w, h, &mut px, None, None);
+        } else {
+            let guide = |name: &str| job.image(name).map(|x| x.2);
+            let (albedo, normal) = if imagers.iter().any(is_denoiser) { (guide("albedo"), guide("N")) } else { (None, None) };
+            aztek_render::imager::apply(imagers, w, h, &mut px, albedo.as_deref(), normal.as_deref());
+        }
         *cache = Some((key, px.clone()));
-        return Some((film.width, film.height, px));
+        return Some((w, h, px));
     }
     job.image(aov)
 }
@@ -549,6 +692,7 @@ fn hrender(s: &mut Session, a: &Args) -> CmdResult {
             }
             "stop" => {
                 s.extras.harold.ipr = false;
+                s.extras.harold.stopped = true;
                 if let Some(mut j) = s.extras.harold.job.take() {
                     j.cancel();
                     s.extras.harold.job = Some(j);

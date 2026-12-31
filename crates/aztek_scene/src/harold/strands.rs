@@ -78,6 +78,12 @@ pub fn gather(g: &mut Graph) -> Vec<Strands> {
     out
 }
 
+/// Whether a NURBS curve may be rendered, without evaluating the graph: Render Curve is on, or something drives it.
+pub fn may_render(g: &Graph, curve: NodeId) -> bool {
+    super::network::attr(g, curve, "aiRenderCurve")
+        .is_some_and(|p| g.source(&p).is_some() || g.stored_value(&p).scalar().is_some_and(|x| x != 0.0))
+}
+
 /// NURBS curves with Render Curve on: sampled by Sample Rate a span, Curve Width across (a diameter, as
 /// the reference's renderer has it), shaded by what Curve Shader connects.
 fn render_curves(g: &mut Graph) -> Vec<Strands> {

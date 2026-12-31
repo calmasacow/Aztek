@@ -8214,3 +8214,22 @@ differs from the reference: it works on lights too, where the reference leaves t
 Aztek's own (the reference's renderer has its node's, white for a lambert's colour); an attribute with nothing connected is
 refused, where the reference takes it silently; and it is saved in a hidden attribute of Aztek's, so the reference's own
 record of it (`ignoredShadingConnections`) is not read. The viewports and material swatches still show the connection.
+
+## Buckets show in the Render View as they finish (31/12/2026)
+
+The Render View drew nothing between Harold's coarse preview and the end of the first full pass, and Render Current Frame
+nothing until its end. Now each bucket shows when it is done, over a preview that refines from blocks of 16 pixels to 8
+and 4 in interactive rendering. The view polls every 33 ms while rendering rather than every 150. An edit restarts an
+interactive render that has been shown at the next poll after it has run for as long as the scene took to translate (at
+most 150 ms); one not yet shown is left 150 ms to be, so the wait can reach about 183 ms, and is then restarted even if it
+never showed anything. The last image stays up until the new one has something to show. The final pixels are the same as
+before. Checked by `crates/aztek_render/tests/accuracy.rs` and
+`crates/aztek_scene/tests/harold.rs`; not yet timed in the application.
+
+Choosing another camera in the Render View's toolbar renders through it again, in interactive rendering and when a
+render is under way or finished; one that was stopped stays stopped. Redo Previous Render goes through the camera chosen
+last. Moving a camera other than the rendered one, or a group that holds only such cameras with their image planes,
+locators, curves with Render Curve off and constraints, no longer restarts an interactive render, unless something in it drives the
+rest of the scene. Nor does a change to an imager that is turned off or not connected. The camera moves and the imagers
+are checked by `crates/aztek_scene/tests/harold.rs`, the toolbar, Stop and Redo by `tools/ui_checks/render_view_camera.py`,
+run in the application.

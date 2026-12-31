@@ -164,6 +164,97 @@ fn progressive_output_is_independent_of_preview() {
     }
 }
 
+/// Waits for `ready`, then stops the render there.
+fn stop_when(scene: Arc<Scene>, preview: bool, ready: impl Fn(&aztek_render::render::Status) -> bool) -> aztek_render::render::Render {
+    use aztek_render::render::{JobOptions, Render};
+    let mut r = Render::start(scene, JobOptions { preview, threads: 1 });
+    let t = std::time::Instant::now();
+    while !ready(&r.status()) {
+        assert!(t.elapsed().as_secs() < 60, "nothing to show after a minute");
+        std::thread::sleep(std::time::Duration::from_micros(200));
+    }
+    r.cancel();
+    r
+}
+
+/// Buckets are seen as they finish: over the preview in an interactive render, over nothing in a plain one, and the
+/// counts move with them rather than at the end of the pass.
+#[test]
+fn finished_buckets_show_before_the_first_pass_is_over() {
+    for preview in [true, false] {
+        let mut scene = sphere_scene(white(0.4), if preview { 1 } else { 4 });
+        scene.options.width = 256;
+        scene.options.height = 256;
+        scene.options.bucket_size = 8;
+        scene.prepare();
+        let r = stop_when(Arc::new(scene), preview, |st| st.samples > 0);
+        let st = r.status();
+        assert_eq!(st.pass, 0, "stopped in the first pass");
+        assert!(st.image > 0 && st.rays > 0);
+        let film = r.film();
+        let done = film.counts.iter().filter(|&&c| c > 0).count();
+        assert!(done > 0 && done < film.counts.len(), "{done} pixels");
+        let (raw, shown) = (film.pixels(0), r.image("RGBA").unwrap().2);
+        let mut lit = 0;
+        for i in 0..raw.len() {
+            if film.counts[i] > 0 {
+                assert_eq!(shown[i], raw[i], "a finished bucket's pixel {i}");
+            } else if shown[i] != Vec4::ZERO {
+                lit += 1;
+            }
+        }
+        if preview {
+            assert!(lit > 0, "the preview shows where no bucket is done");
+        } else {
+            assert_eq!(lit, 0);
+        }
+    }
+}
+
+/// The first thing to see is a whole coarse image.
+#[test]
+fn the_preview_comes_first_and_covers_the_image() {
+    let mut scene = sphere_scene(white(0.4), 1);
+    scene.options.width = 256;
+    scene.options.height = 256;
+    scene.prepare();
+    let r = stop_when(Arc::new(scene), true, |st| st.image > 0);
+    assert!(r.status().image >= 1);
+    let (w, h, px) = r.image("beauty").expect("the beauty by its other name");
+    assert_eq!((w, h, px.len()), (256, 256, 256 * 256));
+    assert!(px[128 * 256 + 128].w > 0.0);
+}
+
+/// With a region, the preview fills it to its edges, which no preview block lines up with, and nothing outside it. So
+/// do the buckets, and only they add samples.
+#[test]
+fn a_region_is_filled_and_nothing_outside_it() {
+    let [x0, y0, x1, y1] = [90u32, 100, 157, 141];
+    let inside = |i: usize| {
+        let (x, y) = (i as u32 % 256, i as u32 / 256);
+        (x0..x1).contains(&x) && (y0..y1).contains(&y)
+    };
+    let region = || {
+        let mut scene = sphere_scene(white(0.4), 1);
+        scene.options.width = 256;
+        scene.options.height = 256;
+        scene.options.region = Some([x0, y0, x1, y1]);
+        scene.prepare();
+        Arc::new(scene)
+    };
+    let check = |r: &aztek_render::render::Render, what: &str| {
+        let px = r.image("RGBA").unwrap().2;
+        for (i, p) in px.iter().enumerate() {
+            // The sphere covers the whole region.
+            assert_eq!(p.w > 0.0, inside(i), "{what}: pixel {}, {}: {p}", i % 256, i / 256);
+        }
+    };
+    check(&stop_when(region(), true, |st| st.image > 0), "preview");
+    let done = stop_when(region(), true, |st| st.done);
+    check(&done, "finished");
+    assert!(done.film().counts.iter().enumerate().all(|(i, &n)| (n > 0) == inside(i)), "samples outside the region");
+}
+
 fn middle(w: u32, img: &[Vec4]) -> Vec3 {
     mean(img, |i| {
         let (x, y) = ((i as u32 % w) as i32 - 16, (i as u32 / w) as i32 - 16);
