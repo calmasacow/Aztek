@@ -4010,6 +4010,7 @@ void GraphEditor::filter_targets(const QString& filter, QJsonObject extra) {
     if (cs.isEmpty()) return;
     extra["args"] = cs;
     extra["filter"] = filter;
+    if (!canvas_->selected_keys().isEmpty() && sync_selection()) extra["selectedKeys"] = true;
     exec("filterCurve", extra);
     refresh();
 }
