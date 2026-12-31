@@ -16,10 +16,9 @@ use crate::plug::{NodeId, PlugRef, PlugValue};
 use crate::session::Session;
 use crate::skin::{self, asked, SKIN_TYPE};
 
-/// The set holding a skin's points when -exclusive puts them in a partition.
+/// The set holding a skin's points.
 fn exclusive_set(g: &Graph, sk: NodeId) -> Option<NodeId> {
-    let name = format!("{}Set", g.node(sk)?.name());
-    g.find(&name).ok().flatten().filter(|&id| g.node(id).is_some_and(os::is_set))
+    crate::deform_sets::set_of(g, sk)
 }
 
 fn skin_arg(s: &Session, a: &Args) -> CmdResult<NodeId> {
@@ -163,20 +162,7 @@ fn create(s: &mut Session, a: &Args, prev: &aztek_ops::RunFn<Session>) -> CmdRes
         }
         // -exclusive: the skin's points in a set of that partition.
         if let Some(part) = a.get("exclusive").and_then(Value::as_str) {
-            let ids: Vec<u32> = crate::modifiers::cage(g, mesh).map(|m| (0..m.point_capacity()).filter(|&p| m.point_valid(p)).collect()).unwrap_or_default();
-            let name = format!("{}Set", g.node(sk).unwrap().name());
-            let set = os::create(g, &name, &[Member { node: mesh, kind: ComponentMode::Vertex, ids, plug: None }], false)?;
-            let pid = match g.find(part)? {
-                Some(p) if g.node(p).is_some_and(|x| x.ty().name == "partition") => p,
-                Some(_) => fail!("skinCluster: {part} is not a partition"),
-                None => {
-                    let t = crate::node::types::find("partition").expect("partition");
-                    g.create_node(&t, part, crate::plug::NO_NODE, true)?
-                }
-            };
-            let (Some(sets), Some(msg)) = (g.node(pid).and_then(|x| x.ty().attr_index("sets")), g.node(set).and_then(|x| x.ty().attr_index("message"))) else { return Ok(()) };
-            let next = g.elements(&PlugRef::new(pid, sets as i32)).iter().map(|e| e.element + 1).max().unwrap_or(0);
-            g.connect(&PlugRef::new(set, msg as i32), &PlugRef::element(pid, sets as i32, next), false)?;
+            crate::deform_common::exclusive(g, sk, part)?;
         }
         // Volume binding.
         if let Some(min) = a.get("volumeBind").and_then(Value::as_f64) {
