@@ -382,7 +382,7 @@ fn simplify(s: &mut Session, a: &Args) -> CmdResult {
         let k = anim::keys_of(&s.graph, c);
         let r = reduce(&k, tol, time_tol, pick.range(), None);
         if r.keys.len() != k.keys.len() {
-            anim::set_keys(&mut s.graph, c, r)?;
+            set_filtered_keys(s, c, r)?;
         }
         n += 1;
     }
