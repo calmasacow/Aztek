@@ -858,6 +858,20 @@ pub fn attribute_editor(core: &Core, path: &str) -> Value {
     };
     let mut tabs = vec![id];
     let Some(n) = g.node(id) else { return Value::Null };
+    let add_connections = |tabs: &mut Vec<NodeId>, s: NodeId| {
+        if g.node(s).is_some_and(|n| n.ty().is_a("mesh")) {
+            tabs.extend(aztek_scene::history::history_of(g, s).into_iter().filter(|&h| g.node(h).is_some_and(|n| !n.ty().dag)));
+        }
+        // Its shading groups and their materials, the last tabs as in the reference.
+        for sg in aztek_scene::shading::groups_of(g, s) {
+            if !tabs.contains(&sg) {
+                tabs.push(sg);
+            }
+            if let Some(m) = aztek_scene::shading::material_of_group(g, sg).filter(|m| !tabs.contains(m)) {
+                tabs.push(m);
+            }
+        }
+    };
     if n.ty().is_a("transform") {
         let visible = aztek_scene::dag::shapes(g, id, false);
         // The original shapes deformers read from (pSphereShape1Orig) get a tab of their own straight after the shape, as
@@ -868,23 +882,17 @@ pub fn attribute_editor(core: &Core, path: &str) -> Value {
             if k == 0 {
                 tabs.extend(originals.iter().copied());
             }
-            if g.node(s).is_some_and(|n| n.ty().is_a("mesh")) {
-                tabs.extend(aztek_scene::history::history_of(g, s).into_iter().filter(|&h| g.node(h).is_some_and(|n| !n.ty().dag)));
-            }
-            // Its shading groups and their materials, the last tabs as in the reference.
-            for sg in aztek_scene::shading::groups_of(g, s) {
-                if !tabs.contains(&sg) {
-                    tabs.push(sg);
-                }
-                if let Some(m) = aztek_scene::shading::material_of_group(g, sg).filter(|m| !tabs.contains(m)) {
-                    tabs.push(m);
-                }
-            }
+            add_connections(&mut tabs, s);
         }
     } else if is_shape(g, id) {
         let xf = aztek_scene::dag::transform_of(g, id);
         if xf != id && xf != NO_NODE {
             tabs.insert(0, xf);
+        }
+        add_connections(&mut tabs, id);
+    } else if n.ty().name == "shadingEngine" {
+        if let Some(material) = aztek_scene::shading::material_of_group(g, id).filter(|&m| m != id) {
+            tabs.push(material);
         }
     }
     // A light's default light set comes last, as the reference tabifies it.

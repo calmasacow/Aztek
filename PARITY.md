@@ -847,6 +847,9 @@ colour's file through coverage, translateFrame, rotateFrame, repeat, offset, rot
 colorOffset. Transparency, flat or from a file's alpha (luminance when the image has none), blends after everything solid,
 far meshes first. `modelEditor -useDefaultMaterial` draws grey. A shape no group holds draws green.
 
+31/12/2026 (#2210). Selecting a shading group in Hypergraph Connections keeps the group selected and shows
+its material. Selecting a mesh shape directly shows its history, shading groups and materials.
+
 Interface: Lighting/Shading menu; Assign New Material, Assign Existing Material and Material Attributes on the object
 marking menu, applying to picked faces in face mode; Attribute Editor tabs for the shading groups and materials of a mesh,
 colour swatches, a texture slot that browses for an image and builds file and place2dTexture, goes to what is connected,

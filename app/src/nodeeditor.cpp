@@ -328,7 +328,7 @@ void NodeEditor::mousePressEvent(QMouseEvent* e) {
             mode_ = Mode::Move;
             QJsonArray names;
             for (const QString& s : sel_) names.append(s);
-            exec_quiet("select", QJsonObject{{"args", names}});
+            exec_quiet("select", QJsonObject{{"args", names}, {"noExpand", true}});
             Host::get()->poke();
             update();
             return;
@@ -361,7 +361,7 @@ void NodeEditor::open_marking_menu(QPointF at, QPoint global) {
         if (!box_rect(*it).contains(at)) continue;
         const QString name = it->name;
         QList<MarkItem> items{{name + "...", -1, [name] {
-            exec("select", QJsonObject{{"args", QJsonArray{name}}});
+            exec("select", QJsonObject{{"args", QJsonArray{name}}, {"noExpand", true}});
             mel("AttributeEditor;");
         }}};
         if (ask("ls", QJsonObject{{"materials", true}}).toArray().contains(name)) {
@@ -376,7 +376,7 @@ void NodeEditor::open_marking_menu(QPointF at, QPoint global) {
         {"Select All", 2, [this] {
             QJsonArray names;
             for (const NodeBox& node : nodes_) names.append(node.name);
-            if (!names.isEmpty()) exec("select", QJsonObject{{"args", names}});
+            if (!names.isEmpty()) exec("select", QJsonObject{{"args", names}, {"noExpand", true}});
         }, !nodes_.isEmpty()},
     }, window(), false, true);
 }
@@ -457,7 +457,7 @@ void NodeEditor::mouseReleaseEvent(QMouseEvent* e) {
             if (r.intersects(box_rect(n)) && r.width() + r.height() > 4) sel_.insert(n.name);
         QJsonArray names;
         for (const QString& s : sel_) names.append(s);
-        exec_quiet("select", names.isEmpty() ? QJsonObject{{"clear", true}} : QJsonObject{{"args", names}});
+        exec_quiet("select", names.isEmpty() ? QJsonObject{{"clear", true}} : QJsonObject{{"args", names}, {"noExpand", true}});
         Host::get()->poke();
     }
     mode_ = Mode::None;
