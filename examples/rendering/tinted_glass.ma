@@ -173,6 +173,7 @@ createNode polySphere -n "polySphere4";
 	setAttr ".sa" 48;
 	setAttr ".sh" 32;
 createNode aiOptions -s -n "defaultArnoldRenderOptions";
+	setAttr ".physicalLights" no;
 createNode aiAOVFilter -s -n "defaultArnoldFilter";
 createNode aiAOVDriver -s -n "defaultArnoldDriver";
 createNode aiAOVDriver -s -n "defaultArnoldDisplayDriver";

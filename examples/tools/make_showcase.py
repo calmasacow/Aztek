@@ -1063,6 +1063,7 @@ def _():
 
 @scene("rendering", "light_types")
 def _():
+    mc.setAttr("defaultHaroldRenderOptions.physicalLights", False)
     floor(30, color=(0.6, 0.6, 0.6))
     wall = mc.polyPlane(n="backWall", w=30, h=12, ax=(0, 0, 1))[0]
     mc.move(0, 6, -5, wall)

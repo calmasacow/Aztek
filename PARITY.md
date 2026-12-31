@@ -4788,6 +4788,8 @@ together.
   reference render (the Render View's path) and a viewport capture under `examples/rendering/reference` and
   `examples/rendering/viewport`, taken by `tools/render_parity/capture.sh`, which is documented in
   `tools/render_parity/README.md`.
+- 31/12/2026 (#2216). The six parity examples with point or directional lights and the light types showcase
+  set `physicalLights` off to retain the viewport units used when the scenes were lit.
 - `tools/render_parity/capture.sh` renders each scene through `shotCam` at 640 by 360 and captures the realtime
   viewport through the same camera with `--viewport-screenshot`, cropping the taller panel to the render's 16:9 field.
   The capture hides the grid, ViewCube, light and camera icons, handles and selection highlights and keeps textures and

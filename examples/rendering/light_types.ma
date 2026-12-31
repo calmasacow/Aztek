@@ -2375,6 +2375,7 @@ createNode shadingEngine -n "targetMatSG";
 	setAttr ".ro" yes;
 createNode lightLinker -s -n "lightLinker1";
 createNode aiOptions -s -n "defaultArnoldRenderOptions";
+	setAttr ".physicalLights" no;
 	setAttr ".AASamples" 4;
 createNode aiAOVFilter -s -n "defaultArnoldFilter";
 createNode aiAOVDriver -s -n "defaultArnoldDriver";
