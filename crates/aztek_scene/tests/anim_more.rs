@@ -1552,3 +1552,27 @@ fn filters_leave_locked_picked_keys_alone() {
         assert_eq!(run(&mut s, "selectKey", json!({"query": true, "queried": ["keyframeCount"]})), json!(1));
     }
 }
+
+#[test]
+fn quaternion_smoothing_drops_only_replaced_key_selections() {
+    for filter in ["butterworth", "gaussian"] {
+        let mut s = Session::new();
+        cube(&mut s);
+        for plug in ["pCube1.rx", "pCube1.ry", "pCube1.rz"] {
+            for t in [1., 2.5, 4., 5.] {
+                key(&mut s, plug, t, t);
+            }
+        }
+        for (plug, t) in [("pCube1.rx", 2.5), ("pCube1.ry", 4.)] {
+            run(&mut s, "selectKey", json!({"args": [plug], "time": t, "addTo": true}));
+        }
+        let count = |s: &mut Session| run(s, "selectKey", json!({"query": true, "queried": ["keyframeCount"]}));
+        assert_eq!(count(&mut s), json!(2));
+        run(&mut s, "filterCurve", json!({"args": ["pCube1"], "filter": filter, "useQuaternion": true}));
+        assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.rx", "timeChange")), [1., 2., 3., 4., 5.]);
+        assert_eq!(count(&mut s), json!(1), "{filter}");
+        assert_eq!(s.key_selection[0].1, 4.);
+        s.undo();
+        assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.rx", "timeChange")), [1., 2.5, 4., 5.]);
+    }
+}
