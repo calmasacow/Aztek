@@ -1357,7 +1357,8 @@ impl NodeBehavior for IsoNode {
         if matches!(crate::history_qe::node_state(d), 2 | 5) {
             return;
         }
-        let c = if d.int(3) == 0 { s.iso_u(d.float(2)) } else { s.iso_v(d.float(2)) };
+        // The node names the direction along the curve. The geometry helper names the fixed parameter.
+        let c = if d.int(3) == 0 { s.iso_v(d.float(2)) } else { s.iso_u(d.float(2)) };
         // minValue to maxValue along it, as parameters or with relativeValue 0 to 1 of its range; the whole of it while the
         // minimum isn't below the maximum.
         let (mut lo, mut hi) = (d.float(4), d.float(5));
@@ -2176,7 +2177,7 @@ fn curve_or_isoparm(g: &mut Graph, name: &str, cmd: &str) -> CmdResult<(crate::p
         let node = g.create_node(&t, "curveFromSurfaceIso1", NO_NODE, true)?;
         g.connect(&plug(shape, SurfaceShape::WORLD_SPACE), &plug(node, 0), false)?;
         g.set_value(plug(node, 2), PlugValue::Float(value))?;
-        g.set_value(plug(node, 3), PlugValue::Int(dir))?;
+        g.set_value(plug(node, 3), PlugValue::Int(1 - dir))?;
         return Ok((plug(node, 1), Some(shape)));
     }
     let shape = curve_shape(g, name, cmd)?;
@@ -2836,7 +2837,7 @@ pub fn register(c: &mut Commands<Session>) {
                 let from = if a.bool("local") { SurfaceShape::LOCAL } else { SurfaceShape::WORLD_SPACE };
                 g.connect(&plug(shape, from), &plug(node, 0), false)?;
                 g.set_value(plug(node, 2), PlugValue::Float(value))?;
-                g.set_value(plug(node, 3), PlugValue::Int(dir))?;
+                g.set_value(plug(node, 3), PlugValue::Int(1 - dir))?;
                 if !a.bool("range") {
                     g.set_value(plug(node, 4), PlugValue::Float(a.float("minValue", 1.0)))?;
                     g.set_value(plug(node, 5), PlugValue::Float(a.float("maxValue", -1.0)))?;

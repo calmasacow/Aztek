@@ -765,3 +765,71 @@ connectAttr "control.{attr}" "b.{attr}";
         assert_near(get(&mut back, "b.rotate"), &[0.0, 0.0, 40.0], "reloaded FK");
     }
 }
+
+#[test]
+fn imported_surface_controls_keep_live_primitive_history() {
+    for kind in ["makeNurbSphere", "makeNurbCylinder", "makeNurbCone", "makeNurbTorus"] {
+        let (mut s, warnings) = load(&format!(r#"
+createNode transform -n "ctrl";
+createNode nurbsSurface -n "ctrlShape" -p "ctrl";
+createNode {kind} -n "make";
+    setAttr ".r" 2;
+connectAttr "make.os" "ctrlShape.cr";
+"#));
+        assert!(warnings.is_empty(), "{kind}: {warnings:?}");
+        let extent = |s: &mut Session| {
+            let id = s.graph.find("ctrlShape").unwrap().unwrap();
+            let surface = aztek_scene::surfaces::local_surface(&mut s.graph, id).unwrap();
+            surface.cvs.iter().map(|p| p.length()).fold(0.0, f64::max)
+        };
+        let size = extent(&mut s);
+        assert!(size > 1.0, "{kind}");
+        let (text, _) = aztek_scene::ma_file::write_text(&mut s, "control.ma", None);
+        let (mut s, warnings) = load(&text);
+        assert!(warnings.is_empty(), "{kind}: {warnings:?}");
+        assert_near(get(&mut s, "make.radius"), &[2.0], kind);
+        s.run("setAttr", json!({"args": ["make.radius", 4.0]})).unwrap();
+        assert!((extent(&mut s) - 2.0 * size).abs() < 1e-5, "{kind}");
+    }
+}
+
+#[test]
+fn imported_surface_samples_and_isoparms_follow_the_surface() {
+    let (mut s, warnings) = load(&format!(r#"{PLANE}
+createNode closestPointOnSurface -n "nearest";
+    setAttr ".ip" -type "double3" 0.5 3 0;
+createNode pointOnSurfaceInfo -n "sample";
+createNode curveFromSurfaceIso -n "iso";
+    setAttr ".iv" 0.5;
+createNode transform -n "line";
+createNode nurbsCurve -n "lineShape" -p "line";
+connectAttr "sheetShape.ws" "nearest.is";
+connectAttr "sheetShape.ws" "sample.is";
+connectAttr "nearest.u" "sample.u";
+connectAttr "nearest.v" "sample.v";
+connectAttr "sheetShape.ws" "iso.is";
+connectAttr "iso.oc" "lineShape.cr";
+"#));
+    assert!(warnings.is_empty(), "{warnings:?}");
+    for y in [0.0, 2.0] {
+        if y != 0.0 {
+            let (text, _) = aztek_scene::ma_file::write_text(&mut s, "sample.ma", None);
+            let (reopened, warnings) = load(&text);
+            assert!(warnings.is_empty(), "{warnings:?}");
+            s = reopened;
+        }
+        s.run("setAttr", json!({"args": ["sheet.ty", y]})).unwrap();
+        assert_near(get(&mut s, "sample.position"), &[0.5, y, 0.0], "nearest point");
+        let id = s.graph.find("lineShape").unwrap().unwrap();
+        let curve = aztek_scene::curves::local_curve(&mut s.graph, id).unwrap();
+        assert!(!curve.cvs.is_empty() && curve.cvs.iter().all(|p| (p.y - y).abs() < 1e-5));
+        // The default runs along U, so only X varies on this plane.
+        let span = curve.cvs.last().unwrap() - curve.cvs[0];
+        assert_near(span.abs().to_array().to_vec(), &[2.0, 0.0, 0.0], "along U");
+    }
+    s.run("setAttr", json!({"args": ["iso.isoparmDirection", 1]})).unwrap();
+    let id = s.graph.find("lineShape").unwrap().unwrap();
+    let curve = aztek_scene::curves::local_curve(&mut s.graph, id).unwrap();
+    let span = curve.cvs.last().unwrap() - curve.cvs[0];
+    assert_near(span.abs().to_array().to_vec(), &[0.0, 0.0, 2.0], "along V");
+}

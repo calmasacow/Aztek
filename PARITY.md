@@ -652,6 +652,8 @@ Added or fixed for it:
 
 - A node connected to itself no longer hangs the graph.
 - `follicle`, on surfaces and meshes: X along U, Y along V, Z the normal. It may drive its own transform (`free_of_parent` on its type).
+- 30/12/2026 (#2117). Scene files keep the sphere, cylinder, cone and torus NURBS construction nodes,
+  `closestPointOnSurface`, `pointOnSurfaceInfo` and `curveFromSurfaceIso`. A U isoparm on the latter runs along U at fixed V.
 - `transformGeometry`, makeNurbCircle and makeNurbPlane in files; curve `.cp[k]` drivable; `blendWeighted` and `pointOnCurveInfo` read.
 - Deformers on curves and surfaces: `nurbsToPoints` and `pointsToNurbs` carry the CVs through skinCluster, blendShape, wire and tweak.
   They are extra nodes in `listHistory`, which the reference does not have. They are not saved: files hold the reference's own connections.
