@@ -382,7 +382,7 @@ fn simplify(s: &mut Session, a: &Args) -> CmdResult {
         let k = anim::keys_of(&s.graph, c);
         let r = reduce(&k, tol, time_tol, pick.range(), None);
         if r.keys.len() != k.keys.len() {
-            anim::set_keys(&mut s.graph, c, r)?;
+            set_filtered_keys(s, c, r)?;
         }
         n += 1;
     }
@@ -504,9 +504,23 @@ fn resample_kernel(k: &Keys, lo: f64, hi: f64, step: f64, kernel: &str) -> Vec<(
         .collect()
 }
 
+fn set_filtered_keys(s: &mut Session, curve_id: NodeId, new: Keys) -> CmdResult<()> {
+    anim::set_keys(&mut s.graph, curve_id, new)?;
+    if s.key_selection.iter().any(|x| x.0 == curve_id) {
+        let keys = anim::keys_of(&s.graph, curve_id);
+        s.key_selection.retain(|&(curve, t)| {
+            if curve != curve_id { return true; }
+            let i = keys.keys.partition_point(|key| key.t <= t - 1e-6);
+            keys.keys.get(i).is_some_and(|key| (key.t - t).abs() < 1e-6)
+        });
+    }
+    Ok(())
+}
+
 /// A rotate's three curves filtered as quaternions: sampled over lo..hi, each component filtered, then back to Euler
 /// angles kept continuous.
-fn quaternion_filter(g: &mut Graph, node: NodeId, axes: [NodeId; 3], (lo, hi): (f64, f64), step: f64, filter: &dyn Fn(&[f64]) -> Vec<f64>, selection: Option<[Vec<f64>; 3]>) -> CmdResult<usize> {
+fn quaternion_filter(s: &mut Session, node: NodeId, axes: [NodeId; 3], (lo, hi): (f64, f64), step: f64, filter: &dyn Fn(&[f64]) -> Vec<f64>, selection: Option<[Vec<f64>; 3]>) -> CmdResult<usize> {
+    let g = &s.graph;
     let order = RotateOrder::from_index(g.node(node).map(|x| x.data().int(Transform::ROTATE_ORDER)).unwrap_or(0));
     let keys: Vec<Keys> = axes.iter().map(|&c| anim::keys_of(g, c)).collect();
     let times: Vec<f64> = sample(&keys[0], lo, hi, step).into_iter().map(|x| x.0).collect();
@@ -532,7 +546,7 @@ fn quaternion_filter(g: &mut Graph, node: NodeId, axes: [NodeId; 3], (lo, hi): (
         }
         let samples: Vec<(f64, f64)> = times.iter().zip(&out).map(|(t, e)| (*t, e[ax])).collect();
         let nk = smooth_keys(&keys[ax], lo, hi, &samples, sel);
-        anim::set_keys(g, axes[ax], nk)?;
+        set_filtered_keys(s, axes[ax], nk)?;
         count += 1;
     }
     Ok(count)
@@ -640,7 +654,7 @@ fn filter_curve(s: &mut Session, a: &Args) -> CmdResult {
                 let (cof, width) = (a.float("cutoffFrequency", 7.0), a.float("width", 1.0));
                 let is_bw = kind == "butterworth";
                 let f = move |v: &[f64]| if is_bw { butterworth(v, cof, fps / step) } else { gaussian_taps(v, width, taps) };
-                n += quaternion_filter(&mut s.graph, *node, [x, y, z], (lo, hi), step, &f, selection)?;
+                n += quaternion_filter(s, *node, [x, y, z], (lo, hi), step, &f, selection)?;
             }
             // Curves of other channels are filtered one by one.
             let done: Vec<NodeId> = groups.iter().flat_map(|g| g.2.iter().flatten().copied()).collect();
@@ -768,15 +782,7 @@ fn filter_each(s: &mut Session, a: &Args, kind: &str, curves: &[(PlugRef, NodeId
             }
             _ => reduce(&k, value_tol(a.float("tolerance", 0.05)), a.float("timeTolerance", 0.05), Some((lo, hi)), selected.then_some(&sel)),
         };
-        anim::set_keys(&mut s.graph, *c, new)?;
-        if s.key_selection.iter().any(|x| x.0 == *c) {
-            let keys = anim::keys_of(&s.graph, *c);
-            s.key_selection.retain(|&(curve, t)| {
-                if curve != *c { return true; }
-                let i = keys.keys.partition_point(|key| key.t <= t - 1e-6);
-                keys.keys.get(i).is_some_and(|key| (key.t - t).abs() < 1e-6)
-            });
-        }
+        set_filtered_keys(s, *c, new)?;
         n += 1;
     }
     Ok(n)

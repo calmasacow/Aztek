@@ -1552,3 +1552,92 @@ fn filters_leave_locked_picked_keys_alone() {
         assert_eq!(run(&mut s, "selectKey", json!({"query": true, "queried": ["keyframeCount"]})), json!(1));
     }
 }
+
+#[test]
+fn quaternion_smoothing_drops_only_replaced_key_selections() {
+    for filter in ["butterworth", "gaussian"] {
+        let mut s = Session::new();
+        cube(&mut s);
+        for plug in ["pCube1.rx", "pCube1.ry", "pCube1.rz"] {
+            for t in [1., 2.5, 4., 5.] {
+                key(&mut s, plug, t, t);
+            }
+        }
+        for (plug, t) in [("pCube1.rx", 2.5), ("pCube1.ry", 4.)] {
+            run(&mut s, "selectKey", json!({"args": [plug], "time": t, "addTo": true}));
+        }
+        let count = |s: &mut Session| run(s, "selectKey", json!({"query": true, "queried": ["keyframeCount"]}));
+        assert_eq!(count(&mut s), json!(2));
+        let ry = s.key_selection.iter().find(|pick| pick.1 == 4.).unwrap().0;
+        run(&mut s, "filterCurve", json!({"args": ["pCube1"], "filter": filter, "useQuaternion": true}));
+        assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.rx", "timeChange")), [1., 2., 3., 4., 5.]);
+        assert_eq!(count(&mut s), json!(1), "{filter}");
+        assert_eq!(s.key_selection, [(ry, 4.)]);
+        s.undo();
+        assert_eq!(s.key_selection, [(ry, 4.)]);
+        assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.rx", "timeChange")), [1., 2.5, 4., 5.]);
+    }
+}
+
+#[test]
+fn standalone_simplify_drops_removed_key_selection() {
+    let mut s = Session::new();
+    cube(&mut s);
+    for t in [1., 2., 3.] {
+        key(&mut s, "pCube1.tx", t, 0.);
+    }
+    run(&mut s, "selectKey", json!({"args": ["pCube1.tx"], "time": 2}));
+    assert_eq!(s.key_selection.len(), 1);
+    run(&mut s, "simplify", json!({"args": ["pCube1.tx"], "valueTolerance": 1}));
+    assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.tx", "timeChange")), [1., 3.]);
+    assert_eq!(run(&mut s, "selectKey", json!({"query": true, "queried": ["keyframeCount"]})), json!(0));
+}
+
+#[test]
+fn single_curve_filters_keep_only_surviving_picks() {
+    for filter in ["gaussian", "butterworth", "resample"] {
+        let mut s = Session::new();
+        cube(&mut s);
+        for t in [1., 2.5, 4., 5.] {
+            key(&mut s, "pCube1.tx", t, t);
+        }
+        for t in [2.5, 4.] {
+            run(&mut s, "selectKey", json!({"args": ["pCube1.tx"], "time": t, "addTo": true}));
+        }
+        assert_eq!(s.key_selection.len(), 2);
+        let curve = s.key_selection[0].0;
+        run(&mut s, "filterCurve", json!({"args": ["pCube1.tx"], "filter": filter, "keepKeysOnFrame": true}));
+        assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.tx", "timeChange")), [1., 2., 3., 4., 5.]);
+        assert_eq!(s.key_selection, [(curve, 4.)], "{filter}");
+    }
+}
+
+#[test]
+fn selected_quaternion_smoothing_keeps_fractional_picks_on_both_objects() {
+    for filter in ["gaussian", "butterworth"] {
+        let mut s = Session::new();
+        for object in ["pCube1", "pCube2"] {
+            cube(&mut s);
+            for axis in ["rx", "ry", "rz"] {
+                let plug = format!("{object}.{axis}");
+                for (t, v) in [(1., 359.), (2.5, 1.), (4., 358.), (6., 2.)] {
+                    key(&mut s, &plug, t, if axis == "rx" { v } else { 0. });
+                }
+            }
+        }
+        for plug in ["pCube1.rx", "pCube2.rx"] {
+            for t in [1., 2.5, 6.] {
+                run(&mut s, "selectKey", json!({"args": [plug], "time": t, "addTo": true}));
+            }
+        }
+        let picks = s.key_selection.clone();
+        assert_eq!(picks.len(), 6);
+        let args = json!({"args": ["pCube1", "pCube2"], "filter": filter, "useQuaternion": true, "selectedKeys": true});
+        assert_eq!(run(&mut s, "filterCurve", args), json!(2));
+        assert_eq!(s.key_selection, picks);
+        for plug in ["pCube1.rx", "pCube2.rx"] {
+            assert_eq!(floats(&q(&mut s, "keyframe", plug, "timeChange")), [1., 2.5, 4., 6.]);
+            near(at(&mut s, plug, 4.), 358., 1e-6, "unselected rotation");
+        }
+    }
+}
