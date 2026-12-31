@@ -1,4 +1,5 @@
 #include "editors.h"
+#include "colorchooser.h"
 #include "poseeditor.h"
 #include "shapeeditor.h"
 #include "shelftools.h"
@@ -15,7 +16,6 @@ extern "C" {
 
 #include <QApplication>
 #include <QCheckBox>
-#include <QColorDialog>
 #include <QDialogButtonBox>
 #include <QFileDialog>
 #include <QMenu>
@@ -852,7 +852,7 @@ QWidget* grid_options(QWidget* parent) {
         b->setStyleSheet(QString("background:%1; border:1px solid palette(mid);").arg(c.name()));
         QObject::connect(b, &QPushButton::clicked, b, [b] {
             // On the window, not the button: the button's swatch style sheet would colour the whole picker (#217).
-            const QColor c = QColorDialog::getColor(b->property("color").value<QColor>(), b->window(), "Color");
+            const QColor c = pick_color(b->property("color").value<QColor>(), b->window(), "Color");
             if (!c.isValid()) return;
             b->setProperty("color", c);
             b->setStyleSheet(QString("background:%1; border:1px solid palette(mid);").arg(c.name()));

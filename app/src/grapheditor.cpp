@@ -1,4 +1,5 @@
 #include "grapheditor.h"
+#include "colorchooser.h"
 #include "aztek.h"
 #include "host.h"
 #include "icons.h"
@@ -9,7 +10,6 @@
 #include <QActionGroup>
 #include <QApplication>
 #include <QClipboard>
-#include <QColorDialog>
 #include <QComboBox>
 #include <QContextMenuEvent>
 #include <QDesktopServices>
@@ -3082,14 +3082,15 @@ void GraphEditor::build_menus(QVBoxLayout* v) {
     opt_action(edit, "Change Curve Color", [this] {
         QSet<QString> names = target_curve_set();
         if (names.isEmpty()) return;
-        QColor c = QColorDialog::getColor(Qt::white, this, "Change Curve Color");
+        QJsonArray rgb;
+        QColor c = pick_color(Qt::white, this, "Change Curve Color", false, &rgb);
         if (!c.isValid()) return;
         QStringList nodes;
         for (const CurveView& cv : canvas_->curves())
             if (names.contains(cv.curve)) nodes << cv.curve.section('|', -1);
         suppress_scene_refresh_ = true;
         for (const QString& n : nodes)
-            exec("curveRGBColor", QJsonObject{{"args", QJsonArray{n, c.redF(), c.greenF(), c.blueF()}}});
+            exec("curveRGBColor", QJsonObject{{"args", QJsonArray{n, rgb.at(0), rgb.at(1), rgb.at(2)}}});
         suppress_scene_refresh_ = false;
         refresh();
     });

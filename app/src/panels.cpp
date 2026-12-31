@@ -14,7 +14,6 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDropEvent>
-#include <QColorDialog>
 #include <QFormLayout>
 #include <QHash>
 #include <QHBoxLayout>

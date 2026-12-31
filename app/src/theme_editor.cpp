@@ -1,11 +1,11 @@
 // The Theme Editor: every part of a theme, seen on the whole interface as it is changed. Built-in themes stay as they
 // are; saving one makes a copy of your own.
 #include "themes.h"
+#include "colorchooser.h"
 
 #include <QApplication>
 #include <QFileInfo>
 #include <QCheckBox>
-#include <QColorDialog>
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -210,7 +210,7 @@ private:
             swatches_[key] = b;
             const QString k = key;
             connect(b, &QPushButton::clicked, this, [this, k] {
-                const QColor c = QColorDialog::getColor(work_.c.value(k), this, "Theme Colour: " + k);
+                const QColor c = pick_color(work_.c.value(k), this, "Theme Colour: " + k);
                 if (!c.isValid()) return;
                 work_.c[k] = c;
                 changed();

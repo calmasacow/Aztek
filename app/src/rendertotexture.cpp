@@ -1,6 +1,7 @@
 // Render to Texture: the dialog over haroldBake and haroldBakeInfo. Every setting lives on the scene's
 // haroldBakeSettings node, never in application preferences, and the AOV list is the bake's own, not the aiAOV nodes.
 #include "renderui.h"
+#include "colorchooser.h"
 #include "host.h"
 #include "icons.h"
 #include "panels.h"
@@ -9,7 +10,6 @@
 #include <QBrush>
 #include <QCheckBox>
 #include <QColor>
-#include <QColorDialog>
 #include <QComboBox>
 #include <QCursor>
 #include <QDesktopServices>
@@ -1343,7 +1343,7 @@ private:
     }
 
     void pick_background() {
-        const QColor chosen = QColorDialog::getColor(background_color_, this, "Background colour", QColorDialog::ShowAlphaChannel);
+        const QColor chosen = pick_color(background_color_, this, "Background colour", true);
         if (!chosen.isValid()) return;
         background_color_ = chosen;
         update_background_button();

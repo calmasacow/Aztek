@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Compiles the shell's C++ (app/src) with clang and GCC as strict C++20, in a few minutes and without building Rust:
 # what MSVC, AppleClang or GCC would stop on shows here before the long Windows, macOS and Linux builds reach it.
+# Builds and runs the colour picker's test too, which needs only Qt.
 # Two files at a time, so a syntax check stays light on runner memory.
 # tools/check_app.sh. Needs Qt 6 development files and CMake; Ninja when it is there.
 set -uo pipefail
@@ -13,7 +14,7 @@ for cxx in clang++ g++; do
   command -v "$cxx" >/dev/null || { echo "$cxx: not installed, skipped"; continue; }
   dir=$(mktemp -d)
   # The moc and uic output is all a syntax check needs: Python and the Rust build stay out of it.
-  if ! cmake -S "$root" -B "$dir" "${gen[@]}" -DCMAKE_CXX_COMPILER="$cxx" -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DAZTEK_PYTHON=OFF -DCMAKE_AUTOGEN_ORIGIN_DEPENDS=OFF >"$dir/configure.log" 2>&1; then
+  if ! cmake -S "$root" -B "$dir" "${gen[@]}" -DCMAKE_CXX_COMPILER="$cxx" -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DAZTEK_PYTHON=OFF -DAZTEK_TEST_COLOR_PICKER=ON -DCMAKE_AUTOGEN_ORIGIN_DEPENDS=OFF >"$dir/configure.log" 2>&1; then
     echo "$cxx: configure failed"; tail -20 "$dir/configure.log"; fail=1; continue
   fi
   if ! cmake --build "$dir" --target aztek_autogen >"$dir/autogen.log" 2>&1; then
@@ -50,7 +51,12 @@ EOF
   }
   export -f check_cmd
   tr '\n' '\0' <"$dir/commands.sh" | xargs -0 -P2 -n1 bash -c 'check_cmd "$@"' _ || fail=1
+  if ! cmake --build "$dir" --target color_picker_test >"$dir/test.log" 2>&1; then
+    echo "$cxx: the colour picker test did not build"; tail -20 "$dir/test.log"; fail=1
+  elif ! (cd "$dir" && ctest --output-on-failure -R '^color_picker$') >"$dir/test.log" 2>&1; then
+    echo "$cxx: the colour picker test failed"; tail -20 "$dir/test.log"; fail=1
+  fi
   rm -rf "$dir"
 done
-[ $fail = 0 ] && echo "app: no errors under clang or GCC"
+[ $fail = 0 ] && echo "app: no errors under clang or GCC, colour picker test passed"
 exit $fail

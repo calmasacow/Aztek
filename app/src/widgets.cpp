@@ -12,7 +12,6 @@
 #include <QFrame>
 #include <QRadioButton>
 #include <QCheckBox>
-#include <QColorDialog>
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>

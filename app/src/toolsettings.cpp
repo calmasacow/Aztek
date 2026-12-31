@@ -1,4 +1,5 @@
 #include "toolsettings.h"
+#include "colorchooser.h"
 #include "brushsettings.h"
 #include "step_snap_cursor.h"
 #include <QSettings>
@@ -22,7 +23,6 @@
 #include <QSet>
 #include <algorithm>
 #include "icons.h"
-#include <QColorDialog>
 #include <QIcon>
 #include <QSpinBox>
 #include <QPushButton>
@@ -1018,10 +1018,11 @@ QWidget* ToolSettings::build_paint_page() {
     number_color->setFixedWidth(60);
     number_color->setStyleSheet("QPushButton { background: white; border: 1px solid palette(mid); }");
     connect(number_color, &QPushButton::clicked, this, [this, number_color] {
-        const QColor c = QColorDialog::getColor(Qt::white, this, "Number Color");
+        QJsonArray rgb;
+        const QColor c = pick_color(Qt::white, this, "Number Color", false, &rgb);
         if (!c.isValid()) return;
         number_color->setStyleSheet(QString("QPushButton { background: %1; border: 1px solid palette(mid); }").arg(c.name()));
-        exec("artAttrSkinPaintCtx", QJsonObject{{"edit", true}, {"numericDisplayColor", QJsonArray{c.redF(), c.greenF(), c.blueF()}}});
+        exec("artAttrSkinPaintCtx", QJsonObject{{"edit", true}, {"numericDisplayColor", rgb}});
     });
     form->addRow("Number Color:", number_color);
 

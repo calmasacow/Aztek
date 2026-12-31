@@ -1,6 +1,7 @@
 #include <QWidgetAction>
 #include <tuple>
 #include "fileoptions.h"
+#include "colorchooser.h"
 #include "mainwindow.h"
 #include <QDoubleSpinBox>
 #include <QInputDialog>
@@ -12,7 +13,6 @@
 #include <QDialogButtonBox>
 #include <QShortcut>
 #include <QRandomGenerator>
-#include <QColorDialog>
 #include <QHeaderView>
 #include <QTableWidget>
 #include "updates.h"
@@ -2367,7 +2367,7 @@ void MainWindow::create_bookmark(bool quick) {
         auto paint = [pick](const QColor& c) { pick->setStyleSheet(QString("background: %1; min-width: 60px;").arg(c.name())); };
         paint(color);
         connect(pick, &QPushButton::clicked, &d, [&color, &d, paint] {
-            const QColor c = QColorDialog::getColor(color, &d, "Bookmark Colour");
+            const QColor c = pick_color(color, &d, "Bookmark Colour");
             if (c.isValid()) {
                 color = c;
                 paint(c);
@@ -2444,7 +2444,7 @@ void MainWindow::bookmark_manager() {
             sw->setStyleSheet(QString("background: %1;").arg(b.color.name()));
             sw->setToolTip("Its colour");
             connect(sw, &QPushButton::clicked, table, [this, b, set] {
-                const QColor c = QColorDialog::getColor(b.color, this, "Bookmark Colour");
+                const QColor c = pick_color(b.color, this, "Bookmark Colour");
                 if (c.isValid()) set(b.node, "color", QString("%1 %2 %3").arg(c.redF()).arg(c.greenF()).arg(c.blueF()));
             });
             table->setCellWidget(r, 0, sw);

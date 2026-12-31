@@ -4,12 +4,12 @@
 // connectAttr, setAttr, delete), so it is undoable and shows in the history; the render view runs a changed stack on
 // the image it has, with no new render.
 #include "renderui.h"
+#include "colorchooser.h"
 #include "host.h"
 #include "panels.h"
 #include "icons.h"
 
 #include <QCheckBox>
-#include <QColorDialog>
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QFormLayout>
@@ -126,6 +126,13 @@ QJsonArray colour_args(const QString& plug, const QJsonArray& rgb) {
     QJsonArray a{plug};
     for (const QJsonValue& v : rgb) a.append(v);
     return a;
+}
+
+// The red, green and blue a plug holds, as exact as it holds them; empty when it has none.
+QJsonArray colour_of(const QString& plug) {
+    QJsonArray a = get(plug).toArray();
+    if (a.size() == 1 && a.at(0).isArray()) a = a.at(0).toArray();
+    return a.size() >= 3 ? QJsonArray{a.at(0), a.at(1), a.at(2)} : QJsonArray();
 }
 
 // A slider drag previews with quiet commands and ends as one undoable setAttr, as the Attribute Editor's does.
@@ -423,7 +430,11 @@ private:
             h->addWidget(s);
             parts << s;
         }
-        auto rgb = [parts] { return QJsonArray{parts[0]->value(), parts[1]->value(), parts[2]->value()}; };
+        // What an edit starts from: the plug's own numbers. The fields round to three decimals and are only for showing.
+        auto held = [parts, plug] {
+            const QJsonArray a = colour_of(plug);
+            return a.isEmpty() ? QJsonArray{parts[0]->value(), parts[1]->value(), parts[2]->value()} : a;
+        };
         auto end = std::make_shared<double>(top);
         auto paint = [swatch, sl, parts, end, top] {
             double r = parts[0]->value(), g = parts[1]->value(), b = parts[2]->value();
@@ -434,10 +445,10 @@ private:
             auto ch = [](double x) { return int(std::lround(std::pow(qBound(0.0, x, 1.0), 1.0 / 2.2) * 255)); };
             swatch->setStyleSheet(QString("background: rgb(%1,%2,%3); border: 1px solid palette(dark);").arg(ch(r)).arg(ch(g)).arg(ch(b)));
         };
-        // The colour at a value: its hue kept, grey where it has none.
-        auto scaled = [parts, end](int p) {
+        // A colour at a value: its hue kept, grey where it has none.
+        auto scaled = [end](const QJsonArray& from, int p) {
             double v = *end * p / 1000.0;
-            double r = parts[0]->value(), g = parts[1]->value(), b = parts[2]->value();
+            double r = from.at(0).toDouble(), g = from.at(1).toDouble(), b = from.at(2).toDouble();
             double m = std::max({r, g, b});
             if (m <= 1e-9) return QJsonArray{v, v, v};
             return QJsonArray{r / m * v, g / m * v, b / m * v};
@@ -448,37 +459,42 @@ private:
                 parts[k]->setValue(c.at(k).toDouble());
             }
         };
-        for (QDoubleSpinBox* s : parts)
-            connect(s, &QDoubleSpinBox::valueChanged, this, [this, plug, rgb, paint](double) {
+        for (int k = 0; k < 3; ++k)
+            connect(parts[k], &QDoubleSpinBox::valueChanged, this, [this, plug, held, paint, k](double x) {
                 if (loading_) return;
+                QJsonArray c = held();
+                c[k] = x;
                 paint();
-                exec("setAttr", QJsonObject{{"args", colour_args(plug, rgb())}});
+                exec("setAttr", QJsonObject{{"args", colour_args(plug, c)}});
             });
-        connect(sl, &QSlider::sliderPressed, this, [] { drag_start(); });
-        connect(sl, &QSlider::sliderMoved, this, [plug, scaled, put, paint](int p) {
-            QJsonArray c = scaled(p);
+        // The colour a drag began with, and the one it has reached.
+        auto from = std::make_shared<QJsonArray>(), reached = std::make_shared<QJsonArray>();
+        connect(sl, &QSlider::sliderPressed, this, [held, from, reached] {
+            *from = *reached = held();
+            drag_start();
+        });
+        connect(sl, &QSlider::sliderMoved, this, [plug, scaled, put, paint, from, reached](int p) {
+            *reached = scaled(*from, p);
+            put(*reached);
+            paint();
+            drag_to(colour_args(plug, *reached));
+        });
+        connect(sl, &QSlider::sliderReleased, this, [plug, reached] { drag_end(colour_args(plug, *reached)); });
+        connect(swatch, &QPushButton::clicked, this, [this, plug, held, put, paint] {
+            const QJsonArray before = held();
+            ColorDialog d(picker_start(before, true), this, plug);
+            if (d.exec() != QDialog::Accepted) return;
+            const QJsonArray c = d.over(before, true);
             put(c);
             paint();
-            drag_to(colour_args(plug, c));
-        });
-        connect(sl, &QSlider::sliderReleased, this, [plug, rgb] { drag_end(colour_args(plug, rgb())); });
-        connect(swatch, &QPushButton::clicked, this, [this, plug, parts, rgb, put, paint] {
-            auto ch = [](double x) { return qBound(0.0, x, 1.0); };
-            QColor now = QColor::fromRgbF(float(ch(parts[0]->value())), float(ch(parts[1]->value())), float(ch(parts[2]->value())));
-            QColor c = QColorDialog::getColor(now, this, plug);
-            if (!c.isValid()) return;
-            put(QJsonArray{c.redF(), c.greenF(), c.blueF()});
-            paint();
-            exec("setAttr", QJsonObject{{"args", colour_args(plug, rgb())}});
+            exec("setAttr", QJsonObject{{"args", colour_args(plug, c)}});
         });
         readers_ << [parts, sl, plug, put, paint] {
             if (sl->isSliderDown()) return;
             for (QDoubleSpinBox* s : parts)
                 if (s->hasFocus()) return;
-            QJsonValue v = get(plug);
-            QJsonArray a = v.isArray() ? v.toArray() : QJsonArray();
-            if (a.size() == 1 && a.at(0).isArray()) a = a.at(0).toArray();
-            if (a.size() >= 3) put(a);
+            const QJsonArray a = colour_of(plug);
+            if (!a.isEmpty()) put(a);
             paint();
         };
         f->addRow(label, row);

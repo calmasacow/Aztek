@@ -4,6 +4,7 @@
 // selection settings, Soft Selection with its falloff curve, then the Mesh, Components and Tools buttons.
 
 #include "mainwindow.h"
+#include "colorchooser.h"
 #include "host.h"
 #include "icons.h"
 #include "panels.h"
@@ -13,7 +14,6 @@
 
 #include <QButtonGroup>
 #include <QCheckBox>
-#include <QColorDialog>
 #include <QComboBox>
 #include <QDesktopServices>
 #include <QDockWidget>
@@ -161,7 +161,7 @@ QPushButton* color_button(MainWindow* mw, const QString& tool, const QString& ke
     paint(now);
     QObject::connect(b, &QPushButton::clicked, b, [mw, tool, key, b, paint] {
         const QColor was(tool_options(tool)[key].toString());
-        const QColor c = QColorDialog::getColor(was, b->window(), "Color");
+        const QColor c = pick_color(was, b->window(), "Color");
         if (!c.isValid()) return;
         paint(c.name());
         set_tool_option(mw, tool, key, c.name());

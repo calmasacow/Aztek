@@ -1,10 +1,10 @@
 // Tool Settings pages for the brushes that work on the selected surface (Sculpt Geometry, 3D Paint, Paint Hair Follicles) and
 // for the Curve and Surface Editing tools: rows, each a flag of the command that holds the tool's settings.
 #include "brushsettings.h"
+#include "colorchooser.h"
 #include "host.h"
 
 #include <QCheckBox>
-#include <QColorDialog>
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QFormLayout>
@@ -120,7 +120,7 @@ void color(const PagePtr& p, const QString& label, const QString& flag) {
     auto shown = std::make_shared<QColor>(Qt::white);
     auto show = [b, shown] { b->setStyleSheet(QString("background:%1; border:1px solid #222;").arg(shown->name())); };
     QObject::connect(b, &QPushButton::clicked, p->w, [=] {
-        const QColor c = QColorDialog::getColor(*shown, b->window(), "Color");
+        const QColor c = pick_color(*shown, b->window(), "Color");
         if (!c.isValid()) return;
         *shown = c;
         show();

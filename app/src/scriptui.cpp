@@ -1,4 +1,5 @@
 #include "envvars.h"
+#include "colorchooser.h"
 #include "scriptui.h"
 #include "aztek.h"
 #include "host.h"
@@ -26,7 +27,6 @@
 #include <QFontDialog>
 #include <QTextBlock>
 #include <QCloseEvent>
-#include <QColorDialog>
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -3217,9 +3217,9 @@ void ScriptUi::build_group(Item* it, const QJsonObject& props) {
             auto* i = items_.value(path);
             if (!i) return;
             QColor now = color_of(i->prop("rgbValue"));
-            QColor c = QColorDialog::getColor(now.isValid() ? now : QColor(0, 0, 0), i->w->window(), "Colour");
+            QJsonArray rgb;
+            QColor c = pick_color(now.isValid() ? now : QColor(0, 0, 0), i->w->window(), "Colour", false, &rgb);
             if (!c.isValid()) return;
-            QJsonArray rgb{c.redF(), c.greenF(), c.blueF()};
             i->props.insert("rgbValue", rgb);
             QJsonObject ch{{"rgbValue", rgb}};
             apply_control(i, ch);
@@ -3325,9 +3325,10 @@ void ScriptUi::build_group(Item* it, const QJsonObject& props) {
             auto* i = items_.value(path);
             if (!i) return;
             QColor now = color_of(i->prop("rgbValue"));
-            QColor c = QColorDialog::getColor(now.isValid() ? now : QColor(0, 0, 0), i->w->window(), "Colour");
+            QJsonArray rgb;
+            QColor c = pick_color(now.isValid() ? now : QColor(0, 0, 0), i->w->window(), "Colour", false, &rgb);
             if (!c.isValid()) return;
-            QJsonObject ch{{"rgbValue", QJsonArray{c.redF(), c.greenF(), c.blueF()}}};
+            QJsonObject ch{{"rgbValue", rgb}};
             if (i->props.contains("alphaValue")) ch.insert("alphaValue", i->prop("alphaValue"));
             fire(path, ch, QJsonArray{"changeCommand"}, QJsonArray());
         });
@@ -5021,15 +5022,11 @@ void ScriptUi::color_editor(const QJsonObject& p) {
     else if (QApplication::activeWindow()) owner = QApplication::activeWindow();
     QJsonArray rgb = flat(p["rgbValue"]);
     QColor start = QColor::fromRgbF(rgb.size() > 0 ? float(as_number(rgb[0])) : 0.f, rgb.size() > 1 ? float(as_number(rgb[1])) : 0.f, rgb.size() > 2 ? float(as_number(rgb[2])) : 0.f, float(as_number(p["alpha"], 1.0)));
-    QColorDialog d(start, owner);
-    d.setWindowTitle("Color Chooser");
-    d.setOption(QColorDialog::ShowAlphaChannel, true);
-    d.setOption(QColorDialog::DontUseNativeDialog, true);
+    ColorDialog d(start, owner, "Color Chooser", true);
     QJsonArray pos = flat(p["position"]);
     if (pos.size() >= 2) d.move(int(as_number(pos[0])), int(as_number(pos[1])));
     const bool ok = d.exec() == QDialog::Accepted;
-    QColor c = ok ? d.currentColor() : start;
-    answer(QJsonObject{{"result", ok}, {"rgbValue", QJsonArray{c.redF(), c.greenF(), c.blueF()}}, {"alpha", c.alphaF()}});
+    answer(QJsonObject{{"result", ok}, {"rgbValue", ok ? d.rgb() : QJsonArray{start.redF(), start.greenF(), start.blueF()}}, {"alpha", ok ? d.alpha() : start.alphaF()}});
 }
 
 void ScriptUi::file_dialog2(const QJsonObject& p) {

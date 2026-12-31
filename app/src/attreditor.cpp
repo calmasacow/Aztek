@@ -13,7 +13,6 @@
 #include <QCheckBox>
 #include <QTimer>
 #include <QScrollBar>
-#include <QColorDialog>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QMenu>
@@ -606,12 +605,13 @@ QWidget* color_field(const QJsonObject& a, QWidget* parent) {
     swatch->setStyleSheet(QString("background-color: %1; border: 1px solid palette(shadow);").arg(shown.name()));
     swatch->setEnabled(!ro);
     swatch->setObjectName("colorSwatch");
-    QObject::connect(swatch, &QPushButton::clicked, swatch, [swatch, plug, shown, stored] {
+    QObject::connect(swatch, &QPushButton::clicked, swatch, [swatch, plug, value, stored] {
         // Owned by the window, not the swatch: the swatch's colour is a style sheet, which its children would take.
-        QColor c = QColorDialog::getColor(shown, swatch->window(), "Color");
-        if (!c.isValid()) return;
-        auto dec = [stored](int x) { return stored ? x / 255.0 : std::pow(x / 255.0, 2.2); };
-        exec("setAttr", QJsonObject{{"args", QJsonArray{plug, dec(c.red()), dec(c.green()), dec(c.blue())}}, {"type", "double3"}});
+        ColorDialog d(picker_start(value, stored), swatch->window(), "Color");
+        if (d.exec() != QDialog::Accepted) return;
+        QJsonArray call = d.over(value, stored);
+        call.prepend(plug);
+        exec("setAttr", QJsonObject{{"args", call}, {"type", "double3"}});
     });
     h->addWidget(swatch);
     // The slider runs the colour's value from black to full, keeping its hue and saturation.

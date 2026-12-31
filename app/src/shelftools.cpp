@@ -1,4 +1,5 @@
 #include "shelftools.h"
+#include "colorchooser.h"
 
 #include "editors.h"
 #include "examples.h"
@@ -10,7 +11,6 @@ extern "C" {
 }
 
 #include <QCheckBox>
-#include <QColorDialog>
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QDir>
@@ -354,11 +354,12 @@ QWidget* ghost_editor(QWidget* parent) {
         };
         paint();
         QObject::connect(b, &QPushButton::clicked, win, [win, set, flag, shown, paint] {
-            const QColor c = QColorDialog::getColor(*shown, win, "Ghost Colour");
+            QJsonArray rgb;
+            const QColor c = pick_color(*shown, win, "Ghost Colour", false, &rgb);
             if (!c.isValid()) return;
             *shown = c;
             paint();
-            set(flag, QJsonArray{c.redF(), c.greenF(), c.blueF()});
+            set(flag, rgb);
         });
         form->addRow(label, b);
     };

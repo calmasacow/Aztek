@@ -276,6 +276,19 @@ if(AZTEK_TEST_FEEDBACK)
   add_test(NAME feedback_dialog COMMAND feedback_test)
 endif()
 
+# The colour picker's test needs Qt alone, not the Rust core: tools/check_app.sh builds and runs it.
+option(AZTEK_TEST_COLOR_PICKER "Build the colour picker test" OFF)
+if(AZTEK_TEST_COLOR_PICKER)
+  enable_testing()
+  add_executable(color_picker_test app/tests/color_picker.cpp app/src/colorchooser.cpp)
+  target_include_directories(color_picker_test PRIVATE app/src)
+  target_compile_options(color_picker_test PRIVATE $<TARGET_PROPERTY:aztek,COMPILE_OPTIONS>)
+  target_compile_definitions(color_picker_test PRIVATE $<$<BOOL:${WIN32}>:NOMINMAX>)
+  target_link_libraries(color_picker_test PRIVATE Qt6::Widgets)
+  add_test(NAME color_picker COMMAND color_picker_test)
+  set_tests_properties(color_picker PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endif()
+
 # Install: the binary, and on Linux its desktop entry and icon (cmake --install build --prefix ~/.local).
 install(TARGETS aztek RUNTIME DESTINATION bin BUNDLE DESTINATION .)
 if(NOT APPLE)
