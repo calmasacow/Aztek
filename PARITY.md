@@ -282,6 +282,8 @@ resample, simplify), `simplify`, `bufferCurve`, `keyframeStats`, `mute`, `setAtt
 `mergeAnimLayers`. `character`, `currentCharacters`, `clip`, `clipSchedule`, `pose`. `playbackOptions`, `play`,
 `timeControl`, `currentUnit`, ghosting as scene state. Graph Editor menus: infinities, tangents, Euler filter, simplify,
 resample, buffer curves, stacked and normalized views, isolate, copy, paste, snap, retime hotkeys.
+On 31/12/2026 (#2022), standalone `simplify` reads `-valueTolerance` in the scene angle or distance
+unit for each curve. Unitless curves use the supplied number directly.
 On 29/12/2026 (#2022), Resample with `-selectedKeys` skips curves without selected keys. On each other
 curve it resamples from the first selected key to the last.
 On 30/12/2026 (#2022), the Graph Editor passes the picked keys to Curve Filters. With no keys picked,

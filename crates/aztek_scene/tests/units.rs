@@ -183,3 +183,21 @@ fn time_units_by_name_and_custom_rates() {
     }
     run(&mut s, "newScene", json!({}));
 }
+
+#[test]
+fn simplify_uses_the_value_unit_of_each_curve() {
+    let _turn = turn();
+    let mut s = fresh();
+    units(&mut s, "m", "deg");
+    run(&mut s, "polyCube", json!({}));
+    for (plug, peak) in [("pCube1.rx", 2.0), ("pCube1.tx", 0.5), ("pCube1.sy", 2.0)] {
+        for (time, value) in [(1, 0.0), (2, peak), (3, 0.0)] {
+            run(&mut s, "setKeyframe", json!({"args": [plug], "time": time, "value": value}));
+        }
+    }
+    run(&mut s, "simplify", json!({"args": ["pCube1"], "valueTolerance": 1.0}));
+    for (plug, times) in [("pCube1.rx", vec![1., 2., 3.]), ("pCube1.tx", vec![1., 3.]), ("pCube1.sy", vec![1., 2., 3.])] {
+        let keys = run(&mut s, "keyframe", json!({"args": [plug], "query": true, "queried": ["timeChange"]}));
+        assert_eq!(keys, json!(times), "{plug}");
+    }
+}
