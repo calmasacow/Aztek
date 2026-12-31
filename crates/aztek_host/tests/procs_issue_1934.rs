@@ -696,7 +696,7 @@ fn the_polygon_tool_menus_offer_every_primitive_and_the_mapping_tools() {
         .iter()
         .find(|i| ok(&mut c, &format!("menuItem -query -label {i};")).as_str() == Some("Planar Mapping X"))
         .unwrap();
-    assert!(text(&mut c, &format!("menuItem -query -command {planar};")).contains("-md x"));
+    assert!(text(&mut c, &format!("menuItem -query -command {planar};")).contains("polyProjectionDirectionCommand(\"x\")"));
     ok(&mut c, "deleteUI -window mapWin;");
 }
 
