@@ -1641,3 +1641,28 @@ fn selected_quaternion_smoothing_keeps_fractional_picks_on_both_objects() {
         }
     }
 }
+
+#[test]
+fn standalone_simplify_skips_locked_channels() {
+    let mut s = Session::new();
+    cube(&mut s);
+    for plug in ["pCube1.tx", "pCube1.ty"] {
+        for t in [1., 2., 3.] {
+            key(&mut s, plug, t, 0.);
+        }
+    }
+    run(&mut s, "selectKey", json!({"args": ["pCube1.tx"], "time": 2}));
+    let locked_pick = s.key_selection.clone();
+    assert_eq!(locked_pick.len(), 1);
+    run(&mut s, "selectKey", json!({"args": ["pCube1.ty"], "time": 2, "addTo": true}));
+    run(&mut s, "setAttr", json!({"args": ["pCube1.tx"], "lock": true}));
+    let count = run(&mut s, "simplify", json!({"args": ["pCube1"], "valueTolerance": 1}));
+    assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.tx", "timeChange")), [1., 2., 3.]);
+    assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.ty", "timeChange")), [1., 3.]);
+    assert_eq!(count, json!(1));
+    assert_eq!(s.key_selection, locked_pick);
+    assert!(s.undo());
+    for plug in ["pCube1.tx", "pCube1.ty"] {
+        assert_eq!(floats(&q(&mut s, "keyframe", plug, "timeChange")), [1., 2., 3.]);
+    }
+}

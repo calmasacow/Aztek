@@ -377,6 +377,9 @@ fn simplify(s: &mut Session, a: &Args) -> CmdResult {
     let float_tol = a.float("floatTolerance", 0.05);
     let mut n = 0;
     for (_, c) in curves {
+        if anim::curve_locked(&s.graph, c) {
+            continue;
+        }
         let driven = s.graph.node(c).is_some_and(|x| x.ty().name.starts_with("animCurveU"));
         let time_tol = if driven { float_tol } else { time_tol };
         let k = anim::keys_of(&s.graph, c);
