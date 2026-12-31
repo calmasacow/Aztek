@@ -695,6 +695,9 @@ void Outliner::add(QTreeWidgetItem* parent, const QJsonObject& node) {
     // Show Namespace off: the name without its namespaces.
     if (!namespaces_ && shown_name.contains(':')) shown_name = shown_name.section(':', -1);
     it->setText(0, shown_name);
+    const QString bookmark = node["label"].toString();
+    if (ic == "bookmark")
+        it->setToolTip(0, bookmark.isEmpty() ? tr("Time Slider Bookmark") : tr("Time Slider Bookmark: %1").arg(bookmark));
     it->setData(0, Qt::UserRole + 4, shown_name);
     it->setData(0, Qt::UserRole, path);
     it->setData(0, Qt::UserRole + 1, ic);
@@ -779,7 +782,7 @@ void Outliner::add(QTreeWidgetItem* parent, const QJsonObject& node) {
     if (!filter.isEmpty()) {
         // Glob search: *arm*, or plain text anywhere in the name.
         QRegularExpression re(QRegularExpression::wildcardToRegularExpression(filter.contains('*') || filter.contains('?') ? filter : "*" + filter + "*"), QRegularExpression::CaseInsensitiveOption);
-        bool match = re.match(node["name"].toString()).hasMatch();
+        bool match = re.match(node["name"].toString()).hasMatch() || (!bookmark.isEmpty() && re.match(bookmark).hasMatch());
         bool child_visible = false;
         for (int i = 0; i < it->childCount(); ++i) child_visible |= !it->child(i)->isHidden();
         it->setHidden(!match && !child_visible);
