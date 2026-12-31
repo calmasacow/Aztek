@@ -3348,7 +3348,7 @@ void ScriptUi::build_group(Item* it, const QJsonObject& props) {
         });
         connect(alpha, &QSlider::sliderReleased, this, [this, path] { fire(path, QJsonObject(), QJsonArray{"changeCommand"}, QJsonArray()); });
     } else if (k == "checkBoxGrp") {
-        int n = qBound(1, int(as_number(props["numberOfCheckBoxes"], 1)), 4);
+        int n = qBound(1, int(as_number(props["numberOfCheckBoxes"], 1)), 5);
         for (int i = 1; i <= n; ++i) {
             QString slot = QString::number(i);
             auto* c = new QCheckBox(box);
@@ -4096,7 +4096,7 @@ void ScriptUi::apply_control(Item* it, const QJsonObject& props) {
             alpha->setValue(int(as_number(it->prop("alphaValue"), 1.0) * SLIDER_STEPS));
         }
     } else if (k == "checkBoxGrp") {
-        for (int i = 1; i <= 4; ++i) {
+        for (int i = 1; i <= 5; ++i) {
             QString slot = QString::number(i);
             auto* c = qobject_cast<QCheckBox*>(it->parts.value("check" + slot));
             if (!c) continue;

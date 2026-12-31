@@ -10,6 +10,7 @@
 #include <QLabel>
 #include <QListWidget>
 #include <QPointer>
+#include <QPushButton>
 #include <QSet>
 #include <QSignalBlocker>
 #include <QVBoxLayout>
@@ -78,6 +79,19 @@ public:
         kind_ = new QComboBox(this);
         for (const Kind& k : kKinds) kind_->addItem(k.label, k.id);
         root->addWidget(kind_);
+        auto* character_row = new QHBoxLayout();
+        create_character_ = new QPushButton("Create Character Set...", this);
+        create_character_->setObjectName("relationshipCreateCharacter");
+        create_character_->setToolTip("Create a character set from the selected objects or channels");
+        character_row->addWidget(create_character_);
+        character_mode_ = new QComboBox(this);
+        character_mode_->setObjectName("relationshipCharacterMode");
+        character_mode_->addItem("Membership", "members");
+        character_mode_->addItem("Character Editing", "attributes");
+        character_mode_->setToolTip("Show the character's member objects or edit its attribute channels");
+        character_row->addWidget(character_mode_);
+        character_row->addStretch(1);
+        root->addLayout(character_row);
         auto* panes = new QHBoxLayout();
         auto* lcol = new QVBoxLayout();
         auto* rcol = new QVBoxLayout();
@@ -95,7 +109,19 @@ public:
         panes->addLayout(rcol, 1);
         root->addLayout(panes, 1);
         connect(kind_, &QComboBox::currentIndexChanged, this, [this] { refresh(); });
-        connect(left_, &QListWidget::currentRowChanged, this, [this] { show_members(); });
+        connect(character_mode_, &QComboBox::currentIndexChanged, this, [this] { refresh(); });
+        connect(create_character_, &QPushButton::clicked, this, [this] {
+            show_create_character_set_options(this);
+        });
+        connect(left_, &QListWidget::currentRowChanged, this, [this] {
+            if (busy_) return;
+            if (kind() == "characters" && left_->currentItem()) {
+                const QString c = left_->currentItem()->data(Qt::UserRole).toString();
+                az::exec_quiet("currentCharacters", QJsonObject{{"args", QJsonArray{c}}});
+                Host::get()->poke();
+            }
+            show_members();
+        });
         connect(right_, &QListWidget::itemClicked, this, [this](QListWidgetItem* it) { toggle(it); });
         connect(Host::get(), &Host::sceneChanged, this, [this] {
             if (!busy_) refresh();
@@ -114,6 +140,7 @@ public:
 
 private:
     QString kind() const { return kind_->currentData().toString(); }
+    bool attribute_mode() const { return kind() == "characters" && character_mode_ && character_mode_->currentData().toString() == "attributes"; }
 
     QStringList lights() { return parents_of(ls({{"lights", true}})); }
 
@@ -170,33 +197,90 @@ private:
         return out;
     }
 
+    // The attribute plugs available for Character Editing: the selected objects' keyable channels plus the selected
+    // character's existing members, so channels can be added to and removed from the set.
+    QStringList attribute_plugs(const QString& character) {
+        QStringList out;
+        auto add = [&](const QString& plug) {
+            if (!plug.contains('.') || out.contains(plug)) return;
+            out << plug;
+        };
+        if (!character.isEmpty())
+            for (const QString& p : strings(ask("character", QJsonObject{{"args", QJsonArray{character}}, {"query", true}})))
+                add(p);
+        QStringList selected;
+        for (const QJsonValue& v : state()["selection"].toArray()) {
+            const QString n = v.toString().section('.', 0, 0);
+            if (!n.isEmpty() && !selected.contains(n)) selected << n;
+        }
+        for (const QString& n : selected)
+            for (const QJsonValue& av : ask("listAttr", QJsonObject{{"args", QJsonArray{n}}, {"keyable", true}}).toArray()) {
+                const QString a = av.toString();
+                if (!a.isEmpty() && !a.contains('[')) add(n + "." + a);
+            }
+        return out;
+    }
+
+    bool plug_in_character(const QString& character, const QString& plug) const {
+        return ask("character", QJsonObject{{"args", QJsonArray{plug}}, {"isMember", character}}).toBool();
+    }
+
     void refresh() {
         const Kind* k = &kKinds[qMax(0, kind_->currentIndex())];
+        const bool chars = kind() == "characters";
+        if (create_character_) create_character_->setVisible(chars);
+        if (character_mode_) character_mode_->setVisible(chars);
         left_title_->setText(k->left);
-        right_title_->setText(k->right);
+        right_title_->setText(chars && attribute_mode() ? "Attributes" : k->right);
+        QStringList current_chars;
+        if (chars)
+            for (const QJsonValue& v : ask("currentCharacters", QJsonObject{{"query", true}}).toArray()) current_chars << v.toString();
         QString was = left_->currentItem() ? left_->currentItem()->data(Qt::UserRole).toString() : QString();
         QSignalBlocker b(left_);
         left_->clear();
         for (const QString& c : containers()) {
             auto* it = new QListWidgetItem(leaf(c), left_);
             it->setData(Qt::UserRole, c);
+            if (chars) {
+                const bool is_current = current_chars.contains(c);
+                it->setData(Qt::UserRole + 1, is_current);
+                if (is_current) {
+                    QFont f = it->font();
+                    f.setBold(true);
+                    it->setFont(f);
+                    it->setToolTip("Current character set");
+                }
+            }
             if (c == was) left_->setCurrentItem(it);
         }
         if (!left_->currentItem() && left_->count()) left_->setCurrentRow(0);
         right_->clear();
-        right_names_ = kind() == "objectCentric" ? lights() : objects();
+        if (chars && attribute_mode()) {
+            const QString character = left_->currentItem() ? left_->currentItem()->data(Qt::UserRole).toString() : QString();
+            right_names_ = attribute_plugs(character);
+        } else {
+            right_names_ = kind() == "objectCentric" ? lights() : objects();
+        }
         for (const QString& o : right_names_) {
-            auto* it = new QListWidgetItem(QString(2 * qMax(0, o.count('|') - 1), ' ') + leaf(o), right_);
+            auto* it = new QListWidgetItem(chars && attribute_mode() ? o : QString(2 * qMax(0, o.count('|') - 1), ' ') + leaf(o), right_);
             it->setData(Qt::UserRole, o);
         }
         show_members();
     }
 
     void show_members() {
-        QSignalBlocker b(right_);
+        const QSignalBlocker b(right_);
         right_->clearSelection();
         if (!left_->currentItem()) return;
-        QSet<QString> in = members(left_->currentItem()->data(Qt::UserRole).toString());
+        const QString c = left_->currentItem()->data(Qt::UserRole).toString();
+        if (attribute_mode()) {
+            for (int i = 0; i < right_->count(); ++i) {
+                const QString plug = right_->item(i)->data(Qt::UserRole).toString();
+                right_->item(i)->setSelected(plug_in_character(c, plug));
+            }
+            return;
+        }
+        QSet<QString> in = members(c);
         for (int i = 0; i < right_->count(); ++i)
             right_->item(i)->setSelected(in.contains(right_->item(i)->data(Qt::UserRole).toString()));
     }
@@ -208,7 +292,10 @@ private:
         const bool add = it->isSelected();
         const QString k = kind();
         busy_ = true;
-        if (k == "displayLayers") {
+        if (k == "characters" && attribute_mode()) {
+            const bool member = plug_in_character(c, o);
+            az::exec("character", QJsonObject{{"args", QJsonArray{o}}, {member ? "remove" : "addElement", c}});
+        } else if (k == "displayLayers") {
             az::exec("editDisplayLayerMembers", QJsonObject{{"args", QJsonArray{add ? c : QString("defaultLayer"), o}}});
         } else if (k == "characters") {
             az::exec("character", QJsonObject{{"args", QJsonArray{o}}, {add ? "addElement" : "remove", c}});
@@ -226,6 +313,8 @@ private:
     }
 
     QComboBox* kind_;
+    QPushButton* create_character_ = nullptr;
+    QComboBox* character_mode_ = nullptr;
     QLabel* left_title_;
     QLabel* right_title_;
     QListWidget* left_;

@@ -5,6 +5,7 @@
 static const char* const kIconNames[] = {
     "air", "cache", "cloth", "collider", "emitter", "gravity", "playDyn", "rigid", "rigidPassive", "turbulence",
     "baseMeshes", "poseEditor", "quickRig", "curveEdit", "paint3d", "paintFollicles", "sculptGeometry", "surfaceEdit",
+    "bookmarkFlag", "playbackLoop", "speaker", "clock", "cutView",
     "addPoints", "arcThree", "attachSurface", "bakeAnimation", "batchCancel", "batchRender", "batchShow",
     "bevelPlus", "birail", "centerPivot", "circularize", "clearInitialState", "cloneTarget", "clothCurrent",
     "clothInput", "contentBrowser", "convertFrozen", "createHair", "deleteCache", "detachSurface", "disableCache",

@@ -98,6 +98,8 @@ private:
 
 // The channels picked in the channel box, by attribute name (translateX...).
 QStringList selected_channels();
+// The picked channels as whole plugs of the selected objects, and those of history nodes.
+QStringList selected_channel_plugs();
 // The picked channels that are a history node's, as whole plugs: they don't follow the selected object.
 QStringList selected_input_plugs();
 void clear_channel_selection();

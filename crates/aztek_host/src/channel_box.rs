@@ -256,6 +256,41 @@ fn selected(s: &mut Session, path: &str, which: &str) -> Vec<String> {
     out
 }
 
+/// The curves driving the channels picked in the main Channel Box, for the time slider's Channel Box tick mode.
+pub(crate) fn selected_curve_names(s: &mut Session) -> Vec<String> {
+    let Some(path) = box_path(MAIN) else { return Vec::new() };
+    let sec = sections(s, &path);
+    let picks = PICKS.with(|p| p.borrow().clone());
+    let Some(lead) = sec.lead else { return Vec::new() };
+    let lead_path = s.graph.path(lead);
+    let from_plugs: Vec<String> = picks.plugs.iter().filter_map(|p| p.rsplit_once('.').map(|x| x.1.to_string())).collect();
+    let mut plugs: Vec<String> = Vec::new();
+    let shape_paths: Vec<String> = sec.shapes.iter().map(|&i| s.graph.path(i)).collect();
+    for a in picks.attrs.iter().filter(|a| !from_plugs.contains(a)) {
+        if has_attr(s, &lead_path, a) {
+            plugs.push(format!("{lead_path}.{a}"));
+        } else if let Some(sh) = shape_paths.iter().find(|sh| has_attr(s, sh, a)) {
+            plugs.push(format!("{sh}.{a}"));
+        }
+    }
+    for p in &picks.plugs {
+        let Some((n, a)) = p.rsplit_once('.') else { continue };
+        if let Ok(Some(id)) = s.graph.find(n) {
+            if sec.inputs.contains(&id) || sec.outputs.contains(&id) {
+                let node = s.graph.path(id);
+                plugs.push(format!("{node}.{a}"));
+            }
+        }
+    }
+    plugs.sort();
+    plugs.dedup();
+    if plugs.is_empty() {
+        return Vec::new();
+    }
+    let r = s.run("keyframe", json!({"args": plugs, "query": true, "name": true})).unwrap_or(json!([]));
+    r.as_array().map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect()).unwrap_or_default()
+}
+
 // A deselection and reselection can both happen before the shell next refreshes.
 pub(crate) fn clear_picks() {
     crate::viewport::set_channel_tool("");

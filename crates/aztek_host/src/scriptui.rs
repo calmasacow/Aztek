@@ -532,7 +532,7 @@ const KINDS: &[(&str, &str)] = &[
     ("intSliderGrp", SLIDER_GRP),
     ("floatSliderGrp", "precision:pre:a showTrailingZeros:tze:b"),
     ("checkBox", "label:l:a value:v:b changeCommand:cc:a onCommand:onc:a offCommand:ofc:a align:al:a editable:ed:b recomputeSize:rs:b"),
-    ("checkBoxGrp", "label:l:a numberOfCheckBoxes:ncb:a label1:l1:a label2:l2:a label3:l3:a label4:l4:a labelArray2:la2:a2 labelArray3:la3:a3 labelArray4:la4:a4 value1:v1:b value2:v2:b value3:v3:b value4:v4:b valueArray2:va2:a2 valueArray3:va3:a3 valueArray4:va4:a4 changeCommand:cc:a changeCommand1:cc1:a changeCommand2:cc2:a changeCommand3:cc3:a changeCommand4:cc4:a onCommand:onc:a onCommand1:on1:a onCommand2:on2:a onCommand3:on3:a onCommand4:on4:a offCommand:ofc:a offCommand1:of1:a offCommand2:of2:a offCommand3:of3:a offCommand4:of4:a enable1:en1:b enable2:en2:b enable3:en3:b enable4:en4:b editable:ed:b vertical:vr:b"),
+    ("checkBoxGrp", "label:l:a numberOfCheckBoxes:ncb:a label1:l1:a label2:l2:a label3:l3:a label4:l4:a label5:l5:a labelArray2:la2:a2 labelArray3:la3:a3 labelArray4:la4:a4 labelArray5:la5:a5 value1:v1:b value2:v2:b value3:v3:b value4:v4:b value5:v5:b valueArray2:va2:a2 valueArray3:va3:a3 valueArray4:va4:a4 valueArray5:va5:a5 changeCommand:cc:a changeCommand1:cc1:a changeCommand2:cc2:a changeCommand3:cc3:a changeCommand4:cc4:a changeCommand5:cc5:a onCommand:onc:a onCommand1:on1:a onCommand2:on2:a onCommand3:on3:a onCommand4:on4:a onCommand5:on5:a offCommand:ofc:a offCommand1:of1:a offCommand2:of2:a offCommand3:of3:a offCommand4:of4:a offCommand5:of5:a enable1:en1:b enable2:en2:b enable3:en3:b enable4:en4:b enable5:en5:b editable:ed:b vertical:vr:b"),
     ("radioButton", "label:l:a select:sl:b collection:cl:a changeCommand:cc:a onCommand:onc:a offCommand:ofc:a align:al:a editable:ed:b data:da:a recomputeSize:rs:b"),
     ("radioButtonGrp", "annotation1:an1:a annotation2:an2:a annotation3:an3:a annotation4:an4:a labelAnnotation:la:a label:l:a numberOfRadioButtons:nrb:a label1:l1:a label2:l2:a label3:l3:a label4:l4:a labelArray2:la2:a2 labelArray3:la3:a3 labelArray4:la4:a4 select:sl:a enable1:en1:b enable2:en2:b enable3:en3:b enable4:en4:b shareCollection:scl:a changeCommand:cc:a changeCommand1:cc1:a changeCommand2:cc2:a changeCommand3:cc3:a changeCommand4:cc4:a onCommand:onc:a onCommand1:on1:a onCommand2:on2:a onCommand3:on3:a onCommand4:on4:a offCommand:ofc:a offCommand1:of1:a offCommand2:of2:a offCommand3:of3:a offCommand4:of4:a enable1:en1:b enable2:en2:b enable3:en3:b enable4:en4:b data1:da1:a data2:da2:a data3:da3:a data4:da4:a editable:ed:b vertical:vr:b"),
     ("optionMenu", "label:l:a value:v:a select:sl:a numberOfItems:ni:b itemListLong:ill:b itemListShort:ils:b changeCommand:cc:a alwaysCallChangeCommand:acc:b deleteAllItems:dai:b beforeShowPopup:bsp:a postMenuCommand:pmc:a postMenuCommandOnce:pmo:b maxVisibleItems:mvi:a"),
@@ -1065,14 +1065,15 @@ fn apply_one(m: &mut Model, id: Id, kind: &str, key: &str, raw: &Value, changed:
             }
         }
         (_, "value1" | "value2" | "value3" | "value4") if kind.ends_with("FieldGrp") => set(m, id, key, numeric(kind, raw), changed),
+        ("checkBoxGrp", "value5") => set(m, id, key, json!(truth(raw)), changed),
         (_, "precision" | "numberOfFields" | "numberOfCheckBoxes" | "numberOfRadioButtons" | "numberOfColumns" | "numberOfRows" | "numberOfDivisions") => set(m, id, key, json!(number(raw) as i64), changed),
-        ("checkBoxGrp", "valueArray2" | "valueArray3" | "valueArray4") => {
-            for (i, v) in vals.iter().take(4).enumerate() {
+        ("checkBoxGrp", "valueArray2" | "valueArray3" | "valueArray4" | "valueArray5") => {
+            for (i, v) in vals.iter().enumerate() {
                 set(m, id, &format!("value{}", i + 1), json!(truth(v)), changed);
             }
         }
-        ("checkBoxGrp" | "radioButtonGrp", "labelArray2" | "labelArray3" | "labelArray4") => {
-            for (i, v) in vals.iter().take(4).enumerate() {
+        ("checkBoxGrp" | "radioButtonGrp", "labelArray2" | "labelArray3" | "labelArray4" | "labelArray5") => {
+            for (i, v) in vals.iter().enumerate() {
                 set(m, id, &format!("label{}", i + 1), json!(text(v)), changed);
             }
         }
@@ -2025,7 +2026,7 @@ fn default_value(c: &Control, key: &str) -> Value {
         ("progressBar", "maxValue") => json!(100),
         ("progressBar", "minValue" | "progress" | "step") => json!(0),
         ("checkBox" | "symbolCheckBox" | "iconTextCheckBox", "value") => json!(false),
-        ("checkBoxGrp", "value1" | "value2" | "value3" | "value4") => json!(false),
+        ("checkBoxGrp", "value1" | "value2" | "value3" | "value4" | "value5") => json!(false),
         ("radioButton" | "iconTextRadioButton", "select") => json!(false),
         ("radioButtonGrp" | "optionMenu" | "optionMenuGrp", "select") => json!(0),
         ("formLayout", "numberOfDivisions") => json!(100),
@@ -3549,20 +3550,34 @@ fn time_control(s: &mut Session, a: &Args, scene: &aztek_ops::RunFn<Session>) ->
     Ok(json!(path))
 }
 
-/// timeControl -q -animCurveNames: the curves whose keys the slider shows, from its main list connection, or the
-/// selection; none when -showKeys is none.
+/// timeControl -q -animCurveNames: the curves whose keys the slider shows: the main list connection's or the active
+/// selection's in active mode, the main Channel Box's picked channels in Channel Box mode, and none when -showKeys is
+/// none.
 fn time_control_curves(s: &mut Session, id: Id, scene: &aztek_ops::RunFn<Session>) -> CmdResult {
     let shown = scene(s, &Args { positional: Vec::new(), flags: [("query".to_string(), json!(true)), ("queried".to_string(), json!(["showKeys"]))].into_iter().collect() })?;
-    if shown.as_str() == Some("none") {
+    let mode = shown.as_str().unwrap_or("active");
+    if mode == "none" {
         return Ok(json!([]));
+    }
+    if mode == "mainChannelBox" || mode == "selected" {
+        return Ok(json!(crate::channel_box::selected_curve_names(s)));
     }
     let conn = with_model(|m| m.get(id).and_then(|c| c.props.get("mainListConnection")).map(text)).unwrap_or_default();
     let objects: Vec<String> = if conn.is_empty() { s.graph.selection().iter().map(|&i| s.graph.path(i)).collect() } else { crate::script_objects::connection_objects(&conn).unwrap_or_default() };
     if objects.is_empty() {
         return Ok(json!([]));
     }
-    let r = s.run("keyframe", json!({"args": objects, "query": true, "name": true})).unwrap_or(json!([]));
-    Ok(r)
+    let mut names: Vec<String> = s.run("keyframe", json!({"args": objects, "query": true, "name": true})).ok().and_then(|v| v.as_array().cloned()).map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect()).unwrap_or_default();
+    // The selected animation layer's weight keys show with the active keys.
+    if aztek_scene::anim_time::slider_shows_layer_weight() {
+        for (_, c) in aztek_scene::anim_layers::selected_weight_curves(&s.graph) {
+            let n = s.graph.path(c);
+            if !names.contains(&n) {
+                names.push(n);
+            }
+        }
+    }
+    Ok(json!(names))
 }
 
 fn register_time_control(s: &mut Session) {
@@ -3597,6 +3612,15 @@ fn register_time_control(s: &mut Session) {
 
 pub fn register(s: &mut Session) {
     register_time_control(s);
+    s.register(
+        Cmd::new("aztekSavedPlaybackRange", "The playback range saved with the scene: min, max, animation start and end; empty when the scene has none.", |s, _a| {
+            Ok(match s.saved_playback {
+                Some((min, max, ast, aet)) => json!([min, max, ast, aet]),
+                None => json!([]),
+            })
+        })
+        .undoable(false),
+    );
     s.register(
         Cmd::new(
             "aztekTimeControlState",

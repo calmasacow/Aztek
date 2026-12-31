@@ -320,7 +320,7 @@ pub fn layer_info(g: &mut Graph) -> Value {
             "name": n.name, "base": Some(l) == base, "depth": depth, "parent": layer_parent(g, l).and_then(|p| g.node(p)).map(|p| p.name.clone()),
             "children": layer_children(g, l).len(), "mute": layer_flag(g, l, L_MUTE), "solo": layer_flag(g, l, L_SOLO), "lock": layer_flag(g, l, L_LOCK),
             "ghost": layer_flag(g, l, L_GHOST), "ghostColor": g.stored_value(&PlugRef::new(l, L_GHOST_COLOR as i32)).scalar().unwrap_or(5.0),
-            "override": layer_flag(g, l, L_OVERRIDE), "passthrough": layer_flag(g, l, L_PASSTHROUGH), "selected": layer_flag(g, l, L_SELECTED),
+            "override": layer_flag(g, l, L_OVERRIDE), "passthrough": layer_flag(g, l, L_PASSTHROUGH), "selected": layer_flag(g, l, L_SELECTED), "preferred": layer_flag(g, l, L_PREFERRED),
             "collapse": layer_flag(g, l, L_COLLAPSE), "ram": g.stored_value(&PlugRef::new(l, L_RAM as i32)).scalar().unwrap_or(0.0),
             "sam": g.stored_value(&PlugRef::new(l, L_SAM as i32)).scalar().unwrap_or(1.0), "weight": weight, "weightAnimated": weight_curve.is_some(), "weightKey": weight_key,
             "active": active, "affected": in_layer && !active, "channels": layer_blends(g, l).len(),

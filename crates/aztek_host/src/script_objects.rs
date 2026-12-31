@@ -47,7 +47,7 @@ fn with<R>(f: impl FnOnce(&mut Objects) -> R) -> R {
         let mut o = o.borrow_mut();
         // The lists the reference has from the start.
         if o.connections.is_empty() {
-            for k in ["worldList", "modelList", "keyframeList", "highlightList", "activeList"] {
+            for k in ["worldList", "modelList", "keyframeList", "highlightList", "activeList", "animationList"] {
                 o.connections.insert(k.to_string(), Connection { kind: k.to_string(), ..Default::default() });
             }
         }
@@ -517,12 +517,12 @@ fn objects_of(s: &Session, name: &str, depth: usize) -> Vec<String> {
     let Some((kind, objects, editor)) = with(|o| o.connections.get(name).map(|c| (c.kind.clone(), c.objects.clone(), c.editor.clone()))) else {
         // The lists every scene has.
         return match name {
-            "activeList" | "modelList" => active,
+            "activeList" | "modelList" | "animationList" => active,
             _ => Vec::new(),
         };
     };
     match kind.as_str() {
-        "activeList" | "modelList" => active,
+        "activeList" | "modelList" | "animationList" => active,
         "activeCharacterList" => active_characters(s),
         "activeCacheList" => active_caches(s),
         "editorList" if depth < 8 => {
@@ -663,14 +663,14 @@ fn edit_connection(s: &mut Session, n: &str, a: &Args) -> CmdResult<()> {
 
 /// What a connection lists for the editors reading it: None for one that means the whole scene.
 pub fn connection_objects(name: &str) -> Option<Vec<String>> {
-    with(|o| o.connections.get(name).filter(|c| !matches!(c.kind.as_str(), "worldList" | "activeList" | "modelList")).map(|c| c.objects.clone()))
+    with(|o| o.connections.get(name).filter(|c| !matches!(c.kind.as_str(), "worldList" | "activeList" | "modelList" | "animationList")).map(|c| c.objects.clone()))
 }
 
 /// Whether a selection connection has this name, and what it holds: None for one that follows the selection.
 pub fn connection_members(name: &str) -> Option<Option<Vec<String>>> {
     with(|o| {
         o.connections.get(name).map(|c| {
-            if matches!(c.kind.as_str(), "activeList" | "modelList") || (c.kind != "worldList" && c.objects.is_empty() && c.kind.is_empty()) {
+            if matches!(c.kind.as_str(), "activeList" | "modelList" | "animationList") || (c.kind != "worldList" && c.objects.is_empty() && c.kind.is_empty()) {
                 None
             } else {
                 Some(c.objects.clone())

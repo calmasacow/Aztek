@@ -10,12 +10,12 @@ def check_ticks():
     try:
         slider = next(w for w in QApplication.allWidgets() if w.objectName() == "timeSlider")
         image = slider.grab().toImage()
-        # A key at the playhead and a key away from it should both be narrow.
-        for frame, color in ((3, "#cc2828"), (6, "#cc2828"), (8, "#3cbe50")):
-            x = round(8 + (frame - 1) * (image.width() - 16) / 10)
-            ticks = sum(image.pixelColor(i, image.height() - 6).name() == color
-                        for i in range(x - 10, x + 10))
-            assert 1 <= ticks <= 3, (frame, ticks)
+        # Keys are always red and breakdowns light green, and their ticks span the whole ruler height.
+        for frame, color in ((3, "#cc2828"), (6, "#cc2828"), (8, "#aac67a")):
+            x = round((frame - 1) / 10.0 * image.width())
+            for y in (1, image.height() // 2, image.height() - 2):
+                ticks = sum(image.pixelColor(i, y).name() == color for i in range(x - 6, x + 7))
+                assert 1 <= ticks <= 3, (frame, y, ticks)
         # The opaque bookmark band should stop at the playhead and resume after it.
         mid = image.width() // 2
         assert image.pixelColor(mid - 10, 2).name() == "#ff00ff"

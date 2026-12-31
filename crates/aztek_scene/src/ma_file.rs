@@ -4341,6 +4341,8 @@ fn playback_from_script(s: &mut Session, script: &MaNode, mode: &str) {
     }
     if !call.is_empty() {
         let _ = s.run("playbackOptions", Value::Object(call));
+        let r = crate::anim::range();
+        s.saved_playback = Some((r.min, r.max, r.anim_start, r.anim_end));
     }
 }
 
@@ -6908,6 +6910,8 @@ fn binary_bytes(s: &mut Session, path: &str, only: Option<&[NodeId]>) -> (Vec<u8
 /// Saves under path and makes it the scene's name.
 pub fn save_scene(s: &mut Session, path: &str, format: Format) -> Result<Vec<String>, String> {
     let w = write_file(s, path, format, None)?;
+    let r = crate::anim::range();
+    s.saved_playback = Some((r.min, r.max, r.anim_start, r.anim_end));
     s.scene_path = Some(path.to_string());
     s.scene_type = Some(format);
     s.mark_saved();

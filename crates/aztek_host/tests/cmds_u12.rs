@@ -398,6 +398,41 @@ fn time_control_flags() {
 }
 
 #[test]
+fn time_slider_ticks_and_menu_follow_show_keys_mode() {
+    let mut c = Core::new();
+    ok(&mut c, "polyCube -n box; setKeyframe -t 20.5 -v 0 -at box.tx; setKeyframe -t 90.5 -v 2 -at box.tx; setKeyframe -t 80.5 -v 1 -at box.ty; select -r box;");
+    ok(&mut c, "timeControl -e -showKeys active;");
+    assert_eq!(ok(&mut c, "timeControl -q -showKeys;"), json!("active"));
+    let names = ok(&mut c, "timeControl -q -animCurveNames;");
+    let names: Vec<&str> = names.as_array().unwrap().iter().filter_map(Value::as_str).collect();
+    assert!(names.contains(&"box_translateX") && names.contains(&"box_translateY"), "{names:?}");
+    // None hides all ticks and every key procedure is a safe no-op.
+    ok(&mut c, "timeControl -e -showKeys none;");
+    assert_eq!(ok(&mut c, "timeControl -q -animCurveNames;"), json!([]));
+    ok(&mut c, "timeControl -e -rangeArray 20 100; source \"TimeSliderMenu\"; timeSliderCutKey; timeSliderClearKey; timeSliderSnapKey; timeSliderEditKeys addInbetween;");
+    assert_eq!(nums(&ok(&mut c, "keyframe -q -tc box.tx;")), vec![20.5, 90.5]);
+    assert_eq!(nums(&ok(&mut c, "keyframe -q -tc box.ty;")), vec![80.5]);
+    // Channel Box mode stores its reference name and targets only the picked channel's curve.
+    ok(&mut c, "timeControl -e -showKeys mainChannelBox;");
+    assert_eq!(ok(&mut c, "timeControl -q -showKeys;"), json!("mainChannelBox"));
+    ok(&mut c, "channelBox -e -select box.ty mainChannelBox;");
+    assert_eq!(ok(&mut c, "timeControl -q -animCurveNames;"), json!(["box_translateY"]));
+    ok(&mut c, "currentTime 30; timeSliderSnapKey;");
+    assert_eq!(nums(&ok(&mut c, "keyframe -q -tc box.tx;")), vec![20.5, 90.5]);
+    assert_eq!(nums(&ok(&mut c, "keyframe -q -tc box.ty;")), vec![81.0]);
+    ok(&mut c, "currentTime 30; timeSliderEditKeys addInbetween;");
+    assert_eq!(nums(&ok(&mut c, "keyframe -q -tc box.tx;")), vec![20.5, 90.5]);
+    assert_eq!(nums(&ok(&mut c, "keyframe -q -tc box.ty;")), vec![82.0]);
+    // Paste into the picked Channel Box channel only.
+    ok(&mut c, "timeControl -e -rangeArray 80 90; timeSliderCopyKey; timeControl -e -rangeArray 110 111; timeSliderPasteKey 0;");
+    assert_eq!(nums(&ok(&mut c, "keyframe -q -tc box.tx;")), vec![20.5, 90.5]);
+    assert!(nums(&ok(&mut c, "keyframe -q -tc box.ty;")).iter().any(|t| (t - 112.0).abs() < 1e-6), "{:?}", ok(&mut c, "keyframe -q -tc box.ty;"));
+    // The old "selected" spelling reads back as the Channel Box mode.
+    ok(&mut c, "timeControl -e -showKeys selected;");
+    assert_eq!(ok(&mut c, "timeControl -q -showKeys;"), json!("mainChannelBox"));
+}
+
+#[test]
 fn every_flag_of_the_reference_is_there() {
     let c = Core::new();
     let want: &[(&str, &str)] = &[

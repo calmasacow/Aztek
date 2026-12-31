@@ -77,6 +77,8 @@ pub struct Session {
     pub follicle_paint: crate::hair_paint::FolliclePaint,
     /// The scene's file, what `file -q -sn` returns. None while untitled.
     pub scene_path: Option<String>,
+    /// The playback range saved with the scene: min, max, animation start and end.
+    pub saved_playback: Option<(f64, f64, f64, f64)>,
     /// The undo stack's state when the scene was last saved, opened or made; None until one of those.
     pub saved_state: Option<u64>,
     /// The file type asked for with `file -type`, for the next save.
@@ -122,6 +124,7 @@ impl Session {
             paint3d: Default::default(),
             follicle_paint: Default::default(),
             scene_path: None,
+            saved_playback: None,
             saved_state: None,
             scene_type: None,
             extras: Default::default(),
@@ -272,6 +275,7 @@ impl Session {
             paint3d: Default::default(),
             follicle_paint: Default::default(),
             scene_path: Default::default(),
+            saved_playback: None,
             saved_state: None,
             scene_type: Default::default(),
             extras: Default::default(),

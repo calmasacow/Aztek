@@ -6,6 +6,7 @@
 #include <QJsonObject>
 #include <QJsonArray>
 #include <QMainWindow>
+#include <QMenu>
 #include <QPointer>
 #include <QSet>
 #include <functional>
@@ -16,7 +17,6 @@ class QDockWidget;
 class QKeyEvent;
 class QLabel;
 class QLineEdit;
-class QMenu;
 class QTabWidget;
 class QToolBar;
 class QToolButton;
@@ -31,6 +31,7 @@ class PanelLayout;
 class ScriptEditor;
 class CommandLine;
 class TimeSlider;
+class TimeField;
 class RangeSlider;
 class Hotbox;
 class ViewportWidget;
@@ -57,7 +58,12 @@ QJsonObject tool_options(const QString& tool);
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
+    Q_PROPERTY(QMenu* timeSliderMenu READ timeSliderMenu CONSTANT)
+    Q_PROPERTY(QMenu* rangeSliderMenu READ rangeSliderMenu CONSTANT)
 public:
+    // The right-click menus currently built, null once they are destroyed.
+    QMenu* timeSliderMenu() const { return time_slider_menu_; }
+    QMenu* rangeSliderMenu() const { return range_slider_menu_; }
     /// File > New Scene's options: the units a new scene starts in.
     void new_scene_options();
     /// Adds the reference's shelf files to the shelf bar, skipping the ones already there by name. Returns how many.
@@ -89,8 +95,16 @@ public:
     ViewportWidget* active_view() const;
     // An editor as a floating panel that docks into the main window when dragged onto it (#184).
     Q_INVOKABLE QDockWidget* float_dockable(const QString& id, QWidget* editor, const QString& title);
+    // The Time Slider and Range Slider right-click menus, built separately from popping them up so UI checks can
+    // inspect their items without a menu loop.
+public slots:
+    QMenu* make_time_slider_menu();
+    QMenu* make_range_slider_menu();
+    void apply_time_display(const QString& mode);
+public:
 protected:
     bool eventFilter(QObject* o, QEvent* e) override;
+    void changeEvent(QEvent* e) override;
     // On a panel's title: that panel's Undock Tab and Close Tab, rather than the list of every panel and bar (#184).
     QMenu* createPopupMenu() override;
     void closeEvent(QCloseEvent* e) override;
@@ -258,6 +272,9 @@ private:
     QMenu* lighting_shading_menu();
     void show_set_driven_key();
     void time_slider_menu(QPoint global);
+    void range_slider_menu(QPoint global);
+    void set_playback_speed(const QString& mode);
+    void set_loop_mode(const QString& mode);
     // Time Slider bookmarks: the Create Bookmark window (quick: unnamed, a random colour, at once), the Bookmark
     // Manager, and framing one (0 the one at the current frame, -1 the one before, 1 the one after).
     void create_bookmark(bool quick);
@@ -267,6 +284,10 @@ private:
     void toggle_play(int dir);
     void stop_play();
     void sync_time_range();
+    // The Range Slider's Character Set and Anim Layer selectors, backed by currentCharacters and the animation
+    // layers. Choosing one writes the same state the editors and commands read.
+    void sync_slider_selectors();
+    void apply_selector_fonts();
 
     PanelLayout* panels_ = nullptr;
     ScriptEditor* script_editor_ = nullptr;
@@ -282,7 +303,11 @@ private:
     CommandLine* command_line_ = nullptr;
     TimeSlider* time_slider_ = nullptr;
     RangeSlider* range_slider_ = nullptr;
-    QSpinBox *anim_start_ = nullptr, *play_start_ = nullptr, *play_end_ = nullptr, *anim_end_ = nullptr, *current_frame_ = nullptr;
+    TimeField *anim_start_ = nullptr, *anim_end_ = nullptr, *current_frame_ = nullptr;
+    QComboBox* character_set_box_ = nullptr;
+    QComboBox* anim_layer_box_ = nullptr;
+    // Host-synced playback range backing values, edited on the Range Slider bar rather than extra fields.
+    double play_min_ = 1, play_max_ = 120;
     QTimer* play_timer_ = nullptr;
     int play_dir_ = 1;
     // The play buttons: the one playing shows pause and stays down (#146).
@@ -292,6 +317,7 @@ private:
     QLabel* help_line_ = nullptr;
     ToolSettings* tool_settings_ = nullptr;
     QDockWidget* tool_dock_ = nullptr;
+    QDockWidget* toolbox_dock_ = nullptr;
     QString menu_set_ = "Modeling";
     QToolButton* menu_set_button_ = nullptr;
     QList<QMenu*> set_menus_;
@@ -345,11 +371,14 @@ private:
     bool play_every_frame_ = false;
     double play_speed_ = 1.0;
     QString loop_mode_ = "Continuous";
+    QString time_display_ = "frame";
     qint64 play_started_ms_ = 0;
     double play_started_frame_ = 1;
     QComboBox* fps_box_ = nullptr;
     QComboBox* speed_box_ = nullptr;
-    double last_full_min_ = 0, last_full_max_ = 0;
+    QComboBox* loop_box_ = nullptr;
+    QPointer<QMenu> time_slider_menu_;
+    QPointer<QMenu> range_slider_menu_;
     QAction* history_button_ = nullptr;
     QDockWidget* outliner_dock_ = nullptr;
     QDockWidget* channel_dock_ = nullptr;

@@ -8,7 +8,9 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QPixmap>
+#include <QRectF>
 #include <QPointer>
+#include <QSpinBox>
 #include <QWidget>
 #include <QWidgetAction>
 #include <functional>
@@ -16,7 +18,6 @@
 class QToolButton;
 class QLabel;
 class QDoubleSpinBox;
-class QSpinBox;
 
 class QPixmap;
 
@@ -27,6 +28,9 @@ QPixmap splash_pixmap();
 void show_about(QWidget* parent);
 // Help > Thanks: the GitHub names the welcome screen thanks, as links. In welcome.cpp.
 void show_thanks(QWidget* parent);
+// Key > Create Character Set's option box, also used from the Relationship Editor and Trax Editor. Its settings live
+// in the same optionVars the reference scripts use.
+void show_create_character_set_options(QWidget* parent);
 // Windows > Relationship Editors, opened on one kind: displayLayers, sets, deformerSets, shadingGroups, characters,
 // lightCentric or objectCentric.
 void show_relationship_editor(QWidget* parent, const QString& kind);
@@ -71,22 +75,65 @@ private:
     std::function<void()> run_, options_;
 };
 
+// A frame field that can show timecode (HH:MM:SS:FF) when Time Display asks for it, as the reference's fields do.
+class TimeField : public QSpinBox {
+    Q_OBJECT
+public:
+    explicit TimeField(QWidget* parent = nullptr);
+    void set_timecode(bool on, double fps = 24);
+    bool timecode() const { return timecode_; }
+    void set_base_width(int w);
+protected:
+    QString textFromValue(int value) const override;
+    int valueFromText(const QString& text) const override;
+    QValidator::State validate(QString& input, int& pos) const override;
+    void changeEvent(QEvent* e) override;
+private:
+    void resize_for_mode();
+    int base_width_ = 60;
+    bool timecode_ = false;
+    double fps_ = 24;
+};
+
 class TimeSlider : public QWidget {
     Q_OBJECT
 public:
     explicit TimeSlider(QWidget* parent = nullptr);
     double time() const { return time_; }
-    void set_time(double t);
+    void set_time(double t, bool clamp_to_view = true);
     void set_range(double a, double b);
     double start() const { return start_; }
     double end() const { return end_; }
+    // The visible span can be zoomed or panned away from the playback range; double-click or Frame Playback Range
+    // puts it back.
+    double view_start() const { return view_start_; }
+    double view_end() const { return view_end_; }
+    bool zoomed() const { return zoomed_; }
+    Q_INVOKABLE double viewStart() const { return view_start_; }
+    Q_INVOKABLE double viewEnd() const { return view_end_; }
+    void reset_view();
     void set_keys(const QVector<double>& k);
     void set_breakdowns(const QVector<double>& k);
     const QVector<double>& keys() const { return keys_; }
     bool has_range() const { return range_a_ != range_b_ || selecting_; }
+    bool has_selection() const { return range_a_ != range_b_; }
+    Q_INVOKABLE bool hasSelection() const { return has_selection(); }
+    std::pair<double, double> selection_bounds() const;
+    Q_INVOKABLE double selectionStart() const { return selection_bounds().first; }
+    Q_INVOKABLE double selectionEnd() const { return selection_bounds().second; }
+    Q_INVOKABLE QString selectionLabel() const;
+    void clear_selection();
     void set_tick_width(int w) { tick_width_ = w; update(); }
     void set_ticks_shown(bool on) { ticks_shown_ = on; update(); }
+    void set_timecode(bool on, double fps = 24) { timecode_ = on; fps_ = qMax(1.0, fps); update(); }
+    Q_INVOKABLE bool timecode() const { return timecode_; }
+    double fps() const { return fps_; }
+    void set_show_keys(const QString& mode);
+    QString show_keys() const { return show_keys_; }
     QString range_text() const;
+    Q_INVOKABLE QString rangeText() const { return range_text(); }
+    Q_INVOKABLE void cancelDrag() { cancel_drag(); }
+    void refresh_keys();
     // Time Slider bookmarks: node, name, first and last frame, colour.
     struct Bookmark {
         QString node, name;
@@ -113,18 +160,34 @@ protected:
     void mousePressEvent(QMouseEvent*) override;
     void mouseMoveEvent(QMouseEvent*) override;
     void mouseReleaseEvent(QMouseEvent*) override;
+    void mouseDoubleClickEvent(QMouseEvent*) override;
+    void wheelEvent(QWheelEvent*) override;
 private:
     double frame_at(int x) const;
+    double x_of(double frame) const;
     int tick_width_ = 2;
     bool ticks_shown_ = true;
     double time_ = 1, start_ = 1, end_ = 120;
+    double view_start_ = 1, view_end_ = 120;
+    bool zoomed_ = false;
+    bool timecode_ = false;
+    double fps_ = 24;
+    QString show_keys_ = "active";
     QVector<double> keys_;
     QVector<double> breakdowns_;
-    // Shift-drag selects a range (drawn red); a drag in it moves its keys.
+    // A selected time range: [min(range_a_, range_b_), max(range_a_, range_b_)) in frames, with translucent blue fill.
     double range_a_ = 0, range_b_ = 0;
     bool selecting_ = false;
-    bool moving_ = false;
-    double move_from_ = 0, move_by_ = 0;
+    enum class Drag { None, Select, Move, ScaleLeft, ScaleRight };
+    Drag drag_ = Drag::None;
+    double press_frame_ = 0, drag_grab_ = 0;
+    double orig_lo_ = 0, orig_hi_ = 0, drag_lo_ = 0, drag_hi_ = 0, drag_delta_ = 0;
+    bool preview_applied_ = false;
+    int hover_part_ = 0;
+    // Middle-drag pans the visible span.
+    bool panning_ = false;
+    int pan_press_x_ = 0;
+    double pan_from_ = 0, pan_start_ = 0, pan_end_ = 0;
     QVector<Bookmark> bookmarks_;
     // Ctrl-drag of a bookmark: which, which part (0 middle, 1 start edge, 2 stop edge), by how much.
     int bm_drag_ = -1, bm_part_ = 0;
@@ -135,7 +198,14 @@ private:
     QString waveform_ = "top", path_ = "timeControl1";
     int tick_span_ = 1;
     bool global_time_ = true, snap_ = true, enabled_ = true;
+    void cancel_drag();
     void fire(const char* flag);
+    int hit_part(double x) const;
+    double snapped_frame(int x) const;
+    void notify_selection_range();
+    bool run_preview(const QString& name, const QJsonObject& call);
+    void rollback_preview();
+    QJsonObject key_call(const char* cmd, double lo, double hi);
 protected:
     bool event(QEvent* e) override;
 };
@@ -168,28 +238,41 @@ private:
 // zero, up from the bottom), bottom (those below, down from the top) or both (round the middle).
 void draw_waveform(QPainter& p, const QJsonArray& peaks, const QRectF& band, const QString& part, const QColor& c);
 
+class RangeEditor;
+
 // The bar under the time slider: the playback range inside the animation range, dragged by its ends or middle.
 class RangeSlider : public QWidget {
     Q_OBJECT
 public:
     explicit RangeSlider(QWidget* parent = nullptr);
     void set(double ast, double min, double max, double aet);
+    void set_timecode(bool on, double fps = 24);
+    Q_INVOKABLE bool timecode() const { return timecode_; }
 signals:
     void rangeChanged(double min, double max);
-    // Double-click: the playback range to the whole animation range and back.
-    void toggleFullRange();
+    void contextMenuAt(QPoint global);
 protected:
     void paintEvent(QPaintEvent*) override;
     void mousePressEvent(QMouseEvent*) override;
     void mouseMoveEvent(QMouseEvent*) override;
     void mouseReleaseEvent(QMouseEvent*) override;
-    void mouseDoubleClickEvent(QMouseEvent*) override { emit toggleFullRange(); }
+    void mouseDoubleClickEvent(QMouseEvent*) override;
+    bool eventFilter(QObject* o, QEvent* e) override;
 private:
+    QRectF label_rect(bool start) const;
+    void open_editor(bool start);
+    void commit_editor();
+    void cancel_editor();
     double frame_at(double x) const;
     double x_of(double f) const;
+    int grab_at_x(double x) const;
     double ast_ = 1, min_ = 1, max_ = 120, aet_ = 200;
     int grab_ = -1;
     double grab_at_ = 0, grab_min_ = 0, grab_max_ = 0;
+    bool timecode_ = false;
+    double fps_ = 24;
+    RangeEditor* editor_ = nullptr;
+    bool editing_ = false, editing_start_ = false;
 };
 
 class CommandLine : public QWidget {

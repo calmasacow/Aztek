@@ -18,9 +18,10 @@ fn clear(c: &mut Core, names: &[&str]) {
 const CHAR_VARS: &[&str] = &[
     "createCharacterName", "createCharacterHierarchy", "createCharacterAttributes", "createCharacterExcludeTranslate",
     "createCharacterExcludeRotate", "createCharacterExcludeScale", "createCharacterExcludeVisibility",
+    "createCharacterExcludeDynamic",
     "createSubCharacterName", "createSubCharacterAttributes", "createSubCharacterExcludeTranslate",
     "createSubCharacterExcludeRotate", "createSubCharacterExcludeScale", "createSubCharacterExcludeVisibility",
-    "createPoseName",
+    "createSubCharacterExcludeDynamic", "createPoseName",
 ];
 
 #[test]
@@ -181,4 +182,56 @@ fn set_timecode_box() {
     assert_eq!(ok(&mut c, "timeCode -q -psm;"), json!(0.0));
     ok(&mut c, "timeCode -e -psh 7; updateTimecodeData;");
     assert_eq!(ok(&mut c, "intFieldGrp -q -v1 setTimecodeProduction;"), json!(7));
+}
+
+#[test]
+fn character_set_exclusions_dynamic_channels_and_current_selection() {
+    let mut c = Core::new();
+    clear(&mut c, CHAR_VARS);
+    ok(&mut c, "polyCube -n heroBox; addAttr -ln custom -at double -k 1 heroBox;");
+    // Dynamic channels go in by default and are left out with -excludeDynamic.
+    let all = ok(&mut c, "character -n allHero heroBox;");
+    assert_eq!(all, json!("allHero"));
+    let members = ok(&mut c, "character -q allHero;");
+    assert!(members.as_array().unwrap().iter().any(|v| v.as_str().unwrap().contains("custom")), "{members}");
+    ok(&mut c, "polyCube -n dynBox; addAttr -ln custom -at double -k 1 dynBox;");
+    ok(&mut c, "character -n noDyn -excludeDynamic dynBox;");
+    let no_dyn = ok(&mut c, "character -q noDyn;");
+    assert_eq!(no_dyn.as_array().unwrap().len(), members.as_array().unwrap().len() - 1, "{no_dyn}");
+    assert!(!no_dyn.as_array().unwrap().iter().any(|v| v.as_str().unwrap().contains("custom")), "{no_dyn}");
+    // All but one kind of channel: only the dynamic channel remains.
+    ok(&mut c, "polyCube -n onlyBox; addAttr -ln custom -at double -k 1 onlyBox;");
+    ok(&mut c, "character -n onlyDyn -excludeTranslate -excludeRotate -excludeScale -excludeVisibility onlyBox;");
+    assert_eq!(ok(&mut c, "character -q onlyDyn;"), json!(["onlyBox.custom"]));
+    // Add and remove single channels, and the current character list.
+    ok(&mut c, "polyCube -n editBox; addAttr -ln custom -at double -k 1 editBox; character -em -n editSet;");
+    ok(&mut c, "character -add editSet editBox.tx editBox.custom;");
+    assert_eq!(ok(&mut c, "character -q editSet;"), json!(["editBox.translateX", "editBox.custom"]));
+    ok(&mut c, "character -remove editSet editBox.custom;");
+    assert_eq!(ok(&mut c, "character -q editSet;"), json!(["editBox.translateX"]));
+    assert_eq!(ok(&mut c, "character -isMember editSet editBox.tx;"), json!(true));
+    assert_eq!(ok(&mut c, "character -isMember editSet editBox.ty;"), json!(false));
+    ok(&mut c, "currentCharacters editSet;");
+    assert_eq!(ok(&mut c, "currentCharacters -q;"), json!(["editSet"]));
+    ok(&mut c, "currentCharacters -clear;");
+    assert_eq!(ok(&mut c, "currentCharacters -q;"), json!([]));
+
+    // Create Character Set Options: All keyable except with Dynamic checked leaves the custom channel out.
+    ok(&mut c, "polyCube -n dynamicBox; addAttr -ln custom -at double -k 1 dynamicBox;");
+    ok(&mut c, "performCreateCharacter 1;");
+    ok(&mut c, "textFieldGrp -e -tx dynamicRig createCharacterNameField; radioButtonGrp -e -sl 1 createCharacterHierarchyGrp; radioButtonGrp -e -sl 3 createCharacterAttributesGrp; updateCharWidgetsCB;");
+    assert_eq!(ok(&mut c, "checkBoxGrp -q -en createCharacterExclude;"), json!(true));
+    ok(&mut c, "checkBoxGrp -e -v1 0 -v2 0 -v3 0 -v4 0 -v5 1 createCharacterExclude; select -r dynamicBox; createCharacterCallback createCharacterOptionsLayout 1;");
+    assert_eq!(ok(&mut c, "currentCharacters -q;"), json!(["dynamicRig"]));
+    let rig = ok(&mut c, "character -q dynamicRig;");
+    assert!(rig.as_array().unwrap().iter().any(|v| v.as_str().unwrap().contains("translate")), "{rig}");
+    assert!(!rig.as_array().unwrap().iter().any(|v| v.as_str().unwrap().contains("custom")), "{rig}");
+
+    // Key > Add/Remove from Character Set through the selected Channel Box channels.
+    ok(&mut c, r#"setCurrentCharacters {"editSet"}; select -r editBox; channelBox -e -select editBox.ry mainChannelBox; doEditCharacterArgList("1", {"Add"});"#);
+    assert_eq!(ok(&mut c, "character -isMember editSet editBox.ry;"), json!(true));
+    // Remove takes the picked channel out; the interactive script asks first, so the command itself is checked here.
+    ok(&mut c, "character -remove editSet editBox.ry;");
+    assert_eq!(ok(&mut c, "character -isMember editSet editBox.ry;"), json!(false));
+    clear(&mut c, CHAR_VARS);
 }

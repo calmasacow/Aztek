@@ -10,7 +10,8 @@ proc performCreateSubcharacter_options(int $force)
         -iv createSubCharacterExcludeTranslate 0
         -iv createSubCharacterExcludeRotate 0
         -iv createSubCharacterExcludeScale 0
-        -iv createSubCharacterExcludeVisibility 1;
+        -iv createSubCharacterExcludeVisibility 1
+        -iv createSubCharacterExcludeDynamic 0;
 }
 
 proc string performCreateSubcharacter_command()
@@ -26,6 +27,8 @@ proc string performCreateSubcharacter_command()
             $cmd += " -excludeScale";
         if (`optionVar -query createSubCharacterExcludeVisibility`)
             $cmd += " -excludeVisibility";
+        if (`optionVar -query createSubCharacterExcludeDynamic`)
+            $cmd += " -excludeDynamic";
     }
     return $cmd;
 }
@@ -59,6 +62,7 @@ global proc createSubCharacterSetup(string $parent, int $forceFactorySettings)
         -value2 `optionVar -query createSubCharacterExcludeRotate`
         -value3 `optionVar -query createSubCharacterExcludeScale`
         -value4 `optionVar -query createSubCharacterExcludeVisibility`
+        -value5 `optionVar -query createSubCharacterExcludeDynamic`
         createSubCharacterExclude;
     updateSubCharWidgetsCB();
 }
@@ -72,6 +76,7 @@ global proc createSubCharacterCallback(string $parent, int $doIt)
     optionVar -intValue createSubCharacterExcludeRotate `checkBoxGrp -query -value2 createSubCharacterExclude`;
     optionVar -intValue createSubCharacterExcludeScale `checkBoxGrp -query -value3 createSubCharacterExclude`;
     optionVar -intValue createSubCharacterExcludeVisibility `checkBoxGrp -query -value4 createSubCharacterExclude`;
+    optionVar -intValue createSubCharacterExcludeDynamic `checkBoxGrp -query -value5 createSubCharacterExclude`;
     if ($doIt) {
         performCreateSubcharacter 0;
         addToRecentCommandQueue "performCreateSubcharacter 0" "Create Subcharacter Set";
@@ -90,7 +95,7 @@ global proc createSubCharacterOptions()
     radioButtonGrp -label "Attributes:" -numberOfRadioButtons 3
         -labelArray3 "All keyable" "From Channel Box" "All keyable except"
         -changeCommand "updateSubCharWidgetsCB" createSubCharacterAttributesGrp;
-    checkBoxGrp -label "" -numberOfCheckBoxes 4 -labelArray4 "Translate" "Rotate" "Scale" "Visibility" createSubCharacterExclude;
+    checkBoxGrp -label "" -numberOfCheckBoxes 5 -labelArray5 "Translate" "Rotate" "Scale" "Visibility" "Dynamic" createSubCharacterExclude;
     if ($useTemplate)
         setUITemplate -popTemplate;
 

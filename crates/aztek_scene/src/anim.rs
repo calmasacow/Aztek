@@ -1170,6 +1170,16 @@ pub(crate) fn targets(s: &Session, a: &aztek_ops::Args, cmd: &str) -> CmdResult<
         names = s.current_characters.iter().map(|&c| g.path(c)).collect();
     }
     for name in names {
+        // `.attr`: the channel on each selected object, as the reference scripts write pasted Channel Box channels.
+        if let Some(attr) = name.strip_prefix('.') {
+            for &id in s.graph.selection() {
+                let path = format!("{}.{}", s.graph.path(id), attr);
+                if let Ok(p) = s.graph.plug(&path) {
+                    out.extend(split(p));
+                }
+            }
+            continue;
+        }
         if name.contains('.') && !name.ends_with(']') {
             out.extend(split(g.plug(&name)?));
             continue;

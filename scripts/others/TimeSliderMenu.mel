@@ -410,6 +410,13 @@ global proc createSoundPopupMenu(string $parent)
 // The playback range the scene was saved with: the playbackOptions call in the scene's configuration script.
 global proc setPlaybackRangeToStartEnd()
 {
+    if (exists("aztekSavedPlaybackRange") == 1) {
+        float $saved[] = `aztekSavedPlaybackRange`;
+        if (size($saved) >= 4) {
+            playbackOptions -min $saved[0] -max $saved[1] -ast $saved[2] -aet $saved[3];
+            return;
+        }
+    }
     string $node = "sceneConfigurationScriptNode";
     if (`objExists animationScriptNode`)
         $node = "animationScriptNode";

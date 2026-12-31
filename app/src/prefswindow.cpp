@@ -16,6 +16,7 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QScrollArea>
+#include <QSignalBlocker>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
@@ -575,16 +576,25 @@ void MainWindow::apply_prefs() {
     };
     bar("statusLine", "uiStatusLine");
     bar("shelf", "uiShelf");
-    bar("toolbox", "uiToolbox");
+    bar("toolboxDock", "uiToolbox");
     bar("TimeSlider", "uiTimeSlider");
     bar("RangeSlider", "uiRangeSlider");
     bar("commandLine", "uiCommandLine");
+    // A step preference is a step size for an enabled tool context; with Step Snap Off it must not arm snapping
+    // behind the user's back (#2184). A non-zero preference wins over the saved context step when snap is on.
+    auto step_for = [&s](const char* kind, const char* name, const char* pref, double fallback) {
+        const bool on = ask(kind, QJsonObject{{"query", true}, {"queried", QJsonArray{"snap"}}, {"args", QJsonArray{name}}}).toBool();
+        if (!on) return 0.0;
+        const double pref_value = s.value(pref, 0.0).toDouble();
+        if (pref_value > 0.0) return pref_value;
+        return ask(kind, QJsonObject{{"query", true}, {"queried", QJsonArray{"snapValue"}}, {"args", QJsonArray{name}}}).toDouble(fallback);
+    };
     for (ViewportWidget* v : panels_->views()) {
         v->set("background", QString::number(s.value("prefs/background", 0.36).toDouble()));
         v->set("manipSize", QString::number(s.value("prefs/manipSize", 1.0).toDouble()));
-        v->set("stepMove", QString::number(s.value("prefs/stepMove", 0.0).toDouble()));
-        v->set("stepRotate", QString::number(s.value("prefs/stepRotate", 0.0).toDouble()));
-        v->set("stepScale", QString::number(s.value("prefs/stepScale", 0.0).toDouble()));
+        v->set("stepMove", QString::number(step_for("manipMoveContext", "Move", "prefs/stepMove", 1.0)));
+        v->set("stepRotate", QString::number(step_for("manipRotateContext", "Rotate", "prefs/stepRotate", 15.0)));
+        v->set("stepScale", QString::number(step_for("manipScaleContext", "Scale", "prefs/stepScale", 1.0)));
         v->set("disp", QString("{\"normalSize\":%1}").arg(s.value("prefs/normalSize", 0.4).toDouble()));
     }
     exec_quiet("displayPref", QJsonObject{{"displayGradient", s.value("prefs/backgroundGradient", false).toBool()}});
@@ -605,11 +615,22 @@ void MainWindow::apply_prefs() {
     int undo_len = s.value("prefs/undoQueue", 0).toInt();
     exec_quiet("undoInfo", QJsonObject{{"limit", undo_len}});
     if (time_slider_) time_slider_->set_tick_width(s.value("prefs/keyTickSize", 2).toInt());
-    time_slider_->set_ticks_shown(s.value("prefs/keyTicks", "Active").toString() != "None");
-    play_every_frame_ = s.value("prefs/playbackSpeed", "Real-time").toString() == "Play every frame";
-    QString sp = s.value("prefs/playbackSpeed", "Real-time").toString();
+    const QString key_ticks = s.value("prefs/keyTicks", "Active").toString();
+    const QString show_keys = key_ticks == "None" ? "none" : key_ticks == "Selected" ? "mainChannelBox" : "active";
+    exec_quiet("timeControl", QJsonObject{{"edit", true}, {"showKeys", show_keys}});
+    if (time_slider_) time_slider_->set_show_keys(show_keys);
+    const QString sp = s.value("prefs/playbackSpeed", "Real-time").toString();
+    play_every_frame_ = sp == "Play every frame";
     play_speed_ = sp == "Half" ? 0.5 : sp == "Twice" ? 2.0 : 1.0;
+    const double host_speed = play_every_frame_ ? 0.0 : 1.0;
+    const double host_max_speed = play_every_frame_ && s.value("prefs/playbackMaxSpeed", 0).toInt() != 0 ? 1.0 : 0.0;
+    exec_quiet("playbackOptions", QJsonObject{{"playbackSpeed", host_speed}, {"maxPlaybackSpeed", host_max_speed}});
     loop_mode_ = s.value("prefs/playbackLoop", "Continuous").toString();
+    if (loop_box_) {
+        const QSignalBlocker block(loop_box_);
+        loop_box_->setCurrentText(loop_mode_);
+    }
+    exec_quiet("playbackOptions", QJsonObject{{"edit", true}, {"loop", loop_mode_.toLower()}});
     // Settings from before autoSave kept them: moved across once.
     if (s.contains("prefs/autosave")) {
         exec_quiet("autoSave", QJsonObject{{"enable", s.value("prefs/autosave").toBool()}, {"interval", s.value("prefs/autosaveMinutes", 10).toDouble() * 60.0}});

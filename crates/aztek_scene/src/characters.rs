@@ -586,7 +586,11 @@ fn named_plugs(s: &Session, names: &[String], a: &Args) -> CmdResult<Vec<PlugRef
     }
     out.retain(|p| {
         let name = g.attr(p).name.clone();
-        !((a.bool("excludeTranslate") && name.starts_with("translate")) || (a.bool("excludeRotate") && name.starts_with("rotate")) || (a.bool("excludeScale") && name.starts_with("scale")) || (a.bool("excludeVisibility") && name == "visibility"))
+        !((a.bool("excludeTranslate") && name.starts_with("translate"))
+            || (a.bool("excludeRotate") && name.starts_with("rotate"))
+            || (a.bool("excludeScale") && name.starts_with("scale"))
+            || (a.bool("excludeVisibility") && name == "visibility")
+            || (a.bool("excludeDynamic") && g.attr(p).has(flags::USER)))
     });
     Ok(out)
 }
@@ -2914,7 +2918,7 @@ pub fn register(c: &mut Commands<Session>) {
         .flag(f("excludeRotate", "er", ArgType::Bool, "Leave out rotate channels."))
         .flag(f("excludeScale", "es", ArgType::Bool, "Leave out scale channels."))
         .flag(f("excludeVisibility", "ev", ArgType::Bool, "Leave out visibility."))
-        .flag(f("excludeDynamic", "ed", ArgType::Bool, "Accepted for existing scripts: objects give their keyable channels."))
+        .flag(f("excludeDynamic", "ed", ArgType::Bool, "Leave out dynamic (user-defined) attributes."))
         .flag(f("include", "in", ArgType::String, "The character to add to; what can't go in is left out with a warning."))
         .flag(f("anyMember", "am", ArgType::String, "Whether any of the items is in this character."))
         .flag(f("flatten", "fl", ArgType::String, "The character whose sub-characters give it their members."))
@@ -2939,7 +2943,8 @@ pub fn register(c: &mut Commands<Session>) {
             "currentCharacters",
             "The characters keys go to when nothing is selected. Names set them, -cl clears them, -q lists them.",
             |s, a| {
-                if a.bool("query") {
+                // With no names and no flags the command queries, as the bundled scripts call it; -clear clears.
+                if a.bool("query") || (!a.has("clear") && a.named().is_empty()) {
                     return Ok(json!(s.current_characters.iter().map(|&c| s.graph.path(c)).collect::<Vec<_>>()));
                 }
                 let mut ids = Vec::new();

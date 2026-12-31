@@ -781,7 +781,7 @@ QMenu* MainWindow::display_menu() {
     };
     ui_item("Status Line", findChild<QToolBar*>("statusLine"));
     ui_item("Shelf", findChild<QToolBar*>("shelf"));
-    ui_item("Tool Box", findChild<QToolBar*>("toolbox"));
+    ui_item("Tool Box", toolbox_dock_);
     ui_item("Time Slider", time_dock_);
     ui_item("Range Slider", range_dock_);
     ui_item("Command Line", findChild<QToolBar*>("commandLine"));
@@ -955,6 +955,7 @@ void MainWindow::show_human_ik() {
 // them (#177).
 void MainWindow::default_dock_layout() {
     addDockWidget(Qt::LeftDockWidgetArea, outliner_dock_);
+    if (toolbox_dock_) splitDockWidget(toolbox_dock_, outliner_dock_, Qt::Horizontal);
     addDockWidget(Qt::LeftDockWidgetArea, tool_dock_);
     tabifyDockWidget(outliner_dock_, tool_dock_);
     addDockWidget(Qt::RightDockWidgetArea, channel_dock_);
@@ -1103,7 +1104,7 @@ void MainWindow::apply_workspace(const QString& name) {
     auto shelf = [this](const QString& n) {
         if (shelf_bar_) shelf_bar_->select_shelf(n);
     };
-    for (const char* id : {"statusLine", "shelf", "toolbox", "TimeSlider", "RangeSlider", "commandLine"}) bar(id, true);
+    for (const char* id : {"statusLine", "shelf", "toolboxDock", "TimeSlider", "RangeSlider", "commandLine"}) bar(id, true);
     panels_->set_layout(0);
     if (name == "General" || name == "Bicrust Fluids") {
         only(true, true, true, false);
@@ -1126,7 +1127,7 @@ void MainWindow::apply_workspace(const QString& name) {
     } else if (name == "Modeling - Expert") {
         // The view alone: no shelf, tool box, time slider or panels.
         only(false, false, false, false);
-        for (const char* id : {"shelf", "toolbox", "TimeSlider", "RangeSlider"}) bar(id, false);
+        for (const char* id : {"shelf", "toolboxDock", "TimeSlider", "RangeSlider"}) bar(id, false);
         set_menus("Modeling");
     } else if (name == "Sculpting" || name == "Pose Sculpting") {
         // The Shape Editor over the Tool Settings on the right.
@@ -1321,7 +1322,7 @@ void MainWindow::toggle_view_flag(const QString& key) {
 void MainWindow::go_to_time(double t) {
     // Playing on, the next tick would put the time back where the clock says it should be.
     if (play_timer_ && play_timer_->isActive()) stop_play();
-    time_slider_->set_time(t);
+    time_slider_->set_time(t, false);
 }
 
 void MainWindow::step_time(int by) {
@@ -1688,7 +1689,7 @@ QList<MarkItem> MainWindow::hotbox_zone(int zone, QPoint origin) {
                                else show_attribute_editor();
                            }}};
         return {{"Help Line", 0, toggle(statusBar())}, {"Status Line", 1, tool_bar("statusLine")}, attributes,
-                {"Tool Box", 3, tool_bar("toolbox")}, {"Time Slider", 4, toggle(time_dock_)},
+                {"Tool Box", 3, toggle(toolbox_dock_)}, {"Time Slider", 4, toggle(time_dock_)},
                 {"Range Slider", 5, toggle(range_dock_)},
                 {"Shelf", 6, tool_bar("shelf")}, {"Command Line", 7, tool_bar("commandLine")}};
     }

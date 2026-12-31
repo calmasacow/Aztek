@@ -5021,7 +5021,7 @@ Arguments: channels or objects (the selection when none); the character when que
 | `excludeRotate` | `er` | Leave out rotate channels. |
 | `excludeScale` | `es` | Leave out scale channels. |
 | `excludeVisibility` | `ev` | Leave out visibility. |
-| `excludeDynamic` | `ed` | Accepted for existing scripts: objects give their keyable channels. |
+| `excludeDynamic` | `ed` | Leave out dynamic (user-defined) attributes. |
 | `include` | `in` | The character to add to; what can't go in is left out with a warning. |
 | `anyMember` | `am` | Whether any of the items is in this character. |
 | `flatten` | `fl` | The character whose sub-characters give it their members. |

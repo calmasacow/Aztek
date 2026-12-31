@@ -13,6 +13,7 @@ proc performCreateCharacter_options(int $force)
         -iv createCharacterExcludeRotate 0
         -iv createCharacterExcludeScale 0
         -iv createCharacterExcludeVisibility 1
+        -iv createCharacterExcludeDynamic 0
         -iv createCharacterRedirect 0
         -iv createCharacterRedirection 0;
 }
@@ -47,6 +48,8 @@ proc string performCreateCharacter_command()
             $cmd += " -excludeScale";
         if (`optionVar -query createCharacterExcludeVisibility`)
             $cmd += " -excludeVisibility";
+        if (`optionVar -query createCharacterExcludeDynamic`)
+            $cmd += " -excludeDynamic";
     }
     return $cmd;
 }
@@ -120,6 +123,7 @@ global proc createCharacterSetup(string $parent, int $forceFactorySettings)
         -value2 `optionVar -query createCharacterExcludeRotate`
         -value3 `optionVar -query createCharacterExcludeScale`
         -value4 `optionVar -query createCharacterExcludeVisibility`
+        -value5 `optionVar -query createCharacterExcludeDynamic`
         createCharacterExclude;
     updateCharWidgetsCB();
 
@@ -149,6 +153,7 @@ global proc createCharacterCallback(string $parent, int $doIt)
     optionVar -intValue createCharacterExcludeRotate `checkBoxGrp -query -value2 createCharacterExclude`;
     optionVar -intValue createCharacterExcludeScale `checkBoxGrp -query -value3 createCharacterExclude`;
     optionVar -intValue createCharacterExcludeVisibility `checkBoxGrp -query -value4 createCharacterExclude`;
+    optionVar -intValue createCharacterExcludeDynamic `checkBoxGrp -query -value5 createCharacterExclude`;
     if (`checkBoxGrp -exists createCharacterRedirectBox`)
         optionVar -intValue createCharacterRedirect `checkBoxGrp -query -value1 createCharacterRedirectBox`;
     createCharacterRedirectionCB();
@@ -171,7 +176,7 @@ global proc createCharacterOptions()
     radioButtonGrp -label "Attributes:" -numberOfRadioButtons 3
         -labelArray3 "All keyable" "From Channel Box" "All keyable except"
         -changeCommand "updateCharWidgetsCB" createCharacterAttributesGrp;
-    checkBoxGrp -label "" -numberOfCheckBoxes 4 -labelArray4 "Translate" "Rotate" "Scale" "Visibility" createCharacterExclude;
+    checkBoxGrp -label "" -numberOfCheckBoxes 5 -labelArray5 "Translate" "Rotate" "Scale" "Visibility" "Dynamic" createCharacterExclude;
     checkBoxGrp -label "" -numberOfCheckBoxes 1 -label1 "Make Redirectable"
         -changeCommand "if (`checkBoxGrp -query -value1 createCharacterRedirectBox`) redirectionEnabledCB(); else redirectionDisabledCB();"
         createCharacterRedirectBox;

@@ -1939,8 +1939,9 @@ void TraxEditor::add_create_actions(QMenu* m) {
     m->addAction("Character Set...", [this] {
         bool ok = false;
         QString n = QInputDialog::getText(this, "Create Character Set", "Name:", QLineEdit::Normal, "character1", &ok);
-        if (!ok || n.isEmpty()) return;
-        exec("character", QJsonObject{{"name", n}});
+        if (!ok || n.trimmed().isEmpty()) return;
+        exec_quiet("optionVar", QJsonObject{{"stringValue", QJsonArray{"createCharacterName", n.trimmed()}}});
+        mel("performCreateCharacter 0;");
         after_edit();
     });
     m->addAction("Quick Select Set...", [this] {

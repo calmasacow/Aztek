@@ -227,6 +227,22 @@ QStringList selected_channels() {
     return g_channel_sel;
 }
 
+QStringList selected_channel_plugs() {
+    QStringList out;
+    for (const QJsonValue& v : state()["selection"].toArray()) {
+        const QString node = v.toString().section('.', 0, 0);
+        if (node.isEmpty()) continue;
+        for (const QString& a : g_channel_sel) {
+            if (!ask("attributeQuery", QJsonObject{{"exists", true}, {"node", node}, {"args", QJsonArray{a}}}).toBool()) continue;
+            const QString p = node + "." + a;
+            if (!out.contains(p)) out << p;
+        }
+    }
+    for (const QString& p : selected_input_plugs())
+        if (!out.contains(p)) out << p;
+    return out;
+}
+
 QStringList selected_input_plugs() {
     QStringList out;
     auto add = [&](const QString& plug) {
@@ -755,6 +771,35 @@ void fill_channels_menu(QMenu* m, bool titled) {
     m->addAction("Remove From Selected Layers", [plugs, selected_layers] {
         for (const QString& l : selected_layers()) exec("animLayer", QJsonObject{{"args", QJsonArray{l}}, {"edit", true}, {"removeAttribute", plugs()}});
     })->setEnabled(any && layers);
+    // Character sets: the picked channels go in or come out of the current set, and another set can be made current.
+    auto current_chars = [] {
+        QStringList out;
+        for (const QJsonValue& v : ask("currentCharacters", QJsonObject{{"query", true}}).toArray()) out << v.toString();
+        return out;
+    };
+    const QStringList chars_now = current_chars();
+    m->addAction("Add to Character Set", [plugs, chars_now] {
+        if (chars_now.isEmpty()) return;
+        for (const QJsonValue& pl : plugs()) exec_quiet("character", QJsonObject{{"args", QJsonArray{pl}}, {"addElement", chars_now[0]}});
+        Host::get()->poke();
+    })->setEnabled(any && !chars_now.isEmpty());
+    m->addAction("Remove from Character Set", [plugs, chars_now] {
+        if (chars_now.isEmpty()) return;
+        for (const QJsonValue& pl : plugs()) exec_quiet("character", QJsonObject{{"args", QJsonArray{pl}}, {"remove", chars_now[0]}});
+        Host::get()->poke();
+    })->setEnabled(any && !chars_now.isEmpty());
+    QMenu* set_char = m->addMenu("Set Current Character Set");
+    QAction* no_char = set_char->addAction("None");
+    no_char->setCheckable(true);
+    no_char->setChecked(chars_now.isEmpty());
+    QObject::connect(no_char, &QAction::triggered, [] { exec("currentCharacters", QJsonObject{{"clear", true}}); });
+    for (const QJsonValue& cv : ask("ls", QJsonObject{{"type", "character"}}).toArray()) {
+        const QString n = cv.toString();
+        QAction* a = set_char->addAction(n);
+        a->setCheckable(true);
+        a->setChecked(chars_now.contains(n));
+        QObject::connect(a, &QAction::triggered, [n] { exec("currentCharacters", QJsonObject{{"args", QJsonArray{n}}}); });
+    }
 }
 
 // Ctrl+right-click: the reference's Edit menu for the node the click was on (the object, a shape or an input): editors,

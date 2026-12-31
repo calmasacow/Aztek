@@ -653,6 +653,54 @@ QPixmap draw(const QString& name, int size) {
         p.drawPolygon(QPolygonF({{9, 8}, {20, 16}, {9, 24}}));
         if (name == "first" || name == "last") p.drawRect(QRectF(21, 8, 3, 16));
         if (name == "prevKey" || name == "nextKey") p.drawPolygon(QPolygonF({{17, 8}, {28, 16}, {17, 24}}));
+    } else if (name == "playbackLoop") {
+        // Two curved arrows: playback loops.
+        pen_color(kInk, 2.0);
+        p.setBrush(Qt::NoBrush);
+        const QRectF loop_rect(6, 8, 20, 16);
+        p.drawArc(loop_rect, 35 * 16, 125 * 16);
+        p.drawArc(loop_rect, 215 * 16, 125 * 16);
+        p.setBrush(kInk);
+        p.setPen(Qt::NoPen);
+        p.drawPolygon(QPolygonF({{23, 5}, {29, 11}, {22, 13}}));
+        p.drawPolygon(QPolygonF({{9, 27}, {3, 21}, {10, 19}}));
+    } else if (name == "speaker") {
+        pen_color(kInk, 1.6);
+        p.setBrush(kInk);
+        p.setPen(Qt::NoPen);
+        p.drawPolygon(QPolygonF({{3, 12}, {8, 12}, {14, 7}, {14, 25}, {8, 20}, {3, 20}}));
+        p.setBrush(Qt::NoBrush);
+        pen_color(kInk, 1.8);
+        p.drawArc(QRectF(16, 11, 7, 10), -55 * 16, 110 * 16);
+        p.drawArc(QRectF(20, 8, 8, 16), -55 * 16, 110 * 16);
+    } else if (name == "clock") {
+        pen_color(kInk, 1.8);
+        p.setBrush(Qt::NoBrush);
+        p.drawEllipse(QPointF(15, 16), 10, 10);
+        p.drawLine(QPointF(15, 10), QPointF(15, 16));
+        p.drawLine(QPointF(15, 16), QPointF(20, 19));
+    } else if (name == "cutView") {
+        pen_color(kOrange, 1.8);
+        p.setBrush(Qt::NoBrush);
+        p.drawRect(QRectF(5, 7, 22, 18));
+        p.drawLine(QPointF(5, 13), QPointF(27, 13));
+        p.drawLine(QPointF(5, 19), QPointF(27, 19));
+        p.drawLine(QPointF(11, 7), QPointF(11, 25));
+        p.drawLine(QPointF(21, 7), QPointF(21, 25));
+    } else if (name == "bookmarkFlag") {
+        // A pennant on a short staff: the Time Slider's bookmark button.
+        pen_color(kInk, 1.8);
+        p.drawLine(QPointF(7, 4), QPointF(7, 28));
+        p.setBrush(kOrange);
+        p.drawPolygon(QPolygonF({{8, 5}, {29, 11}, {8, 17}}));
+        pen_color(kInk, 1.4);
+        p.drawPolygon(QPolygonF({{8, 5}, {29, 11}, {8, 17}}));
+        p.setBrush(kInk);
+        p.setPen(Qt::NoPen);
+        p.drawRect(QRectF(4, 26, 7, 2));
+        pen_color(QColor(255, 255, 255), 1.8);
+        p.drawLine(QPointF(21, 7), QPointF(21, 14));
+        p.drawLine(QPointF(17, 10.5), QPointF(25, 10.5));
     } else if (name == "script") {
         p.setBrush(QColor(60, 60, 60));
         p.setPen(QPen(kInk, 1.0));

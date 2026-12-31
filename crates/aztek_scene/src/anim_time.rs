@@ -397,7 +397,8 @@ fn time_control(s: &Session, a: &Args) -> CmdResult {
         } else if queried(a, &["rangeVisible"]) {
             json!(st.range.is_some())
         } else if queried(a, &["showKeys"]) {
-            json!(st.show_keys)
+            // The Channel Box mode is named after the box it follows; older scripts called it "selected".
+            json!(if st.show_keys == "selected" { "mainChannelBox" } else { st.show_keys.as_str() })
         } else if queried(a, &["snap"]) {
             json!(st.snap)
         } else if queried(a, &["showKeysCombined"]) {
@@ -427,7 +428,7 @@ fn time_control(s: &Session, a: &Args) -> CmdResult {
         Some(o) => fail!("timeControl: -rangeArray takes a start and an end, not {o}"),
     }
     if let Some(v) = a.get("showKeys").and_then(Value::as_str) {
-        st.show_keys = v.to_string();
+        st.show_keys = if v == "selected" { "mainChannelBox".into() } else { v.to_string() };
     }
     if let Some(v) = a.get("snap").and_then(Value::as_bool) {
         st.snap = v;
