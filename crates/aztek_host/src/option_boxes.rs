@@ -4,6 +4,10 @@
 
 use serde_json::{json, Value};
 
+fn disabled(mut row: Value) -> Value {
+    row["disabled"] = json!(true);
+    row
+}
 fn b(flag: &str, label: &str, on: bool) -> Value {
     json!({"flag": flag, "label": label, "kind": "bool", "default": on})
 }
@@ -259,7 +263,13 @@ pub fn rows(command: &str) -> Vec<Value> {
         ],
         // Labels and defaults from the reference's Layout UVs Options page; padding in UV units, not pixels.
         "u3dLayout" => vec![
-            i("resolution", "Packing resolution", 256),
+            disabled(i("resolution", "Packing resolution", 256)),
+            disabled(i("mutations", "Mutations", 0)),
+            disabled(b("multiObject", "Pack together", false)),
+            disabled(i("preRotateMode", "Shell pre-rotation", 0)),
+            disabled(f("rotateMin", "Minimum rotation", 0.0)),
+            disabled(f("rotateMax", "Maximum rotation", 360.0)),
+            json!({"flag": "packBox", "label": "Pack box (U min, U max, V min, V max)", "kind": "box", "default": [0., 1., 0., 1.]}),
             with_default(en("preScaleMode", "Shell pre-scale", &["Off", "Preserve 3D Ratios", "Preserve UV Ratios"]), json!(1)),
             b("translate", "Translate shells", true),
             f("rotateStep", "Rotation steps", 90.0),

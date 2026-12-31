@@ -31,7 +31,7 @@ fn every_row_is_a_flag_of_its_command() {
 fn call_of(cmd: &str, args: &[&str]) -> Value {
     let mut call = json!({"args": args});
     for r in rows(cmd) {
-        if r["kind"] == "axes" || r["default"] == json!("") {
+        if r["disabled"] == true || r["kind"] == "axes" || r["default"] == json!("") {
             continue;
         }
         call[r["flag"].as_str().unwrap()] = r["default"].clone();
@@ -101,4 +101,18 @@ fn mirror_joint_name_fields() {
     for name in ["R_arm", "R_hand"] {
         assert_eq!(c.exec("objExists", json!({"args":[name]})).unwrap(), json!(true));
     }
+}
+
+#[test]
+fn layout_exposes_the_pack_box_and_omits_unsupported_settings() {
+    let layout = rows("u3dLayout");
+    let call = call_of("u3dLayout", &[]);
+    assert_eq!(call["packBox"], json!([0., 1., 0., 1.]));
+    for flag in ["resolution", "preRotateMode", "rotateMin", "rotateMax", "multiObject", "mutations"] {
+        assert!(layout.iter().any(|r| r["flag"] == flag && r["disabled"] == true), "{flag}");
+        assert!(call.get(flag).is_none(), "{flag}");
+    }
+    let mut c = Core::new();
+    c.mel("polyPlane -n sheet; select sheet;");
+    c.exec("u3dLayout", call).unwrap();
 }
