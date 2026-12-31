@@ -545,6 +545,7 @@ fn base_table() -> Vec<Spec> {
                 kid("colorEntryList", "cel", cin("color", "ec", [0.0, 0.0, 0.0])),
                 two(vec_kids("uvCoord", "uv", [0.0; 3], IN, [("U", "u"), ("V", "v"), ("", "")])),
                 two(vec_kids("uvFilterSize", "fs", [0.0; 3], IN, [("X", "x"), ("Y", "y"), ("", "")])),
+                cin("colorGain", "cg", [1.0; 3]),
                 cout("outColor", "oc"),
                 fout("outAlpha", "oa"),
                 crate::rig::data_attr("rampKeys", "rkk", "Each entry's position and value, for what samples the ramp itself: spline IK's twist."),
@@ -556,7 +557,7 @@ fn base_table() -> Vec<Spec> {
                 let json: serde_json::Value = keys.iter().map(|k| serde_json::json!([k.0, k.1])).collect();
                 set(d, "rampKeys", PlugValue::Data(Some(Arc::new(crate::rig::JsonData(json)))));
                 let at_v = if i(d, "type") == 1 { f(d, "uCoord") } else { f(d, "vCoord") };
-                let o = colour_ramp_at(d, at_v);
+                let o = colour_ramp_at(d, at_v) * v(d, "colorGain");
                 set(d, "outColor", o);
                 set(d, "outAlpha", (o.x + o.y + o.z) / 3.0);
             }),

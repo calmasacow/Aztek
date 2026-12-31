@@ -338,7 +338,7 @@ pub enum Node {
     /// A place2dTexture alone: its UV in x and y.
     Place { place: Place2d, uv: Option<Input> },
     Checker { c1: Input, c2: Input, contrast: f32, place: Place2d, uv: Option<Input> },
-    RampTex { ramp: Ramp, kind: i64, place: Place2d, uv: Option<Input>, u_wave: f32, v_wave: f32, noise: f32, noise_freq: f32 },
+    RampTex { ramp: Ramp, gain: Input, kind: i64, place: Place2d, uv: Option<Input>, u_wave: f32, v_wave: f32, noise: f32, noise_freq: f32 },
     Noise { threshold: f32, amplitude: f32, ratio: f32, freq_ratio: f32, depth: u32, frequency: f32, inflection: bool, time: f32, place: Place2d, uv: Option<Input>, gain: Vec3, offset: Vec3 },
     Layered { layers: Vec<(Input, Input, Blend, bool)> },
     MultiplyDivide { op: MathOp, a: Input, b: Input },
@@ -532,10 +532,10 @@ impl Network {
                 p.map_or(d, |i| d.max(self.source_depth_of(i, depth + 1)))
             }
             Node::Traced { white, black, .. } => max(&[*white, *black]),
+            Node::RampTex { gain, .. } => self.source_depth_of(*gain, depth + 1),
             Node::Constant(_)
             | Node::UvLayer(_)
             | Node::Place { .. }
-            | Node::RampTex { .. }
             | Node::Noise { .. }
             | Node::SamplerInfo(_)
             | Node::Tex2d { .. }
@@ -609,7 +609,7 @@ impl Network {
                 let (a, b) = (mid + (a - mid) * *contrast, mid + (b - mid) * *contrast);
                 (if k == 0 { a } else { b }).extend(1.0)
             }
-            Node::RampTex { ramp, kind, place, uv, u_wave, v_wave, noise, noise_freq } => {
+            Node::RampTex { ramp, gain, kind, place, uv, u_wave, v_wave, noise, noise_freq } => {
                 let Some(mut q) = place.apply(self.uv_of(uv, ctx, tex, depth), false) else { return Vec4::ZERO };
                 if *u_wave != 0.0 {
                     q.x += u_wave * (q.y * std::f32::consts::TAU).sin();
@@ -631,7 +631,7 @@ impl Network {
                     6 => q.x * q.y,
                     _ => q.y,
                 };
-                let c = ramp.at(t);
+                let c = ramp.at(t) * self.sub(*gain, ctx, tex, depth);
                 c.extend(crate::math::luminance(c))
             }
             Node::Noise { threshold, amplitude, ratio, freq_ratio, depth: octaves, frequency, inflection, time, place, uv, gain, offset } => {

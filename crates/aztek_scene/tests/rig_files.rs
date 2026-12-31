@@ -935,3 +935,32 @@ connectAttr "box.os5" "tess.is";
         assert!(!faces[0].is_empty() && !faces[1].is_empty() && faces[0] != faces[1]);
     }
 }
+
+#[test]
+fn ramp_colour_gain_stays_connected_on_reopen() {
+    let (mut s, warnings) = load(r#"
+createNode ramp -n "gain";
+    setAttr ".cel[0].ep" 0;
+    setAttr ".cel[0].ec" -type "float3" 0.5 1 0.25;
+    setAttr ".cel[1].ep" 1;
+    setAttr ".cel[1].ec" -type "float3" 1 0.5 0.75;
+createNode ramp -n "iris";
+    setAttr ".cel[0].ep" 0;
+    setAttr ".cel[0].ec" -type "float3" 0.8 0.4 1;
+connectAttr "gain.oc" "iris.cg";
+"#);
+    assert!(warnings.is_empty(), "{warnings:?}");
+    assert_near(get(&mut s, "gain.colorGain"), &[1.; 3], "default gain");
+    assert_near(get(&mut s, "iris.outColor"), &[0.4, 0.4, 0.25], "product");
+    let (text, _) = aztek_scene::ma_file::write_text(&mut s, "iris.ma", None);
+    let (mut s, warnings) = load(&text);
+    assert!(warnings.is_empty(), "{warnings:?}");
+    s.run("setAttr", json!({"args": ["gain.colorGain", 0.5, 0.5, 0.5]})).unwrap();
+    assert_near(get(&mut s, "iris.outColor"), &[0.2, 0.2, 0.125], "live gain after reopen");
+
+    // Harold samples the gain at each UV, not just at the scene's default V of zero.
+    let id = s.graph.find("iris").unwrap().unwrap();
+    let out = aztek_scene::harold::network::attr(&s.graph, id, "outColor").unwrap();
+    let pic = aztek_scene::harold::swatch::flat(&mut s.graph, &out, 4, None, None).unwrap();
+    assert_near(pic.mean.map(f64::from).to_vec(), &[0.3, 0.15, 0.25], "shaded colour");
+}
