@@ -801,6 +801,7 @@ createNode closestPointOnSurface -n "nearest";
 createNode pointOnSurfaceInfo -n "sample";
 createNode curveFromSurfaceIso -n "iso";
     setAttr ".iv" 0.5;
+    setAttr ".idr" 0;
 createNode transform -n "line";
 createNode nurbsCurve -n "lineShape" -p "line";
 connectAttr "sheetShape.ws" "nearest.is";
@@ -828,8 +829,65 @@ connectAttr "iso.oc" "lineShape.cr";
         assert_near(span.abs().to_array().to_vec(), &[2.0, 0.0, 0.0], "along U");
     }
     s.run("setAttr", json!({"args": ["iso.isoparmDirection", 1]})).unwrap();
+    let (text, _) = aztek_scene::ma_file::write_text(&mut s, "iso.ma", None);
+    let (mut s, warnings) = load(&text);
+    assert!(warnings.is_empty(), "{warnings:?}");
     let id = s.graph.find("lineShape").unwrap().unwrap();
     let curve = aztek_scene::curves::local_curve(&mut s.graph, id).unwrap();
     let span = curve.cvs.last().unwrap() - curve.cvs[0];
     assert_near(span.abs().to_array().to_vec(), &[0.0, 0.0, 2.0], "along V");
+}
+
+#[test]
+fn surface_history_short_names_and_cube_outputs_survive_reload() {
+    let (mut s, warnings) = load(r#"
+createNode makeNurbSphere -n "rig:ball";
+    setAttr ".ut" yes;
+    setAttr ".ax" -type "double3" 0 1 0;
+    setAttr ".esw" 180;
+    setAttr ".r" 3;
+createNode pointOnSurfaceInfo -n "rig:sample";
+    setAttr ".top" yes;
+    setAttr ".u" 0.25;
+    setAttr ".v" 0.5;
+createNode transform -n "follower";
+createNode makeNurbCube -n "box";
+    setAttr ".w" 2;
+createNode surfaceInfo -n "info";
+createNode nurbsTessellate -n "tess";
+    setAttr ".pt" 1;
+createNode transform -n "ctrl";
+createNode nurbsSurface -n "first" -p "ctrl";
+createNode nurbsSurface -n "last" -p "ctrl";
+connectAttr "rig:ball.os" "rig:sample.is";
+connectAttr "rig:sample.position" "follower.t";
+connectAttr "box.os" "first.cr";
+connectAttr "box.os5" "last.cr";
+connectAttr "box.os" "info.is";
+connectAttr "box.os5" "tess.is";
+"#);
+    assert!(warnings.is_empty(), "{warnings:?}");
+    for reload in [false, true] {
+        if reload {
+            let (text, _) = aztek_scene::ma_file::write_text(&mut s, "box.ma", None);
+            let (back, warnings) = load(&text);
+            assert!(warnings.is_empty(), "{warnings:?}");
+            s = back;
+        }
+        for plug in ["rig:ball.useTolerance", "rig:sample.turnOnPercentage"] {
+            assert_eq!(s.run("getAttr", json!({"args": [plug]})).unwrap(), json!(true), "{plug}");
+        }
+        assert_near(get(&mut s, "rig:ball.axis"), &[0., 1., 0.], "axis");
+        assert_near(get(&mut s, "rig:ball.endSweep"), &[180.], "sweep");
+        let point = get(&mut s, "rig:sample.position");
+        assert!(point.iter().map(|x| x * x).sum::<f64>() > 7.);
+        assert_near(world_at(&mut s, "follower"), &point, "driven translation");
+        assert_near(get(&mut s, "info.degreeU"), &[3.], "cube degree");
+        assert_near(get(&mut s, "tess.polygonType"), &[1.], "quads");
+        let faces = ["first", "last"].map(|name| {
+            let id = s.graph.find(name).unwrap().unwrap();
+            aztek_scene::surfaces::local_surface(&mut s.graph, id).unwrap().cvs.clone()
+        });
+        assert!(!faces[0].is_empty() && !faces[1].is_empty() && faces[0] != faces[1]);
+    }
 }

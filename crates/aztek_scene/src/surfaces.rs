@@ -902,7 +902,7 @@ fn round_params(spans: i64) -> Vec<AttrDef> {
         int_in("degree", "d", 3, "1 linear, 3 cubic."),
         int_in("sections", "s", 8, "Sections around."),
         int_in("spans", "nsp", spans, "Spans along the axis."),
-        store_bool("useTolerance", false, "Accepted for existing scripts: sections are as set."),
+        AttrDef { short_name: "ut".into(), ..store_bool("useTolerance", false, "Accepted for existing scripts: sections are as set.") },
         f_in("tolerance", "tol", 0.01, "Accepted for existing scripts."),
     ]
 }
@@ -1345,7 +1345,7 @@ fn multi_birail_surface(profiles: &[NurbsCurve], r1: &NurbsCurve, r2: &NurbsCurv
     Some(srf)
 }
 
-/// curveFromSurfaceIso: an isoparm as a curve. Direction 0 is U, 1 is V.
+/// curveFromSurfaceIso: an isoparm as a curve. Direction 0 runs along U at fixed V, 1 along V at fixed U.
 struct IsoNode;
 
 impl NodeBehavior for IsoNode {
@@ -1806,7 +1806,7 @@ pub fn register_types() {
                 surface_attr("inputSurface", "is", flags::INPUT | flags::HIDDEN, "The surface."),
                 crate::curves::curve_attr("outputCurve", "oc", flags::OUTPUT | flags::HIDDEN, "The curve."),
                 f_in("isoparmValue", "iv", 0.0, "The parameter."),
-                int_in("isoparmDirection", "idr", 0, "0 U, 1 V."),
+                int_in("isoparmDirection", "idr", 0, "0 along U at fixed V, 1 along V at fixed U."),
                 f_in("minValue", "min", 1.0, "Where the curve starts along the isoparm; the whole isoparm while it isn't below maxValue."),
                 f_in("maxValue", "max", -1.0, "Where the curve ends along the isoparm."),
                 AttrDef { short_name: "r".into(), ..crate::curves::store_bool("relativeValue", false, "minValue and maxValue run 0 to 1 over the isoparm.") },
@@ -1858,7 +1858,7 @@ pub fn register_types() {
                 surface_attr("inputSurface", "is", flags::INPUT | flags::HIDDEN, "The surface."),
                 f_in("parameterU", "u", 0.0, "The U parameter."),
                 f_in("parameterV", "v", 0.0, "The V parameter."),
-                store_bool("turnOnPercentage", false, "The parameters are fractions 0 to 1 of the range."),
+                AttrDef { short_name: "top".into(), ..store_bool("turnOnPercentage", false, "The parameters are fractions 0 to 1 of the range.") },
                 out3("position", "p", "The point."),
                 out3("normalizedNormal", "nn", "The unit normal."),
                 out3("tangentU", "tu", "The derivative along U."),
