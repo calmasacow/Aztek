@@ -3,7 +3,7 @@
 Generated from the command registry by `cargo run -p aztek_host --example gen_commands`; do not edit by hand.
 Commands take the reference's flags, long or short, in MEL and in Python (`aztek.cmds` or `maya.cmds`).
 
-1589 commands.
+1590 commands.
 
 ## AL_usdmaya_LayerCreateLayer
 
@@ -27210,6 +27210,18 @@ Arguments: items, or a set with -q
 | `layer` | `l` | Obsolete. |
 | `noSurfaceShader` | `nss` | With -renderable: leave the new shading group with no material, rather than lambert1. |
 | `renderable` | `r` | Make a shading group; with -q, whether the set is one. |
+
+## shadingConnection
+
+Turn the connection to an attribute off for rendering, or on again: Ignore when Rendering. The connection stays; a render gives the attribute its default.
+
+Arguments: the connected attributes
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `query` | `q` | Query mode. |
+| `edit` | `e` | Edit mode. |
+| `connectionState` | `cs` | Whether renders follow the connection. |
 
 ## shadingNetworkCompare
 

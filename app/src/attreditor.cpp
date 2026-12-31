@@ -133,14 +133,30 @@ QString override_label(const QString& attr, const QString& nice) {
                                                 {"aiVisibleInDiffuseReflection", "Diffuse Reflection"}, {"aiVisibleInSpecularReflection", "Specular Reflection"},
                                                 {"aiVisibleInDiffuseTransmission", "Diffuse Transmission"}, {"aiVisibleInSpecularTransmission", "Specular Transmission"},
                                                 {"aiVisibleInVolume", "Volume"}, {"aiSss", "SSS"}, {"aiAov", "AOV Light Group"}, {"aiSssSetname", "SSS Set Name"},
-                                                {"aiCastVolumetricShadows", "Volumetric Shadows"}, {"aiTranslator", "Light Shape"}, {"aiFilename", "Photometry File"}, {"fStop", "F Stop"}};
+                                                {"aiCastVolumetricShadows", "Volumetric Shadows"}, {"aiTranslator", "Light Shape"}, {"aiFilename", "Photometry File"}, {"aiUseColorTemperature", "Use Color Temperature"}, {"aiColorTemperature", "Temperature"},
+                                                {"rgbDensity", "Color"}, {"rgbAttenuation", "Attenuation Color"}, {"affectCamera", "Camera"}, {"affectDiffuse", "Diffuse"}, {"affectSpecular", "Specular"}, {"fStop", "F Stop"}};
     if (harold.contains(attr)) return harold.value(attr);
     if (attr.startsWith("ai") && attr.size() > 2 && attr[2].isUpper() && nice.startsWith("Ai ")) return nice.mid(3);
     return nice;
 }
 
 // Harold's frames on lights, shapes and cameras.
-const char* const kHaroldLight = "aiExposure aiSamples aiRadius aiAngle aiSpread aiRoundness aiSoftEdge aiResolution aiNormalize aiCastShadows aiShadowDensity aiCastVolumetricShadows aiVolumeSamples aiDecayType";
+const char* const kHaroldLight = "Harold light";
+// The settings of Harold's a light type has, in the reference's order: each type shows its own and no others.
+QStringList harold_light_attrs(const QString& type) {
+    QStringList l{"aiUseColorTemperature", "aiColorTemperature", "aiExposure"};
+    if (type == "directionalLight") l << "aiAngle";
+    l << "aiSamples";
+    if (type == "pointLight" || type == "spotLight" || type == "volumeLight" || type == "aiPhotometricLight") l << "aiRadius";
+    l << "aiNormalize";
+    if (type == "spotLight") l << "aiRoundness";
+    l << "aiCastShadows" << "aiShadowDensity";
+    if (type == "spotLight") l << "aiAspectRatio" << "aiLensRadius";
+    if (type == "areaLight" || type == "aiAreaLight") l << "aiResolution" << "aiSpread" << "aiRoundness" << "aiSoftEdge";
+    if (type != "directionalLight" && type != "ambientLight" && type != "aiSkyDomeLight") l << "aiDecayType";
+    l << "aiCastVolumetricShadows" << "aiVolumeSamples";
+    return l;
+}
 // What a light gives each kind of ray, as the reference's renderer groups it under Visibility: what the camera and
 // glass see of it, its contributions, its bounces and its light group. The sky dome has camera and transmission of its
 // own instead of aiCamera and aiTransmission.
@@ -214,7 +230,6 @@ const QList<Section>& sections_for(const QString& type) {
         {"Shadows", "shadowColor useRayTraceShadows shadowRays rayDepthLimit castSoftShadows shadowRadius receiveShadows"},
         {"Harold", kHaroldLight},
         {"Visibility", kLightVisibility},
-        {"Light Filters", "aiFilters"},
         {"Object Display", "visibility template hideOnPlayback hiddenInOutliner useOutlinerColor outlinerColor"},
         {"Node Behaviour", "caching nodeState frozen"}};
     static const QList<Section> directional{
@@ -222,7 +237,6 @@ const QList<Section>& sections_for(const QString& type) {
         {"Shadows", "shadowColor useDepthMapShadows useRayTraceShadows lightAngle shadowRays rayDepthLimit dmapResolution dmapFilterSize dmapBias"},
         {"Harold", kHaroldLight},
         {"Visibility", kLightVisibility},
-        {"Light Filters", "aiFilters"},
         {"Object Display", "visibility template hideOnPlayback hiddenInOutliner useOutlinerColor outlinerColor"},
         {"Node Behaviour", "caching nodeState frozen"}};
     static const QList<Section> point{
@@ -231,7 +245,6 @@ const QList<Section>& sections_for(const QString& type) {
         {"Shadows", "shadowColor useDepthMapShadows useRayTraceShadows lightRadius shadowRays rayDepthLimit dmapResolution dmapFilterSize dmapBias"},
         {"Harold", kHaroldLight},
         {"Visibility", kLightVisibility},
-        {"Light Filters", "aiFilters"},
         {"Object Display", "visibility template hideOnPlayback hiddenInOutliner useOutlinerColor outlinerColor"},
         {"Node Behaviour", "caching nodeState frozen"}};
     static const QList<Section> spot{
@@ -240,7 +253,6 @@ const QList<Section>& sections_for(const QString& type) {
         {"Shadows", "shadowColor useDepthMapShadows useRayTraceShadows lightRadius shadowRays rayDepthLimit dmapResolution dmapFilterSize dmapBias"},
         {"Harold", kHaroldLight},
         {"Visibility", kLightVisibility},
-        {"Light Filters", "aiFilters"},
         {"Object Display", "visibility template hideOnPlayback hiddenInOutliner useOutlinerColor outlinerColor"},
         {"Node Behaviour", "caching nodeState frozen"}};
     static const QList<Section> area{
@@ -248,7 +260,6 @@ const QList<Section>& sections_for(const QString& type) {
         {"Shadows", "shadowColor useDepthMapShadows useRayTraceShadows shadowRays rayDepthLimit dmapResolution dmapFilterSize dmapBias"},
         {"Harold", kHaroldLight},
         {"Visibility", kLightVisibility},
-        {"Light Filters", "aiFilters"},
         {"Object Display", "visibility template hideOnPlayback hiddenInOutliner useOutlinerColor outlinerColor"},
         {"Node Behaviour", "caching nodeState frozen"}};
     static const QList<Section> volume{
@@ -256,7 +267,6 @@ const QList<Section>& sections_for(const QString& type) {
         {"Shadows", "shadowColor useRayTraceShadows lightRadius shadowRays rayDepthLimit"},
         {"Harold", kHaroldLight},
         {"Visibility", kLightVisibility},
-        {"Light Filters", "aiFilters"},
         {"Object Display", "visibility template hideOnPlayback hiddenInOutliner useOutlinerColor outlinerColor"},
         {"Node Behaviour", "caching nodeState frozen"}};
     static const QList<Section> curve{
@@ -308,28 +318,24 @@ const QList<Section>& sections_for(const QString& type) {
         {"Sky Dome Light Attributes", "color intensity aiExposure shadowColor resolution aiResolution format portalMode skyRadius"},
         {"Harold", kHaroldLight},
         {"Visibility", kDomeVisibility},
-        {"Light Filters", "aiFilters"},
         {"Object Display", "visibility template hideOnPlayback hiddenInOutliner useOutlinerColor outlinerColor"},
         {"Node Behaviour", "caching nodeState frozen"}};
     static const QList<Section> ai_area{
         {"Area Light Attributes", "color intensity aiExposure shadowColor aiTranslator aiSpread aiRoundness aiSoftEdge"},
         {"Harold", kHaroldLight},
         {"Visibility", kLightVisibility},
-        {"Light Filters", "aiFilters"},
         {"Object Display", "visibility template hideOnPlayback hiddenInOutliner useOutlinerColor outlinerColor"},
         {"Node Behaviour", "caching nodeState frozen"}};
     static const QList<Section> mesh_light{
         {"Mesh Light Attributes", "color intensity aiExposure shadowColor lightVisible"},
         {"Harold", kHaroldLight},
         {"Visibility", kLightVisibility},
-        {"Light Filters", "aiFilters"},
         {"Object Display", "visibility template hideOnPlayback hiddenInOutliner useOutlinerColor outlinerColor"},
         {"Node Behaviour", "caching nodeState frozen"}};
     static const QList<Section> photometric{
         {"Photometric Light Attributes", "color intensity aiExposure shadowColor aiFilename"},
         {"Harold", kHaroldLight},
         {"Visibility", kLightVisibility},
-        {"Light Filters", "aiFilters"},
         {"Object Display", "visibility template hideOnPlayback hiddenInOutliner useOutlinerColor outlinerColor"},
         {"Node Behaviour", "caching nodeState frozen"}};
     static const QList<Section> decay{
@@ -348,6 +354,11 @@ const QList<Section>& sections_for(const QString& type) {
         {"Bottom", "barndoorBottomLeft barndoorBottomRight barndoorBottomEdge"},
         {"Left", "barndoorLeftTop barndoorLeftBottom barndoorLeftEdge"},
         {"Node Behaviour", "caching nodeState frozen"}};
+    static const QList<Section> atmosphere{
+        {"Volume Attributes", "density rgbDensity attenuation rgbAttenuation eccentricity samples"},
+        {"Contribution Attributes", "affectCamera affectDiffuse affectSpecular"},
+        {"Node Behaviour", "caching nodeState frozen"}};
+    if (type == "aiAtmosphereVolume") return atmosphere;
     if (type == "aiGobo") return gobo;
     if (type == "aiBarndoor") return barndoor;
     if (type == "aiLightDecay") return decay;
@@ -448,7 +459,8 @@ private:
 };
 
 // The map button's two faces: a checker where a texture can go, an arrow into a box where something is connected.
-QIcon map_icon(bool connected) {
+// Dimmed where renders ignore the connection.
+QIcon map_icon(bool connected, bool ignored = false) {
     QPixmap px(14, 14);
     px.fill(Qt::transparent);
     QPainter p(&px);
@@ -457,11 +469,15 @@ QIcon map_icon(bool connected) {
         p.fillRect(1, 1, 6, 6, QColor(235, 235, 235));
         p.fillRect(7, 7, 6, 6, QColor(235, 235, 235));
     } else {
-        p.setPen(QPen(QColor(225, 225, 225), 1.2));
+        p.setPen(QPen(ignored ? QColor(120, 120, 120) : QColor(225, 225, 225), 1.2));
         p.drawRect(5, 2, 8, 10);
         p.drawLine(0, 7, 8, 7);
         p.drawLine(8, 7, 5, 4);
         p.drawLine(8, 7, 5, 10);
+        if (ignored) {
+            p.setPen(QPen(QColor(205, 80, 70), 1.6));
+            p.drawLine(1, 13, 13, 1);
+        }
     }
     return QIcon(px);
 }
@@ -471,6 +487,17 @@ void break_connection(const QString& plug) {
     if (!from.isEmpty()) exec("disconnectAttr", args(QJsonArray{from.at(0), plug}));
 }
 
+// Ignore when Rendering, on what an attribute is connected to: renders give the attribute its default, the connection
+// stays. Ticked while it is on.
+void add_ignore_action(QMenu& m, const QString& plug) {
+    const bool ignored = !ask("shadingConnection", QJsonObject{{"args", QJsonArray{plug}}, {"query", true}, {"connectionState", true}}).toBool();
+    QAction* a = m.addAction("Ignore when Rendering", [plug, ignored] {
+        exec("shadingConnection", QJsonObject{{"args", QJsonArray{plug}}, {"edit", true}, {"connectionState", ignored}});
+    });
+    a->setCheckable(true);
+    a->setChecked(ignored);
+}
+
 // The button at the end of a row that a texture can drive: it opens Create Render Node, or goes to what is connected.
 QToolButton* map_button(const QJsonObject& a, QWidget* parent) {
     QString plug = a["plug"].toString(), source = a["source"].toString();
@@ -478,8 +505,9 @@ QToolButton* map_button(const QJsonObject& a, QWidget* parent) {
     b->setObjectName("mapButton");
     b->setAutoRaise(true);
     b->setFixedSize(18, 18);
-    b->setIcon(map_icon(!source.isEmpty()));
-    b->setToolTip(source.isEmpty() ? "Create a render node and connect it to this attribute" : "Go to input connection: " + source);
+    b->setIcon(map_icon(!source.isEmpty(), a["ignored"].toBool()));
+    b->setToolTip(source.isEmpty() ? "Create a render node and connect it to this attribute"
+                                   : "Go to input connection: " + source + (a["ignored"].toBool() ? " (ignored when rendering)" : ""));
     b->setContextMenuPolicy(Qt::CustomContextMenu);
     QObject::connect(b, &QToolButton::clicked, b, [b, plug, source] {
         if (!source.isEmpty()) {
@@ -492,6 +520,7 @@ QToolButton* map_button(const QJsonObject& a, QWidget* parent) {
         if (source.isEmpty()) return;
         QMenu m;
         m.addAction("Break Connection", [plug] { break_connection(plug); });
+        add_ignore_action(m, plug);
         m.exec(b->mapToGlobal(at));
     });
     return b;
@@ -908,6 +937,7 @@ void attach_attr_menu(QWidget* target, const QJsonObject& a, QWidget* field) {
         }
         if (!output) m.addAction("Set Key", [plug] { exec("setKeyframe", args(QJsonArray{plug})); })->setEnabled(!connected || keyed);
         if (connected) m.addAction("Break Connection", [plug] { break_connection(plug); });
+        if (!source.isEmpty() && !output) add_ignore_action(m, plug);
         if (mappable && !connected) m.addAction("Create New Texture...", [target, plug] { create_render_node(target->window(), plug); });
         if (colour && !connected && !output) {
             m.addAction("Color Chooser...", [fieldp] {
@@ -1863,9 +1893,8 @@ QList<AeBox> light_boxes(const QString& type) {
               shown("hideOnPlayback", "Hide on playback", "check2"), shown("hiddenInOutliner", "Hidden In Outliner", "check2"),
               shown("useOutlinerColor", "Use Outliner Color", "check2"), shown("outlinerColor", "Outliner Color", "color")});
     l.last().rows[0].extra = "template";
-    l << box("Harold", {});
+    l << box("Harold", {}, 1);
     l << box("Visibility", {});
-    l << box("Light Filters", {});
     l << box("Node Behavior", {row("caching"), row("nodeState")});
     l << box("UUID", {shown("__uuid", "", "uuidValue")});
     l << box("Extra Attributes", {});
@@ -1935,9 +1964,9 @@ QWidget* material_header(const QString& type, const QHash<QString, QJsonObject>&
     return w;
 }
 
-QFormLayout* add_section(QVBoxLayout* v, QWidget* parent, const QString& title, const QString& owner, const QString& key = QString()) {
+QFormLayout* add_section(QVBoxLayout* v, QWidget* parent, const QString& title, const QString& owner, const QString& key = QString(), bool start_open = false) {
     const QString stateKey = key.isEmpty() ? title : key;
-    const bool open = section_open(owner, stateKey, !default_closed_section(title));
+    const bool open = section_open(owner, stateKey, start_open || !default_closed_section(title));
     auto* headWrap = new QWidget(parent);
     auto* hw = new QHBoxLayout(headWrap);
     hw->setContentsMargins(18, 0, 18, 0);
@@ -3007,9 +3036,23 @@ void ae_render_rows(QVBoxLayout* v, QWidget* parent, const QList<AeRow>& rows, c
         }
         h->addWidget(field);
         h->addStretch(1);
+        if (a["muted"].isString()) {
+            rowWidget->setEnabled(false);
+            rowWidget->setToolTip(a["muted"].toString());
+        }
         v->addWidget(rowWidget);
     }
     Q_UNUSED(extra);
+}
+
+// Whether a light's filters have one of a type.
+bool has_light_filter(const QString& light, const QString& type) {
+    const QString plug = light + ".aiFilters";
+    for (const QJsonValue& e : ask("getAttr", QJsonObject{{"args", QJsonArray{plug}}, {"multiIndices", true}}).toArray()) {
+        const QString src = ask("connectionInfo", QJsonObject{{"args", QJsonArray{QString("%1[%2]").arg(plug).arg(e.toInt())}}, {"sourceFromDestination", true}}).toString();
+        if (!src.isEmpty() && ask("nodeType", QJsonObject{{"args", QJsonArray{src.section('.', 0, 0)}}}).toString() == type) return true;
+    }
+    return false;
 }
 
 // A light's filters, as the reference's renderer lists them: what its aiFilters connects, in order. Add makes a
@@ -3122,35 +3165,36 @@ QWidget* light_filters_widget(const QString& light, const QString& type, QWidget
     return w;
 }
 
+// The Light Filters section, inside a light's Harold section as the reference has it.
+void add_light_filters(QVBoxLayout* v, QWidget* parent, const QString& owner, const QString& light, const QString& type) {
+    const QString key = "Harold|Light Filters";
+    const bool open = section_open(owner, key, true);
+    auto* headWrap = new QWidget(parent);
+    auto* hw = new QHBoxLayout(headWrap);
+    hw->setContentsMargins(18, 0, 18, 0);
+    hw->setSpacing(0);
+    auto* head = new AeHead("Light Filters", open, 1, headWrap);
+    hw->addWidget(head);
+    v->addWidget(headWrap);
+    QWidget* content = light_filters_widget(light, type, parent);
+    content->setObjectName("aeSectionBody");
+    content->setVisible(open);
+    v->addWidget(content);
+    head->toggled = [content, head, owner, key](bool on) {
+        content->setVisible(on);
+        head->set_open(on);
+        remember_section(owner, key, on);
+    };
+}
+
 void ae_render_tree(QVBoxLayout* v, QWidget* parent, const QList<AeBox>& boxes, const QHash<QString, QJsonObject>& by, QSet<QString>& used,
                     const QString& style, const QString& owner, const QString& node, const QString& node_type) {
-    // A light's Harold attributes: its visibility ones go under Visibility, its filters under Light Filters.
-    const bool light = by.contains("aiFilters");
+    // A light's Harold attributes: its visibility ones go under Visibility, its filters in the Harold section.
+    // By the node's type: aiFilters is a hidden attribute, so it is not among those shown.
+    static const QSet<QString> lights{"ambientLight", "directionalLight", "pointLight", "spotLight", "areaLight", "volumeLight"};
+    const bool light = lights.contains(node_type);
     static const QStringList visibility = QString(kLightVisibility).split(' ');
     for (const AeBox& b : boxes) {
-        if (b.title == "Light Filters") {
-            if (!light) continue;
-            const QString key = b.title;
-            const bool open = section_open(owner, key, true);
-            auto* headWrap = new QWidget(parent);
-            auto* hw = new QHBoxLayout(headWrap);
-            hw->setContentsMargins(18, 0, 18, 0);
-            hw->setSpacing(0);
-            auto* head = new AeHead(b.title, open, 0, headWrap);
-            hw->addWidget(head);
-            v->addWidget(headWrap);
-            QWidget* content = light_filters_widget(node, node_type, parent);
-            content->setObjectName("aeSectionBody");
-            content->setVisible(open);
-            v->addWidget(content);
-            head->toggled = [content, head, owner, key](bool on) {
-                content->setVisible(on);
-                head->set_open(on);
-                remember_section(owner, key, on);
-            };
-            used.insert("aiFilters");
-            continue;
-        }
         if (b.title == "Harold" || b.title == "Visibility") {
             if (b.title == "Visibility" && !light) continue;
             const QString key = b.title;
@@ -3178,9 +3222,15 @@ void ae_render_tree(QVBoxLayout* v, QWidget* parent, const QList<AeBox>& boxes, 
             if (b.title == "Visibility") {
                 names = visibility;
             } else {
-                names = by.keys();
-                names.sort();
-                if (light) names.removeIf([](const QString& n) { return visibility.contains(n) || n == "aiFilters"; });
+                if (light) {
+                    names = harold_light_attrs(node_type);
+                    // The settings of other light types, which every light carries, are not this one's.
+                    for (const QString& n : by.keys())
+                        if (n.startsWith("ai") && !names.contains(n) && !visibility.contains(n)) used.insert(n);
+                } else {
+                    names = by.keys();
+                    names.sort();
+                }
             }
             for (const QString& n : names) {
                 if (!n.startsWith("ai") || used.contains(n) || !by.contains(n)) continue;
@@ -3193,11 +3243,13 @@ void ae_render_tree(QVBoxLayout* v, QWidget* parent, const QList<AeBox>& boxes, 
                 h->setContentsMargins(2, 0, 12, 0);
                 h->setSpacing(4);
                 auto* lab = ae_label(override_label(n, a["nice"].toString()), rw);
+                attach_attr_menu(lab, a, field);
                 h->addWidget(lab);
                 h->addWidget(field);
                 h->addStretch(1);
                 cv->addWidget(rw);
             }
+            if (light && b.title == "Harold") add_light_filters(cv, content, owner, node, node_type);
             continue;
         }
         if (b.title == "Extra Attributes") {
@@ -3758,6 +3810,11 @@ void AttributeEditor::refresh() {
         if (material_types.contains(node_type)) v->addWidget(material_header(node_type, by, body));
         if (light_node_types.contains(node_type)) v->addWidget(light_header(node_type, body));
 
+        // A barn door among its light filters stands in for the spot light's own barn doors, which are greyed out.
+        if (node_type == "spotLight" && has_light_filter(path, "aiBarndoor"))
+            for (const char* n : {"barnDoors", "leftBarnDoor", "rightBarnDoor", "topBarnDoor", "bottomBarnDoor"})
+                if (by.contains(n)) by[n]["muted"] = "The barn door in Harold's Light Filters is used instead";
+
         QList<AeBox> boxes = ae_tree(node_type);
         if (node_type == "nonLinear") {
             for (AeBox& b : boxes)
@@ -3825,6 +3882,8 @@ void AttributeEditor::refresh() {
         // The sky dome has its own camera and transmission; the aiCamera and aiTransmission every light carries here
         // mean nothing on it and are not shown, as the reference's dome has neither.
         if (node_type == "aiSkyDomeLight") used << "aiCamera" << "aiTransmission";
+        // Nor have the reference's spot and directional lights.
+        if (node_type == "spotLight" || node_type == "directionalLight") used << "aiCamera" << "aiTransmission";
         if (tree_layout) {
             // Attributes the reference's template suppresses never reach Extra Attributes.
             static const QStringList xfSuppressed{"rotationInterpolation", "pivotOrient", "intermediateObject", "specifiedManipLocation",
@@ -3950,20 +4009,15 @@ void AttributeEditor::refresh() {
             if (a["attr"].toString() == "overrideRGBColors") overrides_rgb = a["value"].toBool();
         }
         for (const Section& sec : layout.isEmpty() ? sections_for(node_type) : QList<Section>()) {
-            if (QString(sec.title) == "Light Filters") {
-                QFormLayout* f = add_section(v, body, sec.title, state_key);
-                f->addRow(light_filters_widget(path, node_type, body));
-                used.insert("aiFilters");
-                continue;
-            }
-            QStringList names = QString(sec.attrs).split(' ');
+            const bool harold_light = sec.attrs == kHaroldLight;
+            QStringList names = harold_light ? harold_light_attrs(node_type) : QString(sec.attrs).split(' ');
             QFormLayout* f = nullptr;
             bool drawing = QString(sec.title) == "Drawing Overrides";
             for (const QString& n : names)
                 for (const QJsonValue& av : attrs) {
                     QJsonObject a = av.toObject();
-                    if (a["attr"].toString() != n || a["type"].toString() == "matrix") continue;
-                    if (!f) f = add_section(v, body, sec.title, state_key);
+                    if (a["attr"].toString() != n || a["type"].toString() == "matrix" || (harold_light && used.contains(n))) continue;
+                    if (!f) f = add_section(v, body, sec.title, state_key, QString(), harold_light);
                     used.insert(n);
                     if (drawing && n == (overrides_rgb ? "overrideColor" : "overrideColorRGB")) continue;
                     QWidget* field = attr_field(a, body);
@@ -3972,6 +4026,21 @@ void AttributeEditor::refresh() {
                     const bool standard = node_type == "standardSurface" || node_type == "aiStandardSurface";
                     f->addRow(attr_label(standard ? material_label(sec.title, n, a["nice"].toString()) : override_label(n, a["nice"].toString()), a, body, field), field);
                 }
+            if (harold_light) {
+                if (!f) f = add_section(v, body, sec.title, state_key, QString(), true);
+                auto* filters = new QWidget(body);
+                auto* fv = new QVBoxLayout(filters);
+                fv->setContentsMargins(0, 0, 0, 0);
+                fv->setSpacing(2);
+                add_light_filters(fv, filters, state_key, path, node_type);
+                f->addRow(filters);
+                // The settings of other light types, which every light carries, are not this one's.
+                for (const QJsonValue& av : attrs) {
+                    const QString n = av.toObject()["attr"].toString();
+                    static const QStringList shown = QString(kLightVisibility).split(' ');
+                    if (n.startsWith("ai") && !shown.contains(n)) used.insert(n);
+                }
+            }
         }
         // The rest grouped by their own category, then Extra Attributes.
         QMap<QString, QFormLayout*> forms;

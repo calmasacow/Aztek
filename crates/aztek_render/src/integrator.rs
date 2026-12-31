@@ -1,5 +1,5 @@
 //! The path tracer below the first hit: shadow rays through transparent things, light sampling with multiple
-//! importance sampling, the random walk for subsurface scattering, fog, and paths of one sample per bounce.
+//! importance sampling, the random walk for subsurface scattering, and paths of one sample per bounce.
 //! The camera's first hit, where samples split by ray type, is in `first_hit.rs`.
 
 use std::cell::Cell;
@@ -53,7 +53,7 @@ pub struct Prev {
     pub through: bool,
 }
 
-/// A homogeneous medium a ray is inside: glass with depth, or fog.
+/// A homogeneous medium a ray is inside: glass with depth.
 #[derive(Clone, Copy, Debug)]
 pub struct Medium {
     pub sigma_a: Vec3,
@@ -214,7 +214,7 @@ impl<'a, const GROUPS: bool> Tracer<'a, GROUPS> {
         self.s.geo.intersect(ray, tmax, mask)
     }
 
-    /// The fraction of light that gets from p along wi over dist: transparent surfaces and fog let some through.
+    /// The fraction of light that gets from p along wi over dist: transparent surfaces let some through.
     pub fn transmittance(&self, p: Vec3, wi: Vec3, dist: f32, time: f32, rng: &mut Pcg) -> Vec3 {
         if self.s.options.ignore_shadows {
             return Vec3::ONE;
@@ -247,24 +247,7 @@ impl<'a, const GROUPS: bool> Tracer<'a, GROUPS> {
             t *= Vec3::ONE - o + o * through;
             t.max_element() > 1e-4
         });
-        if let (Some(a), false) = (self.s.atmosphere, self.s.options.ignore_atmosphere) {
-            t *= (-Vec3::splat(a.density) * self.fog_length(&ray, tmax)).exp();
-        }
         t
-    }
-
-    /// How much of a ray segment lies inside the scene's bounds, where fog is.
-    pub fn fog_length(&self, ray: &Ray, tmax: f32) -> f32 {
-        let b = self.s.bounds;
-        if !b.valid() {
-            return 0.0;
-        }
-        let inv = Vec3::ONE / ray.d;
-        let t0 = (b.min - ray.o) * inv;
-        let t1 = (b.max - ray.o) * inv;
-        let tn = t0.min(t1).max_element().max(0.0);
-        let tf = t0.max(t1).min_element().min(tmax);
-        (tf - tn).max(0.0)
     }
 
     /// Direct light at a surface point from every light, split by category through the BSDF restricted to `mask`. At the
@@ -370,7 +353,7 @@ impl<'a, const GROUPS: bool> Tracer<'a, GROUPS> {
 
     /// The emission of a mesh light's surface at a point: the material's emission, or white for a plain mesh light.
     #[allow(clippy::too_many_arguments)]
-    fn mesh_emission(&self, inst: u32, prim: u32, b1: f32, b2: f32, wi: Vec3, time: f32, rng: &mut Pcg) -> Vec3 {
+    pub(crate) fn mesh_emission(&self, inst: u32, prim: u32, b1: f32, b2: f32, wi: Vec3, time: f32, rng: &mut Pcg) -> Vec3 {
         let geo = &self.s.geo;
         let ins = &geo.instances[inst as usize];
         let mesh = &geo.meshes[ins.mesh as usize];

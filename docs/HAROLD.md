@@ -100,6 +100,13 @@ scene holds is rendered by it; there is no choice of renderer.
   physical units, times two to `aiExposure`. Shadows with `shadowColor` and `aiShadowDensity`; `aiCastShadows`,
   `aiDiffuse`, `aiSpecular`, `aiSss`, `aiVolume`, `aiTransmission`, `aiMaxBounces`; `aiAov` puts a light in a light
   group. Specular highlights are the standard surface's, not the viewport's blinn and phong shapes.
+  - `aiUseColorTemperature`: the colour of a black body at `aiColorTemperature` kelvin takes the place of the light's
+    colour and of whatever feeds it, a dome's image included, as in the reference (within 0.001 of the colours it exports
+    from 1000 K to 40000 K). The viewports show it too.
+  - Spot lights: `aiLensRadius` widens the beam where it leaves the light, `aiAspectRatio` flattens it and `aiRoundness`
+    takes it from round to square. The penumbra is a smoothstep across its angle, as the reference's renderer has it;
+    with `physicalLights` off it is the viewport's linear one and the beam is round. Measured on 30/12/2026 on a wall:
+    the beam's profile agrees within 0.4%. `useRayTraceShadows` changes nothing, as in the reference; `aiCastShadows` does.
   - `aiTransmission` (seen through glass) and `aiCamera` (seen by the camera) are off by default on point, area and
     volume lights, as the reference's renderer has them. Transmission hides the light only where it is seen through
     glass: on a path that has done nothing but refract since the camera (measured against the reference's renderer through a glass ball
@@ -142,8 +149,16 @@ scene holds is rendered by it; there is no choice of renderer.
   The background adds to the colour and leaves alpha clear, so the image is premultiplied. EXR keeps alpha; eight bit
   images are written opaque. The render view shows the colour alone by default (View > RGB); View > Alpha shows the
   alpha and View > RGBA Over Checker the image over a checker.
-- **Atmosphere.** A homogeneous fog over the scene's bounds from the `aiAtmosphereVolume` connected to the options'
-  `atmosphere`: density, colour, anisotropy, lit by every light with shadows.
+- **Atmosphere.** An even fog without edges from the `aiAtmosphereVolume` connected to the options' `atmosphere` (`atm`
+  in files), measured against the reference's renderer on 30/12/2026. Light scatters once towards the eye: `density`
+  times `rgbDensity`, forwards or backwards by `eccentricity`. Fog doesn't dim what is behind it, except by
+  `attenuation` (times `density` and `rgbAttenuation`), which also hides the background. `affectCamera`,
+  `affectDiffuse` and `affectSpecular` scale it for each kind of ray, and at 0 that ray sees no fog. Point, spot, area,
+  mesh and photometric lights show in it, scaled by `aiVolume`; directional, dome and ambient lights don't. Shapes cast
+  shadows in it unless the light's `aiCastVolumetricShadows` is off. `samples` is the points along each camera ray for
+  every light, and `aiVolumeSamples` the samples of a light with a size at each; 0 leaves the light out.
+  - A light with a constant `aiDecayType` would fill endless fog, so its fog ends with the scene's bounds.
+  - Textures connected to the fog's settings are not read.
 - **Textures.** `file` and `aiImage`: PNG, JPEG, TGA, TIFF, BMP, HDR and EXR; sRGB, linear and raw by `colorSpace`;
   placement (coverage, translate and rotate frame, repeat, offset, rotate UV, mirror, wrap, stagger); UDIM by token or
   by `uvTilingMode`; mip pyramids with the level from the ray's footprint; one load per file shared by every material.
@@ -293,10 +308,10 @@ ratio is kept, size units, resolution and both aspect ratios), Harold (sampling 
 counts, adaptive, clamping, ray depth, environment, motion blur, lights, textures, subdivision, diagnostics,
 denoiser), AOVs. Create > Harold: sky dome, area, mesh and photometric lights, atmosphere, standard surface. The
 Attribute Editor groups the standard surface's attributes and adds Harold frames for lights, shapes and cameras. A
-light's Harold frame is followed by Visibility (camera, transmission, the contributions, Max Bounces and AOV Light
-Group) and Light Filters (its filters in order, with Add, which makes a decay, blocker, gobo or barn door, as the light
+light's Harold frame shows the settings its type has, in the reference's order, and holds Light Filters (its filters in order, with Add, which makes a decay, blocker, gobo or barn door, as the light
 takes them, or connects one the scene has,
-Remove, Up and Down; a double click selects one). The Render View's imager list turns each imager off and on with the
+Remove, Up and Down; a double click selects one). Visibility follows it (camera, transmission, the contributions, Max
+Bounces and AOV Light Group). The Render View's imager list turns each imager off and on with the
 button at the right of its row.
 A Rendering shelf.
 

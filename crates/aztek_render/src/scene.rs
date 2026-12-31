@@ -86,12 +86,26 @@ impl FilterKind {
     }
 }
 
-/// A homogeneous fog filling the scene's bounds: aiAtmosphereVolume, simplified.
+/// A homogeneous fog without edges: aiAtmosphereVolume.
 #[derive(serde::Serialize, serde::Deserialize, Clone, Copy, Debug)]
 pub struct Atmosphere {
     pub density: f32,
-    pub color: Vec3,
-    pub anisotropy: f32,
+    pub rgb_density: Vec3,
+    /// How much of the density also dims what is behind, by channel: attenuation times rgbAttenuation.
+    pub attenuation: Vec3,
+    /// Above 0 scatters forwards, brightest looking at the light; below 0 backwards.
+    pub eccentricity: f32,
+    /// Points along each camera ray, for every light.
+    pub samples: u32,
+    pub affect_camera: f32,
+    pub affect_diffuse: f32,
+    pub affect_specular: f32,
+}
+
+impl Default for Atmosphere {
+    fn default() -> Self {
+        Atmosphere { density: 0.0, rgb_density: Vec3::ONE, attenuation: Vec3::ZERO, eccentricity: 0.0, samples: 5, affect_camera: 1.0, affect_diffuse: 0.0, affect_specular: 1.0 }
+    }
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug)]

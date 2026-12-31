@@ -2714,8 +2714,8 @@ Map buttons (issue 29): the reference puts one on every attribute a texture can 
 - Connected, the button is an arrow into a box and goes to the input; the field is yellow and read only. Right click on
   the button or the name: Break Connection.
 - A row's name has the reference's menu for what the attribute can take: the input node, Set Key, Break Connection,
-  Create New Texture, Color Chooser, Lock or Unlock Attribute. Not there: Create New Expression, Set Driven Key,
-  Ignore when Rendering.
+  Create New Texture, Color Chooser, Lock or Unlock Attribute. Not there: Create New Expression, Set Driven Key.
+  Ignore when Rendering is there on what an attribute is connected to, since 30/12/2026.
 - A colour row has a slider for its value, as the reference's has.
 - The standard surface's rows are named as the reference's: Weight, Color, Roughness, IOR inside each frame. Base and
   Specular are from the issue's screenshot; the other frames follow the same rule and are unverified, as is Dispersion
@@ -8194,3 +8194,23 @@ and padding follow the active theme at startup and on runtime theme switches.
 Character attributes, node links and skin cluster deformer sets round-trip through scene files.
 Verified by `crates/aztek_host/tests/issue_2198_character_sets.rs`, the existing character, relationship and
 Attribute Editor suites, `tools/check_app.sh`, and the offscreen UI check `tools/ui_checks/character_sets.py`.
+
+## Light temperature, spot openings and fog (#2181)
+
+Done 30/12/2026. Lights have `aiUseColorTemperature` and `aiColorTemperature`, spot lights `aiLensRadius`, `aiAspectRatio`
+and `aiRoundness`, and Harold and the viewports light by the temperature. `aiAtmosphereVolume` has the reference's
+attributes in place of `color` and `anisotropy`, its connection to the options is read from and written to files as
+`atm`, and its light, attenuation and shadows match the reference's renderer. The Attribute Editor shows a light the
+Harold settings its type has, with Light Filters inside the Harold section. docs/HAROLD.md has the measurements and
+limits. Tests: `crates/aztek_scene/tests/spot_fog.rs`.
+
+A barn door among a spot light's Light Filters greys out the light's own barn doors in Light Effects, which Harold does not
+read.
+
+`shadingConnection -connectionState` and the Attribute Editor's Ignore when Rendering (on an attribute's name and map
+button, where something is connected): Harold renders the attribute at its default while the connection stays, and what
+the attribute drives through other nodes computes from that default for the render alone. Where it
+differs from the reference: it works on lights too, where the reference leaves the connection on; the default is
+Aztek's own (the reference's renderer has its node's, white for a lambert's colour); an attribute with nothing connected is
+refused, where the reference takes it silently; and it is saved in a hidden attribute of Aztek's, so the reference's own
+record of it (`ignoredShadingConnections`) is not read. The viewports and material swatches still show the connection.

@@ -221,6 +221,7 @@ impl Session {
         crate::model_extra::register(&mut s.commands);
         crate::shading::register(&mut s.commands);
         crate::light_cmds::register(&mut s.commands);
+        crate::shading_connection::register(&mut s.commands);
         crate::dyn_cmds::register(&mut s.commands);
         crate::dyn_particles::register(&mut s.commands);
         crate::nurbs_tools::register(&mut s.commands);

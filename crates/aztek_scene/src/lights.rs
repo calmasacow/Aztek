@@ -298,6 +298,13 @@ pub fn register_types() {
         ];
         let mut table = table;
         table[0].3.extend(crate::harold_nodes::light_render_attrs());
+        for (name, _, _, attrs, _) in &mut table {
+            match *name {
+                "spotLight" => attrs.extend(crate::harold_nodes::spot_render_attrs()),
+                "areaLight" => attrs.push(crate::harold_nodes::roundness(0.0)),
+                _ => {}
+            }
+        }
         for (name, doc, attrs) in crate::harold_nodes::ai_lights() {
             table.push((name, "renderLight", doc, attrs, true));
         }
@@ -476,11 +483,17 @@ fn read_c(g: &mut Graph, id: NodeId, name: &str) -> DVec3 {
     }
 }
 
+/// The colour a light's temperature gives it, in place of its own colour and whatever feeds that. None when it doesn't
+/// use its temperature.
+pub fn temperature_color(g: &mut Graph, shape: NodeId) -> Option<DVec3> {
+    (read_f(g, shape, "aiUseColorTemperature", 0.0) != 0.0).then(|| aztek_render::color::black_body(read_f(g, shape, "aiColorTemperature", 6500.0) as f32).as_dvec3())
+}
+
 /// A light shape as it shades. Follows connections and keys.
 pub fn scene_light(g: &mut Graph, shape: NodeId) -> Option<SceneLight> {
     let ty = g.node(shape)?.ty().name.clone();
     let kind = Kind::of(&ty)?;
-    let color = read_c(g, shape, "color") * read_f(g, shape, "intensity", 1.0);
+    let color = temperature_color(g, shape).unwrap_or_else(|| read_c(g, shape, "color")) * read_f(g, shape, "intensity", 1.0);
     let flag = |g: &mut Graph, n: &str| read_f(g, shape, n, 1.0) != 0.0;
     let world = g.node(shape)?.data().matrix(DagNode::WORLD_MATRIX);
     // Harold's lights keep the reference renderer's attribute names for the settings the two share.
@@ -546,11 +559,12 @@ pub fn environment_of(g: &mut Graph, sh: NodeId, scene: Option<&str>, project: O
     }
     let world = g.node(sh)?.data().matrix(DagNode::WORLD_MATRIX);
     let rotation = world.to_scale_rotation_translation().1.inverse();
-    let image = crate::shading::map_of(g, sh, "color", scene, project);
+    let temperature = temperature_color(g, sh);
+    let image = if temperature.is_some() { None } else { crate::shading::map_of(g, sh, "color", scene, project) };
     let gain = read_f(g, sh, "intensity", 1.0) * 2f64.powf(read_f(g, sh, "aiExposure", 0.0));
     // An image is its own radiance, as Harold reads it: the dome's colour is then just intensity and exposure. Reading
     // the connected input can give the file node's default rather than the light it carries.
-    let color = if image.is_some() { DVec3::splat(gain) } else { read_c(g, sh, "color") * gain };
+    let color = if image.is_some() { DVec3::splat(gain) } else { temperature.unwrap_or_else(|| read_c(g, sh, "color")) * gain };
     let on = |g: &mut Graph, a: &str| if read_f(g, sh, a, 1.0) != 0.0 { 1.0 } else { 0.0 };
     let diffuse = (read_f(g, sh, "aiDiffuse", 1.0) * on(g, "emitDiffuse")).max(0.0) as f32;
     let specular = (read_f(g, sh, "aiSpecular", 1.0) * on(g, "emitSpecular")).max(0.0) as f32;

@@ -80,27 +80,22 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
             let hit = self.intersect(&ray, f32::INFINITY, vis::CAMERA);
             let t = hit.map_or(f32::INFINITY, |h| h.t);
             // Fog on the way to the first surface.
-            if s.atmosphere.is_some() && !o.ignore_atmosphere {
-                let prev = Prev { pdf: 1.0, delta: true, bsdf_count: 1.0, first: false, cat: Category::Diffuse, n: ray.d, silent: false, through: false };
-                let mut g = [Vec3::ZERO; MAX_GROUPS];
-                let a = s.atmosphere.unwrap();
-                let len = self.fog_length(&ray, t);
-                if len > 0.0 {
-                    let _ = prev;
-                    let tr = (-a.density * len).exp();
-                    let fog = self.fog_single(&ray, t, sampler, &mut g);
-                    out.slots[VOLUME] += throughput * fog;
-                    out.color += throughput * fog;
-                    if GROUPS {
-                        for (x, y) in out.groups.iter_mut().zip(g.iter()) {
-                            *x += throughput * *y;
-                        }
+            let mut g = [Vec3::ZERO; MAX_GROUPS];
+            let mut veil = 0.0;
+            if let Some((fog, through)) = self.fog(&ray, t, None, sampler, &mut g) {
+                out.slots[VOLUME] += throughput * fog;
+                out.color += throughput * fog;
+                if GROUPS {
+                    for (x, y) in out.groups.iter_mut().zip(g.iter()) {
+                        *x += throughput * *y;
                     }
-                    throughput *= tr;
                 }
+                throughput *= through;
+                veil = 1.0 - through.element_sum() / 3.0;
             }
             let Some(h) = hit else {
-                // The background: domes seen by the camera, alpha stays clear.
+                // The background: domes seen by the camera. Alpha is clear but for what the fog hides.
+                out.alpha = out.alpha.max(veil);
                 let mut g = [Vec3::ZERO; MAX_GROUPS];
                 let prev = Prev { pdf: 1.0, delta: true, bsdf_count: 1.0, first: false, cat: Category::Diffuse, n: ray.d, silent: false, through: false };
                 let mut bg = self.lights_along(&ray, f32::INFINITY, &prev, 0, true, &mut g, throughput);
@@ -243,43 +238,6 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
             }
         }
         None
-    }
-
-    /// Single scattering in fog along a camera ray segment: one point, by its density, lit directly.
-    fn fog_single(&self, ray: &Ray, t: f32, sampler: &mut Sampler, g: &mut Groups) -> Vec3 {
-        let Some(a) = self.s.atmosphere else { return Vec3::ZERO };
-        let len = self.fog_length(ray, t);
-        if len <= 0.0 || a.density <= 0.0 {
-            return Vec3::ZERO;
-        }
-        let b = self.s.bounds;
-        let inv = Vec3::ONE / ray.d;
-        let tn = ((b.min - ray.o) * inv).min((b.max - ray.o) * inv).max_element().max(0.0);
-        // Distance by the density, limited to the segment: weight is the chance of scattering in it.
-        let p_scatter = 1.0 - (-a.density * len).exp();
-        let u = sampler.rng().next_f32();
-        let d = -(1.0 - u * p_scatter).ln() / a.density;
-        let p = ray.at(tn + d);
-        let mut sum = Vec3::ZERO;
-        let samples = self.s.options.volume_samples.max(1);
-        let n = samples * samples;
-        for _ in 0..n {
-            for light in &self.s.lights {
-                if light.volume <= 0.0 {
-                    continue;
-                }
-                let Some(ls) = light.sample(p, -ray.d, sampler.next_2d()) else { continue };
-                let ph = crate::integrator::hg_pdf(ray.d.dot(ls.wi), a.anisotropy);
-                let w = if ls.delta { 1.0 } else { crate::math::power_heuristic(ls.pdf, ph) };
-                let tr = if light.cast_shadows { self.transmittance(p, ls.wi, ls.dist, ray.time, sampler.rng()) } else { Vec3::ONE };
-                let v = a.color * ls.le * tr * (ph * w * light.volume / ls.pdf) * p_scatter / n as f32;
-                sum += v;
-                if GROUPS {
-                    g[light.group as usize % MAX_GROUPS] += v;
-                }
-            }
-        }
-        sum
     }
 
     /// For a shadow matte: direct light that arrives, and what would arrive with nothing in the way.

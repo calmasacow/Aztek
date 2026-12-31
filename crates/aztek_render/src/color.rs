@@ -544,6 +544,35 @@ pub fn with_view_transform(name: &str) -> Arc<Management> {
     own
 }
 
+/// The colour of a black body at a temperature in kelvin, its largest channel 1, as the reference turns a light's
+/// colour temperature into its colour (within 0.001 of it from 1000 K up). Colours outside the gamut are brought in by
+/// adding white. White at 0.
+pub fn black_body(kelvin: f32) -> glam::Vec3 {
+    // The CIE 1931 observer from 380 nm by tens.
+    const X: [f64; 41] = [0.0014, 0.0042, 0.0143, 0.0435, 0.1344, 0.2839, 0.3483, 0.3362, 0.2908, 0.1954, 0.0956, 0.0320, 0.0049, 0.0093, 0.0633, 0.1655, 0.2904, 0.4334, 0.5945, 0.7621, 0.9163, 1.0263, 1.0622, 1.0026, 0.8544, 0.6424, 0.4479, 0.2835, 0.1649, 0.0874, 0.0468, 0.0227, 0.0114, 0.0058, 0.0029, 0.0014, 0.0007, 0.0003, 0.0002, 0.0001, 0.0];
+    const Y: [f64; 41] = [0.0, 0.0001, 0.0004, 0.0012, 0.0040, 0.0116, 0.0230, 0.0380, 0.0600, 0.0910, 0.1390, 0.2080, 0.3230, 0.5030, 0.7100, 0.8620, 0.9540, 0.9950, 0.9950, 0.9520, 0.8700, 0.7570, 0.6310, 0.5030, 0.3810, 0.2650, 0.1750, 0.1070, 0.0610, 0.0320, 0.0170, 0.0082, 0.0041, 0.0021, 0.0010, 0.0005, 0.0002, 0.0001, 0.0001, 0.0, 0.0];
+    const Z: [f64; 25] = [0.0065, 0.0201, 0.0679, 0.2074, 0.6456, 1.3856, 1.7471, 1.7721, 1.6692, 1.2876, 0.8130, 0.4652, 0.2720, 0.1582, 0.0782, 0.0422, 0.0203, 0.0087, 0.0039, 0.0021, 0.0017, 0.0011, 0.0008, 0.0003, 0.0002];
+    if kelvin.is_nan() || kelvin <= 0.0 {
+        return glam::Vec3::ONE;
+    }
+    // Colder than this is as red, and its power too small to work out.
+    let t = f64::from(kelvin).max(200.0);
+    let mut xyz = glam::DVec3::ZERO;
+    for k in 0..41 {
+        let l = 380.0 + 10.0 * k as f64;
+        // Planck's law, by its value at 780 nm so that cold bodies keep their digits.
+        let power = (780.0 / l).powi(5) * (1.4388e7 / (780.0 * t)).exp_m1() / (1.4388e7 / (l * t)).exp_m1();
+        xyz += power * glam::DVec3::new(X[k], Y[k], Z.get(k).copied().unwrap_or(0.0));
+    }
+    let rgb = glam::DVec3::new(
+        xyz.dot(glam::DVec3::new(3.2404542, -1.5371385, -0.4985314)),
+        xyz.dot(glam::DVec3::new(-0.9692660, 1.8760108, 0.0415560)),
+        xyz.dot(glam::DVec3::new(0.0556434, -0.2040259, 1.0572252)),
+    );
+    let rgb = rgb - rgb.min_element().min(0.0);
+    (rgb / rgb.max_element()).as_vec3()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -718,5 +747,14 @@ mod tests {
         assert_eq!(split_view_transform("Raw"), (String::new(), "Raw".to_string()));
         assert_eq!(split_view_transform("Raw (Studio (D65))"), ("Studio (D65)".to_string(), "Raw".to_string()));
         assert_eq!(split_view_transform("Film (soft) (sRGB)"), ("sRGB".to_string(), "Film (soft)".to_string()));
+    }
+
+    /// Against the reference, from the light it exports at each temperature.
+    #[test]
+    fn temperatures_are_the_references_colours() {
+        for (k, want) in [(1000.0, [1.0, 0.027499, 0.0]), (1500.0, [1.0, 0.149695, 0.0]), (2000.0, [1.0, 0.256691, 0.008098]), (3000.0, [1.0, 0.476812, 0.153662]), (5000.0, [1.0, 0.791687, 0.628301]), (6500.0, [1.0, 0.942943, 0.992038]), (8000.0, [0.765486, 0.801722, 1.0]), (15000.0, [0.460388, 0.582226, 1.0]), (40000.0, [0.342616, 0.480694, 1.0]), (0.0, [1.0; 3])] {
+            let got = super::black_body(k);
+            assert!((got - glam::Vec3::from_array(want)).abs().max_element() < 1.5e-3, "{k}: {got}, not {want:?}");
+        }
     }
 }

@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use aztek_render::geom::vis;
-use aztek_render::lights::{Ies, Light, Shape};
+use aztek_render::lights::{SpotGate, Ies, Light, Shape};
 use aztek_render::math::Frame;
 use aztek_render::scene::Scene;
 use aztek_render::shader::{Input, Material, Standard};
@@ -128,7 +128,8 @@ pub fn translate(mb: &mut MatBuilder, scene: &mut Scene, warnings: &mut Vec<Stri
         let fwd = w.transform_vector3(-Vec3::Z).normalize_or_zero();
         let exposure = get_f(g, shape, "aiExposure", 0.0) as f32;
         let intensity = get_f(g, shape, "intensity", 1.0) as f32;
-        let color = get_v(g, shape, "color", Vec3::ONE) * intensity * 2f32.powf(exposure);
+        let temperature = crate::lights::temperature_color(g, shape).map(|c| c.as_vec3());
+        let color = temperature.unwrap_or_else(|| get_v(g, shape, "color", Vec3::ONE)) * intensity * 2f32.powf(exposure);
         let radius = get_f(g, shape, "aiRadius", 0.0) as f32;
         let normalize = get_b(g, shape, "aiNormalize", true) && get_b(g, shape, "normalize", true);
         // The reference's six lights light in physical units by default, as the reference's renderer lights them
@@ -153,7 +154,20 @@ pub fn translate(mb: &mut MatBuilder, scene: &mut Scene, warnings: &mut Vec<Stri
                 let cone = get_f(g, shape, "coneAngle", 40_f64.to_radians()) as f32 * 0.5;
                 let pen = get_f(g, shape, "penumbraAngle", 0.0) as f32;
                 let (outer, inner) = if pen >= 0.0 { (cone + pen, cone) } else { (cone, (cone + pen).max(0.0)) };
-                Shape::Spot { pos, radius, frame: Frame::from_n(fwd), cos_outer: outer.min(3.1).cos(), cos_inner: inner.cos(), dropoff: get_f(g, shape, "dropoff", 0.0) as f32 }
+                Shape::Spot {
+                    pos,
+                    radius,
+                    frame: Frame::from_nt(fwd, w.transform_vector3(Vec3::X).normalize_or_zero()),
+                    cos_outer: outer.min(3.1).cos(),
+                    cos_inner: inner.cos(),
+                    dropoff: get_f(g, shape, "dropoff", 0.0) as f32,
+                    gate: SpotGate {
+                        aspect: get_f(g, shape, "aiAspectRatio", 1.0) as f32,
+                        roundness: get_f(g, shape, "aiRoundness", 1.0) as f32,
+                        lens_radius: get_f(g, shape, "aiLensRadius", 0.0).max(0.0) as f32,
+                        smooth: true,
+                    },
+                }
             }
             "directionalLight" => {
                 let angle = get_f(g, shape, "aiAngle", 0.0).to_radians() as f32;
@@ -186,7 +200,7 @@ pub fn translate(mb: &mut MatBuilder, scene: &mut Scene, warnings: &mut Vec<Stri
                 }
             }
             "aiSkyDomeLight" => {
-                let (key, physical_sky, physical_sky_params) = dome_source(mb, shape);
+                let (key, physical_sky, physical_sky_params) = if temperature.is_some() { (None, None, None) } else { dome_source(mb, shape) };
                 let g = &mut *mb.nb.g;
                 let format = aztek_render::lights::DomeFormat::from_index(get_f(g, shape, "format", 2.0) as i64);
                 let image = key.as_ref().and_then(|k| scene.textures.image(&k.path, k.space)).map(|i| aztek_render::lights::dome_to_latlong(&i, format));
@@ -257,7 +271,7 @@ pub fn translate(mb: &mut MatBuilder, scene: &mut Scene, warnings: &mut Vec<Stri
                 if ies.is_none() {
                     warnings.push(format!("{name}: IES profile {file} not read"));
                 }
-                let mut l = Light::new(&name, Shape::Spot { pos, radius, frame: Frame::from_n(fwd), cos_outer: -1.0, cos_inner: -1.0, dropoff: 0.0 }, color);
+                let mut l = Light::new(&name, Shape::Spot { pos, radius, frame: Frame::from_n(fwd), cos_outer: -1.0, cos_inner: -1.0, dropoff: 0.0, gate: SpotGate::default() }, color);
                 l.ies = ies;
                 fill_common(g, shape, &mut l, scene);
                 out.push((l, shape));
@@ -345,7 +359,7 @@ pub fn viewport_light(sl: &crate::lights::SceneLight, name: &str, radius: f32, a
         Kind::Point => Shape::Point { pos, radius },
         Kind::Spot => {
             let (outer, inner) = crate::lights::spot_cones(sl);
-            Shape::Spot { pos, radius, frame: Frame::from_n(axis), cos_outer: outer as f32, cos_inner: inner as f32, dropoff: sl.dropoff as f32 }
+            Shape::Spot { pos, radius, frame: Frame::from_n(axis), cos_outer: outer as f32, cos_inner: inner as f32, dropoff: sl.dropoff as f32, gate: SpotGate::default() }
         }
         Kind::Area => {
             let corner = w.transform_point3(Vec3::new(-1.0, -1.0, 0.0));
@@ -376,6 +390,8 @@ fn fill_common(g: &mut Graph, shape: NodeId, l: &mut Light, scene: &mut Scene) {
     // aiSamples, which files name by its short name ai_samples.
     l.samples = get_f(g, shape, "aiSamples", 1.0).max(0.0) as u32;
     l.cast_shadows = get_b(g, shape, "aiCastShadows", true);
+    l.cast_volumetric_shadows = get_b(g, shape, "aiCastVolumetricShadows", true);
+    l.volume_samples = get_f(g, shape, "aiVolumeSamples", 2.0).max(0.0) as u32;
     l.shadow_color = get_v(g, shape, "shadowColor", Vec3::ZERO);
     l.shadow_density = get_f(g, shape, "aiShadowDensity", 1.0) as f32;
     let emit_d = get_b(g, shape, "emitDiffuse", true);

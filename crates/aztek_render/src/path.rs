@@ -3,52 +3,11 @@
 use glam::Vec3;
 
 use crate::bsdf::{Bsdf, Category};
-use crate::geom::vis;
-use crate::integrator::{clamp_max, hg_pdf, hg_sample, Depth, Groups, Medium, Nest, Prev, Tracer};
+use crate::integrator::{clamp_max, hg_sample, Depth, Groups, Medium, Nest, Prev, Tracer};
 use crate::math::{luminance, offset, power_heuristic, Ray, Sampler};
 use crate::shade::{self, Resolved};
 
 impl<const GROUPS: bool> Tracer<'_, GROUPS> {
-    /// Fog: a scatter point on the segment, or None to go on to the surface. Weighted so the estimate stays unbiased.
-    fn fog_event(&self, ray: &Ray, t: f32, sampler: &mut Sampler) -> Option<(f32, Medium)> {
-        let a = self.s.atmosphere?;
-        if self.s.options.ignore_atmosphere || a.density <= 0.0 {
-            return None;
-        }
-        let len = self.fog_length(ray, t);
-        if len <= 0.0 {
-            return None;
-        }
-        let d = -(1.0 - sampler.rng().next_f32()).ln() / a.density;
-        // Where the ray enters the bounds.
-        let b = self.s.bounds;
-        let inv = Vec3::ONE / ray.d;
-        let t0 = (b.min - ray.o) * inv;
-        let t1 = (b.max - ray.o) * inv;
-        let tn = t0.min(t1).max_element().max(0.0);
-        (d < len).then_some((tn + d, Medium { sigma_a: Vec3::ZERO, sigma_s: a.color * a.density, g: a.anisotropy }))
-    }
-
-    /// Light at a point in fog from every light, through the phase function.
-    fn fog_direct(&self, p: Vec3, wo: Vec3, m: &Medium, time: f32, sampler: &mut Sampler, groups: &mut Groups) -> Vec3 {
-        let mut sum = Vec3::ZERO;
-        for light in &self.s.lights {
-            if light.volume <= 0.0 {
-                continue;
-            }
-            let Some(ls) = light.sample(p, -wo, sampler.next_2d()) else { continue };
-            let ph = hg_pdf((-wo).dot(ls.wi), m.g);
-            let w = if ls.delta { 1.0 } else { power_heuristic(ls.pdf, ph) };
-            let tr = if light.cast_shadows { self.transmittance(p, ls.wi, ls.dist, time, sampler.rng()) } else { Vec3::ONE };
-            let v = ls.le * tr * (ph * w * light.volume / ls.pdf);
-            sum += v;
-            if GROUPS {
-                groups[light.group as usize % crate::integrator::MAX_GROUPS] += v;
-            }
-        }
-        sum
-    }
-
     /// Radiance arriving back along `ray`, for a path already `depth` deep, weighted by `throughput` on the way.
     #[allow(clippy::too_many_arguments)]
     pub fn li(&self, ray: Ray, depth: Depth, prev: Prev, throughput: Vec3, medium: Option<Medium>, mask_vis: u8, sampler: &mut Sampler, groups: &mut Groups) -> Vec3 {
@@ -89,22 +48,9 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
                 } else {
                     throughput *= (-m.sigma_a * t.min(1e6)).exp();
                 }
-            } else if let Some((d, fm)) = self.fog_event(&ray, t, sampler) {
-                // Scattered in fog: light it, and carry on in a new direction.
-                let p = ray.at(d);
-                let a = s.atmosphere.unwrap();
-                throughput *= a.color;
-                sum += clamp_max(throughput * self.fog_direct(p, -ray.d, &fm, ray.time, sampler, groups), o.indirect_clamp);
-                if depth.volume >= o.volume_depth {
-                    break;
-                }
-                depth.volume += 1;
-                depth.total += 1;
-                let d2 = hg_sample(-ray.d, fm.g, sampler.next_2d());
-                prev = Prev { pdf: hg_pdf(ray.d.dot(d2), fm.g), delta: false, bsdf_count: 1.0, first: false, cat: Category::Diffuse, n: d2, silent: false, through: false };
-                ray = Ray::new(p, d2, ray.time);
-                mask_vis = vis::VOLUME;
-                continue;
+            } else if let Some((fog, through)) = self.fog(&ray, t, Some(prev.cat), sampler, groups) {
+                sum += clamp_max(throughput * fog, o.indirect_clamp);
+                throughput *= through;
             }
             sum += self.lights_along(&ray, t, &prev, depth.total, false, groups, throughput);
             prev.silent = false;

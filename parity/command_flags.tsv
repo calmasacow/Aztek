@@ -32614,12 +32614,12 @@ sets	un	done	auto
 sets	union	done	auto
 sets	v	done	auto
 sets	vertices	done	auto
-shadingConnection	connectionState	missing	
-shadingConnection	cs	missing	
-shadingConnection	e	missing	
-shadingConnection	edit	missing	
-shadingConnection	q	missing	
-shadingConnection	query	missing	
+shadingConnection	connectionState	done	auto
+shadingConnection	cs	done	auto
+shadingConnection	e	done	auto
+shadingConnection	edit	done	auto
+shadingConnection	q	done	auto
+shadingConnection	query	done	auto
 shadingGeometryRelCtx	ch	missing	
 shadingGeometryRelCtx	e	missing	
 shadingGeometryRelCtx	edit	missing	

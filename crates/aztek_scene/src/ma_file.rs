@@ -705,6 +705,9 @@ impl Doc {
                 let da = crate::harold::compat::attr_path(&dt, da, true);
                 let sa = crate::harold::compat::attr_path(&st, sa, true);
                 (crate::harold::compat::connection_source(&dt, &da, &sa).into_owned(), da)
+            } else if da == "atm" && d.type_of(dst) == "aiOptions" {
+                // Written by the reference's name in every file.
+                (sa.to_string(), crate::harold::compat::attr_path("aiOptions", da, true))
             } else {
                 (sa.to_string(), da.to_string())
             };
@@ -6088,6 +6091,12 @@ impl Writer<'_> {
                 continue;
             }
             if dn.ty().name == "aiOptions" && dst.element >= 0 {
+                // The reference has one atmosphere, not a list.
+                if g.attr(&dst).name == "atmosphere" && dst.element == 0 {
+                    let (a, b) = (g.path(src.node), g.path(dst.node));
+                    self.conn(&format!("{a}.msg"), &format!("{b}.atm"));
+                    continue;
+                }
                 let list = match g.attr(&dst).name.as_str() {
                     "aovList" => Some("aovs"),
                     "imagers" => Some("imagers"),

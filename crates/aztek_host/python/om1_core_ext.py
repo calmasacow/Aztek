@@ -3000,7 +3000,7 @@ class MPlug:
 
     def isIgnoredWhenRendering(self, status=None):
         _st(status)
-        return False
+        return not _cmds.shadingConnection(self._hostname(), query=True, connectionState=True)
 
     def isDefaultValue(self, forceEval=True, status=None):
         _st(status)

@@ -885,6 +885,13 @@ impl EvalView<'_> {
     }
 }
 
+/// Connections `take_out_inputs` took out, with the values their plugs held, and the playback cache, which is left alone
+/// meanwhile.
+pub(crate) struct TakenOut {
+    inputs: Vec<(PlugRef, PlugRef, PlugValue)>,
+    playback: Option<PlaybackCache>,
+}
+
 /// The scene's dependency graph plus its transform hierarchy. Main thread only, except `evaluate()` which fans compute
 /// out over the rayon pool. Every mutation records undo.
 /// Tool Settings' options that change what a component move does.
@@ -3154,6 +3161,46 @@ impl Graph {
 
     pub fn source(&self, dst: &PlugRef) -> Option<PlugRef> {
         self.inputs.get(dst).copied()
+    }
+
+    /// Takes connections out while a render reads the scene, their plugs given values instead, so that whatever is
+    /// downstream computes from those. Nothing is recorded or announced: it is not an edit, and `put_back_inputs` undoes
+    /// it.
+    pub(crate) fn take_out_inputs(&mut self, instead: HashMap<PlugRef, PlugValue>) -> TakenOut {
+        // Simulations step and the playback cache fills from the scene as it is.
+        self.evaluate();
+        let mut out = TakenOut { inputs: Vec::new(), playback: self.playback.take() };
+        self.wiring += 1;
+        for (dst, v) in instead {
+            let Some(src) = self.inputs.remove(&dst) else { continue };
+            out.inputs.push((dst, src, stored_plug(&self.nodes[&dst.node], &dst)));
+            self.put_quietly(&dst, &v);
+        }
+        out
+    }
+
+    /// Ends `take_out_inputs`: the connections and the values are as they were, and what they drive is computed again.
+    pub(crate) fn put_back_inputs(&mut self, taken: TakenOut) {
+        self.wiring += 1;
+        for (dst, src, v) in taken.inputs {
+            self.inputs.insert(dst, src);
+            self.put_quietly(&dst, &v);
+        }
+        self.evaluate();
+        self.playback = taken.playback;
+    }
+
+    /// A plug's stored value, with what it drives left to compute. Held values stay held.
+    fn put_quietly(&mut self, p: &PlugRef, v: &PlugValue) {
+        let slot = if p.element >= 0 { self.element_slot(p) } else { &mut self.node_mut(p.node).data.values[p.attr as usize] };
+        if p.component < 0 {
+            *slot = v.clone();
+        } else if let PlugValue::Vec3(x) = slot {
+            x[p.component as usize] = v.scalar().unwrap_or(0.0);
+        }
+        let held = std::mem::take(&mut self.held);
+        self.mark_dirty(p.node);
+        self.held = held;
     }
 
     pub fn destinations(&self, src: &PlugRef) -> Vec<PlugRef> {

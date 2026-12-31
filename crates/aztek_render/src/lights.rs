@@ -154,11 +154,69 @@ impl Distribution2d {
     }
 }
 
+/// The opening a spot's beam comes through.
+#[derive(serde::Serialize, serde::Deserialize, Clone, Copy, Debug, PartialEq)]
+pub struct SpotGate {
+    /// The beam's height by its width (or, above 1, width by height: the same beam).
+    pub aspect: f32,
+    /// 1 is round, 0 square, between them a superellipse.
+    pub roundness: f32,
+    /// The beam's radius where it leaves the light: its cone starts that much wider, from an apex behind the light.
+    pub lens_radius: f32,
+    /// The penumbra is a smoothstep across its angle, as the reference's renderer has it, not the viewport's linear one.
+    pub smooth: bool,
+}
+
+impl Default for SpotGate {
+    fn default() -> Self {
+        SpotGate { aspect: 1.0, roundness: 1.0, lens_radius: 0.0, smooth: false }
+    }
+}
+
+impl SpotGate {
+    /// How much of the beam passes in a direction (x and y across, z down the beam), for cones of the given cosines.
+    /// Measured against the reference's renderer.
+    pub fn passes(&self, d: Vec3, cos_outer: f32, cos_inner: f32) -> f32 {
+        let smooth = |t: f32| {
+            let t = t.clamp(0.0, 1.0);
+            t * t * (3.0 - 2.0 * t)
+        };
+        let aspect = if self.aspect > 1.0 { 1.0 / self.aspect } else { self.aspect };
+        if aspect <= 0.0 {
+            return 0.0;
+        }
+        let (outer, inner) = (cos_outer.clamp(-1.0, 1.0).acos(), cos_inner.clamp(-1.0, 1.0).acos());
+        // Past a right angle there is no flat opening to shape.
+        if cos_outer < 0.01 {
+            return smooth((outer - d.z.clamp(-1.0, 1.0).acos()) / (outer - inner).max(1e-5));
+        }
+        if d.z <= 0.0 {
+            return 0.0;
+        }
+        let (x, y) = (d.x.abs() / d.z, d.y.abs() / d.z / aspect);
+        if self.roundness >= 1.0 {
+            return smooth((outer - x.hypot(y).atan()) / (outer - inner).max(1e-5));
+        }
+        let (w, h) = (inner.tan(), outer.tan());
+        let soft = |v: f32| 1.0 - smooth((v - w) / (h - w).max(1e-6));
+        if self.roundness < 1e-3 {
+            return soft(x) * soft(y);
+        }
+        // The superellipse through the point: its half width, between the inner opening's and the outer's.
+        let m = x.max(y);
+        if m <= 0.0 {
+            return 1.0;
+        }
+        let e = 2.0 / self.roundness;
+        soft(m * ((x / m).powf(e) + (y / m).powf(e)).powf(1.0 / e))
+    }
+}
+
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug)]
 pub enum Shape {
     /// A sphere of the radius, or a point at radius 0.
     Point { pos: Vec3, radius: f32 },
-    Spot { pos: Vec3, radius: f32, frame: Frame, cos_outer: f32, cos_inner: f32, dropoff: f32 },
+    Spot { pos: Vec3, radius: f32, frame: Frame, cos_outer: f32, cos_inner: f32, dropoff: f32, gate: SpotGate },
     /// Light arriving from `dir` (towards the light) across a cone of the given cosine.
     Distant { dir: Vec3, cos_half: f32 },
     /// A parallelogram from `corner` along `u` and `v`, emitting along `n`.
@@ -201,6 +259,12 @@ pub struct Light {
     /// The light's own colour from a texture (a dome's image is its own shape's).
     pub samples: u32,
     pub cast_shadows: bool,
+    /// Whether shapes shadow its light in fog.
+    #[serde(default = "yes")]
+    pub cast_volumetric_shadows: bool,
+    /// Samples of a light with a size at each point in fog; 0 keeps the light out of it.
+    #[serde(default = "two")]
+    pub volume_samples: u32,
     pub shadow_color: Vec3,
     pub shadow_density: f32,
     pub diffuse: f32,
@@ -222,6 +286,14 @@ pub struct Light {
     /// Its light filters, in order: each scales the light reaching a point.
     #[serde(default)]
     pub filters: Vec<LightFilter>,
+}
+
+fn yes() -> bool {
+    true
+}
+
+fn two() -> u32 {
+    2
 }
 
 /// What a blocker is: a volume darkens the points inside it, a plane the light that crosses it.
@@ -572,7 +644,7 @@ impl Portals {
 impl Light {
     pub fn new(name: &str, shape: Shape, color: Vec3) -> Light {
         let camera = if matches!(shape, Shape::Dome { .. }) { 1.0 } else { 0.0 };
-        Light { name: name.into(), shape, color, samples: 1, cast_shadows: true, shadow_color: Vec3::ZERO, shadow_density: 1.0, diffuse: 1.0, specular: 1.0, sss: 1.0, transmission: 1.0, volume: 1.0, max_bounces: 999, group: 0, camera, ies: None, decay: 2.0, portals: None, filters: Vec::new() }
+        Light { name: name.into(), shape, color, samples: 1, cast_shadows: true, cast_volumetric_shadows: true, volume_samples: 2, shadow_color: Vec3::ZERO, shadow_density: 1.0, diffuse: 1.0, specular: 1.0, sss: 1.0, transmission: 1.0, volume: 1.0, max_bounces: 999, group: 0, camera, ies: None, decay: 2.0, portals: None, filters: Vec::new() }
     }
 
     /// What the light's filters let through to `p` from `wi`, the light `dist` away.
@@ -858,27 +930,38 @@ impl Light {
                 let d = to.length();
                 none(to / d, d, self.color / d.powf(self.decay).max(1e-12), 1.0, true)
             }
-            Shape::Spot { pos, radius, frame, cos_outer, cos_inner, dropoff } => {
-                let (wi, dist, mut le, pdf, delta) = if *radius > 0.0 {
+            Shape::Spot { pos, radius, frame, cos_outer, cos_inner, dropoff, gate } => {
+                // The beam's apex is behind the light where it leaves through a lens with a radius.
+                let tan = (1.0 - cos_outer * cos_outer).max(0.0).sqrt() / cos_outer.max(1e-6);
+                let back = if gate.lens_radius > 0.0 && *cos_outer > 0.0 && tan > 1e-6 { gate.lens_radius / tan } else { 0.0 };
+                let on_disk = if *radius > 0.0 {
                     // A disk facing down the beam.
                     let d = crate::math::concentric_disk(u) * *radius;
-                    let q = *pos + frame.t * d.x + frame.b * d.y;
-                    let to = q - p;
-                    let dist = to.length();
-                    let wi = to / dist;
-                    let cos_l = (-wi).dot(frame.n);
-                    if cos_l <= 0.0 {
-                        return None;
-                    }
-                    let area = PI * radius * radius;
-                    (wi, dist, self.color / area * self.surface_decay(dist), dist * dist / (cos_l * area), false)
+                    frame.t * d.x + frame.b * d.y
                 } else {
-                    let to = *pos - p;
-                    let d = to.length();
-                    (to / d, d, self.color / d.powf(self.decay).max(1e-12), 1.0, true)
+                    Vec3::ZERO
                 };
+                let to = *pos + on_disk - frame.n * back - p;
+                let d = to.length();
+                let wi = to / d;
                 let c = (-wi).dot(frame.n);
-                le *= spot_falloff(c, *cos_outer, *cos_inner, *dropoff);
+                // The light starts at the lens, not at the apex.
+                let dist = if back > 0.0 { d - back / c.max(1e-6) } else { d };
+                if dist <= 0.0 || (*radius > 0.0 && c <= 0.0) {
+                    return None;
+                }
+                let (mut le, pdf, delta) = if *radius > 0.0 {
+                    let area = PI * radius * radius;
+                    (self.color / area * self.surface_decay(d), d * d / (c * area), false)
+                } else {
+                    (self.color / d.powf(self.decay).max(1e-12), 1.0, true)
+                };
+                le *= if gate.smooth {
+                    let drop = if *dropoff > 0.0 { c.max(0.0).powf(*dropoff) } else { 1.0 };
+                    gate.passes(frame.to_local(-wi), *cos_outer, *cos_inner) * drop
+                } else {
+                    spot_falloff(c, *cos_outer, *cos_inner, *dropoff)
+                };
                 if let Some(ies) = &self.ies {
                     le *= ies.at(frame.to_local(-wi) * Vec3::new(1.0, 1.0, -1.0));
                 }
@@ -1565,5 +1648,34 @@ mod filter_tests {
         ] {
             assert!(gobo(mode, d).tint(wi).abs_diff_eq(want, 1e-5), "mode {mode} density {d}: {}", gobo(mode, d).tint(wi));
         }
+    }
+
+    /// Against the reference's renderer: beams of 40 degrees with 10 of penumbra on a wall, by where the direction
+    /// meets it.
+    #[test]
+    fn a_spots_opening_is_the_references() {
+        let cos = |d: f32| d.to_radians().cos();
+        let pass = |aspect, roundness, x: f32, y: f32| super::SpotGate { aspect, roundness, lens_radius: 0.0, smooth: true }.passes(Vec3::new(x, y, 1.0).normalize(), cos(20.0), cos(10.0));
+        let across = |deg: f32| deg.to_radians().tan();
+        for (deg, round, square) in [(12.401, 0.8541, 0.8627), (14.905, 0.5139, 0.5313), (17.352, 0.1733, 0.1846), (19.735, 0.0024, 0.0026)] {
+            for (r, want) in [(1.0, round), (0.0, square), (0.5, square)] {
+                let got = pass(1.0, r, across(deg), 0.0);
+                assert!((got - want).abs() < 2e-3, "{deg} degrees, roundness {r}: {got}, not {want}");
+            }
+        }
+        // Half as high as wide, and the same beam by the inverse.
+        assert_eq!(pass(0.5, 1.0, 0.0, across(20.0) * 0.51), 0.0);
+        assert!(pass(0.5, 1.0, 0.0, across(20.0) * 0.4) > 0.0);
+        assert_eq!(pass(2.0, 1.0, 0.1, 0.1), pass(0.5, 1.0, 0.1, 0.1));
+        // A square beam reaches into its corners, nothing passes a closed one.
+        assert!(pass(1.0, 0.0, 0.3, 0.3) > 0.0 && pass(1.0, 1.0, 0.3, 0.3) == 0.0);
+        assert_eq!(pass(0.0, 1.0, 0.0, 0.0), 0.0);
+        // A lens half a unit wide: the light as if from 1.374 behind it.
+        let mut l = Light::new("l", Shape::Spot { pos: Vec3::new(0.0, 0.0, 5.0), radius: 0.0, frame: crate::math::Frame::from_n(-Vec3::Z), cos_outer: cos(20.0), cos_inner: cos(20.0), dropoff: 0.0, gate: super::SpotGate { lens_radius: 0.5, smooth: true, ..Default::default() } }, Vec3::splat(100.0));
+        let ls = l.sample(Vec3::ZERO, Vec3::Z, glam::Vec2::ZERO).unwrap();
+        assert!((ls.le.x / std::f32::consts::PI - 0.7833).abs() < 2e-3, "{}", ls.le.x);
+        assert!((ls.dist - 5.0).abs() < 1e-3, "shadowed from the lens, not from behind it");
+        l.decay = 0.0;
+        assert_eq!(l.sample(Vec3::new(0.0, 0.0, 5.5), Vec3::Z, glam::Vec2::ZERO).map(|l| l.le), None, "nothing behind the lens");
     }
 }

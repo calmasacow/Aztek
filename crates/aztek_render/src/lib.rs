@@ -13,6 +13,7 @@ pub mod shader;
 pub mod texture;
 pub mod color;
 pub mod first_hit;
+pub mod fog;
 pub mod integrator;
 pub mod lights;
 pub mod path;

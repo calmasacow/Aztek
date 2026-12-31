@@ -984,7 +984,7 @@ setToolTo	done	auto
 setUITemplate	done	auto
 setXformManip	done	auto
 sets	done	auto
-shadingConnection	missing	
+shadingConnection	done	auto
 shadingGeometryRelCtx	missing	
 shadingLightRelCtx	missing	
 shadingNetworkCompare	done	auto

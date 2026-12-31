@@ -356,7 +356,7 @@ fn table() -> Vec<(&'static str, &'static str, &'static str, Vec<AttrDef>, fn(&m
         ("aiNormalMap", "utility/general", "Bends the normal by a normal map's colours.", vec![v("input", "input", IN), v("tangent", "tangent", IN), v("normal", "normal", IN), b("order", "order", false), b("invertX", "invertX", false), b("invertY", "invertY", false), b("invertZ", "invertZ", false), b("colorToSigned", "colorToSigned", true), b("tangentSpace", "tangentSpace", true), f("strength", "strength", 1.0), v("outValue", "outValue", OUT), message()], none),
         ("aiBump2d", "utility/general", "Bends the normal by a height.", vec![f("bumpMap", "bumpMap", 0.0), f("bumpHeight", "bumpHeight", 1.0), v("normal", "normal", IN), v("outValue", "outValue", OUT), message()], none),
         ("aiSky", "rendernode/arnold/shader/background", "The legacy sky: a colour with an intensity, shown behind the scene, in a mirrored ball, angular or latlong layout.", vec![e("format", "format", 2, &["mirrored_ball", "angular", "latlong"]), c("color", "color", [1.0; 3], IN), f("intensity", "intensity", 1.0), c("outColor", "oc", [0.0; 3], OUT), message()], sky_out),
-        ("aiAtmosphereVolume", "rendernode/arnold/shader/volume/atmosphere", "Fog through the whole scene, lit by the lights.", vec![f("density", "density", 0.0), sampling("samples", "samples", 5), c("color", "color", [1.0; 3], IN), f("anisotropy", "anisotropy", 0.0), message()], none),
+        ("aiAtmosphereVolume", "rendernode/arnold/shader/volume/atmosphere", "Fog through the whole scene, lit by the lights.", vec![ranged(f("density", "density", 0.0), 0.0, 1.0), sampling("samples", "samples", 5), ranged(f("eccentricity", "eccentricity", 0.0), -0.9, 0.9), ranged(f("attenuation", "attenuation", 0.0), 0.0, 1.0), ranged(f("affectCamera", "affect_camera", 1.0), 0.0, 1.0), ranged(f("affectDiffuse", "affect_diffuse", 0.0), 0.0, 1.0), ranged(f("affectSpecular", "affect_specular", 1.0), 0.0, 1.0), c("rgbDensity", "rgb_density", [1.0; 3], IN), c("rgbAttenuation", "rgb_attenuation", [1.0; 3], IN), c("outColor", "out", [0.0; 3], OUT), message()], none),
         ("checker", "texture/2d", "Two colours in squares.", with(vec![c("color1", "c1", [1.0; 3], IN), c("color2", "c2", [0.0; 3], IN), ranged(f("contrast", "ct", 1.0), 0.0, 1.0), c("defaultColor", "dc", [0.5; 3], IN), c("colorGain", "cg", [1.0; 3], IN), c("colorOffset", "co", [0.0; 3], IN), f("alphaGain", "ag", 1.0), f("alphaOffset", "ao", 0.0), b("alphaIsLuminance", "ail", false), b("invert", "i", false)], common_tex()), none),
         ("noise", "texture/2d", "Fractal noise.", with(vec![ranged(f("threshold", "th", 0.0), 0.0, 1.0), ranged(f("amplitude", "a", 1.0), 0.0, 1.0), ranged(f("ratio", "ra", 0.707), 0.0, 1.0), f("frequencyRatio", "fr", 2.0), i("depthMax", "dm", 3), f("frequency", "fq", 8.0), b("inflection", "in", false), f("time", "ti", 0.0), e("noiseType", "nty", 1, &["Perlin Noise", "Billow", "Wave", "Wispy", "SpaceTime"]), c("defaultColor", "dc", [0.5; 3], IN), c("colorGain", "cg", [1.0; 3], IN), c("colorOffset", "co", [0.0; 3], IN), f("alphaGain", "ag", 1.0), f("alphaOffset", "ao", 0.0), b("invert", "i", false)], common_tex()), none),
         ("layeredTexture", "texture/2d", "Textures stacked, each with an alpha and a blend mode.", vec![c("inputs.color", "cs.c", [0.0; 3], IN | flags::ARRAY), f("inputs.alpha", "cs.a", 1.0), e("inputs.blendMode", "cs.bm", 1, &["None", "Over", "In", "Out", "Add", "Subtract", "Multiply", "Difference", "Lighten", "Darken", "Saturate", "Desaturate", "Illuminate"]), b("inputs.isVisible", "cs.iv", true), b("alphaIsLuminance", "ail", false), c("outColor", "oc", [0.0; 3], OUT), base("outAlpha", "oa", PlugType::Float, PlugValue::Float(0.0), OUT), message()], none),
@@ -796,6 +796,8 @@ pub fn shape_short_name_before(name: &str) -> Option<String> {
 pub fn light_render_attrs() -> Vec<AttrDef> {
     vec![
         fs("aiExposure", "ai_exposure", 0.0),
+        b("aiUseColorTemperature", "ai_use_color_temperature", false),
+        ranged(fs("aiColorTemperature", "ai_color_temperature", 6500.0), 1000.0, 15000.0),
         ranged(i("aiSamples", "ai_samples", 1), 0.0, 10.0),
         fs("aiRadius", "ai_radius", 0.0),
         fs("aiAngle", "ai_angle", 0.0),
@@ -814,7 +816,6 @@ pub fn light_render_attrs() -> Vec<AttrDef> {
         ranged(i("aiVolumeSamples", "ai_volume_samples", 2), 0.0, 10.0),
         s("aiAov", "ai_aov", "default"),
         fs("aiSpread", "ai_spread", 1.0),
-        fs("aiRoundness", "ai_roundness", 0.0),
         fs("aiSoftEdge", "ai_soft_edge", 0.0),
         i("aiResolution", "ai_resolution", 512),
         e("aiDecayType", "ai_decay_type", 1, &["constant", "quadratic"]),
@@ -824,12 +825,26 @@ pub fn light_render_attrs() -> Vec<AttrDef> {
     ]
 }
 
+/// What renders read on a spot light alone: the opening its beam comes through.
+pub fn spot_render_attrs() -> Vec<AttrDef> {
+    vec![
+        ranged(fs("aiLensRadius", "ai_lens_radius", 0.0), 0.0, 10.0),
+        ranged(fs("aiAspectRatio", "ai_aspect_ratio", 1.0), 0.0, 1.0),
+        roundness(1.0),
+    ]
+}
+
+/// aiRoundness: round by default on a spot light, square on an area light.
+pub fn roundness(default: f64) -> AttrDef {
+    ranged(fs("aiRoundness", "ai_roundness", default), 0.0, 1.0)
+}
+
 /// The ai lights: (name, doc, own attributes). Their base is renderLight.
 pub fn ai_lights() -> Vec<(&'static str, &'static str, Vec<AttrDef>)> {
     vec![
         ("aiSkyDomeLight", "Light from a sphere around the scene: a colour or an HDR image, importance sampled.", vec![e("format", "format", 2, &["mirrored_ball", "angular", "latlong"]), f("camera", "camera", 1.0), f("transmission", "transmission", 1.0), f("skyRadius", "sky_radius", 1000.0), e("portalMode", "portal_mode", 1, &["off", "interior_only", "interior_exterior"]), base("inMesh", "inMesh", PlugType::Mesh, PlugValue::Mesh(None), flags::INPUT | flags::HIDDEN)]),
         // Its camera setting is aiCamera, which every light has here; `camera` stays for files Aztek wrote with it.
-        ("aiAreaLight", "Light from a quad, disc or cylinder.", vec![e("aiTranslator", "ai_translator", 0, &["quad", "disk", "cylinder"]), f("camera", "camera", 0.0)]),
+        ("aiAreaLight", "Light from a quad, disc or cylinder.", vec![e("aiTranslator", "ai_translator", 0, &["quad", "disk", "cylinder"]), f("camera", "camera", 0.0), roundness(0.0)]),
         ("aiMeshLight", "Light from the surface of a mesh.", vec![b("lightVisible", "light_visible", false), base("inMesh", "inMesh", PlugType::Mesh, PlugValue::Mesh(None), flags::INPUT | flags::HIDDEN)]),
         ("aiPhotometricLight", "Light from a point shaped by a measured profile (IES file).", vec![s("aiFilename", "ai_filename", "")]),
     ]

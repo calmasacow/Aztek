@@ -95,6 +95,8 @@ pub const ATTR_ALIASES: &[AttrAlias] = &[
     // Background (Legacy): the options node's background plug, which takes a node's message in the reference. Harold's
     // `background` is a colour plug that takes the node's output colour (connection_source).
     alias("aiOptions", "bkg", "background", Compound::None, Scope::Connection, false),
+    // The atmosphere: one plug in the reference, a list in Harold.
+    alias("aiOptions", "atm", "atmosphere", Compound::None, Scope::Any, true),
 ];
 
 /// Harold's source attribute for a connection a reference file makes, given the plug it goes into (Harold's names) and its
@@ -195,7 +197,10 @@ mod tests {
         // A value given to it is Harold's colour.
         assert_eq!(attr_path("aiOptions", "background", false), "background");
         assert_eq!(attr_path("aiOptions", "bkg", false), "bkg");
-        assert_eq!(attr_path("aiOptions", "atmosphere", true), "atmosphere");
+        // The atmosphere's plug is a slot of Harold's list, by either name.
+        assert_eq!(attr_path("aiOptions", "atm", true), "atmosphere[0]");
+        assert_eq!(attr_path("aiOptions", "atmosphere", true), "atmosphere[0]");
+        assert_eq!(attr_path("aiOptions", "atmosphere[0]", true), "atmosphere[0]");
     }
 
     #[test]

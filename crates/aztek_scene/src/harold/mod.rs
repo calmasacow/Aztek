@@ -355,6 +355,19 @@ fn shader_table(mb: &mut materials::MatBuilder, shape: NodeId) -> (Vec<u32>, Vec
 
 /// Builds the renderer's scene from the session at its current frame.
 pub fn translate(s: &mut Session, tr: &mut Translator, req: &Request) -> Result<(Scene, settings::Common), String> {
+    // Ignore when Rendering: these connections aren't there while the render reads the scene.
+    let ignored = crate::shading_connection::ignored(&s.graph);
+    if ignored.is_empty() {
+        return translate_scene(s, tr, req);
+    }
+    let taken = s.graph.take_out_inputs(ignored);
+    // They go back whatever happens in between: a scene must not lose connections to a render that failed.
+    let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| translate_scene(s, tr, req)));
+    s.graph.put_back_inputs(taken);
+    out.unwrap_or_else(|e| std::panic::resume_unwind(e))
+}
+
+fn translate_scene(s: &mut Session, tr: &mut Translator, req: &Request) -> Result<(Scene, settings::Common), String> {
     let mut warnings = Vec::new();
     // Colour management first: textures come into its rendering space as the render reads them.
     crate::color_mgt::sync(&mut s.graph);
@@ -591,7 +604,16 @@ pub fn translate(s: &mut Session, tr: &mut Translator, req: &Request) -> Result<
                 if let Some(src) = src {
                     let a = src.node;
                     let g = &mut *mb.nb.g;
-                    scene.atmosphere = Some(Atmosphere { density: get_f(g, a, "density", 0.0) as f32, color: network::get_v(g, a, "color", Vec3::ONE), anisotropy: get_f(g, a, "anisotropy", 0.0) as f32 });
+                    scene.atmosphere = Some(Atmosphere {
+                        density: get_f(g, a, "density", 0.0).max(0.0) as f32,
+                        rgb_density: network::get_v(g, a, "rgbDensity", Vec3::ONE).max(Vec3::ZERO),
+                        attenuation: (network::get_v(g, a, "rgbAttenuation", Vec3::ONE) * get_f(g, a, "attenuation", 0.0) as f32).max(Vec3::ZERO),
+                        eccentricity: get_f(g, a, "eccentricity", 0.0).clamp(-0.9, 0.9) as f32,
+                        samples: get_f(g, a, "samples", 5.0).clamp(1.0, 100.0) as u32,
+                        affect_camera: get_f(g, a, "affectCamera", 1.0) as f32,
+                        affect_diffuse: get_f(g, a, "affectDiffuse", 0.0) as f32,
+                        affect_specular: get_f(g, a, "affectSpecular", 1.0) as f32,
+                    });
                 }
             }
         }

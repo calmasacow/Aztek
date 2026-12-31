@@ -713,6 +713,8 @@ fn node_attrs(g: &Graph, id: NodeId) -> Value {
             "max": a.soft_max.or(a.max_value),
             "connected": g.source(&aztek_scene::plug::PlugRef::new(id, i as i32)).is_some() || aztek_scene::draw_style::driven_by_layer(g, &aztek_scene::plug::PlugRef::new(id, i as i32)),
             "source": g.source(&aztek_scene::plug::PlugRef::new(id, i as i32)).map(|s| g.path(s.node)),
+            // Its connection is ignored when rendering.
+            "ignored": aztek_scene::shading_connection::is_ignored(g, &aztek_scene::plug::PlugRef::new(id, i as i32)),
             // Driven by keys (an animation curve, or a layer's): it can still be typed into and keyed again (#174).
             "keyed": g.source(&aztek_scene::plug::PlugRef::new(id, i as i32)).is_some_and(|s| g.node(s.node).is_some_and(|n| n.ty().name.starts_with("animCurve")))
                 || aztek_scene::draw_style::driven_by_layer(g, &aztek_scene::plug::PlugRef::new(id, i as i32)),
