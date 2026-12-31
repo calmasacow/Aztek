@@ -21,6 +21,7 @@ fn bookmark_rows_follow_the_scene() {
         assert_eq!(rows[0]["label"], "Walk cycle");
         assert_eq!(rows[0]["icon"], "bookmark");
         assert_eq!(rows[0]["selected"], false);
+        assert_eq!(rows[0]["referenced"], false);
     }
     let path = std::env::temp_dir().join(format!("outliner_bookmark_{}.ma", std::process::id()));
     c.mel_checked(&format!("file -rename {}; file -save -type \"mayaAscii\"; file -f -new;", support::mel_path(&path))).unwrap();
