@@ -284,6 +284,8 @@ resample, simplify), `simplify`, `bufferCurve`, `keyframeStats`, `mute`, `setAtt
 resample, buffer curves, stacked and normalized views, isolate, copy, paste, snap, retime hotkeys.
 On 29/12/2026 (#2022), Resample with `-selectedKeys` skips curves without selected keys. On each other
 curve it resamples from the first selected key to the last.
+On 30/12/2026 (#2022), the Graph Editor passes the picked keys to Curve Filters. With no keys picked,
+the filters still act on the target curves.
 On 29/12/2026 (#2022), standalone Key Sync with `-selectedKeys` copies only selected times from the
 target curves to the other targets. The selection overrides the time range.
 On 29/12/2026 (#2022), Key Reducer and Simplify in `filterCurve` with `-selectedKeys` remove only selected
