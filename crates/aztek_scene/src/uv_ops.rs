@@ -573,12 +573,37 @@ fn pack_charts(charts: &mut [&mut aztek_uv::chart::Chart], lo: DVec2, hi: DVec2,
         2 => (avail.x / uw.max(1e-12), avail.y / h.max(1e-12)),
         _ => (1.0 / fill.max(1e-12), 1.0 / fill.max(1e-12)),
     };
+    // The trial padding chooses row breaks. For absolute spacing, reserve the gaps in
+    // final UV units before fitting the shells. Each row can have a different width.
+    let mut scale = DVec2::new(sx, sy);
+    let mut offsets = at;
+    if !p.relative && p.scale != 0 && p.spacing > 0.0 {
+        let mut gaps = vec![DVec2::ZERO; boxes.len()];
+        let mut count = DVec2::ZERO;
+        let mut fit = DVec2::splat(f64::INFINITY);
+        for &i in &order {
+            if offsets[i].x == 0.0 && count.x > 0.0 {
+                count.x = 0.0;
+                count.y += 1.0;
+            }
+            gaps[i] = count;
+            let extent = offsets[i] - count * pad + (boxes[i].1 - boxes[i].0);
+            fit = fit.min((avail - count * p.spacing) / extent.max(DVec2::splat(1e-12)));
+            count.x += 1.0;
+        }
+        // If the gaps alone exceed the region, keep the scaled padding that fits.
+        if fit.min_element() > 0.0 {
+            scale = if p.scale == 2 { fit } else { DVec2::splat(fit.min_element()) };
+            for (offset, count) in offsets.iter_mut().zip(gaps) {
+                *offset += count * (DVec2::splat(p.spacing) / scale - DVec2::splat(pad));
+            }
+        }
+    }
     let origin = lo + DVec2::splat(p.margin);
     for (i, ch) in charts.iter_mut().enumerate() {
-        let off = at[i] - boxes[i].0;
+        let off = offsets[i] - boxes[i].0;
         for q in ch.uv.iter_mut() {
-            let r = *q + off;
-            *q = origin + DVec2::new(r.x * sx, r.y * sy);
+            *q = origin + (*q + off) * scale;
         }
     }
 }

@@ -295,6 +295,10 @@ OptionsDialog::OptionsDialog(const QString& command, const QString& title) : QDi
             w = row;
         }
         if (w) {
+            if (command == "u3dLayout" && name == "resolution") {
+                w->setEnabled(false);
+                w->setToolTip("Not implemented yet");
+            }
             widget_of_[name] = w;
             if (kind == "bool" && r["inline"].toBool()) form->addRow(QString(), w);
             else form->addRow(r["label"].toString() + ":", w);

@@ -828,3 +828,40 @@ fn layout_over_udim_tiles() {
     let (lo_v, hi_v) = v.chunks(2).fold((f64::MAX, f64::MIN), |(a, b), c| (a.min(c[1]), b.max(c[1])));
     assert!(lo_u.abs() < 1e-6 && (hi_u - 1.0).abs() < 1e-6 && lo_v.abs() < 1e-6 && (hi_v - 1.0).abs() < 1e-6, "{lo_u} {hi_u} {lo_v} {hi_v}");
 }
+
+/// The final fit must leave shellSpacing in UV units, in either direction (#2187).
+#[test]
+fn layout_preserves_shell_spacing() {
+    for scale in [1, 2] {
+        for vertical in [false, true] {
+            let mut s = Session::new();
+            run(&mut s, "polyPlane", json!({"name": "p", "width": 2.0, "height": 1.0, "subdivisionsX": 2, "subdivisionsY": 1}));
+            run(&mut s, "polyMapCut", json!({"args": ["p.f[0]"]}));
+            assert_eq!(uv_shells(&mut s, "p"), 2);
+            let region = if vertical { [0., 0.25, 0., 1.] } else { [0., 1., 0., 1.] };
+            run(&mut s, "u3dLayout", json!({"args": ["p"], "packBox": region, "layoutScaleMode": scale,
+                "shellSpacing": 0.1, "tileMargin": 0.02, "rotateStep": 0.0}));
+            let mut coords: Vec<_> = uvs(&mut s, "p").chunks_exact(2).map(|uv| uv[vertical as usize]).collect();
+            coords.sort_by(f64::total_cmp);
+            assert_eq!(coords.len(), 8);
+            close(coords[0], 0.02, "lower margin");
+            close(coords[4] - coords[3], 0.1, "shell spacing");
+        }
+    }
+}
+
+#[test]
+fn layout_only_packs_selected_shells() {
+    let mut s = Session::new();
+    run(&mut s, "polyPlane", json!({"name": "p", "subdivisionsX": 3, "subdivisionsY": 1}));
+    for face in ["p.f[0]", "p.f[2]"] {
+        run(&mut s, "polyMapCut", json!({"args": [face]}));
+    }
+    assert_eq!(uv_shells(&mut s, "p"), 3);
+    let middle = uvs(&mut s, "p.f[1]");
+    run(&mut s, "u3dLayout", json!({"args": ["p.f[0]", "p.f[2]"], "shellSpacing": 0.1, "tileMargin": 0.02, "rotateStep": 0.0}));
+    uv_close(&uvs(&mut s, "p.f[1]"), &middle, "unselected shell");
+    let mut us: Vec<_> = uvs(&mut s, "p.f[0]").into_iter().chain(uvs(&mut s, "p.f[2]")).step_by(2).collect();
+    us.sort_by(f64::total_cmp);
+    close(us[4] - us[3], 0.1, "selected shell spacing");
+}

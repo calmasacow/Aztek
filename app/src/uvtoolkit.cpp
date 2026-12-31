@@ -10,6 +10,7 @@
 #include "uv_icons.h"
 #include "themes.h"
 #include "uvoptions.h"
+#include "widgets.h"
 
 #include <QAbstractScrollArea>
 #include <QApplication>
@@ -966,7 +967,7 @@ QWidget* UvEditor::build_menu_bar() {
     uv_action(modify, "Distribute Shells", cmd("texDistributeShells", QJsonObject{{"direction", "u"}, {"spacing", 0.0}}), {}, true,
               "Distribute the selected UV shells evenly");
     uv_action(modify, "Gather Shells", cmd("texGatherShells"), {}, false, "Gather the selected UV shells together");
-    uv_action(modify, "Layout", cmd("u3dLayout"), "Ctrl+L", true, "Pack the selected UV shells");
+    uv_action(modify, "Layout", cmd("u3dLayout"), "Ctrl+L", true, "Pack the selected UV shells", [] { OptionsDialog::open("u3dLayout", "Layout"); });
     uv_action(modify, "Layout Along", cmd("texLayoutAlong", QJsonObject{{"direction", "u"}}), {}, true,
               "Pack the selected UV shells along U or V");
     uv_action(modify, "Orient Shells", cmd("texOrientShells"), {}, false, "Orient the selected UV shells");

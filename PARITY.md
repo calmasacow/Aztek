@@ -4104,6 +4104,10 @@ page; what Archive Scene packs, its
 
 ### Layout over UDIM tiles (16/11/2026)
 
+30/12/2026 (#2187). UV Editor Modify > Layout and the marking menu open the existing Layout options.
+The plain action and Toolkit button use the saved flags. The final fit reserves shell spacing in UV
+units for both uniform and non-uniform scaling. If the gaps alone fill the region, the gaps scale down too.
+
 PLAN 2.7. `u3dLayout` takes the reference's flags (names and types from its PyMEL page): `-packBox` (Umin Umax Vmin
 Vmax, the region in the first tile), `-tileU` and `-tileV` (tiles, each a UV unit on from the last), `-tileAssignMode`
 (0 shells shared out over the tiles by area, 1 each into the tile its centre is in), `-tileMargin` and
