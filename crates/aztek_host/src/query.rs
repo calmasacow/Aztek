@@ -188,6 +188,11 @@ pub fn outliner(core: &Core, arg: &str) -> Value {
                 Vec::new()
             };
             out.push(json!({"name": n.name(), "path": g.path(id), "type": n.ty().name, "icon": "set", "selected": sel.contains(&id), "visible": true, "intermediate": false, "children": members}));
+        } else if n.ty().name == aztek_scene::bookmarks::TYPE {
+            // Keep the editable node name separate from the label drawn on the Time Slider.
+            let label = n.ty().attr_index("name").map(|i| n.data().string(i)).unwrap_or_default();
+            out.push(json!({"name": n.name(), "path": g.path(id), "uuid": n.uuid(), "type": n.ty().name,
+                "icon": n.ty().icon, "label": label, "referenced": n.reference_id() != 0, "selected": sel.contains(&id), "visible": true, "intermediate": false, "children": []}));
         } else if all_nodes && !n.ty().dag && !n.ty().is_a("objectSet") && !aztek_scene::characters::is_clip_curve(g, id) {
             // DAG Objects Only off: every other node too (a skin's bind pose, materials, history, time1), as the
             // reference lists them.

@@ -541,7 +541,8 @@ As of 11/11/2026:
   the UVs. One checker, eight squares to a UV tile; `checkerColor1`, `checkerColor2` and `checkerDensity` are accepted
   and not applied.
 - Outliner Display > DAG Objects Only starts on. Off, every other node is listed after the DAG: a skin's bind pose,
-  skin clusters, materials, history nodes. Sets show either way.
+  skin clusters, materials, history nodes. Sets and Time Slider bookmarks show either way. Bookmark search matches the node name or
+  the label on the Time Slider (30/12/2026).
 - `uiPref name value` from MEL and Python stores the value (it stored nothing before, so the settings the Preferences
   pass through it, the drag readout among them, now take effect).
 

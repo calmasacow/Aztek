@@ -269,6 +269,7 @@ Outliner::Outliner(QWidget* parent) : Panel(parent) {
     top->addWidget(help);
     Q_UNUSED(toggle);
     filter_ = new QLineEdit(this);
+    filter_->setObjectName("outlinerSearch");
     filter_->setPlaceholderText("Search...");
     filter_->setClearButtonEnabled(true);
     connect(filter_, &QLineEdit::textChanged, this, [this] { refresh(); });
@@ -341,12 +342,15 @@ Outliner::Outliner(QWidget* parent) : Panel(parent) {
         m.addSeparator();
         m.addAction("Reveal Selected", [this] { static_cast<OutlinerTree*>(tree_)->frame_selected(); });
         QMenu* hide = m.addMenu("Hide In Outliner");
-        hide->addAction("Hide Selected", [this] {
+        auto* hide_selected = hide->addAction("Hide Selected", [this] {
             for (QTreeWidgetItem* it : tree_->selectedItems()) {
                 const QString n = it->data(0, Qt::UserRole).toString();
                 if (!n.isEmpty() && !n.contains(",/")) exec("setAttr", QJsonObject{{"args", QJsonArray{n + ".hiddenInOutliner", true}}});
             }
         });
+        // Bookmarks have no hiddenInOutliner plug. Keep a mixed selection intact too.
+        for (QTreeWidgetItem* it : tree_->selectedItems())
+            if (it->data(0, Qt::UserRole + 2).toString() == "timeSliderBookmark") hide_selected->setEnabled(false);
         hide->addAction("Unhide All", [] { mel("for ($n in `ls -dag`) if (`getAttr ($n + \".hiddenInOutliner\")`) setAttr ($n + \".hiddenInOutliner\") 0;"); });
         m.addSeparator();
         QMenu* ref = m.addMenu("Reference");
@@ -460,6 +464,7 @@ const ShowKind kShowKinds[] = {
     {"Asset", "asset", false}, {"Geometry", "geometry", true}, {"NURBS Objects", "nurbs", true}, {"Polygon Objects", "polygons", true},
     {"Subdiv Objects", "subdiv", false}, {"GPU Cache", "gpuCache", false}, {"Cameras", "cameras", true}, {"Joints", "joints", true},
     {"IkHandles", "ikHandles", true}, {"Characters", "characters", false}, {"Clips", "clips", false}, {"Sets", "sets", true},
+    {"Time Slider Bookmarks", "bookmarks", true},
     {"Lights", "lights", true}, {"Optical FX", "opticalFx", false}, {"Lights and Light Sets", "lightsAndSets", true}, {"Light Sets", "lightSets", false},
     {"Lights: Illum. Linked Objects", "illumLinked", false}, {"Lights: Illum. by Default", "illumDefault", false}, {"Not In Render Layers", "notInLayers", false},
     {"In Render Layers", "inLayers", false}, {"Not In Selected Render Layers", "notInSelLayers", false}, {"In Selected Render Layers", "inSelLayers", false}, {"Motion Graphics", "mash", false}};
@@ -476,6 +481,7 @@ bool of_kind(const QString& key, const QString& icon, const QString& type) {
     if (key == "cameras") return icon == "camera" || type == "camera";
     if (key == "joints") return icon == "joint" || type == "joint";
     if (key == "ikHandles") return icon == "ik" || type == "ikHandle";
+    if (key == "bookmarks") return type == "timeSliderBookmark";
     if (key == "sets") return set;
     if (key == "lights") return light;
     if (key == "lightsAndSets") return light || set;
@@ -591,6 +597,7 @@ void Outliner::apply_show_filter() {
         bool mine = false;
         for (const QString& k : show_kinds_) mine |= of_kind(k, icon, type);
         if (invert_) mine = !mine;
+        mine = mine && !it->isHidden(); // Keep the search filter applied by add().
         bool below = false;
         for (int i = 0; i < it->childCount(); ++i) below |= walk(it->child(i));
         it->setHidden(!mine && !below);
@@ -695,6 +702,9 @@ void Outliner::add(QTreeWidgetItem* parent, const QJsonObject& node) {
     // Show Namespace off: the name without its namespaces.
     if (!namespaces_ && shown_name.contains(':')) shown_name = shown_name.section(':', -1);
     it->setText(0, shown_name);
+    const QString bookmark = node["label"].toString();
+    if (ic == "bookmark")
+        it->setToolTip(0, bookmark.isEmpty() ? tr("Time Slider Bookmark") : tr("Time Slider Bookmark: %1").arg(bookmark));
     it->setData(0, Qt::UserRole + 4, shown_name);
     it->setData(0, Qt::UserRole, path);
     it->setData(0, Qt::UserRole + 1, ic);
@@ -779,7 +789,7 @@ void Outliner::add(QTreeWidgetItem* parent, const QJsonObject& node) {
     if (!filter.isEmpty()) {
         // Glob search: *arm*, or plain text anywhere in the name.
         QRegularExpression re(QRegularExpression::wildcardToRegularExpression(filter.contains('*') || filter.contains('?') ? filter : "*" + filter + "*"), QRegularExpression::CaseInsensitiveOption);
-        bool match = re.match(node["name"].toString()).hasMatch();
+        bool match = re.match(node["name"].toString()).hasMatch() || (!bookmark.isEmpty() && (bookmark.contains(filter, Qt::CaseInsensitive) || re.match(bookmark).hasMatch()));
         bool child_visible = false;
         for (int i = 0; i < it->childCount(); ++i) child_visible |= !it->child(i)->isHidden();
         it->setHidden(!match && !child_visible);
