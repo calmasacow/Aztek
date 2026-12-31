@@ -552,13 +552,14 @@ fn base_table() -> Vec<Spec> {
             ],
             |d| {
                 let (pa, ca) = (at(d, "colorEntryList.position"), at(d, "colorEntryList.color"));
-                let mut keys: Vec<(f64, f64)> = d.elements(pa).iter().map(|(k, p)| (p.scalar().unwrap_or(0.0), d.element_or(ca, *k).as_vec3().x)).collect();
+                let gain = v(d, "colorGain");
+                let mut keys: Vec<(f64, f64)> = d.elements(pa).iter().map(|(k, p)| (p.scalar().unwrap_or(0.0), d.element_or(ca, *k).as_vec3().x * gain.x)).collect();
                 keys.sort_by(|a, b| a.0.total_cmp(&b.0));
                 let json: serde_json::Value = keys.iter().map(|k| serde_json::json!([k.0, k.1])).collect();
                 set(d, "rampKeys", PlugValue::Data(Some(Arc::new(crate::rig::JsonData(json)))));
                 let at_v = if i(d, "type") == 1 { f(d, "uCoord") } else { f(d, "vCoord") };
-                let o = colour_ramp_at(d, at_v) * v(d, "colorGain");
-                set(d, "outColor", o);
+                let o = colour_ramp_at(d, at_v);
+                set(d, "outColor", o * gain);
                 set(d, "outAlpha", (o.x + o.y + o.z) / 3.0);
             }),
         Spec("unitConversion", "utility/general", "input times conversionFactor. Angles are degrees everywhere here, so only a factor beyond the change of angle units needs one.",

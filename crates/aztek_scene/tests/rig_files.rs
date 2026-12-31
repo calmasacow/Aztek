@@ -539,6 +539,11 @@ fn spline_ik_twist_can_come_from_a_ramp() {
     assert!(w.is_empty(), "{w:?}");
     assert_near(get(&mut s, "j1.r"), &[90.0, 0.0, 0.0], "none at the start");
     assert_near(get(&mut s, "j2.r"), &[40.0, 0.0, 0.0], "all of the ramp at the last joint, on top of the first");
+    s.run("setAttr", json!({"args": ["rp.colorGain", 0.5, 0.5, 0.5]})).unwrap();
+    assert_near(get(&mut s, "j2.r"), &[20., 0., 0.], "half gain");
+    s.run("setKeyframe", json!({"args": ["rp.colorGainR"], "time": 2, "value": 0.25})).unwrap();
+    s.run("currentTime", json!({"args": [2]})).unwrap();
+    assert_near(get(&mut s, "j2.r"), &[10., 0., 0.], "animated red gain");
 }
 
 #[test]
@@ -963,4 +968,56 @@ connectAttr "gain.oc" "iris.cg";
     let out = aztek_scene::harold::network::attr(&s.graph, id, "outColor").unwrap();
     let pic = aztek_scene::harold::swatch::flat(&mut s.graph, &out, 4, None, None).unwrap();
     assert_near(pic.mean.map(f64::from).to_vec(), &[0.3, 0.15, 0.25], "shaded colour");
+}
+
+#[test]
+fn ramp_gain_components_can_be_saved_and_animated() {
+    let (mut s, warnings) = load(r#"
+createNode ramp -n "rp";
+    setAttr ".cel[0].ep" 0;
+    setAttr ".cel[0].ec" -type "float3" 1 1 1;
+    setAttr ".cg" -type "float3" 0.5 0.25 0.75;
+"#);
+    assert!(warnings.is_empty(), "{warnings:?}");
+    let (text, _) = aztek_scene::ma_file::write_text(&mut s, "gain.ma", None);
+    let (mut s, warnings) = load(&text);
+    assert!(warnings.is_empty(), "{warnings:?}");
+    assert_near(get(&mut s, "rp.outColor"), &[0.5, 0.25, 0.75], "saved gain");
+    assert_near(get(&mut s, "rp.outAlpha"), &[1.], "gain affects colour only");
+    for (t, value) in [(1, 0.1), (2, 0.8)] {
+        s.run("setKeyframe", json!({"args": ["rp.colorGainR"], "time": t, "value": value})).unwrap();
+    }
+    for (t, value) in [(1, 0.1), (2, 0.8)] {
+        s.run("currentTime", json!({"args": [t]})).unwrap();
+        assert_near(get(&mut s, "rp.outColor"), &[value, 0.25, 0.75], "animated red gain");
+    }
+    let id = s.graph.find("rp").unwrap().unwrap();
+    let out = aztek_scene::harold::network::attr(&s.graph, id, "outAlpha").unwrap();
+    let pic = aztek_scene::harold::swatch::flat(&mut s.graph, &out, 4, None, None).unwrap();
+    assert_near(pic.mean.map(f64::from).to_vec(), &[1.; 3], "shaded alpha");
+}
+
+#[test]
+fn ramp_gain_preserves_file_source_depth() {
+    use aztek_render::shader::{Input, Network, Out};
+    use aztek_scene::harold::network::NetBuilder;
+    let path = std::env::temp_dir().join(format!("aztek-ramp-gain-{}.png", std::process::id()));
+    image::RgbImage::new(1, 1).save(&path).unwrap();
+    let (mut s, warnings) = load(r#"
+createNode file -n "source";
+createNode ramp -n "rp";
+connectAttr "source.oc" "rp.cg";
+"#);
+    assert!(warnings.is_empty(), "{warnings:?}");
+    s.run("setAttr", json!({"args": ["source.fileTextureName", path], "type": "string"})).unwrap();
+    let id = s.graph.find("rp").unwrap().unwrap();
+    let mut net = Network::default();
+    let mut builder = NetBuilder {
+        g: &mut s.graph, net: &mut net, built: Default::default(), warnings: Vec::new(),
+        scene_path: None, project: None, ignore_textures: false, textures: Default::default(), uv_layer_of: Default::default(),
+    };
+    let ramp = builder.node(id).unwrap();
+    let depth = net.source_depth(Input::Link(ramp, Out::Rgb));
+    std::fs::remove_file(path).unwrap();
+    assert_eq!(depth, 8);
 }

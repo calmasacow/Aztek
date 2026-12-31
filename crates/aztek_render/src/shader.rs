@@ -25,6 +25,9 @@ pub enum Input {
 }
 
 impl Input {
+    fn unit_gain() -> Input {
+        Input::c(1.0)
+    }
     pub fn c(v: f32) -> Input {
         Input::Const(Vec3::splat(v))
     }
@@ -338,7 +341,7 @@ pub enum Node {
     /// A place2dTexture alone: its UV in x and y.
     Place { place: Place2d, uv: Option<Input> },
     Checker { c1: Input, c2: Input, contrast: f32, place: Place2d, uv: Option<Input> },
-    RampTex { ramp: Ramp, gain: Input, kind: i64, place: Place2d, uv: Option<Input>, u_wave: f32, v_wave: f32, noise: f32, noise_freq: f32 },
+    RampTex { ramp: Ramp, #[serde(default = "Input::unit_gain")] gain: Input, kind: i64, place: Place2d, uv: Option<Input>, u_wave: f32, v_wave: f32, noise: f32, noise_freq: f32 },
     Noise { threshold: f32, amplitude: f32, ratio: f32, freq_ratio: f32, depth: u32, frequency: f32, inflection: bool, time: f32, place: Place2d, uv: Option<Input>, gain: Vec3, offset: Vec3 },
     Layered { layers: Vec<(Input, Input, Blend, bool)> },
     MultiplyDivide { op: MathOp, a: Input, b: Input },
@@ -631,8 +634,9 @@ impl Network {
                     6 => q.x * q.y,
                     _ => q.y,
                 };
-                let c = ramp.at(t) * self.sub(*gain, ctx, tex, depth);
-                c.extend(crate::math::luminance(c))
+                let raw = ramp.at(t);
+                let c = raw * self.sub(*gain, ctx, tex, depth);
+                c.extend(crate::math::luminance(raw))
             }
             Node::Noise { threshold, amplitude, ratio, freq_ratio, depth: octaves, frequency, inflection, time, place, uv, gain, offset } => {
                 let Some(q) = place.apply(self.uv_of(uv, ctx, tex, depth), false) else { return Vec4::ZERO };

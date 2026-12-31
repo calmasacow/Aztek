@@ -72,3 +72,20 @@ fn image_size(p: &std::path::Path) -> (u32, u32) {
     let b = std::fs::read(p).unwrap();
     (u32::from_be_bytes(b[16..20].try_into().unwrap()), u32::from_be_bytes(b[20..24].try_into().unwrap()))
 }
+
+#[test]
+fn version_one_ramps_without_gain_keep_their_colour() {
+    use aztek_render::shader::Node;
+    let mut s = scene();
+    let index = s.network.add(Node::RampTex {
+        ramp: Default::default(), gain: Input::c(0.25), kind: 0, place: Default::default(),
+        uv: None, u_wave: 0., v_wave: 0., noise: 0., noise_freq: 0.5,
+    }) as usize;
+    let text = aztek_render::hss::to_string(&s).unwrap();
+    let mut doc: serde_json::Value = serde_json::from_str(&text).unwrap();
+    let ramp = &mut doc["scene"]["network"]["nodes"][index]["RampTex"];
+    assert!(ramp.as_object_mut().unwrap().remove("gain").is_some());
+    let old = aztek_render::hss::from_str(&doc.to_string()).unwrap();
+    let Node::RampTex { gain, .. } = old.network.nodes[index] else { panic!("expected ramp") };
+    assert_eq!(gain, Input::c(1.));
+}
