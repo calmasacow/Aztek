@@ -430,6 +430,17 @@ impl Kind {
     }
 }
 
+/// The surface an area light shines from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Emitter {
+    /// Two units across in the light's XY, lighting down its -Z.
+    Quad,
+    /// Radius one in the light's XY, lighting down its -Z.
+    Disk,
+    /// Radius one about the light's Y, from -1 to 1, lighting outward.
+    Cylinder,
+}
+
 /// One light as it shades, in world space.
 #[derive(Clone, Debug)]
 pub struct SceneLight {
@@ -449,6 +460,7 @@ pub struct SceneLight {
     pub ambient_shade: f64,
     /// An area light's intensity follows its size: normalize off.
     pub by_area: bool,
+    pub emitter: Emitter,
     /// 0 box, 1 sphere, 2 cylinder, 3 cone.
     pub volume_shape: i32,
     /// 0 outward, 1 inward, 2 down the axis.
@@ -456,10 +468,49 @@ pub struct SceneLight {
     pub volume_ambient: bool,
     /// Whether the renderer should cast shadows from it (useRayTraceShadows, or Harold's aiCastShadows).
     pub cast_shadows: bool,
+    /// One of Harold's own lights, in physical units: a matte surface takes its light over pi, as in a render, where the
+    /// viewport's own lights are taken whole.
+    pub physical: bool,
     /// Exposure in stops, as the reference's renderer has it: the viewport and the renderer both multiply colour times 2^exposure.
     pub exposure: f64,
     /// An IES profile for a photometric light.
     pub ies: Option<Arc<Ies>>,
+}
+
+impl SceneLight {
+    /// What colour times intensity is multiplied by as the viewport shades it: the exposure, over pi for a light in
+    /// physical units.
+    pub fn gain(&self) -> f64 {
+        2f64.powf(self.exposure) * if self.physical { std::f64::consts::FRAC_1_PI } else { 1.0 }
+    }
+
+    /// The rectangle that stands for an area light, by its half sides, and a cylinder's radius (0 for the others). A disc
+    /// is the square of its area; a cylinder is its axis, a rectangle of no width. The sizes are the renderer's.
+    pub fn emitter_sides(&self) -> (DVec3, DVec3, f64) {
+        let (x, y, z) = (self.world.x_axis.truncate(), self.world.y_axis.truncate(), self.world.z_axis.truncate());
+        match self.emitter {
+            Emitter::Quad => (x, y, 0.0),
+            Emitter::Disk => {
+                let half = x.length().max(y.length()) * std::f64::consts::PI.sqrt() * 0.5;
+                (x.normalize_or_zero() * half, y.normalize_or_zero() * half, 0.0)
+            }
+            Emitter::Cylinder => (DVec3::ZERO, y, x.length().max(z.length())),
+        }
+    }
+
+    /// An area light's scale: what it gives straight out from its surface far off, for the colour it has. One when it is
+    /// normalised; else the whole area for a light in physical units, a quarter of it for the viewport's own. A cylinder
+    /// shows a pi-th of its surface to any side, so that is what a normalised one gives.
+    pub fn area_scale(&self) -> f64 {
+        let (u, v, radius) = self.emitter_sides();
+        match (self.by_area, self.physical) {
+            (false, _) if self.emitter == Emitter::Cylinder => std::f64::consts::FRAC_1_PI,
+            (true, _) if self.emitter == Emitter::Cylinder => 4.0 * radius * v.length(),
+            (false, _) => 1.0,
+            (true, true) => 4.0 * u.cross(v).length(),
+            (true, false) => u.length() * v.length(),
+        }
+    }
 }
 
 fn read_f(g: &mut Graph, id: NodeId, name: &str, d: f64) -> f64 {
@@ -499,9 +550,9 @@ pub fn scene_light(g: &mut Graph, shape: NodeId) -> Option<SceneLight> {
     // Harold's lights keep the reference renderer's attribute names for the settings the two share.
     let harold = ty.starts_with("ai") && ty != "aiSkyDomeLight";
     let (decay, cone_deg, penumbra_deg, dropoff) = if ty == "aiPhotometricLight" {
-        (2, 180.0, 0.0, 0.0)
-    } else if ty == "aiAreaLight" {
-        // The reference renderer's quad light falls off with the square of distance unless aiDecayType turns it off, as Harold lights it.
+        (if read_f(g, shape, "aiDecayType", 1.0) as i64 == 0 { 0 } else { 2 }, 180.0, 0.0, 0.0)
+    } else if matches!(ty.as_str(), "aiAreaLight" | "aiMeshLight") {
+        // The reference renderer's quad and mesh lights fall off with the square of distance unless aiDecayType turns it off, as Harold lights it.
         (if read_f(g, shape, "aiDecayType", 1.0) as i64 == 0 { 0 } else { 2 }, 40.0, 0.0, 0.0)
     } else if harold {
         (read_f(g, shape, "decayRate", 0.0) as i32, read_f(g, shape, "coneAngle", 40_f64.to_radians()).to_degrees(), read_f(g, shape, "penumbraAngle", 0.0).to_degrees(), read_f(g, shape, "dropoff", 0.0))
@@ -522,10 +573,16 @@ pub fn scene_light(g: &mut Graph, shape: NodeId) -> Option<SceneLight> {
         dropoff,
         ambient_shade: read_f(g, shape, "ambientShade", 0.45),
         by_area: kind == Kind::Area && !flag(g, if harold { "aiNormalize" } else { "normalize" }),
+        emitter: match read_f(g, shape, "aiTranslator", 0.0) as i64 {
+            1 if ty == "aiAreaLight" => Emitter::Disk,
+            2 if ty == "aiAreaLight" => Emitter::Cylinder,
+            _ => Emitter::Quad,
+        },
         volume_shape: read_f(g, shape, "lightShape", 1.0) as i32,
         volume_dir: read_f(g, shape, "volumeLightDir", 0.0) as i32,
         volume_ambient: read_f(g, shape, "emitAmbient", 0.0) != 0.0,
         cast_shadows: read_f(g, shape, "useRayTraceShadows", 1.0) != 0.0 && read_f(g, shape, "aiCastShadows", 1.0) != 0.0,
+        physical: harold,
         exposure: read_f(g, shape, "aiExposure", 0.0),
         ies: if ty == "aiPhotometricLight" {
             std::fs::read_to_string(read_s(g, shape, "aiFilename")).ok().and_then(|t| Ies::parse(&t)).map(Arc::new)
@@ -616,7 +673,7 @@ pub fn volume_reach(u: DVec3, shape: i32) -> f64 {
 pub fn viewport_diffuse(l: &SceneLight, p: DVec3, n: DVec3) -> DVec3 {
     let pos = l.world.w_axis.truncate();
     let axis = (-l.world.z_axis.truncate()).normalize_or_zero();
-    let mut c = DVec3::from_array(l.color.map(f64::from)) * 2f64.powf(l.exposure);
+    let mut c = DVec3::from_array(l.color.map(f64::from)) * l.gain();
     let mut diff = DVec3::ZERO;
     let lv;
     match l.kind {
@@ -639,17 +696,16 @@ pub fn viewport_diffuse(l: &SceneLight, p: DVec3, n: DVec3) -> DVec3 {
             c *= decay_factor(l.decay, d) * spot_factor(l, (-lv).dot(axis));
         }
         Kind::Area => {
-            // The rectangle's nearest point to the surface stands for all of it, lit from one side.
-            let (u, v) = (l.world.x_axis.truncate(), l.world.y_axis.truncate());
+            // The rectangle's nearest point to the surface stands for all of it, lit from one side; a cylinder's axis
+            // lights all round, less towards its ends.
+            let (u, v, radius) = l.emitter_sides();
             let r = p - pos;
             let q = pos + u * (r.dot(u) / u.length_squared().max(1e-6)).clamp(-1.0, 1.0) + v * (r.dot(v) / v.length_squared().max(1e-6)).clamp(-1.0, 1.0);
             let to = q - p;
             let d = to.length();
             lv = to / d.max(1e-4);
-            c *= decay_factor(l.decay, d) * (-lv).dot(axis).max(0.0);
-            if l.by_area {
-                c *= u.length() * v.length();
-            }
+            let facing = if l.emitter == Emitter::Cylinder { (1.0 - lv.dot(v.normalize_or_zero()).powi(2)).max(0.0).sqrt() } else { (-lv).dot(axis).max(0.0) };
+            c *= decay_factor(l.decay, d.max(radius)) * facing * l.area_scale();
         }
         Kind::Volume => {
             let unit = l.world.inverse().transform_point3(p);

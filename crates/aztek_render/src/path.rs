@@ -3,7 +3,7 @@
 use glam::Vec3;
 
 use crate::bsdf::{Bsdf, Category};
-use crate::integrator::{clamp_max, hg_sample, Depth, Groups, Medium, Nest, Prev, Tracer};
+use crate::integrator::{clamp_max, hg_sample, lights_up, lit_share, Depth, Groups, Medium, Nest, Prev, Tracer};
 use crate::math::{luminance, offset, power_heuristic, Ray, Sampler};
 use crate::shade::{self, Resolved};
 
@@ -21,6 +21,7 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
         let s = self.s;
         let o = &s.options;
         let mut caustics = false;
+        let constant_decay = s.lights.iter().any(|l| l.decay != 2.0 && matches!(l.shape, crate::lights::Shape::Mesh { .. }));
         // A material's indirect diffuse or specular, for the bounce just taken: it scales what the path finds past the
         // next hit, not the light met on the way there, which is direct.
         let mut indirect_k = 1.0f32;
@@ -41,6 +42,7 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
                         ray = Ray::new(p, hg_sample(-ray.d, m.g, sampler.next_2d()), ray.time);
                         depth.volume += 1;
                         prev.delta = true;
+                        prev.lit = Vec3::ONE;
                         continue;
                     }
                     let tr = (-st * t.min(1e6)).exp();
@@ -129,6 +131,8 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
             };
             // Emission met by a BSDF sample: weighted against sampling it as a mesh light.
             if bsdf.emission.max_element() > 0.0 {
+                // A mesh light's falloff on the light it casts, as its samples take it; seen, it has none.
+                let falloff = inst.light.map_or(Vec3::ONE, |li| Vec3::ONE + prev.lit * (s.lights[li as usize].surface_decay(h.t) - 1.0));
                 let w = match inst.light {
                     Some(li) if !prev.delta => {
                         let l = &s.lights[li as usize];
@@ -137,7 +141,7 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
                     }
                     _ => 1.0,
                 };
-                let v = throughput * bsdf.emission * w;
+                let v = throughput * bsdf.emission * falloff * w;
                 sum += v;
                 if GROUPS {
                     groups[0] += v;
@@ -175,7 +179,7 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
             if !self.depth_allows_bsdf(&depth, smp.cat, bsdf.hair_extra) {
                 if exits && spec & smp.cat.bit() != 0 {
                     let out = Ray::new(offset(sp.p, sp.ng, !smp.transmit), smp.wi, ray.time);
-                    let p2 = Prev { pdf: smp.pdf, delta: smp.delta, bsdf_count: 1.0, first: false, cat: smp.cat, n: sp.n, silent: false, through: prev.through && smp.cat == Category::Transmission };
+                    let p2 = Prev { pdf: smp.pdf, delta: smp.delta, bsdf_count: 1.0, first: false, cat: smp.cat, n: sp.n, silent: false, through: prev.through && smp.cat == Category::Transmission, lit: lit_share(smp.cat) };
                     sum += clamp_max(self.lights_along(&out, f32::INFINITY, &p2, depth.total + 1, false, groups, throughput * smp.weight), o.indirect_clamp);
                 }
                 break;
@@ -197,7 +201,7 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
                 sum += clamp_max(throughput * d[0], o.indirect_clamp);
                 let Some(s2) = bsdf.sample(out_n, Category::Diffuse.bit(), 0.0, sampler.next_2d()) else { break };
                 throughput *= s2.weight;
-                prev = Prev { pdf: s2.pdf, delta: false, bsdf_count: 1.0, first: false, cat: Category::Diffuse, n: out_n, silent: false, through: false };
+                prev = Prev { pdf: s2.pdf, delta: false, bsdf_count: 1.0, first: false, cat: Category::Diffuse, n: out_n, silent: false, through: false, lit: Vec3::ONE };
                 ray = Ray::new(offset(exit.p, exit.ng, true), s2.wi, ray.time);
                 medium = None;
                 continue;
@@ -210,7 +214,15 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
                 }
                 medium = nest.medium();
             }
-            prev = Prev { pdf: smp.pdf, delta: smp.delta, bsdf_count: 1.0, first: false, cat: smp.cat, n: sp.n, silent: false, through: prev.through && smp.cat == Category::Transmission };
+            // The sample's weight is every lobe's: the part of it that is lit, where a mesh light's falloff asks.
+            let lit = if constant_decay && !smp.delta {
+                let e = bsdf.eval(wo, smp.wi, sample_mask & bsdf.mask());
+                let part: Vec3 = e.f.iter().zip(crate::bsdf::CATEGORIES).filter(|(_, c)| lights_up(*c)).map(|(f, _)| *f).sum();
+                part / e.total().max(Vec3::splat(1e-20))
+            } else {
+                lit_share(smp.cat)
+            };
+            prev = Prev { pdf: smp.pdf, delta: smp.delta, bsdf_count: 1.0, first: false, cat: smp.cat, n: sp.n, silent: false, through: prev.through && smp.cat == Category::Transmission, lit };
             ray = Ray::new(offset(sp.p, sp.ng, !smp.transmit), smp.wi, ray.time);
             // Russian roulette past a few bounces.
             if depth.total >= 3 {

@@ -283,7 +283,8 @@ void shade(vec3 n, vec3 v, vec4 sa, vec4 sb, out vec3 diff, out vec3 high) {
             float edge = clamp((cone - par.x) / max(par.y - par.x, 0.00001), 0.0, 1.0);
             c *= decay(dir.w, d) * edge * pow(max(cone, 0.0), par.z);
         } else if (kind < 4.5) {
-            // Area: the rectangle's nearest point to the surface stands for all of it, lit from one side.
+            // Area: the rectangle's nearest point to the surface stands for all of it, lit from one side. A cylinder (par.z)
+            // is its axis, lighting all round, less towards its ends; its radius is ua.w.
             vec4 ua = lt.lights[i].a;
             vec4 ub = lt.lights[i].b;
             vec3 r = v_view - pos.xyz;
@@ -293,7 +294,8 @@ void shade(vec3 n, vec3 v, vec4 sa, vec4 sb, out vec3 diff, out vec3 high) {
             vec3 to = q - v_view;
             float d = length(to);
             l = to / max(d, 0.0001);
-            c *= decay(dir.w, d) * max(dot(-l, dir.xyz), 0.0) * par.y;
+            float facing = par.z > 0.5 ? sqrt(max(1.0 - pow(abs(dot(l, normalize(ub.xyz))), 2.0), 0.0)) : max(dot(-l, dir.xyz), 0.0);
+            c *= decay(dir.w, max(d, ua.w)) * facing * par.y;
         } else {
             // Volume: nothing outside its shape, fading from its middle to its boundary.
             vec4 p = vec4(v_view, 1.0);
@@ -720,8 +722,8 @@ void direct(vec3 base, vec3 n, vec3 v, out vec3 diff, out vec3 spec, out vec3 co
             float d = length(to);
             l = to / max(d, 0.0001);
             // The emitter's half size over its distance: how wide it looks from here.
-            area_angle = 0.5 * (length(ua.xyz) + length(ub.xyz)) / max(d, 0.0001);
-            if (dir.w > 1.5) {
+            area_angle = 0.5 * (length(ua.xyz) + ua.w + length(ub.xyz)) / max(d, 0.0001);
+            if (dir.w > 1.5 && par.z < 0.5) {
                 // Falling off as the reference renderer's: its radiance (colour, intensity and exposure, normalised over the area, as
                 // Harold's: without the pi the viewport's own lights take) through the rectangle's exact irradiance for
                 // the diffuse, and as a point of the same power at the nearest point for the base of the highlight.
@@ -734,7 +736,8 @@ void direct(vec3 base, vec3 n, vec3 v, out vec3 diff, out vec3 spec, out vec3 co
                 area_diff = radiance * e;
                 c = radiance * 4.0 * length(cross(su, sv)) * max(dot(-l, dir.xyz), 0.0) / max(d * d, 0.000001);
             } else {
-                c *= decay(dir.w, d) * max(dot(-l, dir.xyz), 0.0) * par.y;
+                float facing = par.z > 0.5 ? sqrt(max(1.0 - pow(abs(dot(l, normalize(ub.xyz))), 2.0), 0.0)) : max(dot(-l, dir.xyz), 0.0);
+                c *= decay(dir.w, max(d, ua.w)) * facing * par.y;
             }
         } else {
             vec4 p = vec4(v_view, 1.0);
@@ -1733,7 +1736,7 @@ mod tests {
     /// floor under an area light clips to a plate.
     #[test]
     fn an_area_lights_highlight_widens_with_the_emitter() {
-        assert!(REALTIME_FS.contains("area_angle = 0.5 * (length(ua.xyz) + length(ub.xyz)) / max(d, 0.0001);"));
+        assert!(REALTIME_FS.contains("area_angle = 0.5 * (length(ua.xyz) + ua.w + length(ub.xyz)) / max(d, 0.0001);"));
         assert!(REALTIME_FS.contains("float look_rough = min(sqrt(rough * rough + area_angle * area_angle), 1.0);"));
         assert!(REALTIME_FS.contains("float d = distribution_ggx(nh, look_rough);"));
         assert!(REALTIME_FS.contains("float g = geometry_smith(nv, nl, look_rough);"));
@@ -1756,8 +1759,9 @@ mod tests {
             "diff += c * (1.0 - par.x);",
             "float edge = clamp((cone - par.x) / max(par.y - par.x, 0.00001), 0.0, 1.0);",
             "c *= decay(dir.w, d) * edge * pow(max(cone, 0.0), par.z);",
-            // An area light's scale when it isn't normalised comes in par.y, as viewport_diffuse's half sides.
-            "c *= decay(dir.w, d) * max(dot(-l, dir.xyz), 0.0) * par.y;",
+            // An area light's scale comes in par.y: SceneLight::area_scale.
+            "float facing = par.z > 0.5 ? sqrt(max(1.0 - pow(abs(dot(l, normalize(ub.xyz))), 2.0), 0.0)) : max(dot(-l, dir.xyz), 0.0);",
+            "c *= decay(dir.w, max(d, ua.w)) * facing * par.y;",
             "float fade = clamp(1.0 - reach, 0.0, 1.0);",
             "diff += c * nl;",
         ] {

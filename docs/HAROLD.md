@@ -93,10 +93,18 @@ scene holds is rendered by it; there is no choice of renderer.
   it on the same exported scene, directional, point, spot and area lights agree within 1%; the viewport model was
   pi times brighter for a directional light and about 13 times for a point light 2 units away.
   The Realtime viewport renderer reads the same ai lights: `aiAreaLight` and `aiMeshLight` as area lights,
-  `aiPhotometricLight` as a spot, and `aiSkyDomeLight` as its image-based lighting.
+  `aiPhotometricLight` as a spot, and `aiSkyDomeLight` as its image-based lighting. Both viewports take these lights in
+  the renderer's physical units: over pi on a matte surface, falling off with the square of distance unless `aiDecayType`
+  is constant. An area light's quad, disc or cylinder lights by its own area; near it, a disc is taken as the square of
+  its area and a cylinder as its axis. A mesh light lights the viewports from its own node, as a rectangle of the node's
+  size, not from the mesh, and `aiSpread` shows only in a render. This is for Harold's own lights alone: the standard
+  viewport doesn't divide the reference's six lights by pi, so with `physicalLights` on, the default, those are
+  brighter there than in a render. `tests/light_parity.rs` compares both kinds.
   Harold's own lights: point radius (`aiRadius`), directional angle (`aiAngle`), sky dome (colour or a latitude-longitude
   image, importance sampled), Harold area lights (quad, disc, cylinder, normalised by area unless `aiNormalize` is off,
-  `aiSpread`), mesh lights, photometric with IES files, and every glowing surface sampled as a light; these use
+  `aiSpread`), mesh lights (normalised the same way, over the mesh's area in the scene; a constant
+  `aiDecayType` is for what they light, and in mirrors, glossy surfaces and glass they keep their own brightness), photometric
+  with IES files, and every glowing surface sampled as a light; these use
   physical units, times two to `aiExposure`. Shadows with `shadowColor` and `aiShadowDensity`; `aiCastShadows`,
   `aiDiffuse`, `aiSpecular`, `aiSss`, `aiVolume`, `aiTransmission`, `aiMaxBounces`; `aiAov` puts a light in a light
   group. Specular highlights are the standard surface's, not the viewport's blinn and phong shapes.

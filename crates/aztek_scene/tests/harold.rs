@@ -2642,3 +2642,156 @@ fn harold_bake_consolidated_compartments_with_standalone_objects() {
     assert!(s.run("haroldBake", json!({"aa": 2, "objects": "pCube1", "width": 2, "height": 2})).is_err());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// A 2 by 3 plane 4 above the origin, as the surface of an aiMeshLight of intensity 12.
+fn plane_light(s: &mut Session) {
+    run(s, "polyPlane", json!({"name": "glow", "width": 2.0, "height": 3.0, "subdivisionsX": 1, "subdivisionsY": 1}));
+    run(s, "move", json!({"args": [0.0, 4.0, 0.0, "glow"], "absolute": true}));
+    run(s, "createNode", json!({"args": ["transform"], "name": "ml"}));
+    run(s, "createNode", json!({"args": ["aiMeshLight"], "name": "mlShape", "parent": "ml"}));
+    run(s, "connectAttr", json!({"args": ["glowShape.outMesh", "mlShape.inMesh"]}));
+    set(s, "mlShape.intensity", json!(12.0));
+}
+
+/// The mesh of a mesh light is translated with the light's own glowing material, its light spread over the mesh's area in
+/// the scene unless aiNormalize is off.
+#[test]
+fn a_mesh_lights_surface_glows_with_its_light() {
+    let mut s = scene();
+    plane_light(&mut s);
+    let emission = |s: &mut Session| {
+        let scene = translated(s);
+        assert_eq!(scene.materials.len(), scene.material_names.len());
+        let inst = scene.geo.instances.iter().find(|i| i.name.contains("glow")).expect("the plane");
+        let m = inst.shaders[0] as usize;
+        assert_eq!(scene.material_names[m], "mlShape_emission");
+        let aztek_render::shader::Material::Standard(st) = &scene.materials[m] else { panic!("a standard surface") };
+        assert!(matches!(st.emission, aztek_render::shader::Input::Const(v) if v.x == 1.0));
+        let aztek_render::shader::Input::Const(c) = st.emission_color else { panic!("a constant colour") };
+        c.x
+    };
+    let near = |got: f32, want: f32, what: &str| assert!((got - want).abs() < 1e-4, "{what}: {got}, not {want}");
+    near(emission(&mut s), 2.0, "12 over an area of 6");
+    set(&mut s, "glow.scaleX", json!(2.0));
+    near(emission(&mut s), 1.0, "over 12");
+    set(&mut s, "mlShape.aiNormalize", json!(false));
+    near(emission(&mut s), 12.0, "not normalised");
+    set(&mut s, "mlShape.aiExposure", json!(1.0));
+    near(emission(&mut s), 24.0, "a stop up");
+}
+
+/// A mesh light over a floor renders as an area light of the same size and place does, with falloff and without: the
+/// light its samples carry and the light a bounce finds on it fall off alike.
+#[test]
+fn a_flat_mesh_light_renders_as_the_same_area_light() {
+    for decay in [1, 0] {
+        let shot = |mesh: bool| {
+            let mut s = scene();
+            run(&mut s, "polyPlane", json!({"name": "floor", "width": 60.0, "height": 60.0}));
+            let light = if mesh {
+                plane_light(&mut s);
+                "mlShape"
+            } else {
+                run(&mut s, "createNode", json!({"args": ["transform"], "name": "al"}));
+                run(&mut s, "createNode", json!({"args": ["aiAreaLight"], "name": "alShape", "parent": "al"}));
+                set(&mut s, "alShape.intensity", json!(12.0));
+                set(&mut s, "al.translateY", json!(4.0));
+                set(&mut s, "al.rotateX", json!(-90.0));
+                set(&mut s, "al.scaleY", json!(1.5));
+                "alShape"
+            };
+            set(&mut s, &format!("{light}.aiDecayType"), json!(decay));
+            small(&mut s, 6);
+            centre(&render(&mut s, "persp").0).x
+        };
+        let (mesh, area) = (shot(true), shot(false));
+        assert!(area > 0.01, "decay {decay}: lit, {area}");
+        assert!((mesh / area - 1.0).abs() < 0.05, "decay {decay}: mesh {mesh}, area {area}");
+    }
+}
+
+/// A camera on Z looking from the origin down -Z at a wall 5 away that is turned to face +X as much as the camera, and a
+/// mesh light of intensity 2, not normalised, facing it from `distance` along +X, as large from the wall at any distance.
+/// The wall's surface takes `look`. The camera's name.
+fn wall_and_mesh_light(s: &mut Session, look: &[(&str, f64)], distance: f64, decay: i64) -> String {
+    let cam = run(s, "camera", json!({}))[0].as_str().unwrap().to_string();
+    set(s, &format!("{cam}.translate"), json!([0.0, 0.0, 0.0]));
+    set(s, &format!("{cam}.rotate"), json!([0.0, 0.0, 0.0]));
+    let shape = run(s, "listRelatives", json!({"args": [cam.clone()], "shapes": true}))[0].as_str().unwrap().to_string();
+    set(s, &format!("{shape}.focalLength"), json!(300.0));
+    run(s, "polyPlane", json!({"name": "wall", "width": 1.5, "height": 1.5, "axis": [1.0, 0.0, 1.0]}));
+    set(s, "wall.translateZ", json!(-5.0));
+    wear(s, "wall", look);
+    run(s, "polyPlane", json!({"name": "glow", "width": distance, "height": distance, "axis": [-1.0, 0.0, 0.0]}));
+    set(s, "glow.translate", json!([distance, 0.0, -5.0]));
+    run(s, "createNode", json!({"args": ["aiMeshLight"], "name": "mlShape"}));
+    run(s, "connectAttr", json!({"args": ["glowShape.outMesh", "mlShape.inMesh"]}));
+    set(s, "mlShape.intensity", json!(2.0));
+    set(s, "mlShape.aiNormalize", json!(false));
+    set(s, "mlShape.aiDecayType", json!(decay));
+    small(s, 3);
+    cam
+}
+
+/// A white standard surface with these settings on an object.
+fn wear(s: &mut Session, object: &str, look: &[(&str, f64)]) {
+    let (m, sg) = (format!("{object}Mat"), format!("{object}SG"));
+    run(s, "shadingNode", json!({"args": ["standardSurface"], "asShader": true, "name": m}));
+    set(s, &format!("{m}.baseColor"), json!([1.0, 1.0, 1.0]));
+    for (a, v) in look {
+        set(s, &format!("{m}.{a}"), json!(v));
+    }
+    run(s, "sets", json!({"renderable": true, "noSurfaceShader": true, "empty": true, "name": sg}));
+    run(s, "connectAttr", json!({"args": [format!("{m}.outColor"), format!("{sg}.surfaceShader")]}));
+    run(s, "sets", json!({"args": [object], "edit": true, "forceElement": sg}));
+}
+
+const MIRROR: &[(&str, f64)] = &[("base", 1.0), ("metalness", 1.0), ("specularRoughness", 0.0)];
+
+/// Seen in a mirror or a rough metal, a mesh light is as bright as it is, however far and whatever its falloff: twice as
+/// far and twice as large it looks the same, as measured in the reference's renderer. Only what it lights takes the
+/// falloff.
+#[test]
+fn a_mesh_light_reflected_keeps_its_brightness() {
+    let shot = |look: &[(&str, f64)], distance: f64, decay: i64| {
+        let mut s = scene();
+        let cam = wall_and_mesh_light(&mut s, look, distance, decay);
+        centre(&render(&mut s, &cam).0).x
+    };
+    let rough: &[(&str, f64)] = &[("base", 1.0), ("metalness", 1.0), ("specularRoughness", 0.3)];
+    let want = shot(rough, 5.0, 1);
+    assert!(want > 0.5, "lit: {want}");
+    for distance in [5.0, 10.0] {
+        for decay in [1, 0] {
+            let got = shot(MIRROR, distance, decay);
+            assert!((got - 2.0).abs() < 0.02, "a mirror {distance} away, decay {decay}: {got}");
+            let got = shot(rough, distance, decay);
+            assert!((got / want - 1.0).abs() < 0.05, "rough metal {distance} away, decay {decay}: {got}, not {want}");
+        }
+    }
+    // What it lights is as bright twice as far with falloff, being as large from there, and four times without.
+    let matte: &[(&str, f64)] = &[("base", 0.5), ("specular", 0.0)];
+    for (decay, times) in [(1, 1.0), (0, 4.0)] {
+        let got = shot(matte, 10.0, decay) / shot(matte, 5.0, decay);
+        assert!((got / times - 1.0).abs() < 0.05, "matte, decay {decay}: {got} times, not {times}");
+    }
+}
+
+/// A surface both matte and glossy, lit by a mesh light without falloff, looks the same in a mirror as directly: past
+/// the first hit its lobes are sampled together, and each still takes its own part of the light.
+#[test]
+fn a_surface_lit_by_a_mesh_light_looks_the_same_in_a_mirror() {
+    let look: &[(&str, f64)] = &[("base", 0.02), ("specular", 1.0), ("specularIOR", 3.0), ("specularRoughness", 0.4)];
+    let mut s = scene();
+    let cam = wall_and_mesh_light(&mut s, look, 5.0, 0);
+    set(&mut s, "defaultHaroldRenderOptions.GISpecularDepth", json!(3));
+    let direct = centre(&render(&mut s, &cam).0).x;
+    // From the side, by a mirror 2 in front of where the camera was: the same way in to the wall.
+    run(&mut s, "polyPlane", json!({"name": "glass", "width": 0.6, "height": 0.6, "axis": [-1.0, 0.0, -1.0]}));
+    set(&mut s, "glass.translateZ", json!(-2.0));
+    wear(&mut s, "glass", MIRROR);
+    set(&mut s, &format!("{cam}.translate"), json!([-2.0, 0.0, -2.0]));
+    set(&mut s, &format!("{cam}.rotate"), json!([0.0, -90.0, 0.0]));
+    let mirrored = centre(&render(&mut s, &cam).0).x;
+    assert!(direct > 0.1 && (mirrored / direct - 1.0).abs() < 0.05, "in the mirror {mirrored}, directly {direct}");
+}

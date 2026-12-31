@@ -133,6 +133,36 @@ fn what_the_shader_is_given() {
     mel(&mut c, "createNode transform -n q; createNode aiAreaLight -n qShape -p q;");
     assert_eq!(gpu_light(&light(&mut c, "q"), &view).dir[3], 2.0);
 
+    // In physical units: over pi, which its radiance over the area doesn't take.
+    let near = |a: f32, b: f32, what: &str| assert!((a - b).abs() < 1e-5 * b.abs().max(1.0), "{what}: {a}, not {b}");
+    let pi = std::f32::consts::PI;
+    mel(&mut c, "setAttr q.scale 3 2 1; setAttr qShape.intensity 2;");
+    let g = gpu_light(&light(&mut c, "q"), &view);
+    near(g.color[0], 2.0 / pi, "colour");
+    near(g.params[0], pi / 24.0, "radiance");
+    assert_eq!((g.params[1], g.params[2]), (1.0, 0.0));
+    mel(&mut c, "setAttr qShape.aiNormalize 0;");
+    near(gpu_light(&light(&mut c, "q"), &view).params[1], 24.0, "the quad's area");
+    // A disc is the square of its area, its radius the larger scale.
+    mel(&mut c, "setAttr qShape.aiTranslator 1;");
+    let g = gpu_light(&light(&mut c, "q"), &view);
+    near(g.params[1], pi * 9.0, "the disc's area");
+    near(4.0 * g.a[0] * g.b[1], pi * 9.0, "the square's area");
+    mel(&mut c, "setAttr qShape.aiNormalize 1;");
+    near(gpu_light(&light(&mut c, "q"), &view).params[0], 1.0 / 9.0, "pi over the disc's area");
+    // A cylinder is its axis, with its radius; seen from the side it is as large as its diameter by its length.
+    mel(&mut c, "setAttr qShape.aiTranslator 2;");
+    let g = gpu_light(&light(&mut c, "q"), &view);
+    assert_eq!((g.a, g.params[2]), ([0.0, 0.0, 0.0, 3.0], 1.0));
+    assert_eq!(&g.b[..3], &[0.0, 2.0, 0.0]);
+    near(g.params[1], 1.0 / pi, "normalised");
+    mel(&mut c, "setAttr qShape.aiNormalize 0;");
+    near(gpu_light(&light(&mut c, "q"), &view).params[1], 24.0, "6 by 4");
+    mel(&mut c, "createNode transform -n ph; createNode aiPhotometricLight -n phShape -p ph;");
+    assert_eq!(gpu_light(&light(&mut c, "ph"), &view).dir[3], 2.0);
+    mel(&mut c, "setAttr phShape.aiDecayType 0;");
+    assert_eq!(gpu_light(&light(&mut c, "ph"), &view).dir[3], 0.0);
+
     // A volume light's rows take view space to its unit shape, through the camera too.
     mel(&mut c, "shadingNode -asLight volumeLight -n v; move 10 0 0 v; setAttr v.scaleX 2;");
     let moved = DMat4::from_translation(DVec3::new(0.0, 0.0, -5.0));

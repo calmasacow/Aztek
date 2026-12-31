@@ -63,7 +63,7 @@ pub(crate) fn legacy_has_highlight(ty: &str) -> bool {
 }
 
 impl MatBuilder<'_, '_> {
-    fn push(&mut self, name: &str, m: Material) -> u32 {
+    pub(super) fn push(&mut self, name: &str, m: Material) -> u32 {
         self.materials.push(m);
         self.names.push(name.into());
         self.attributes.push(Vec::new());

@@ -97,7 +97,7 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
                 // The background: domes seen by the camera. Alpha is clear but for what the fog hides.
                 out.alpha = out.alpha.max(veil);
                 let mut g = [Vec3::ZERO; MAX_GROUPS];
-                let prev = Prev { pdf: 1.0, delta: true, bsdf_count: 1.0, first: false, cat: Category::Diffuse, n: ray.d, silent: false, through: false };
+                let prev = Prev { pdf: 1.0, delta: true, bsdf_count: 1.0, first: false, cat: Category::Diffuse, n: ray.d, silent: false, through: false, lit: Vec3::ZERO };
                 let mut bg = self.lights_along(&ray, f32::INFINITY, &prev, 0, true, &mut g, throughput);
                 if !s.lights.iter().any(|l| l.is_dome() && l.camera > 0.0) {
                     bg += throughput * o.background;
@@ -222,7 +222,7 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
                 out.color += throughput * *shadow_color * shadow;
                 if *background {
                     let mut g = [Vec3::ZERO; MAX_GROUPS];
-                    let prev = Prev { pdf: 1.0, delta: true, bsdf_count: 1.0, first: false, cat: Category::Diffuse, n: -wo, silent: false, through: false };
+                    let prev = Prev { pdf: 1.0, delta: true, bsdf_count: 1.0, first: false, cat: Category::Diffuse, n: -wo, silent: false, through: false, lit: Vec3::ZERO };
                     out.color += self.lights_along(&Ray::new(ray_origin, -wo, time), f32::INFINITY, &prev, 0, true, &mut g, throughput) * (1.0 - shadow);
                 }
                 out.alpha = shadow;
@@ -318,7 +318,7 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
                         // Exit to background: a specular or transmission ray sees the background through everything.
                         let exits = params.exit_to_background && matches!(c, Category::Specular | Category::Coat | Category::Transmission);
                         let hit_t = if exits { f32::INFINITY } else { self.intersect(&ray, f32::INFINITY, vis::ALL).map_or(f32::INFINITY, |h| h.t) };
-                        let prev = Prev { pdf: smp.pdf, delta: smp.delta, bsdf_count: counts[ci], first: true, cat: c, n: sp.n, silent: false, through: c == Category::Transmission };
+                        let prev = Prev { pdf: smp.pdf, delta: smp.delta, bsdf_count: counts[ci], first: true, cat: c, n: sp.n, silent: false, through: c == Category::Transmission, lit: crate::integrator::lit_share(c) };
                         let v = self.lights_along(&ray, hit_t, &prev, 1, false, &mut g2, throughput * smp.weight * inv);
                         out.slots[DIRECT + ci] += v;
                         out.color += v;
@@ -358,14 +358,14 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
                     }
                     g2 = [Vec3::ZERO; MAX_GROUPS];
                     w *= s2.weight;
-                    (Ray::new(offset(exit.p, exit.ng, true), s2.wi, time), Prev { pdf: s2.pdf, delta: false, bsdf_count: 1.0, first: false, cat: Category::Diffuse, n: exit.ng, silent: false, through: false }, None)
+                    (Ray::new(offset(exit.p, exit.ng, true), s2.wi, time), Prev { pdf: s2.pdf, delta: false, bsdf_count: 1.0, first: false, cat: Category::Diffuse, n: exit.ng, silent: false, through: false, lit: Vec3::ONE }, None)
                 } else {
                     let medium = if smp.transmit && c == Category::Transmission && !params.thin_walled && sp.front && params.transmission_depth > 0.0 { Some(crate::path::transmission_medium(params)) } else { None };
                     // Into a dielectric: the rest of the path knows it is inside, for any it overlaps.
                     if smp.transmit && c == Category::Transmission && !params.thin_walled && sp.front {
                         nest.enter(sp.inst, params.dielectric_priority, params.specular_ior, medium);
                     }
-                    (Ray::new(offset(sp.p, sp.ng, !smp.transmit), smp.wi, time), Prev { pdf: smp.pdf, delta: smp.delta, bsdf_count: counts[ci], first: true, cat: c, n: sp.n, silent: false, through: c == Category::Transmission }, medium)
+                    (Ray::new(offset(sp.p, sp.ng, !smp.transmit), smp.wi, time), Prev { pdf: smp.pdf, delta: smp.delta, bsdf_count: counts[ci], first: true, cat: c, n: sp.n, silent: false, through: c == Category::Transmission, lit: crate::integrator::lit_share(c) }, medium)
                 };
                 // The first segment's light (lights met directly) is direct; the rest indirect.
                 let hit = self.intersect(&ray, f32::INFINITY, mask_vis);

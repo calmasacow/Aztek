@@ -137,7 +137,7 @@ pub fn gpu_light(l: &SceneLight, view: &DMat4) -> GpuLight {
     };
     let emits = l.diffuse as i32 as f32 + 2.0 * (l.specular as i32 as f32);
     // aiExposure, as Harold applies it too: the same light settings give the same result in both.
-    let gain = 2f64.powf(l.exposure) as f32;
+    let gain = l.gain() as f32;
     let mut out = GpuLight { pos: f4(pos, kind), dir: f4(dir, l.decay as f32), color: [l.color[0] * gain, l.color[1] * gain, l.color[2] * gain, emits], params: [0.0; 4], a: [0.0; 4], b: [0.0; 4], c: [0.0; 4] };
     match l.kind {
         Kind::Ambient => out.params[0] = l.ambient_shade as f32,
@@ -167,14 +167,18 @@ pub fn gpu_light(l: &SceneLight, view: &DMat4) -> GpuLight {
             }
         }
         Kind::Area => {
-            let (u, v) = (vw.x_axis.truncate(), vw.y_axis.truncate());
-            out.a = f4(u, 0.0);
+            let (u, v, radius) = l.emitter_sides();
+            let (u, v) = (view.transform_vector3(u), view.transform_vector3(v));
+            out.a = f4(u, radius as f32);
             out.b = f4(v, 0.0);
             // u and v are half its sides. x: what its radiance takes of the colour, spread over the area when the light
-            // is normalised, as Harold's. y: the nearest-point light's scale when it isn't normalised.
+            // is normalised, as Harold's (the Realtime shader's radiance has no pi in it, so one the gain took out goes back).
+            // y: the nearest-point light's scale. z: a cylinder, which has only that; its radius is in a's w.
             let area = 4.0 * u.cross(v).length() as f32;
-            out.params[0] = if l.by_area { 1.0 } else { 1.0 / area.max(1e-6) };
-            out.params[1] = if l.by_area { (u.length() * v.length()) as f32 } else { 1.0 };
+            let pi = if l.physical { std::f32::consts::PI } else { 1.0 };
+            out.params[0] = if l.by_area { pi } else { pi / area.max(1e-6) };
+            out.params[1] = l.area_scale() as f32;
+            out.params[2] = (l.emitter == lights::Emitter::Cylinder) as i32 as f32;
         }
         Kind::Volume => {
             let to_unit = vw.inverse().transpose();

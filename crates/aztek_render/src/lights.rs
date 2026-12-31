@@ -1108,7 +1108,7 @@ impl Light {
         if cos_l <= 1e-6 || *area <= 0.0 {
             return None;
         }
-        Some(LightSample { wi, dist, le: self.color, pdf: dist * dist / (cos_l * area), delta: false, unshadowed: false, mesh: Some((*inst, prim, b1, b2)) })
+        Some(LightSample { wi, dist, le: self.color * self.surface_decay(dist), pdf: dist * dist / (cos_l * area), delta: false, unshadowed: false, mesh: Some((*inst, prim, b1, b2)) })
     }
 
     /// Density, per solid angle from p, of this light's sampling having picked direction wi that met it at distance t
