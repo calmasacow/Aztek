@@ -657,6 +657,7 @@ Added or fixed for it:
 - `transformGeometry`, makeNurbCircle and makeNurbPlane in files; curve `.cp[k]` drivable; `blendWeighted` and `pointOnCurveInfo` read.
 - Deformers on curves and surfaces: `nurbsToPoints` and `pointsToNurbs` carry the CVs through skinCluster, blendShape, wire and tweak.
   They are extra nodes in `listHistory`, which the reference does not have. They are not saved: files hold the reference's own connections.
+- 30/12/2026 (#2048). An aim constraint with a zero local up vector turns the aim axis towards its target without adding twist.
 - Constraints go to the target's rotate pivot; aim, normal and tangent work in the parent's frame; a mirrored matrix is a rotation with
   every axis scaled by -1. Weights can be driven (space switches), world up objects connect, rest values read and write, pairBlend between
   constraint and object.

@@ -572,6 +572,50 @@ fn a_preferred_angle_comes_from_the_file_and_goes_back_to_it() {
     assert_near(get(&mut b, "b.worldMatrix"), &first, "solves the same way after a save");
 }
 
+/// The spine control has a nonzero rest rotation but no local up axis (#2048).
+#[test]
+fn a_zero_local_up_does_not_twist_the_driven_control() {
+    let (mut s, warnings) = load(r#"
+createNode transform -n "target";
+    setAttr ".t" -type "double3" 0 1 1;
+createNode transform -n "driven";
+createNode transform -n "tip" -p "driven";
+    setAttr ".t" -type "double3" 0 0 2;
+createNode aimConstraint -n "ac" -p "driven";
+    addAttr -ci true -sn "w0" -ln "targetW0" -dv 1 -at "double";
+    setAttr ".a" -type "double3" 0 1 0;
+    setAttr ".u" -type "double3" 0 0 0;
+    setAttr ".wut" 0;
+    setAttr ".erp" yes;
+    setAttr ".rsrr" -type "double3" 0 0 90;
+connectAttr "target.t" "ac.tg[0].tt";
+connectAttr "target.pm" "ac.tg[0].tpm";
+connectAttr "ac.w0" "ac.tg[0].tw";
+connectAttr "driven.t" "ac.ct";
+connectAttr "ac.crx" "driven.rx";
+connectAttr "ac.cry" "driven.ry";
+connectAttr "ac.crz" "driven.rz";
+"#);
+    assert!(warnings.is_empty(), "{warnings:?}");
+    let d = 2.0_f64.sqrt();
+    assert_near(world_at(&mut s, "tip"), &[0.0, -d, d], "no sideways motion");
+    for up in [[1e-12, 0.0, 0.0], [0.0, 1e-12, 0.0]] {
+        s.run("setAttr", json!({"args": ["ac.upVector", up[0], up[1], up[2]]})).unwrap();
+        assert_near(world_at(&mut s, "tip"), &[0.0, -d, d], "negligible local up");
+    }
+    s.run("setAttr", json!({"args": ["target.tz", -1.0]})).unwrap();
+    assert_near(world_at(&mut s, "tip"), &[0.0, d, d], "across the up axis");
+    s.run("setAttr", json!({"args": ["target.translate", 0., -1., 0.]})).unwrap();
+    assert_near(world_at(&mut s, "tip"), &[0., 0., -2.], "half turn about X for a Y aim");
+    let frame = get(&mut s, "driven.worldMatrix");
+    let (text, _) = aztek_scene::ma_file::write_text(&mut s, "aim.ma", None);
+    let (mut s, warnings) = load(&text);
+    assert!(warnings.is_empty(), "{warnings:?}");
+    assert_near(get(&mut s, "driven.worldMatrix"), &frame, "same half turn after reload");
+    s.run("setAttr", json!({"args": ["ac.targetW0", 0.0]})).unwrap();
+    assert_near(get(&mut s, "driven.rotate"), &[0.0, 0.0, 90.0], "rest with no weight");
+}
+
 #[test]
 fn an_aim_with_a_zero_up_vector_turns_the_shortest_way() {
     let body = "createNode transform -n \"tgt\";\n\tsetAttr \".t\" -type \"double3\" 1 0 1 ;\ncreateNode transform -n \"obj\";\ncreateNode aimConstraint -n \"ac\" -p \"obj\";\n\taddAttr -dcb 0 -ci true -sn \"w0\" -ln \"tgtW0\" -dv 1 -at \"double\";\n\tsetAttr \".a\" -type \"double3\" 0 0 1 ;\n\tsetAttr \".wu\" -type \"double3\" 0 0 0 ;\nconnectAttr \"tgt.t\" \"ac.tg[0].tt\";\nconnectAttr \"tgt.pm\" \"ac.tg[0].tpm\";\nconnectAttr \"ac.w0\" \"ac.tg[0].tw\";\nconnectAttr \"obj.t\" \"ac.ct\";\nconnectAttr \"ac.crx\" \"obj.rx\";\nconnectAttr \"ac.cry\" \"obj.ry\";\nconnectAttr \"ac.crz\" \"obj.rz\";\n";
