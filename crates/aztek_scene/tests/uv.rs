@@ -893,3 +893,20 @@ fn layout_keeps_multiple_rows_finite_when_the_gaps_exceed_the_box() {
         }
     }
 }
+
+#[test]
+fn layout_fits_narrow_shells_side_by_side_with_padding() {
+    let mut s = Session::new();
+    run(&mut s, "polyPlane", json!({"name": "p", "width": 2., "height": 1., "subdivisionsX": 2, "subdivisionsY": 1}));
+    run(&mut s, "polyMapCut", json!({"args": ["p.f[0]"]}));
+    assert_eq!(uv_shells(&mut s, "p"), 2);
+    run(&mut s, "polyEditUV", json!({"args": ["p.map[*]"], "scaleU": 0.0002, "pivotU": 0.}));
+    run(&mut s, "u3dLayout", json!({"args": ["p"], "preScaleMode": 0, "shellSpacing": 0.05, "tileMargin": 0., "rotateStep": 0.}));
+    let points = uvs(&mut s, "p");
+    let mut us: Vec<_> = points.iter().step_by(2).copied().collect();
+    us.sort_by(f64::total_cmp);
+    close(us[4] - us[3], 0.05, "horizontal gap");
+    let mut vs: Vec<_> = points.iter().skip(1).step_by(2).copied().collect();
+    vs.sort_by(f64::total_cmp);
+    close(vs[4] - vs[3], 1., "both shells span the tile height");
+}
