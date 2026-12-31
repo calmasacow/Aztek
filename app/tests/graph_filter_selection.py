@@ -3,8 +3,8 @@
 from PySide6.QtCore import QPoint, Qt, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMenu
-import maya.cmds as cmds
-import maya.mel as mel
+import aztek.cmds as cmds
+import aztek.mel as mel
 
 
 def check_filter_selection():
@@ -20,6 +20,12 @@ def check_filter_selection():
         # Frame All centres frame 5 and adds 12% above and below the range under the ruler.
         peak = QPoint(canvas.width() // 2, round(20 + (canvas.height() - 20) * 0.12 / 1.24))
         QTest.mouseClick(canvas, Qt.LeftButton, Qt.NoModifier, peak)
+        remove.trigger()
+        assert cmds.keyframe("filterBox.tx", q=True, timeChange=True) == [i for i in range(11) if i != 5]
+        assert cmds.keyframe("filterBox.ty", q=True, timeChange=True) == list(range(11))
+        cmds.undo()
+        QTest.qWait(100)
+        QTest.mouseClick(canvas, Qt.LeftButton, Qt.NoModifier, peak)
         # The second curve has its low point at frame 8, three frames to the right.
         low = QPoint(round(canvas.width() * 8.8 / 11.6), round(20 + (canvas.height() - 20) * 1.12 / 1.24))
         QTest.mouseClick(canvas, Qt.LeftButton, Qt.ShiftModifier, low)
@@ -31,10 +37,14 @@ def check_filter_selection():
         cmds.undo()
         assert cmds.keyframe("filterBox.ty", q=True, timeChange=True) == list(range(11))
         assert cmds.keyframe("filterBox.tx", q=True, timeChange=True) == list(range(11))
+        QTest.qWait(100)
+        QTest.mouseClick(canvas, Qt.LeftButton, Qt.NoModifier, peak)
         QTest.mouseClick(canvas, Qt.LeftButton, Qt.NoModifier, QPoint(canvas.width() // 3, canvas.height() // 3))
         remove.trigger()
         times = cmds.keyframe("filterBox.tx", q=True, timeChange=True)
-        assert all(i not in times for i in (2, 5, 8)), times
+        # The two neighbours between each pair of spikes also exceed the median tolerance.
+        assert times == [0, 1, 9, 10], times
+        assert cmds.keyframe("filterBox.ty", q=True, timeChange=True) == [0, 1, 9, 10]
         result = 0
     finally:
         QApplication.exit(result)

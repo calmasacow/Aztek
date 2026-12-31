@@ -588,7 +588,9 @@ fn remove_peaks(k: &Keys, tol: f64, lo: f64, hi: f64, selection: Option<&[f64]>)
 
 fn filter_curve(s: &mut Session, a: &Args) -> CmdResult {
     let filter = a.string("filter", "euler");
-    let curves = anim::target_curves(s, a, "filterCurve")?;
+    let mut curves = anim::target_curves(s, a, "filterCurve")?;
+    let picked = a.bool("selectedKeys") && curves.iter().any(|(_, c)| s.key_selection.iter().any(|x| x.0 == *c));
+    curves.retain(|(_, c)| !anim::curve_locked(&s.graph, *c));
     // The reference's names, and the spellings scripts use for them.
     let kind = match filter.as_str() {
         "peak_remove" | "peakRemove" | "peakRemover" => "peakRemover",
@@ -655,7 +657,7 @@ fn filter_curve(s: &mut Session, a: &Args) -> CmdResult {
     }
     // Reduction and its optional sync fall back to the range only if no target has a selection.
     let selected = selected && (!matches!(kind.as_str(), "keyReducer" | "simplify")
-        || curves.iter().any(|(_, c)| s.key_selection.iter().any(|x| x.0 == *c)));
+        || picked);
     let n = filter_each(s, a, &kind, &curves, window, selected, taps)?;
     // -keySync on the key reducer: a rotate's, translate's or scale's X, Y and Z curves get each other's keys back.
     if kind == "keyReducer" && a.bool("keySync") {
@@ -767,6 +769,14 @@ fn filter_each(s: &mut Session, a: &Args, kind: &str, curves: &[(PlugRef, NodeId
             _ => reduce(&k, value_tol(a.float("tolerance", 0.05)), a.float("timeTolerance", 0.05), Some((lo, hi)), selected.then_some(&sel)),
         };
         anim::set_keys(&mut s.graph, *c, new)?;
+        if s.key_selection.iter().any(|x| x.0 == *c) {
+            let keys = anim::keys_of(&s.graph, *c);
+            s.key_selection.retain(|&(curve, t)| {
+                if curve != *c { return true; }
+                let i = keys.keys.partition_point(|key| key.t <= t - 1e-6);
+                keys.keys.get(i).is_some_and(|key| (key.t - t).abs() < 1e-6)
+            });
+        }
         n += 1;
     }
     Ok(n)

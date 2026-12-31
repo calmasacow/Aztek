@@ -1430,6 +1430,7 @@ fn peak_removal_only_deletes_selected_peaks() {
         assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.tx", "timeChange")), expected);
         assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.ty", "timeChange")), times);
         assert_eq!(count, json!(usize::from(!selected.is_empty())));
+        assert_eq!(run(&mut s, "selectKey", json!({"query": true, "queried": ["keyframeCount"]})), json!(0));
         if !selected.is_empty() {
             s.undo();
             assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.tx", "timeChange")), times);
@@ -1530,5 +1531,24 @@ fn resample_skips_curves_without_selected_keys() {
     assert_eq!(run(&mut s, "filterCurve", args), json!(0));
     for plug in ["pCube1.tx", "pCube1.ty"] {
         assert_eq!(floats(&q(&mut s, "keyframe", plug, "timeChange")), times);
+    }
+}
+
+#[test]
+fn filters_leave_locked_picked_keys_alone() {
+    for filter in ["peakRemover", "simplify", "keyReducer"] {
+        let mut s = Session::new();
+        cube(&mut s);
+        for plug in ["pCube1.tx", "pCube1.ty"] {
+            for t in 0..=4 {
+                key(&mut s, plug, t as f64, if filter == "peakRemover" && t == 2 { 10. } else { 0. });
+            }
+            run(&mut s, "selectKey", json!({"args": [plug], "time": 2, "addTo": true}));
+        }
+        run(&mut s, "setAttr", json!({"args": ["pCube1.tx"], "lock": true}));
+        run(&mut s, "filterCurve", json!({"args": ["pCube1"], "filter": filter, "selectedKeys": true}));
+        assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.tx", "timeChange")), [0., 1., 2., 3., 4.], "{filter}");
+        assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.ty", "timeChange")), [0., 1., 3., 4.], "{filter}");
+        assert_eq!(run(&mut s, "selectKey", json!({"query": true, "queried": ["keyframeCount"]})), json!(1));
     }
 }
