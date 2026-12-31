@@ -195,11 +195,6 @@ fn aim_frame(dir: DVec3, world_up: DVec3, aim: DVec3, up: DVec3) -> Option<DMat3
     if a == DVec3::ZERO || la == DVec3::ZERO {
         return None;
     }
-    // A zero local up leaves twist unconstrained. Choosing a perpendicular axis here
-    // would roll the control and swing its children sideways.
-    if up == DVec3::ZERO {
-        return Some(DMat3::from_quat(DQuat::from_rotation_arc(la, a)));
-    }
     let perpendicular = |v: DVec3, x: DVec3| -> DVec3 {
         let p = v - x * v.dot(x);
         if p.length() > 1e-9 {
@@ -208,6 +203,16 @@ fn aim_frame(dir: DVec3, world_up: DVec3, aim: DVec3, up: DVec3) -> Option<DMat3
         let other = if x.x.abs() < 0.9 { DVec3::X } else { DVec3::Y };
         (other - x * other.dot(x)).normalize()
     };
+    // An absent local up leaves roll free for aim, normal and tangent constraints.
+    // At a half turn preserve local Y projected off the aim (X for a Y aim).
+    if up.length_squared() <= 1e-18 {
+        let turn = if (la + a).length_squared() <= 1e-18 {
+            DQuat::from_axis_angle(perpendicular(DVec3::Y, la), std::f64::consts::PI)
+        } else {
+            DQuat::from_rotation_arc(la, a)
+        };
+        return Some(DMat3::from_quat(turn));
+    }
     let lu = perpendicular(up, la);
     let u = perpendicular(world_up, a);
     Some(DMat3::from_cols(a, u, a.cross(u)) * DMat3::from_cols(la, lu, la.cross(lu)).transpose())

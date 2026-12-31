@@ -599,8 +599,19 @@ connectAttr "ac.crz" "driven.rz";
     assert!(warnings.is_empty(), "{warnings:?}");
     let d = 2.0_f64.sqrt();
     assert_near(world_at(&mut s, "tip"), &[0.0, -d, d], "no sideways motion");
+    for up in [[1e-12, 0.0, 0.0], [0.0, 1e-12, 0.0]] {
+        s.run("setAttr", json!({"args": ["ac.upVector", up[0], up[1], up[2]]})).unwrap();
+        assert_near(world_at(&mut s, "tip"), &[0.0, -d, d], "negligible local up");
+    }
     s.run("setAttr", json!({"args": ["target.tz", -1.0]})).unwrap();
     assert_near(world_at(&mut s, "tip"), &[0.0, d, d], "across the up axis");
+    s.run("setAttr", json!({"args": ["target.translate", 0., -1., 0.]})).unwrap();
+    assert_near(world_at(&mut s, "tip"), &[0., 0., -2.], "half turn about X for a Y aim");
+    let frame = get(&mut s, "driven.worldMatrix");
+    let (text, _) = aztek_scene::ma_file::write_text(&mut s, "aim.ma", None);
+    let (mut s, warnings) = load(&text);
+    assert!(warnings.is_empty(), "{warnings:?}");
+    assert_near(get(&mut s, "driven.worldMatrix"), &frame, "same half turn after reload");
     s.run("setAttr", json!({"args": ["ac.targetW0", 0.0]})).unwrap();
     assert_near(get(&mut s, "driven.rotate"), &[0.0, 0.0, 90.0], "rest with no weight");
 }
