@@ -16,7 +16,7 @@ fn the_globals_drive_the_rendering_space_view_and_output() {
     let cm = aztek_scene::color_mgt::sync(&mut s.graph);
     assert!(cm.enabled());
     assert_eq!(cm.rendering_space, "ACEScg");
-    assert_eq!((cm.display.as_str(), cm.view.as_str()), ("sRGB - Display", "ACES 1.0 - SDR Video"));
+    assert_eq!((cm.display.as_str(), cm.view.as_str()), ("sRGB", "ACES 1.0 SDR-video"));
     assert!(cm.output.is_none());
     // Mid grey shows as the ACES view shows it, a little brighter than the sRGB curve puts it.
     let grey = cm.view(&[glam::Vec4::new(0.18, 0.18, 0.18, 1.0)], 0.0)[0];
@@ -25,7 +25,7 @@ fn the_globals_drive_the_rendering_space_view_and_output() {
     // The output transform: the view's, by default, into every format.
     set(&mut s, "defaultColorMgtGlobals.outputTransformEnabled", json!(1));
     let cm = aztek_scene::color_mgt::sync(&mut s.graph);
-    assert_eq!(cm.output.as_ref().map(|(d, v)| (d.as_str(), v.as_str())), Some(("sRGB - Display", "ACES 1.0 - SDR Video")));
+    assert_eq!(cm.output.as_ref().map(|(d, v)| (d.as_str(), v.as_str())), Some(("sRGB", "ACES 1.0 SDR-video")));
     let dir = std::env::temp_dir().join(format!("aztek_cm_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut film = aztek_render::film::Film::new(2, 2, &[], &[]);

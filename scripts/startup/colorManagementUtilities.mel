@@ -214,7 +214,7 @@ proc cmuRestoreDefaults()
 {
     cmuSetInt("cmEnabled", 1);
     cmuSetInt("configFileEnabled", 1);
-    cmuSet("configFilePath", "<MAYA_RESOURCES>/OCIO-configs/Maya2022-default/config.ocio");
+    cmuSet("configFilePath", "<AZTEK_RESOURCES>/OCIO-configs/Aztek-default/config.ocio");
     cmuSet("workingSpaceName", "ACEScg");
     cmuSet("viewTransformName", "ACES 1.0 SDR-video (sRGB)");
     cmuSet("viewName", "ACES 1.0 SDR-video");

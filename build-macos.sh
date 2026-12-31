@@ -151,6 +151,9 @@ install_name_tool -add_rpath "@executable_path/../Resources/python/lib/python3.1
 cp -f "$DIR/harold" "$APP/Contents/MacOS/"
 rm -rf "$APP/Contents/Resources/examples"
 cp -R examples "$APP/Contents/Resources/examples"
+# The colour management configs, to read: the program has them built in.
+rm -rf "$APP/Contents/Resources/OCIO-configs"
+cp -R resources/OCIO-configs "$APP/Contents/Resources/OCIO-configs"
 # Open Image Denoise in Frameworks, each library under the name its users ask for, finding the others beside it. The
 # signature below covers them.
 if [ -n "$OIDN" ]; then

@@ -31,7 +31,7 @@ pub extern "C" fn aztek_render_image(aov: *const c_char, snapshot: i32, exposure
     let img = with(|h| commands::image(&h.core.s, if aov.is_empty() { "RGBA" } else { &aov }, (snapshot >= 0).then_some(snapshot as usize)));
     let Some((w, h, px)) = img else { return std::ptr::null_mut() };
     let data = aov == "Z" || aov == "N";
-    let cm = (!data).then(|| with(|h| commands::view_management(&mut h.core.s)));
+    let cm = (!data).then(|| with(|h| aztek_scene::color_mgt::sync(&mut h.core.s.graph)));
     let px = if aov == "Z" {
         // Depth as grey, near white, for looking at.
         let far = px.iter().map(|p| p.x).filter(|z| z.is_finite()).fold(0.0f32, f32::max).max(1e-6);
@@ -41,7 +41,7 @@ pub extern "C" fn aztek_render_image(aov: *const c_char, snapshot: i32, exposure
     } else {
         px
     };
-    // Colour through the Render View's own view transform, or the scene's until it is given one, unless its colour
+    // Colour through the scene's view transform, which the Render View and the preferences both set, unless its colour
     // management is turned off there: then the values as they are. Depth and normals as values.
     let raw = with(|h| h.core.s.extras.harold.display_raw);
     let bytes = if raw && !data {

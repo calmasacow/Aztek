@@ -2041,35 +2041,89 @@ fn light_filters_past_any_fixed_count_are_read() {
     assert_eq!(names, ["nearDecay", "midDecay", "farDecay"]);
 }
 
-/// The render view's view transform is its own (#2178): choosing one there changes what it shows and not the scene's,
-/// which the viewports draw through. Until then, and again with an empty name, it follows the scene's.
+/// The view transform chosen in the render view is the scene's, as the preferences show it, and the viewports keep the
+/// one they had (#2178). An interactive render goes on through it.
 #[test]
-fn render_view_has_a_view_transform_of_its_own() {
+fn a_view_transform_chosen_in_the_render_view_leaves_the_viewports_theirs() {
+    use aztek_scene::color_mgt;
+    use harold::commands;
     let mut s = scene();
     const ACES: &str = "ACES 1.0 SDR-video (sRGB)";
     const PLAIN: &str = "Un-tone-mapped (sRGB)";
     let q = |s: &mut Session| run(s, "renderWindowEditor", json!({"args": ["renderView"], "query": true, "queried": ["viewTransformName"]}));
     let set_view = |s: &mut Session, name: &str| run(s, "renderWindowEditor", json!({"args": ["renderView"], "edit": true, "viewTransformName": name}));
-    let shown = |s: &mut Session| harold::commands::view_management(s).view(&[glam::Vec4::new(0.8, 0.8, 0.8, 1.0)], 0.0)[0].x;
-    let of_scene = |s: &mut Session| aztek_scene::color_mgt::sync(&mut s.graph).view(&[glam::Vec4::new(0.8, 0.8, 0.8, 1.0)], 0.0)[0].x;
-    let aces = of_scene(&mut s);
-    assert_eq!(q(&mut s), json!(ACES));
-    assert_eq!(shown(&mut s), aces);
+    let grey = [glam::Vec4::new(0.8, 0.8, 0.8, 1.0)];
+    let shown = |s: &mut Session| color_mgt::sync(&mut s.graph).view(&grey, 0.0)[0].x;
+    let viewports = |s: &mut Session| color_mgt::viewports(&mut s.graph).view(&grey, 0.0)[0].x;
+    let aces = shown(&mut s);
+    assert_eq!((q(&mut s), viewports(&mut s)), (json!(ACES), aces));
+    let textures = color_mgt::sync(&mut s.graph).inputs;
 
+    commands::start(&mut s, harold::Request { camera: Some("persp".into()), ..Default::default() }, true).unwrap();
+    s.extras.harold.ipr = true;
+    commands::tick(&mut s);
     set_view(&mut s, PLAIN);
-    assert_eq!(q(&mut s), json!(PLAIN));
+    assert!(!commands::tick(&mut s), "the render goes on");
+    // Undone, done again, and by name or by attribute, with something evaluated between: still only how it is shown.
+    s.undo();
+    assert!(!commands::tick(&mut s), "undone");
+    s.redo();
+    assert!(!commands::tick(&mut s), "redone");
+    set(&mut s, "defaultColorMgtGlobals.viewName", json!("Raw"));
+    set(&mut s, "defaultColorMgtGlobals.viewTransformName", json!("Raw (sRGB)"));
+    assert!(!commands::tick(&mut s), "set by attribute");
+    set_view(&mut s, PLAIN);
+    set(&mut s, "perspShape.focalLength", json!(40.0));
+    assert!(commands::tick(&mut s), "another change with it does start it again");
+    set_view(&mut s, "Raw (sRGB)");
+    set_view(&mut s, PLAIN);
+    assert!(!commands::tick(&mut s), "and the render that made goes on too");
     let plain = shown(&mut s);
     assert!((plain - aces).abs() > 0.02, "{plain} {aces}");
-    assert_eq!(of_scene(&mut s), aces, "the viewports' is as it was");
-    assert_eq!(run(&mut s, "getAttr", json!({"args": ["defaultColorMgtGlobals.viewTransformName"]})), json!(ACES));
+    assert_eq!((q(&mut s), viewports(&mut s)), (json!(PLAIN), aces));
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["defaultColorMgtGlobals.viewName"]})), json!("Un-tone-mapped"));
+    let (all, views) = (color_mgt::sync(&mut s.graph), color_mgt::viewports(&mut s.graph));
+    assert!(all.inputs == textures && views.inputs == textures, "no texture is read again");
+    assert_ne!(all.generation, views.generation, "their tables are not one another's");
+    set(&mut s, "defaultColorMgtGlobals.workingSpaceName", json!("ACES2065-1"));
+    assert!(commands::tick(&mut s), "what it renders in starts it again");
+    s.extras.harold.ipr = false;
 
-    // One the config hasn't got shows the scene's.
-    set_view(&mut s, "No such view (sRGB)");
-    assert_eq!(shown(&mut s), aces);
-    set_view(&mut s, PLAIN);
-    assert_eq!(shown(&mut s), plain);
+    // One step to undo, and saved with the scene.
+    let file = std::env::temp_dir().join(format!("view_transform_{}.ma", std::process::id()));
+    run(&mut s, "file", json!({"rename": file.to_string_lossy()}));
+    run(&mut s, "file", json!({"save": true, "type": "mayaAscii"}));
+    let mut opened = scene();
+    run(&mut opened, "file", json!({"args": [file.to_string_lossy()], "open": true, "force": true}));
+    let _ = std::fs::remove_file(&file);
+    assert_eq!((q(&mut opened), color_mgt::viewports(&mut opened.graph).settings.view_transform.clone()), (json!(PLAIN), ACES.to_string()));
+    set(&mut s, "defaultColorMgtGlobals.workingSpaceName", json!("ACEScg"));
+    set_view(&mut s, "Raw (sRGB)");
+    assert_eq!((q(&mut s), viewports(&mut s)), (json!("Raw (sRGB)"), aces));
+    s.undo();
+    assert_eq!((q(&mut s), viewports(&mut s)), (json!(PLAIN), aces));
+
+    // One the config hasn't got is refused; an empty name goes back to the viewports'.
+    assert!(s.run("renderWindowEditor", json!({"args": ["renderView"], "edit": true, "viewTransformName": "No such view (sRGB)"})).is_err());
+    assert_eq!(q(&mut s), json!(PLAIN));
     set_view(&mut s, "");
-    assert_eq!((q(&mut s), shown(&mut s)), (json!(ACES), aces));
+    assert_eq!((q(&mut s), shown(&mut s), viewports(&mut s)), (json!(ACES), aces, aces));
+}
+
+/// Render Settings' image size: the reference's settings and defaults on defaultResolution.
+#[test]
+fn the_resolution_has_units_a_density_and_ratio_locks() {
+    let mut s = scene();
+    let get = |s: &mut Session, a: &str| s.run("getAttr", json!({"args": [format!("defaultResolution.{a}")]})).unwrap();
+    assert_eq!(get(&mut s, "dotsPerInch").as_f64(), Some(72.0));
+    for a in ["isu", "pdu"] {
+        assert_eq!(get(&mut s, a).as_f64(), Some(0.0), "{a}");
+    }
+    for a in ["aspectLock", "lockDeviceAspectRatio"] {
+        assert!(matches!(get(&mut s, a).as_bool(), Some(false)), "{a}");
+    }
+    let units = s.run("attributeQuery", json!({"args": ["imageSizeUnits"], "node": "defaultResolution", "listEnum": true})).unwrap();
+    assert_eq!(units, json!(["pixels:inches:cm:mm:points:picas"]));
 }
 
 #[test]

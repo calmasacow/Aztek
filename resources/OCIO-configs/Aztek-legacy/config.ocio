@@ -1,0 +1,313 @@
+# Aztek's config for scenes made with the reference's older colour management: one display, "legacy", with plain gamma
+# views. The program has it built in (crates/aztek_render/src/color.rs); this file is also put beside it, to read or to
+# start one of your own from. The matrices are worked out by
+# tools/ocio/matrices.py, and the tone curves come from tools/ocio/curves.py.
+ocio_profile_version: 2.4
+
+name: aztek_legacy
+description: Plain gamma views, for older scenes
+
+environment: {}
+search_path: ""
+strictparsing: true
+luma: [0.2126, 0.7152, 0.0722]
+
+roles:
+  aces_interchange: ACES2065-1
+  color_timing: Raw
+  compositing_log: Log film scan (ADX)
+  data: Raw
+  default: sRGB
+  scene_linear: ACEScg
+
+file_rules:
+  - !<Rule> {name: Default, colorspace: default}
+
+displays:
+  legacy:
+    - !<View> {name: sRGB gamma, colorspace: sRGB gamma view}
+    - !<View> {name: 1.8 gamma, colorspace: 1.8 gamma view}
+    - !<View> {name: 2.2 gamma, colorspace: 2.2 gamma view}
+    - !<View> {name: Rec 709 gamma, colorspace: Rec 709 gamma view}
+    - !<View> {name: Raw, colorspace: Raw}
+    - !<View> {name: Log, colorspace: Log view}
+    - !<View> {name: ACES sRGB RRT+ODT v1.0, colorspace: ACES 1.0 to sRGB}
+    - !<View> {name: Stingray tone-map, colorspace: Stingray tone-map}
+    - !<View> {name: Unity neutral tone-map, colorspace: Unity neutral tone-map}
+    - !<View> {name: ACES sRGB RRT+ODT v0.7, colorspace: ACES 1.0 to sRGB}
+
+active_displays: []
+# ACES 0.7 is not listed: old scenes that name it open, through ACES 1.0, whose greys are close and strong colours not.
+active_views: [sRGB gamma, 1.8 gamma, 2.2 gamma, Rec 709 gamma, Raw, Log, ACES sRGB RRT+ODT v1.0, Stingray tone-map, Unity neutral tone-map]
+inactive_colorspaces: [sRGB gamma view, 1.8 gamma view, 2.2 gamma view, Rec 709 gamma view, ACES 1.0 to sRGB, Stingray tone-map, Unity neutral tone-map]
+
+colorspaces:
+  - !<ColorSpace>
+    name: scene-linear Rec 709/sRGB
+    aliases: [scene-linear Rec.709-sRGB, Linear Rec.709 (sRGB), lin_rec709_srgb, lin_rec709, lin_rec709_scene, lin_srgb, Utility - Linear - Rec.709, Utility - Linear - sRGB]
+    family: Scene-linear
+    description: "Linear, Rec.709 or sRGB primaries"
+    isdata: false
+    categories: [file-io, working-space, texture]
+    encoding: scene-linear
+    to_scene_reference: !<MatrixTransform> {matrix: [0.439632981919, 0.382988698152, 0.177378319929, 0, 0.0897764429588, 0.813439428749, 0.0967841282922, 0, 0.0175411703832, 0.111546553302, 0.870912276314, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: ACES2065-1
+    aliases: [ACES - ACES2065-1, aces2065_1, lin_ap0, lin_ap0_scene]
+    family: Scene-linear
+    description: "The ACES interchange space: linear, AP0 primaries"
+    isdata: false
+    categories: [file-io, texture]
+    encoding: scene-linear
+
+  - !<ColorSpace>
+    name: ACEScg
+    aliases: [ACES - ACEScg, lin_ap1, lin_ap1_scene]
+    family: Scene-linear
+    description: "What Harold renders in unless told otherwise: linear, AP1 primaries"
+    isdata: false
+    categories: [file-io, working-space, texture]
+    encoding: scene-linear
+    to_scene_reference: !<BuiltinTransform> {style: ACEScg_to_ACES2065-1}
+
+  - !<ColorSpace>
+    name: scene-linear DCI-P3
+    family: Scene-linear
+    description: "Linear, P3 primaries with the white of cinema projectors"
+    isdata: false
+    categories: [file-io, working-space, texture]
+    encoding: scene-linear
+    to_scene_reference: !<MatrixTransform> {matrix: [0.489786645325, 0.318376043345, 0.19183731133, 0, 0.0684129538501, 0.828989073351, 0.102597972799, 0, -4.49979535383e-05, 0.0454764942812, 0.954568503672, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: scene-linear Rec 2020
+    aliases: [scene-linear Rec.2020, Linear Rec.2020, lin_rec2020, lin_rec2020_scene, Utility - Linear - Rec.2020]
+    family: Scene-linear
+    description: "Linear, Rec.2020 primaries"
+    isdata: false
+    categories: [file-io, working-space, texture]
+    encoding: scene-linear
+    to_scene_reference: !<MatrixTransform> {matrix: [0.679085634707, 0.157700914643, 0.16321345065, 0, 0.0460020030801, 0.859054673003, 0.094943323917, 0, -0.000573943187616, 0.028467768408, 0.97210617478, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: scene-linear CIE XYZ
+    aliases: [CIE XYZ-D65 - Scene-referred, cie_xyz_d65_scene, lin_ciexyzd65_scene]
+    family: Scene-linear
+    description: "Linear CIE XYZ with a D65 white"
+    isdata: false
+    categories: [file-io]
+    encoding: scene-linear
+    to_scene_reference: !<MatrixTransform> {matrix: [1.06349549149, 0.00640891019712, -0.0158067866176, 0, -0.492074127924, 1.36822340747, 0.0913370883145, 0, -0.00281646163925, 0.0046441710568, 0.916418574594, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: Raw
+    aliases: [none, Utility - Raw]
+    family: Utility
+    description: "Data, never converted: normal maps, roughness, masks"
+    isdata: true
+    categories: [file-io, texture]
+    encoding: data
+
+  - !<ColorSpace>
+    name: sRGB
+    aliases: [sRGB Encoded Rec.709 (sRGB), sRGB - Texture, srgb_texture, srgb_tx, srgb_encoded_rec709_srgb, srgb_rec709_scene, Utility - sRGB - Texture, Input - Generic - sRGB - Texture]
+    family: Texture
+    description: "Most images from the web, cameras and paint programs"
+    isdata: false
+    categories: [file-io, texture]
+    encoding: sdr-video
+    to_scene_reference: !<GroupTransform>
+      children:
+        - !<ExponentWithLinearTransform> {gamma: 2.4, offset: 0.055}
+        - !<MatrixTransform> {matrix: [0.439632981919, 0.382988698152, 0.177378319929, 0, 0.0897764429588, 0.813439428749, 0.0967841282922, 0, 0.0175411703832, 0.111546553302, 0.870912276314, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: gamma 1.8 Rec 709
+    aliases: [Gamma 1.8 Encoded Rec.709, g18_rec709, g18_encoded_rec709, g18_rec709_tx, g18_rec709_scene, gamma18, Utility - Gamma 1.8 - Rec.709 - Texture]
+    family: Texture
+    description: "Rec.709 primaries with a 1.8 gamma"
+    isdata: false
+    categories: [file-io, texture]
+    encoding: sdr-video
+    to_scene_reference: !<GroupTransform>
+      children:
+        - !<ExponentTransform> {value: 1.8, style: pass_thru}
+        - !<MatrixTransform> {matrix: [0.439632981919, 0.382988698152, 0.177378319929, 0, 0.0897764429588, 0.813439428749, 0.0967841282922, 0, 0.0175411703832, 0.111546553302, 0.870912276314, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: gamma 2.2 Rec 709
+    aliases: [Gamma 2.2 Encoded Rec.709, g22_rec709, g22_encoded_rec709, g22_rec709_tx, g22_rec709_scene, gamma22, Utility - Gamma 2.2 - Rec.709 - Texture]
+    family: Texture
+    description: "Rec.709 primaries with a 2.2 gamma"
+    isdata: false
+    categories: [file-io, texture]
+    encoding: sdr-video
+    to_scene_reference: !<GroupTransform>
+      children:
+        - !<ExponentTransform> {value: 2.2, style: pass_thru}
+        - !<MatrixTransform> {matrix: [0.439632981919, 0.382988698152, 0.177378319929, 0, 0.0897764429588, 0.813439428749, 0.0967841282922, 0, 0.0175411703832, 0.111546553302, 0.870912276314, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: gamma 2.4 Rec 709 (video)
+    aliases: [Gamma 2.4 Encoded Rec.709, gamma 2.4 Rec 709, g24_rec709, g24_encoded_rec709, g24_rec709_tx, rec709_display, gamma24, Utility - Rec.709 - Display]
+    family: Texture
+    description: "Rec.709 primaries with a 2.4 gamma"
+    isdata: false
+    categories: [file-io, texture]
+    encoding: sdr-video
+    to_scene_reference: !<GroupTransform>
+      children:
+        - !<ExponentTransform> {value: 2.4, style: pass_thru}
+        - !<MatrixTransform> {matrix: [0.439632981919, 0.382988698152, 0.177378319929, 0, 0.0897764429588, 0.813439428749, 0.0967841282922, 0, 0.0175411703832, 0.111546553302, 0.870912276314, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: camera Rec 709
+    family: Texture
+    description: "Rec.709 video from a camera"
+    isdata: false
+    categories: [file-io, texture]
+    encoding: sdr-video
+    to_scene_reference: !<GroupTransform>
+      children:
+        - !<ExponentWithLinearTransform> {gamma: 2.22222222222222, offset: 0.099}
+        - !<MatrixTransform> {matrix: [0.439632981919, 0.382988698152, 0.177378319929, 0, 0.0897764429588, 0.813439428749, 0.0967841282922, 0, 0.0175411703832, 0.111546553302, 0.870912276314, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: ARRI LogC
+    aliases: [ARRI LogC (v3-EI800) / AlexaWideGamut]
+    family: Log
+    description: "ARRI cameras before LogC4, at EI 800"
+    isdata: false
+    categories: [file-io]
+    encoding: log
+    to_scene_reference: !<BuiltinTransform> {style: ARRI_ALEXA-LOGC-EI800-AWG_to_ACES2065-1}
+
+  - !<ColorSpace>
+    name: Log film scan (ADX)
+    aliases: [Log film scan (ADX10)]
+    family: Log
+    description: "Scanned film, 10 bit Academy density"
+    isdata: false
+    categories: [file-io]
+    encoding: log
+    to_scene_reference: !<BuiltinTransform> {style: ADX10_to_ACES2065-1}
+
+  - !<ColorSpace>
+    name: Sony SLog3
+    aliases: [Sony SLog3 / SGamut3]
+    family: Log
+    description: "Sony cameras"
+    isdata: false
+    categories: [file-io]
+    encoding: log
+    to_scene_reference: !<BuiltinTransform> {style: SONY_SLOG3-SGAMUT3_to_ACES2065-1}
+
+  - !<ColorSpace>
+    name: sRGB gamma view
+    family: View
+    description: The sRGB curve and nothing else
+    isdata: false
+    encoding: sdr-video
+    from_scene_reference: !<GroupTransform>
+      children:
+        - !<MatrixTransform> {matrix: [0.439632981919, 0.382988698152, 0.177378319929, 0, 0.0897764429588, 0.813439428749, 0.0967841282922, 0, 0.0175411703832, 0.111546553302, 0.870912276314, 0, 0, 0, 0, 1], direction: inverse}
+        - !<ExponentWithLinearTransform> {gamma: 2.4, offset: 0.055, direction: inverse}
+
+  - !<ColorSpace>
+    name: 1.8 gamma view
+    family: View
+    description: A plain 1.8 gamma
+    isdata: false
+    encoding: sdr-video
+    from_scene_reference: !<GroupTransform>
+      children:
+        - !<MatrixTransform> {matrix: [0.439632981919, 0.382988698152, 0.177378319929, 0, 0.0897764429588, 0.813439428749, 0.0967841282922, 0, 0.0175411703832, 0.111546553302, 0.870912276314, 0, 0, 0, 0, 1], direction: inverse}
+        - !<ExponentTransform> {value: 1.8, direction: inverse}
+
+  - !<ColorSpace>
+    name: 2.2 gamma view
+    family: View
+    description: A plain 2.2 gamma
+    isdata: false
+    encoding: sdr-video
+    from_scene_reference: !<GroupTransform>
+      children:
+        - !<MatrixTransform> {matrix: [0.439632981919, 0.382988698152, 0.177378319929, 0, 0.0897764429588, 0.813439428749, 0.0967841282922, 0, 0.0175411703832, 0.111546553302, 0.870912276314, 0, 0, 0, 0, 1], direction: inverse}
+        - !<ExponentTransform> {value: 2.2, direction: inverse}
+
+  - !<ColorSpace>
+    name: Rec 709 gamma view
+    family: View
+    description: The Rec.709 camera curve
+    isdata: false
+    encoding: sdr-video
+    from_scene_reference: !<GroupTransform>
+      children:
+        - !<MatrixTransform> {matrix: [0.439632981919, 0.382988698152, 0.177378319929, 0, 0.0897764429588, 0.813439428749, 0.0967841282922, 0, 0.0175411703832, 0.111546553302, 0.870912276314, 0, 0, 0, 0, 1], direction: inverse}
+        - !<ExponentWithLinearTransform> {gamma: 2.22222222222222, offset: 0.099, direction: inverse}
+
+  - !<ColorSpace>
+    name: ACES 1.0 to sRGB
+    family: View
+    description: ACES output transform for an sRGB monitor
+    isdata: false
+    encoding: sdr-video
+    from_scene_reference: !<GroupTransform>
+      children:
+        - !<BuiltinTransform> {style: ACES-OUTPUT - ACES2065-1_to_CIE-XYZ-D65 - SDR-VIDEO_1.0}
+        - !<BuiltinTransform> {style: DISPLAY - CIE-XYZ-D65_to_sRGB}
+
+  - !<ColorSpace>
+    name: Sony SLog2
+    family: Log
+    description: "Sony cameras before S-Log3: S-Log2, S-Gamut"
+    isdata: false
+    categories: [file-io]
+    encoding: log
+    to_scene_reference: !<GroupTransform>
+      children:
+        - !<LogCameraTransform> {base: 10, log_side_slope: 0.37052231085, log_side_offset: 0.616244473118, lin_side_slope: 0.786402841197, lin_side_offset: 0.037584, lin_side_break: 0, linear_slope: 3.367003367, direction: inverse}
+        - !<MatrixTransform> {matrix: [0.754334862386, 0.133697238922, 0.111967898692, 0, 0.0211980349217, 1.00541238555, -0.026610420471, 0, -0.00975694204377, 0.00450856988325, 1.00524837216, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: Sharp RGB
+    family: Scene-linear
+    description: "Linear, the sharpened primaries of Ward and others"
+    isdata: false
+    categories: [file-io, working-space]
+    encoding: scene-linear
+    to_scene_reference: !<MatrixTransform> {matrix: [0.818224599647, 0.035437114837, 0.146338285516, 0, 0.112191112717, 0.796611606276, 0.091197281007, 0, -0.0118759506746, 0.0178648473405, 0.994011103334, 0, 0, 0, 0, 1]}
+
+  - !<ColorSpace>
+    name: Stingray tone-map
+    family: View
+    description: "The film curve of Hejl and Dawson"
+    isdata: false
+    encoding: sdr-video
+    from_scene_reference: !<GroupTransform>
+      children:
+        - !<MatrixTransform> {matrix: [0.439632981919, 0.382988698152, 0.177378319929, 0, 0.0897764429588, 0.813439428749, 0.0967841282922, 0, 0.0175411703832, 0.111546553302, 0.870912276314, 0, 0, 0, 0, 1], direction: inverse}
+        - !<RangeTransform> {min_in_value: 0, min_out_value: 0}
+        - !<LogAffineTransform> {base: 2, lin_side_offset: 0.01}
+        - !<GradingRGBCurveTransform> {style: log, master: {control_points: [-6.6438562, 0, -6.1584294, 0, -5.5860297, 0.051590505, -4.9530247, 0.12074938, -4.2773721, 0.208249, -3.5734669, 0.313192, -2.8515898, 0.43196224, -2.1185755, 0.55643202, -1.3787709, 0.67457801, -0.63486741, 0.77513304, 0.11149532, 0.8524153, 0.85932823, 0.90706553, 1.6080381, 0.94341589, 2.3572705, 0.96660465, 3.1068138, 0.98100187, 3.8565422, 0.98979002, 4.6063807, 0.99509865, 5.3562847, 0.99828517, 6.1062276, 1.0001906, 6.8561936, 1.0013274]}}
+
+  - !<ColorSpace>
+    name: Unity neutral tone-map
+    family: View
+    description: "Unity's neutral tone curve"
+    isdata: false
+    encoding: sdr-video
+    from_scene_reference: !<GroupTransform>
+      children:
+        - !<MatrixTransform> {matrix: [0.439632981919, 0.382988698152, 0.177378319929, 0, 0.0897764429588, 0.813439428749, 0.0967841282922, 0, 0.0175411703832, 0.111546553302, 0.870912276314, 0, 0, 0, 0, 1], direction: inverse}
+        - !<RangeTransform> {min_in_value: 0, min_out_value: 0}
+        - !<LogAffineTransform> {base: 2, lin_side_offset: 0.01}
+        - !<GradingRGBCurveTransform> {style: log, master: {control_points: [-6.6438562, 0, -5.8938562, 0.080460646, -5.1438562, 0.14941372, -4.3938562, 0.22087323, -3.6438562, 0.30163128, -2.8938562, 0.39467884, -2.1438562, 0.49989686, -1.3938562, 0.61300128, -0.64385619, 0.72555505, 0.10614381, 0.82750213, 0.85614381, 0.91119358, 1.6061438, 0.97396833, 2.3561438, 1.0176977, 3.1061438, 1.0465278, 3.8561438, 1.0648253, 4.6061438, 1.0761521, 5.3561438, 1.083054, 6.1061438, 1.0872191, 6.8561438, 1.0897177]}}
+
+# On the rendering values as they are, whatever their colour space.
+named_transforms:
+  - !<NamedTransform>
+    name: Log view
+    description: "Cineon log: black at 95, white at 685"
+    transform: !<LogAffineTransform> {base: 10, log_side_slope: 0.293255131964809, log_side_offset: 0.669599217986315, lin_side_slope: 0.989202248377, lin_side_offset: 0.010797751623}

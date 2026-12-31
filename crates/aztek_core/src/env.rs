@@ -237,6 +237,7 @@ pub const VARS: &[Var] = &[
     v("AZTEK_CONFIG_DIR", OWN, Read, "Where Aztek keeps its settings, in place of the system's settings folder."),
     v("AZTEK_STUDIO_PREFS", OWN, Read, "Folders of preferences a studio provides."),
     v("AZTEK_LOCATION", OWN, Read, "Set at start to where Aztek is installed."),
+    v("AZTEK_RESOURCES", OWN, Read, "The folder of files that come with Aztek, such as the colour configs in OCIO-configs: what `<AZTEK_RESOURCES>` in the OCIO Config Path stands for. Set at start to the installed one unless it is already set. MAYA_RESOURCES is looked in too, for a config that is not there."),
     v("AZTEK_MSAA", OWN, Read, "Samples a pixel the view starts with: 1, 2, 4 or 8. Overrides the saved choice."),
     v("AZTEK_VIEWPORT", OWN, Read, "`opengl`: the views draw with OpenGL 3.3, as they do where Vulkan can't start, with the Legacy renderer alone."),
     v("AZTEK_VULKAN_GEODESIC", OWN, Read, "`1`: use experimental Vulkan distance propagation in geomBind, including in batch. CPU propagation is used if Vulkan is unavailable or a GPU bind exceeds its resource limits. Read at start."),

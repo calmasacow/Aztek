@@ -26,9 +26,8 @@ pub enum ColorSpace {
 
 /// What a space is converted into at load: the rendering space of the colour management in force (`color`). With it off
 /// nothing is converted.
-fn ocio_config() -> Option<&'static ocio::Config> {
-    static CONFIG: OnceLock<Option<ocio::Config>> = OnceLock::new();
-    CONFIG.get_or_init(|| ocio::Config::create_from_builtin_config(crate::color::BUILTIN_CONFIG).ok()).as_ref()
+fn ocio_config() -> Option<Arc<ocio::Config>> {
+    crate::color::builtin()
 }
 
 /// The conversion from a space of the built-in config into linear Rec.709, to tell what a space is.
@@ -476,7 +475,7 @@ impl TextureCache {
     /// a file that won't read, warned once.
     pub fn image(&self, path: &str, space: ColorSpace) -> Option<Arc<Image>> {
         let cm = crate::color::current();
-        let slot = self.slot(path, space, cm.generation);
+        let slot = self.slot(path, space, cm.inputs);
         slot.get_or_init(|| match read_level(Path::new(path)) {
             Ok((level, float, has_alpha)) => {
                 // With colour management off nothing is converted: every texel is read as it is.

@@ -603,7 +603,7 @@ fn scene_settings() -> Vec<(&'static str, &'static str, PlugValue)> {
         ("openPBR_shader1", "baseColor", grey),
         ("openPBR_shader1", "specularRoughness", PlugValue::Float(0.5)),
         ("defaultColorMgtGlobals", "configFileEnabled", PlugValue::Bool(true)),
-        ("defaultColorMgtGlobals", "configFilePath", s("<MAYA_RESOURCES>/OCIO-configs/Maya2022-default/config.ocio")),
+        ("defaultColorMgtGlobals", "configFilePath", s(aztek_render::color::DEFAULT_CONFIG_PATH)),
         ("defaultColorMgtGlobals", "viewTransformName", s("ACES 1.0 SDR-video (sRGB)")),
         ("defaultColorMgtGlobals", "viewName", s("ACES 1.0 SDR-video")),
         ("defaultColorMgtGlobals", "displayName", s("sRGB")),

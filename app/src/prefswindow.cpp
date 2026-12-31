@@ -2,6 +2,7 @@
 // scripts read the same numbers.
 #include "mainwindow.h"
 #include "aztek.h"
+#include "colorprefs.h"
 #include "editors.h"
 #include "host.h"
 #include "panels.h"
@@ -309,6 +310,14 @@ Preferences::Preferences(QWidget* parent) : QDialog(parent) {
                                                {"maxBackups", count->value()}, {"destination", dest->currentIndex()}, {"folder", folder->text()}});
         });
     }
+    f = page("Color Management");
+    auto* color = new ColorManagementPage(this);
+    f->addRow(color);
+    connect(Host::get(), &Host::sceneChanged, color, [color] {
+        if (color->isVisible()) color->refresh();
+    });
+    connect(cats, &QListWidget::currentRowChanged, color, [color] { color->refresh(); });
+    connect(this, &QDialog::rejected, color, [color] { color->revert(); });
     // User Folder: where scripts, plug-ins, modules and preferences kept between versions are looked for. Aztek's
     // own, an existing folder used where it is, or any other folder laid out the same way.
     f = page("User Folder");
@@ -544,6 +553,7 @@ static QString preferences_category(const QString& category) {
         {"animation", "Animation"}, {"keys", "Animation"},
         {"timeslider", "Time Slider"},
         {"settings", "Settings"},
+        {"colormanagement", "Color Management"},
         {"userfolder", "User Folder"}, {"filesprojects", "User Folder"},
         {"viewcube", "ViewCube"},
         {"modeling", "Modeling"},

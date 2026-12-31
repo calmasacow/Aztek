@@ -188,6 +188,7 @@ the file; a warning says so.
 | `AZTEK_CONFIG_DIR` | yes | Where Aztek keeps its settings, in place of the system's settings folder. |
 | `AZTEK_STUDIO_PREFS` | yes | Folders of preferences a studio provides. |
 | `AZTEK_LOCATION` | yes | Set at start to where Aztek is installed. |
+| `AZTEK_RESOURCES` | yes | The folder of files that come with Aztek, such as the colour configs in OCIO-configs: what `<AZTEK_RESOURCES>` in the OCIO Config Path stands for. Set at start to the installed one unless it is already set. MAYA_RESOURCES is looked in too, for a config that is not there. |
 | `AZTEK_MSAA` | yes | Samples a pixel the view starts with: 1, 2, 4 or 8. Overrides the saved choice. |
 | `AZTEK_VIEWPORT` | yes | `opengl`: the views draw with OpenGL 3.3, as they do where Vulkan can't start, with the Legacy renderer alone. |
 | `AZTEK_VULKAN_GEODESIC` | yes | `1`: use experimental Vulkan distance propagation in geomBind, including in batch. CPU propagation is used if Vulkan is unavailable or a GPU bind exceeds its resource limits. Read at start. |

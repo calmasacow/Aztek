@@ -1,12 +1,14 @@
 // Render Settings: the Common tab (file output, cameras, image size) on defaultRenderGlobals and defaultResolution,
 // the Harold tab on defaultHaroldRenderOptions, its filter and driver, and the AOVs tab on aiAOV nodes. Every control
 // reads with getAttr and writes with setAttr, so each change is undoable and shows in the history.
+#include "imagesize.h"
 #include "renderui.h"
 #include "host.h"
 #include "icons.h"
 #include "panels.h"
 #include "toolsettings.h"
 
+#include <QButtonGroup>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDoubleSpinBox>
@@ -20,6 +22,7 @@
 #include <QMenu>
 #include <QPointer>
 #include <QPushButton>
+#include <QRadioButton>
 #include <QScrollArea>
 #include <QSpinBox>
 #include <QTabWidget>
@@ -207,6 +210,33 @@ private:
         return b;
     }
 
+    static ImageSize image_size() {
+        const QString r = kRes;
+        ImageSize z;
+        z.width = std::max(1.0, number(get(r + ".width")));
+        z.height = std::max(1.0, number(get(r + ".height")));
+        z.pixel_aspect = std::max(1e-6, number(get(r + ".pixelAspect")));
+        z.device_aspect = std::max(1e-6, number(get(r + ".deviceAspectRatio")));
+        z.dpi = std::max(1e-6, number(get(r + ".dotsPerInch")));
+        z.keep_ratio = number(get(r + ".aspectLock")) != 0;
+        z.keep_device = number(get(r + ".lockDeviceAspectRatio")) != 0;
+        z.units = int(number(get(r + ".imageSizeUnits")));
+        return z;
+    }
+
+    // Writes what differs, as one step to undo.
+    void apply(const ImageSize& z) {
+        const ImageSize now = image_size();
+        const QString r = kRes;
+        exec_quiet("undoInfo", QJsonObject{{"openChunk", true}});
+        if (z.width != now.width) set(r + ".width", int(z.width));
+        if (z.height != now.height) set(r + ".height", int(z.height));
+        if (std::abs(z.pixel_aspect - now.pixel_aspect) > 1e-6) set(r + ".pixelAspect", z.pixel_aspect);
+        if (std::abs(z.device_aspect - now.device_aspect) > 1e-6) set(r + ".deviceAspectRatio", z.device_aspect);
+        if (std::abs(z.dpi - now.dpi) > 1e-6) set(r + ".dotsPerInch", z.dpi);
+        exec_quiet("undoInfo", QJsonObject{{"closeChunk", true}});
+    }
+
     QWidget* build_common() {
         auto* body = new QWidget();
         auto* v = new QVBoxLayout(body);
@@ -305,30 +335,62 @@ private:
         connect(preset_, &QComboBox::activated, this, [this](int i) {
             QSize s = preset_->itemData(i).toSize();
             if (loading_ || s.isEmpty()) return;
-            set(QString(kRes) + ".width", s.width());
-            set(QString(kRes) + ".height", s.height());
-            set(QString(kRes) + ".deviceAspectRatio", double(s.width()) / s.height() * number(get(QString(kRes) + ".pixelAspect")));
+            ImageSize z = image_size();
+            z.width = s.width();
+            z.height = s.height();
+            z.device_aspect = z.width / z.height * z.pixel_aspect;
+            apply(z);
         });
         f->addRow("Presets", preset_);
-        auto* w = whole(f, "Width", QString(kRes) + ".width", 1, 32768);
-        auto* h = whole(f, "Height", QString(kRes) + ".height", 1, 32768);
-        // The device aspect follows the size, as when Maintain ratio is off.
-        auto aspect = [this] {
-            if (loading_) return;
-            double w = number(get(QString(kRes) + ".width")), h = number(get(QString(kRes) + ".height"));
-            if (h > 0) set(QString(kRes) + ".deviceAspectRatio", w / h * number(get(QString(kRes) + ".pixelAspect")));
+        const QString res = kRes;
+        tick(f, "Maintain width/height ratio", res + ".aspectLock");
+        auto* keep = new QButtonGroup(body);
+        auto* keep_row = new QHBoxLayout();
+        for (const char* name : {"Pixel aspect", "Device aspect"}) {
+            auto* b = new QRadioButton(name, body);
+            b->setToolTip("The aspect ratio that stays as it is when the size changes: " + res + ".lockDeviceAspectRatio");
+            keep->addButton(b, int(keep->buttons().size()));
+            keep_row->addWidget(b);
+        }
+        keep_row->addStretch(1);
+        connect(keep, &QButtonGroup::idClicked, this, [this, res](int i) {
+            if (!loading_) set(res + ".lockDeviceAspectRatio", i == 1);
+        });
+        readers_ << [keep, res] { keep->button(number(get(res + ".lockDeviceAspectRatio")) != 0 ? 1 : 0)->setChecked(true); };
+        f->addRow("Maintain ratio", keep_row);
+        // A field of the image size: what it shows, and what typing in it does.
+        auto field = [this, f](const QString& label, const QString& tip, double lo, double hi, auto show, auto type) {
+            auto* s = new QDoubleSpinBox();
+            s->setRange(lo, hi);
+            s->setKeyboardTracking(false);
+            s->setToolTip(tip);
+            connect(s, &QDoubleSpinBox::valueChanged, this, [this, type](double x) {
+                if (loading_) return;
+                ImageSize z = image_size();
+                type(z, x);
+                apply(z);
+            });
+            readers_ << [this, s, show] { show(s, image_size()); };
+            f->addRow(label, s);
         };
-        connect(w, &QSpinBox::valueChanged, this, aspect);
-        connect(h, &QSpinBox::valueChanged, this, aspect);
+        auto size = [](QDoubleSpinBox* s, const ImageSize& z, double pixels) {
+            s->setDecimals(z.units == 0 ? 0 : 3);
+            s->setValue(z.shown(pixels));
+        };
+        field("Width", res + ".width", 0.001, 100000, [size](QDoubleSpinBox* s, const ImageSize& z) { size(s, z, z.width); }, [](ImageSize& z, double x) { z.set_width(z.pixels(x)); });
+        field("Height", res + ".height", 0.001, 100000, [size](QDoubleSpinBox* s, const ImageSize& z) { size(s, z, z.height); }, [](ImageSize& z, double x) { z.set_height(z.pixels(x)); });
+        choice(f, "Size units", res + ".imageSizeUnits", {"pixels", "inches", "cm", "mm", "points", "picas"})->setToolTip("What Width and Height are given in. The picture is always made in pixels.");
+        auto per_cm = [res] { return number(get(res + ".pixelDensityUnits")) != 0; };
+        field("Resolution", "Pixels for each inch or cm. With Size units other than pixels, changing it changes how many pixels are rendered; with pixels the size stays.", 0.01, 100000,
+              [per_cm](QDoubleSpinBox* s, const ImageSize& z) { s->setDecimals(3); s->setValue(per_cm() ? z.dpi / 2.54 : z.dpi); }, [per_cm](ImageSize& z, double x) { z.set_dpi(per_cm() ? x * 2.54 : x); });
+        choice(f, "Resolution units", res + ".pixelDensityUnits", {"pixels/inch", "pixels/cm"});
+        field("Device aspect ratio", "The picture's shape on the screen: " + res + ".deviceAspectRatio", 0.001, 1000, [](QDoubleSpinBox* s, const ImageSize& z) { s->setDecimals(3); s->setValue(z.device_aspect); }, [](ImageSize& z, double x) { z.set_device_aspect(x); });
+        field("Pixel aspect ratio", "A pixel's shape: " + res + ".pixelAspect", 0.001, 1000, [](QDoubleSpinBox* s, const ImageSize& z) { s->setDecimals(3); s->setValue(z.pixel_aspect); }, [](ImageSize& z, double x) { z.set_pixel_aspect(x); });
         readers_ << [this] {
             QSize now(int(number(get(QString(kRes) + ".width"))), int(number(get(QString(kRes) + ".height"))));
             int k = preset_->findData(now);
             preset_->setCurrentIndex(k < 0 ? 0 : k);
         };
-        auto* dar = new QLabel(body);
-        readers_ << [dar] { dar->setText(QString::number(number(get(QString(kRes) + ".deviceAspectRatio")), 'f', 3)); };
-        f->addRow("Device aspect ratio", dar);
-        real(f, "Pixel aspect ratio", QString(kRes) + ".pixelAspect", 0.01, 10, 3, 0.1);
 
         f = frame(v, body, "Render Options", false);
         tick(f, "Enable default light", QString(kGlobals) + ".enableDefaultLight");
@@ -562,8 +624,13 @@ private:
     void refresh_path() {
         QJsonValue first = ask("renderSettings", QJsonObject{{"firstImageName", true}, {"fullPath", true}});
         QString p = first.isArray() ? first.toArray().at(0).toString() : first.toString();
-        int w = int(number(get(QString(kRes) + ".width"))), h = int(number(get(QString(kRes) + ".height")));
-        path_->setText(QString("<b>Path:</b> %1<br><b>Image size:</b> %2 x %3").arg(p.toHtmlEscaped()).arg(w).arg(h));
+        const ImageSize z = image_size();
+        QString size = QString("%1 x %2").arg(int(z.width)).arg(int(z.height));
+        if (z.units > 0) {
+            static const char* const names[] = {"pixels", "inches", "cm", "mm", "points", "picas"};
+            size += QString(" (%1 x %2 %3, %4 pixels/inch)").arg(z.shown(z.width), 0, 'f', 2).arg(z.shown(z.height), 0, 'f', 2).arg(names[std::min(z.units, 5)]).arg(z.dpi);
+        }
+        path_->setText(QString("<b>Path:</b> %1<br><b>Image size:</b> %2").arg(p.toHtmlEscaped(), size));
     }
 
     QString atmosphere_node() const {

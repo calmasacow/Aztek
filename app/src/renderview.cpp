@@ -49,6 +49,7 @@
 #include <QSet>
 #include <QSettings>
 #include <QSpinBox>
+#include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTextEdit>
 #include <QTimer>
@@ -450,6 +451,10 @@ public:
         keep->addAction("Remove All Kept Images", [] { exec("renderWindowEditor", QJsonObject{{"args", QJsonArray{"renderView"}}, {"edit", true}, {"removeAllImages", true}}); });
         v->setMenuBar(bar);
 
+        // The view transform, at the right of a row of its own under the menu: at the end of the row below it was cut off
+        // at the window's usual width.
+        auto* cm = new QToolBar(this);
+        v->addWidget(cm);
         auto* tb = new QToolBar(this);
         tb->setIconSize(QSize(22, 22));
         tb->addAction(icon("renderFrame"), "Render the current frame", [this] { render_now(); });
@@ -476,15 +481,9 @@ public:
         tb->addWidget(new QLabel(" Camera ", tb));
         camera_ = new QComboBox(tb);
         camera_->setMinimumWidth(110);
+        camera_->setMaximumWidth(130);
         camera_->setToolTip("The camera to render through");
         tb->addWidget(camera_);
-        tb->addWidget(new QLabel(" AOV ", tb));
-        aov_ = new QComboBox(tb);
-        aov_->setMinimumWidth(110);
-        aov_->addItem("RGBA");
-        aov_->addItem("denoised");
-        connect(aov_, &QComboBox::currentTextChanged, this, [this] { fetch_now(); });
-        tb->addWidget(aov_);
         tb->addWidget(new QLabel(" Exposure ", tb));
         exposure_ = new QDoubleSpinBox(tb);
         exposure_->setRange(-10, 10);
@@ -506,24 +505,23 @@ public:
                 fetch_now();
                 update_b();
             });
-        // Colour management, as the reference's Render View has it: on shows the image through the view transform,
-        // off shows its values as they are. The view transform is this view's own, the scene's until one is chosen here:
-        // the viewports keep the scene's (colorManagementPrefs).
-        color_manage_ = new QToolButton(tb);
-        color_manage_->setText("CM");
-        color_manage_->setCheckable(true);
-        color_manage_->setChecked(true);
-        color_manage_->setToolTip("Colour management: the image through the view transform. Off shows its values as they are.");
-        connect(color_manage_, &QToolButton::toggled, this, [this](bool on) {
-            exec_quiet("renderWindowEditor", QJsonObject{{"args", QJsonArray{"renderView"}}, {"edit", true}, {"colorManage", on}});
-            view_transform_->setEnabled(on && cm_enabled_);
-            fetch_now();
-            update_b();
-        });
-        tb->addWidget(color_manage_);
-        view_transform_ = new QComboBox(tb);
-        view_transform_->setMinimumWidth(190);
-        view_transform_->setToolTip("The view transform the image is shown through, in this window alone. The viewports use the scene's, set in the preferences.");
+        tb->addWidget(new QLabel(" AOV ", tb));
+        aov_ = new QComboBox(tb);
+        aov_->setMinimumWidth(110);
+        aov_->addItem("RGBA");
+        aov_->addItem("denoised");
+        connect(aov_, &QComboBox::currentTextChanged, this, [this] { fetch_now(); });
+        tb->addWidget(aov_);
+        // The view transform is the scene's, which Preferences > Color Management shows and sets too; choosing one here
+        // leaves the viewports with theirs.
+        auto* space = new QWidget(cm);
+        space->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+        cm->addWidget(space);
+        cm->addWidget(new QLabel(" View Transform: ", cm));
+        view_transform_ = new QComboBox(cm);
+        view_transform_->setObjectName("viewTransform");
+        view_transform_->setMinimumWidth(320);
+        view_transform_->setToolTip("The view transform the image is shown through: the same as Display and View in Preferences > Color Management. Choosing one here leaves the viewports as they are.");
         connect(view_transform_, &QComboBox::activated, this, [this](int) {
             exec("renderWindowEditor", QJsonObject{{"args", QJsonArray{"renderView"}}, {"edit", true}, {"viewTransformName", view_transform_->currentText()}});
             view_key_.clear();
@@ -531,17 +529,22 @@ public:
             fetch_now();
             update_b();
         });
-        tb->addWidget(view_transform_);
+        cm->addWidget(view_transform_);
         tb->addSeparator();
         tb->addAction(icon("zoomFit"), "Frame the image", [this] { view_->set_fit(); });
         tb->addAction(icon("zoomOne"), "Real size, one image pixel to one screen pixel", [this] { view_->set_one(); });
         tb->addAction(icon("saveImage"), "Save Image", [this] { save_image(); });
-        tb->addSeparator();
-        // The imager stack beside the image: what runs on the beauty, edited while it shows.
-        auto* imagers_on = tb->addAction("Imagers");
-        imagers_on->setToolTip("Show the imagers: denoise and grade the beauty, in order, each one on or off");
+        // The imager stack beside the image: what runs on the beauty, edited while it shows. Its button is on a bar of its
+        // own at the right, so that it still shows when the window is too narrow for the rest.
+        auto* right = new QToolBar(this);
+        auto* imagers_on = right->addAction("Imagers");
+        imagers_on->setToolTip("Show the imagers (denoise and grade the beauty, in order, each one on or off) and the display settings");
         imagers_on->setCheckable(true);
-        v->addWidget(tb);
+        auto* row = new QHBoxLayout;
+        row->setSpacing(0);
+        row->addWidget(tb, 1);
+        row->addWidget(right);
+        v->addLayout(row);
 
         view_ = new ImageView(this);
         view_->on_channels = [by_mode](ImageView::Channels c) {
@@ -557,7 +560,24 @@ public:
         };
         auto* split = new QSplitter(Qt::Horizontal, this);
         split->addWidget(view_);
-        QWidget* stack = make_imager_stack(split);
+        auto* stack = new QTabWidget(split);
+        stack->addTab(make_imager_stack(stack), "Imagers");
+        auto* display = new QWidget(stack);
+        auto* rows = new QVBoxLayout(display);
+        // On shows the image through the view transform, off shows its values as they are.
+        color_manage_ = new QCheckBox("Enable Color Management", display);
+        color_manage_->setObjectName("colorManage");
+        color_manage_->setChecked(true);
+        color_manage_->setToolTip("The image through the view transform. Off shows its values as they are.");
+        connect(color_manage_, &QCheckBox::toggled, this, [this](bool on) {
+            exec_quiet("renderWindowEditor", QJsonObject{{"args", QJsonArray{"renderView"}}, {"edit", true}, {"colorManage", on}});
+            view_transform_->setEnabled(on && cm_enabled_);
+            fetch_now();
+            update_b();
+        });
+        rows->addWidget(color_manage_);
+        rows->addStretch(1);
+        stack->addTab(display, "Display");
         stack->setMinimumWidth(260);
         split->addWidget(stack);
         split->setStretchFactor(0, 1);
@@ -960,7 +980,7 @@ private:
     QComboBox* aov_ = nullptr;
     QDoubleSpinBox* exposure_ = nullptr;
     QDoubleSpinBox* gamma_ = nullptr;
-    QToolButton* color_manage_ = nullptr;
+    QCheckBox* color_manage_ = nullptr;
     QComboBox* view_transform_ = nullptr;
     QString view_key_;
     bool cm_enabled_ = true;

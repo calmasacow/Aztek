@@ -95,7 +95,7 @@ fn scene_value(s: &mut Session, flag: &str) -> Value {
     match flag {
         "cmEnabled" => json!(truth(&get(s, "cmEnabled"))),
         "cmConfigFileEnabled" => json!(truth(&get(s, "configFileEnabled"))),
-        "configFilePath" => json!(get_s(s, "configFilePath", "")),
+        "configFilePath" => json!(aztek_scene::color_mgt::own_path(&get_s(s, "configFilePath", ""))),
         "renderingSpaceName" => json!(get_s(s, "workingSpaceName", &d.rendering_space)),
         "viewTransformName" => json!(get_s(s, "viewTransformName", &d.view_transform)),
         "displayName" => json!(get_s(s, "displayName", &d.display)),
@@ -114,8 +114,8 @@ fn restore_defaults(s: &mut Session) -> CmdResult {
     let d = Settings::default();
     for (attr, v) in [
         ("cmEnabled", json!(true)),
-        ("configFileEnabled", json!(false)),
-        ("configFilePath", json!("")),
+        ("configFileEnabled", json!(true)),
+        ("configFilePath", json!(color::DEFAULT_CONFIG_PATH)),
         ("workingSpaceName", json!(d.rendering_space)),
         ("viewTransformName", json!(d.view_transform)),
         ("displayName", json!(d.display)),
@@ -129,7 +129,29 @@ fn restore_defaults(s: &mut Session) -> CmdResult {
         set(s, attr, v)?;
     }
     HELD.with(|h| h.borrow_mut().clear());
+    aztek_scene::color_mgt::viewports_follow(&mut s.graph)?;
     Ok(Value::Null)
+}
+
+/// After another config or display: the names it hasn't got give way to its own, and viewTransformName says what the
+/// display and view do.
+fn fit_to_config(s: &mut Session) -> CmdResult<()> {
+    let m = management(s);
+    if m.displays().is_empty() {
+        return Ok(());
+    }
+    let space = text(&scene_value(s, "renderingSpaceName"));
+    if m.space_name(&space).is_none() {
+        set(s, "workingSpaceName", json!(m.default_rendering_space()))?;
+    }
+    let (mut d, mut v) = (text(&scene_value(s, "displayName")), text(&scene_value(s, "viewName")));
+    if !m.displays().contains(&d) || !m.views(&d).contains(&v) {
+        (d, v) = m.shown();
+        set(s, "displayName", json!(d))?;
+        set(s, "viewName", json!(v))?;
+    }
+    set(s, "viewTransformName", json!(color::view_transform_name(&d, &v)))?;
+    aztek_scene::color_mgt::check_viewports(&mut s.graph)
 }
 
 /// The settings a policy file holds: the scene's and the held ones, by flag.
@@ -157,6 +179,7 @@ fn apply_policy(s: &mut Session, m: &Map<String, Value>) -> CmdResult {
             set(s, attr, v.clone())?;
         }
     }
+    aztek_scene::color_mgt::viewports_follow(&mut s.graph)?;
     for (k, v) in m {
         if k.contains("utputTransform") || k.contains("utputUseViewTransform") {
             set(s, k, v.clone())?;
@@ -210,6 +233,7 @@ fn query(s: &mut Session, a: &Args, key: &str) -> CmdResult {
         }
         "colorManagementSDKVersion" => json!("2.4"),
         "configFileVersion" => json!(m.config_version()),
+        "configFileInUse" => json!(m.config_in_use().unwrap_or_default()),
         "ociov2Enabled" => json!(true),
         // The scene's settings as it was opened: Aztek keeps the settings it has now.
         "loadedRenderingSpaceName" => scene_value(s, "renderingSpaceName"),
@@ -269,16 +293,23 @@ fn command(s: &mut Session, a: &Args) -> CmdResult {
     }
     for (flag, attr, boolean) in SCENE {
         if let Some(v) = a.get(flag) {
-            set(s, attr, if *boolean { json!(truth(v)) } else { json!(text(v)) })?;
+            let v = if *flag == "configFilePath" { json!(aztek_scene::color_mgt::own_path(&text(v))) } else { v.clone() };
+            set(s, attr, if *boolean { json!(truth(&v)) } else { json!(text(&v)) })?;
         }
     }
     // A view transform named as "view (display)" sets the display and view too.
     if let Some(vt) = a.get("viewTransformName").map(text) {
         if !a.has("displayName") && !a.has("viewName") {
-            let (d, v) = color::split_view_transform(&vt);
+            let (d, v) = management(s).view_transform_named(&vt).unwrap_or_else(|| color::split_view_transform(&vt));
             set(s, "displayName", json!(d))?;
             set(s, "viewName", json!(if d.is_empty() { String::new() } else { v }))?;
         }
+    }
+    if a.has("configFilePath") || a.has("cmConfigFileEnabled") || (!a.has("viewTransformName") && (a.has("displayName") || a.has("viewName"))) {
+        fit_to_config(s)?;
+    }
+    if a.has("viewTransformName") || a.has("displayName") || a.has("viewName") {
+        aztek_scene::color_mgt::viewports_follow(&mut s.graph)?;
     }
     for (flag, boolean) in OUTPUT {
         if let Some(v) = a.get(flag) {
@@ -488,7 +519,7 @@ pub fn register(s: &mut Session) {
 
     let mut c = Cmd::new(
         "colorManagementPrefs",
-        "The scene's colour management: -cmEnabled, -cmConfigFileEnabled, -configFilePath, -renderingSpaceName, -viewTransformName (or -displayName and -viewName), the output transform flags for the renderer or, with -outputTarget playblast, playblasts. -q lists what the config offers: -renderingSpaceNames, -inputSpaceNames, -displayNames, -viewNames, -viewTransformNames, -outputTransformNames.",
+        "The scene's colour management: -cmEnabled, -cmConfigFileEnabled, -configFilePath, -renderingSpaceName, -viewTransformName (or -displayName and -viewName), the output transform flags for the renderer or, with -outputTarget playblast, playblasts. -q lists what the config offers: -renderingSpaceNames, -inputSpaceNames, -displayNames, -viewNames, -viewTransformNames, -outputTransformNames, and -configFileInUse gives the config file being read, empty with the built-in one.",
         command,
     )
     .undoable(true);
@@ -517,6 +548,7 @@ pub fn register(s: &mut Session) {
         ("outputTransformNames", "ots"),
         ("colorManagementSDKVersion", "cmv"),
         ("configFileVersion", "cfv"),
+        ("configFileInUse", "cfu"),
         ("ociov2Enabled", "oci"),
         ("colorManagedNodes", "cmn"),
         ("missingColorSpaceNodes", "mcn"),

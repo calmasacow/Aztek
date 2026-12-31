@@ -25,6 +25,12 @@ pub fn startup() {
         std::env::set_var("AZTEK_LOCATION", &here);
         std::env::set_var("MAYA_LOCATION", &here);
     }
+    // Where the files that come with Aztek are, the colour configs among them: what <AZTEK_RESOURCES> in a path means.
+    if std::env::var_os("AZTEK_RESOURCES").is_none_or(|v| v.is_empty()) {
+        let exe = aztek_core::paths::executable_dir();
+        let dir = ["resources", "../share/aztek/resources", "../Resources"].iter().map(|d| exe.join(d)).find(|d| d.join("OCIO-configs").is_dir());
+        std::env::set_var("AZTEK_RESOURCES", dir.unwrap_or_else(aztek_core::paths::resources_dir));
+    }
     if let Some(file) = aztek_core::env::get("MAYA_CMD_FILE_OUTPUT") {
         let mut from_env = FROM_ENV.lock().unwrap();
         if from_env.as_deref() != Some(file.as_str()) {

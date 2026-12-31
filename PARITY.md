@@ -8081,14 +8081,6 @@ tool settings suites, `tools/check_app.sh`, `python3 tools/ci/check-mel-paths.py
 `tools/ui_checks/show_manipulator_step_snap.py` under the offscreen Qt platform. The pane's labels, defaults and control
 set come from the issue specification and the bundled tool property scripts.
 
-## Render View's own view transform (#2178)
-
-Done 30/12/2026. Choosing a view transform in the Render View's toolbar changes what that window shows and nothing else;
-before, it changed the scene's, and the viewports with it. It is `renderWindowEditor -viewTransformName`, as in the
-reference. The Render View follows the scene's (`colorManagementPrefs -viewTransformName`, the preferences) until one is
-chosen in it, and again when the scene's own is. Not there yet: `modelEditor -viewTransformName`, one for each viewport.
-Checked by `crates/aztek_scene/tests/harold.rs` and `crates/aztek_host/tests/color_prefs.rs`.
-
 ## Pointer-context J hold-to-snap (30/12/2026)
 
 Issue #2184. Holding J now attaches step snapping to the editor under the mouse pointer instead of broadcasting it to
@@ -8147,3 +8139,35 @@ The Classic placement is 1:1 with the reference software's layout. The Tool Box 
 Painted slider colours and child widgets read the active theme's palette, font, bevel, border width, radius, padding and QSS tokens on every repaint, so startup and runtime theme switches, custom themes and the system font preference all reach them. The shaded playhead column follows the theme's alternate token, while key and breakdown ticks keep their red and light green in every theme. Verified by `tools/ui_checks/time_range_sliders.py` against the built app under Qt's offscreen platform (Classic, Brinsmead, a custom theme, Paper, and a 12 pt system font preference): the 34 px layout, two outer range fields, new no-toggle menu, transport buttons, scrubbing, range dragging, inline MinTime and MaxTime editing with Enter, Escape and focus-out, right-click menu items and disabled tooltips, Time Display, full-height key ticks across themes, selector themes and two-way sync, Character Set dialog and Relationship Editor/Key/Channel Box/Trax creation and editing, and timeline selection creation, blue overlay, handles and badges, live move, live left/right scaling with fractional dashed ticks, deselect/reselect and Snap with host curve-time assertions. `tools/ui_checks/move_step_snap.py` drives Move, Rotate and Scale viewport drags with saved Preferences steps and stale context steps, proving free drags while Off and Relative/Absolute stepping. Host regressions in `crates/aztek_host/tests/timeline_key_selection.rs`, `step_snap_hold.rs` and `procs_03_12_chars.rs` cover fractional scaling with and without Auto Snap, selected-range movement, nearest-frame snapping and collisions, the step-snap port, and the character options and membership commands. `tools/check_app.sh`, `tools/ci/check-mel-paths.py`, existing time, playback, key, animation and playback-range command suites ran with no regressions.
 
 Not verified: a window manager, interactive popup menu rendering and tooltip hover, and audio playback (no Xvfb or window manager in this environment).
+
+## Colour management preferences, and the Render View's view transform (#2178)
+
+Done 30/12/2026. Preferences has a Color Management page: Enable Color Management, OCIO Config Path (typed or
+browsed to), Rendering Space, Display and View. They are the scene's,
+saved with it, and act as they are changed; Cancel puts them back. The page says which config is being read: Aztek's
+own default (`resources/OCIO-configs/Aztek-default/config.ocio`, built in and put beside the program) stands in where
+there is no file at the path. Paths to the reference's two configs open as `<AZTEK_RESOURCES>/OCIO-configs/Aztek-default`
+and `Aztek-legacy`, and are saved under the reference's spelling so that a scene still finds its config there.
+`AZTEK_RESOURCES` is set at start to the installed folder and can be set to another. The default one
+has the names of the reference's default one, with Display P3 and two high dynamic range displays besides. The legacy one
+has the reference's legacy names. Their tone curves and matrices are worked out from published formulas
+(`tools/ocio/`), none taken from the reference's tables. ACES 0.7, which the reference doesn't list either, shows
+through ACES 1.0: greys are within 0.013, strong colours differ. After another config, names it hasn't got give way to its
+own. Display and View are the view transform in the Render View, at the right of a row under the menu: changing either changes both.
+Its Enable Color Management is on the Display tab beside the Imagers one.
+A view transform chosen in the Render View no longer changes the viewports, which keep the one they had until one is
+chosen in the preferences; it is kept in a hidden attribute of the scene's globals, until a config is set that hasn't got
+it. Displays and views with brackets in their own names are told apart by the config's list. Nor does it start an interactive
+render again, however it is changed (undo and scripts too), or read textures again. `renderWindowEditor -viewTransformName`, `colorManagementPrefs -configFileInUse`.
+Differences: in the reference the Render View's choice is its own and the preferences don't show it. Not there yet:
+`modelEditor -viewTransformName`, one for each viewport; the output transforms, file rules and policy files on the page.
+Checked by `crates/aztek_scene/tests/harold.rs` and `crates/aztek_host/tests/color_prefs.rs`.
+
+## Render Settings: image size
+
+Done 30/12/2026. Maintain width/height ratio, Maintain ratio (Pixel aspect or Device aspect), Size units, Resolution
+(72 in a new scene), Resolution units, Device aspect ratio and Pixel aspect ratio, on defaultResolution's attributes,
+`imageSizeUnits` and `pixelDensityUnits` among them. With a size in inches, cm, mm, points or picas, changing the
+resolution changes the pixels rendered; with pixels the size stays. Not checked against the reference's window: typing a
+Device aspect ratio with Pixel aspect kept, or a Pixel aspect ratio with Device aspect kept, changes the width. Not
+there yet: the resolution written into saved pictures.

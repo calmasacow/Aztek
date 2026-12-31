@@ -98,6 +98,11 @@ foreach ($f in "LICENSE.txt", "third-party-programs.txt", "third-party-programs-
     Copy-Item (Join-Path $oidn "doc\$f") "$dist\oidn" -Force
 }
 if (Test-Path examples) { Copy-Item examples "$dist\examples" -Recurse -Force }
+# The colour management configs, to read: the program has them built in.
+foreach ($c in "Aztek-default", "Aztek-legacy") {
+    New-Item -ItemType Directory -Force "$dist\resources\OCIO-configs\$c" | Out-Null
+    Copy-Item "resources\OCIO-configs\$c\config.ocio" "$dist\resources\OCIO-configs\$c\config.ocio" -Force
+}
 Write-Host "Built $dist\aztek.exe"
 
 if ($Run) { & "$dist\aztek.exe" }

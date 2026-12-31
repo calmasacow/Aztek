@@ -147,6 +147,7 @@ add_executable(aztek WIN32
   app/src/appmenus.cpp
   app/src/dynmenus.cpp
   app/src/prefswindow.cpp
+  app/src/colorprefs.cpp
   app/src/pluginmanager.cpp
   app/src/feedback.cpp
   app/src/external.cpp
@@ -320,4 +321,6 @@ if(UNIX AND NOT APPLE)
   endif()
   # The global MEL procedures that come with Aztek, to read: the program has them built in (scripts/README.md).
   install(DIRECTORY scripts/ DESTINATION share/aztek/scripts PATTERN "README.md" EXCLUDE)
+  # The colour management configs, to read: the program has them built in.
+  install(DIRECTORY resources/OCIO-configs DESTINATION share/aztek/resources)
 endif()

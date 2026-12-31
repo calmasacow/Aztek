@@ -884,6 +884,14 @@ impl Doc {
         let attr = crate::harold_nodes::shape_short_name_before(&attr).unwrap_or(attr);
         // The reference's names for this node type's attributes become Harold's before anything looks them up.
         let attr = if self.from_the_reference() { crate::harold::compat::attr_path(&self.type_of(node), &attr, false) } else { attr };
+        // The reference's colour configs are Aztek's that stand for them.
+        if matches!(attr.as_str(), "cfp" | "configFilePath") && self.type_of(node) == "colorManagementGlobals" {
+            for v in &mut values {
+                if let Tok::Str(p) = v {
+                    *p = crate::color_mgt::own_path(p);
+                }
+            }
+        }
         self.nodes[node].sets.push(SetAttr { path: parse_path(&attr), lock, values, ty });
     }
 
@@ -5770,6 +5778,10 @@ impl Writer<'_> {
                 for (attr, text) in kept {
                     let _ = writeln!(lines, "\tsetAttr \".{attr}\" {text};");
                 }
+            }
+            if name == crate::color_mgt::GLOBALS {
+                let own = self.s.run("getAttr", json!({"args": [format!("{name}.configFilePath")]})).ok().and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
+                lines = lines.replace(&quoted(&own), &quoted(&crate::color_mgt::file_path(&own)));
             }
             if !lines.is_empty() || crate::defaults::ALWAYS_WRITTEN.contains(&name) {
                 let _ = write!(self.out, "select -ne :{name};\n{lines}");

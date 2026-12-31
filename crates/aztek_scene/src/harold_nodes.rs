@@ -438,7 +438,7 @@ fn settings_table() -> Vec<(&'static str, &'static str, Vec<AttrDef>)> {
         (
             "resolution",
             "The image size every scene has, as defaultResolution.",
-            vec![i("width", "w", 960), i("height", "h", 540), f("deviceAspectRatio", "dar", 1.7777777), f("pixelAspect", "pa", 1.0), b("aspectLock", "al", false), f("dotsPerInch", "dpi", 72.0), b("lockDeviceAspectRatio", "ldar", false), message()],
+            vec![i("width", "w", 960), i("height", "h", 540), f("deviceAspectRatio", "dar", 1.7777777), f("pixelAspect", "pa", 1.0), b("aspectLock", "al", false), f("dotsPerInch", "dpi", 72.0), b("lockDeviceAspectRatio", "ldar", false), e("imageSizeUnits", "isu", 0, &["pixels", "inches", "cm", "mm", "points", "picas"]), e("pixelDensityUnits", "pdu", 0, &["pixels/inch", "pixels/cm"]), message()],
         ),
         (
             "aiOptions",

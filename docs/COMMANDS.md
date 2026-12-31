@@ -6128,7 +6128,7 @@ Arguments: [rule]
 
 ## colorManagementPrefs
 
-The scene's colour management: -cmEnabled, -cmConfigFileEnabled, -configFilePath, -renderingSpaceName, -viewTransformName (or -displayName and -viewName), the output transform flags for the renderer or, with -outputTarget playblast, playblasts. -q lists what the config offers: -renderingSpaceNames, -inputSpaceNames, -displayNames, -viewNames, -viewTransformNames, -outputTransformNames.
+The scene's colour management: -cmEnabled, -cmConfigFileEnabled, -configFilePath, -renderingSpaceName, -viewTransformName (or -displayName and -viewName), the output transform flags for the renderer or, with -outputTarget playblast, playblasts. -q lists what the config offers: -renderingSpaceNames, -inputSpaceNames, -displayNames, -viewNames, -viewTransformNames, -outputTransformNames, and -configFileInUse gives the config file being read, empty with the built-in one.
 
 | Flag | Short | Description |
 | --- | --- | --- |
@@ -6156,6 +6156,7 @@ The scene's colour management: -cmEnabled, -cmConfigFileEnabled, -configFilePath
 | `outputTransformNames` | `ots` |  |
 | `colorManagementSDKVersion` | `cmv` |  |
 | `configFileVersion` | `cfv` |  |
+| `configFileInUse` | `cfu` |  |
 | `ociov2Enabled` | `oci` |  |
 | `colorManagedNodes` | `cmn` |  |
 | `missingColorSpaceNodes` | `mcn` |  |
@@ -24729,7 +24730,7 @@ Arguments: editor
 | `exposure` | `exp` | Display exposure, stops. |
 | `gamma` | `ga` | Display gamma. |
 | `colorManage` | `cme` | Show the image through the view transform (on), or its values as they are. |
-| `viewTransformName` | `vtn` | The view transform the image is shown through, this view's alone; the scene's until one is given, and again with an empty name. |
+| `viewTransformName` | `vtn` | The view transform the image is shown through, which the preferences show too; the viewports keep theirs. An empty name goes back to the viewports'. |
 | `currentCamera` | `crc` | The camera rendered through. |
 
 ## renderer

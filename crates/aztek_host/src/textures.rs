@@ -189,7 +189,7 @@ impl TextureCache {
         let key = (path.to_string(), srgb);
         let cm = aztek_render::color::current();
         let painted = aztek_scene::paint3d::held_version(path);
-        if self.entries.get(&key).is_some_and(|e| e.color != cm.generation || (painted.is_some() && e.painted != painted)) {
+        if self.entries.get(&key).is_some_and(|e| e.color != cm.inputs || (painted.is_some() && e.painted != painted)) {
             let old = self.entries.remove(&key).unwrap();
             self.destroy(gpu, old);
         }
@@ -228,7 +228,7 @@ impl TextureCache {
             }
         }
         let mut entry = self.upload(gpu, &decoded, srgb_now, mtime)?;
-        entry.color = cm.generation;
+        entry.color = cm.inputs;
         entry.painted = painted;
         let loaded = Loaded { set: entry.set, has_alpha: entry.has_alpha, size: entry.size };
         self.entries.insert(key, entry);
