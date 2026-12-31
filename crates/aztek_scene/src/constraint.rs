@@ -195,6 +195,11 @@ fn aim_frame(dir: DVec3, world_up: DVec3, aim: DVec3, up: DVec3) -> Option<DMat3
     if a == DVec3::ZERO || la == DVec3::ZERO {
         return None;
     }
+    // A zero local up leaves twist unconstrained. Choosing a perpendicular axis here
+    // would roll the control and swing its children sideways.
+    if up == DVec3::ZERO {
+        return Some(DMat3::from_quat(DQuat::from_rotation_arc(la, a)));
+    }
     let perpendicular = |v: DVec3, x: DVec3| -> DVec3 {
         let p = v - x * v.dot(x);
         if p.length() > 1e-9 {
