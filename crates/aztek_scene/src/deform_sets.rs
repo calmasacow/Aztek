@@ -6,7 +6,7 @@ use aztek_ops::{fail, objects, ArgType, Args, CmdResult, Commands};
 use serde_json::{json, Value};
 
 use crate::components::{self, ComponentMode};
-use crate::deform::{self, f, floats_of, input_mesh, plug, set_floats, Cmd, DEFORMER_SET, WEIGHTS};
+use crate::deform::{self, f, floats_of, input_mesh, plug, set_floats, Cmd, WEIGHTS};
 use crate::graph::Graph;
 use crate::mesh_nodes::MeshNode;
 use crate::node::types;
@@ -79,10 +79,16 @@ pub(crate) fn drop_unused_orig(g: &mut Graph, mesh: NodeId) -> CmdResult<()> {
 // ---------------------------------------------------------------------------------------------------------------------
 // Deformer sets
 
+/// The deformer attribute its set connects into, by name so the skinCluster can keep its own attribute order.
+pub(crate) fn set_plug(g: &Graph, n: NodeId) -> Option<PlugRef> {
+    let i = g.node(n)?.ty().attr_index("deformerSet")? as i32;
+    Some(plug(n, i as usize))
+}
+
 /// A deformer's set.
 pub fn set_of(g: &Graph, n: NodeId) -> Option<NodeId> {
     let leader = deform::leader_of(g, n);
-    g.source(&plug(leader, DEFORMER_SET)).map(|s| s.node)
+    g.source(&set_plug(g, leader)?).map(|s| s.node)
 }
 
 /// The deformer a set belongs to.
@@ -104,7 +110,7 @@ pub(crate) fn make_set(g: &mut Graph, n: NodeId, mesh: NodeId) -> CmdResult<()> 
     let name = format!("{}Set", g.node(n).map(|x| x.name().to_string()).unwrap_or_default());
     let ids = all_points(g, mesh);
     let set = object_sets::create(g, &name, &[Member { node: mesh, kind: ComponentMode::Vertex, ids, plug: None }], false)?;
-    g.connect(&plug(set, object_sets::USED_BY), &plug(n, DEFORMER_SET), false)?;
+    g.connect(&plug(set, object_sets::USED_BY), &set_plug(g, n).ok_or_else(|| aztek_ops::CommandError::new(format!("{} has no deformerSet", g.path(n))))?, false)?;
     Ok(())
 }
 
@@ -120,16 +126,20 @@ pub(crate) fn replace_members(g: &mut Graph, n: NodeId, mesh: NodeId, ids: &[u32
 
 /// A further mesh's node joins its leader: its points go in the leader's set, and its own set goes.
 pub(crate) fn merge_sets(g: &mut Graph, leader: NodeId, follower: NodeId) -> CmdResult<()> {
-    let own = g.source(&plug(follower, DEFORMER_SET)).map(|s| s.node);
-    let Some(lead) = g.source(&plug(leader, DEFORMER_SET)).map(|s| s.node) else { return Ok(()) };
+    let own = set_plug(g, follower).and_then(|p| g.source(&p)).map(|s| s.node);
+    let Some(lead) = set_plug(g, leader).and_then(|p| g.source(&p)).map(|s| s.node) else { return Ok(()) };
     if let Some(own) = own.filter(|&o| o != lead) {
         let mut list = object_sets::members(g, lead);
         list.extend(object_sets::members(g, own));
         object_sets::set_members_raw(g, lead, &list)?;
         g.delete_node(own)?;
     }
-    if g.source(&plug(follower, DEFORMER_SET)).is_none() {
-        g.connect(&plug(lead, object_sets::USED_BY), &plug(follower, DEFORMER_SET), false)?;
+    if let Some(fp) = set_plug(g, follower) {
+        if g.source(&fp).is_none() {
+            if let Some(lp) = set_plug(g, leader) {
+                g.connect(&plug(lead, object_sets::USED_BY), &lp, false)?;
+            }
+        }
     }
     Ok(())
 }

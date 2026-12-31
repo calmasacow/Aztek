@@ -50,6 +50,9 @@ fn the_reference_file_reads() {
     let w = ma_file::open_scene(&mut s, &data("TwoJointsLogicalParentAnim.ma")).unwrap();
     assert!(!w.iter().any(|x| x.contains("character") || x.contains("clip") || x.contains("animClip")), "{w:?}");
     check_reference_scene(&mut s);
+    assert_eq!(run(&mut s, "listConnections", json!({"args": ["skinCluster1"], "type": "objectSet"})), json!(["skinCluster1Set"]));
+    let members = run(&mut s, "sets", json!({"args": ["skinCluster1Set"], "query": true}));
+    assert!(members.as_array().is_some_and(|a| a.iter().any(|m| m.as_str().is_some_and(|s| s.contains(".vtx[")))), "{members}");
 }
 
 #[test]
@@ -126,4 +129,80 @@ fn a_character_with_keys_and_no_clips() {
     ma_file::open_scene(&mut t, &out).unwrap();
     assert_eq!(run(&mut t, "character", json!({"args": ["hero"], "query": true})), json!(["box.translateX", "box.translateY"]));
     close(at(&mut t, 5.0, "box.tx"), at(&mut s, 5.0, "box.tx"), "box.tx at 5");
+}
+
+#[test]
+fn character_attributes_and_node_links_survive_save_open() {
+    let mut s = Session::new();
+    run(&mut s, "polyCube", json!({"name": "box"}));
+    run(&mut s, "character", json!({"args": ["box.tx"], "name": "hero"}));
+    run(&mut s, "setAttr", json!({"args": ["hero.caching", true]}));
+    run(&mut s, "setAttr", json!({"args": ["hero.nodeState", 2]}));
+    run(&mut s, "setAttr", json!({"args": ["hero.hiddenInOutliner", true]}));
+    run(&mut s, "setAttr", json!({"args": ["hero.overrideEnabled", true]}));
+    run(&mut s, "connectAttr", json!({"args": ["box.message", "hero.matchNode"]}));
+    run(&mut s, "connectAttr", json!({"args": ["box.message", "hero.offsetNode"]}));
+    let out = temp("hero_attrs.ma");
+    let w = ma_file::save_scene(&mut s, &out, ma_file::Format::Ma).unwrap();
+    assert!(w.is_empty(), "{w:?}");
+    let text = std::fs::read_to_string(&out).unwrap();
+    for line in [
+        "setAttr \".cch\" yes;",
+        "setAttr \".nds\" 2;",
+        "setAttr \".hio\" yes;",
+        "setAttr \".ove\" yes;",
+        "connectAttr \"box.message\" \"hero.matchNode\";",
+        "connectAttr \"box.message\" \"hero.offsetNode\";",
+    ] {
+        assert!(text.contains(line), "{line}: {text}");
+    }
+    let mut t = Session::new();
+    let w = ma_file::open_scene(&mut t, &out).unwrap();
+    assert!(w.is_empty(), "{w:?}");
+    assert_eq!(run(&mut t, "getAttr", json!({"args": ["hero.caching"]})), json!(true));
+    assert_eq!(run(&mut t, "getAttr", json!({"args": ["hero.nodeState"]})), json!(2));
+    assert_eq!(run(&mut t, "getAttr", json!({"args": ["hero.hiddenInOutliner"]})), json!(true));
+    assert_eq!(run(&mut t, "getAttr", json!({"args": ["hero.overrideEnabled"]})), json!(true));
+    assert_eq!(run(&mut t, "connectionInfo", json!({"args": ["hero.matchNode"], "sourceFromDestination": true})), json!("box.message"));
+    assert_eq!(run(&mut t, "connectionInfo", json!({"args": ["hero.offsetNode"], "sourceFromDestination": true})), json!("box.message"));
+}
+
+#[test]
+fn a_character_match_node_from_a_later_character_survives_save_open() {
+    let mut s = Session::new();
+    run(&mut s, "polyCube", json!({"name": "box"}));
+    run(&mut s, "character", json!({"args": ["box.tx"], "name": "hero"}));
+    run(&mut s, "character", json!({"args": ["box.ty"], "name": "other"}));
+    run(&mut s, "connectAttr", json!({"args": ["other.message", "hero.matchNode"]}));
+    assert_eq!(run(&mut s, "connectionInfo", json!({"args": ["hero.matchNode"], "sourceFromDestination": true})), json!("other.message"));
+    let out = temp("hero_match_character.ma");
+    let w = ma_file::save_scene(&mut s, &out, ma_file::Format::Ma).unwrap();
+    assert!(w.is_empty(), "{w:?}");
+    let text = std::fs::read_to_string(&out).unwrap();
+    assert!(text.contains("connectAttr \"other.message\" \"hero.matchNode\";"), "{text}");
+    let mut t = Session::new();
+    let w = ma_file::open_scene(&mut t, &out).unwrap();
+    assert!(w.is_empty(), "{w:?}");
+    assert_eq!(run(&mut t, "connectionInfo", json!({"args": ["hero.matchNode"], "sourceFromDestination": true})), json!("other.message"));
+}
+
+#[test]
+fn a_skin_cluster_deformer_set_survives_save_open() {
+    let mut s = Session::new();
+    run(&mut s, "polySphere", json!({"name": "ball"}));
+    run(&mut s, "joint", json!({"name": "j1", "position": [0.0, -1.0, 0.0]}));
+    run(&mut s, "skinCluster", json!({"args": ["j1", "ball"], "name": "sk"}));
+    assert_eq!(run(&mut s, "listConnections", json!({"args": ["sk"], "type": "objectSet"})), json!(["skSet"]));
+    let out = temp("skin_set.ma");
+    let w = ma_file::save_scene(&mut s, &out, ma_file::Format::Ma).unwrap();
+    assert!(w.is_empty(), "{w:?}");
+    let text = std::fs::read_to_string(&out).unwrap();
+    assert!(text.contains("createNode objectSet -n \"skSet\";"), "{text}");
+    assert!(text.contains("connectAttr \"sk.msg\" \"skSet.ub[0]\";"), "{text}");
+    let mut t = Session::new();
+    let w = ma_file::open_scene(&mut t, &out).unwrap();
+    assert!(w.is_empty(), "{w:?}");
+    assert_eq!(run(&mut t, "listConnections", json!({"args": ["sk"], "type": "objectSet"})), json!(["skSet"]));
+    let members = run(&mut t, "sets", json!({"args": ["skSet"], "query": true}));
+    assert!(members.as_array().is_some_and(|a| a.iter().any(|m| m.as_str().is_some_and(|s| s.contains(".vtx[")))), "{members}");
 }

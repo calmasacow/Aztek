@@ -679,6 +679,11 @@ impl Writer<'_> {
             if is_skin {
                 self.conn(&prev, &format!("{dp}.ip[0].ig"));
                 text = self.skin_text(d, stored);
+                if let Some(set) = crate::deform_sets::set_of(&self.s.graph, d) {
+                    let sp = self.s.graph.path(set);
+                    let _ = writeln!(text, "createNode objectSet -n {};\n\tsetAttr \".ihi\" 0;\n\tsetAttr \".vo\" yes;", quoted(&sp));
+                    self.conn(&format!("{dp}.msg"), &format!("{sp}.ub[0]"));
+                }
             } else if joint_wrap {
                 self.conn(&prev, &format!("{dp}.ip[0].ig"));
                 let original = prev.strip_suffix(".w[0]").or_else(|| prev.strip_suffix(".w")).map_or_else(|| prev.clone(), |shape| format!("{shape}.o"));
@@ -908,7 +913,8 @@ impl Writer<'_> {
             return;
         }
         let is_def = |t: &NodeType| deform::is_deformer(&t.name) || crate::scripted::is_plugin_deformer(&t.name);
-        if is_def(&dt) && matches!(dst.attr as usize, IN | GEOM | deform::DEFORMER_SET) {
+        let deformer_set_attr = dt.attrs.get(dst.attr as usize).is_some_and(|a| a.name == "deformerSet");
+        if is_def(&dt) && (matches!(dst.attr as usize, IN | GEOM) || deformer_set_attr) {
             return;
         }
         // A curve as a blend target: it goes through nurbsToPoints here and straight in as the reference has it.

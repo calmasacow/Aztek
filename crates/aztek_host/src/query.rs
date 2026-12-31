@@ -193,6 +193,24 @@ pub fn outliner(core: &Core, arg: &str) -> Value {
             let label = n.ty().attr_index("name").map(|i| n.data().string(i)).unwrap_or_default();
             out.push(json!({"name": n.name(), "path": g.path(id), "uuid": n.uuid(), "type": n.ty().name,
                 "icon": n.ty().icon, "label": label, "referenced": n.reference_id() != 0, "selected": sel.contains(&id), "visible": true, "intermediate": false, "children": []}));
+        } else if aztek_scene::characters::is_character(g, id) {
+            // A character set is listed like any other set, even with DAG Objects Only on, with its own orange icon.
+            let hidden = n.ty().attr_index("hiddenInOutliner").is_some_and(|i| n.data().bool(i));
+            if hidden && !ask.show_hidden {
+                continue;
+            }
+            let members: Vec<Value> = if set_members {
+                aztek_scene::characters::member_plugs(g, id)
+                    .iter()
+                    .filter_map(|p| {
+                        let x = g.node(p.node)?;
+                        Some(json!({"name": g.plug_name(p), "path": g.path(p.node), "type": x.ty().name, "icon": x.ty().name, "selected": sel.contains(&p.node), "visible": true, "intermediate": false, "member": true, "channel": g.plug_name(p), "children": []}))
+                    })
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            out.push(json!({"name": n.name(), "path": g.path(id), "type": n.ty().name, "icon": "character", "uuid": n.uuid(), "selected": sel.contains(&id), "visible": true, "intermediate": false, "children": members}));
         } else if all_nodes && !n.ty().dag && !n.ty().is_a("objectSet") && !aztek_scene::characters::is_clip_curve(g, id) {
             // DAG Objects Only off: every other node too (a skin's bind pose, materials, history, time1), as the
             // reference lists them.
@@ -672,12 +690,18 @@ fn node_attrs(g: &Graph, id: NodeId) -> Value {
         if a.flags & flags::OUTPUT != 0 && aztek_scene::shading::classification(&n.ty().name).is_some() {
             continue;
         }
+        let mut attr_type = type_name(a.ty);
+        let mut attr_value = shown_json(a, &aztek_scene::draw_style::through_layer(g, &aztek_scene::plug::PlugRef::new(id, i as i32)).unwrap_or_else(|| n.value(i).clone()));
+        if n.ty().name == "character" && a.name == "matchNode" {
+            attr_type = "string";
+            attr_value = json!(g.source(&aztek_scene::plug::PlugRef::new(id, i as i32)).map(|s| g.path(s.node)).unwrap_or_default());
+        }
         attrs.push(json!({
             "attr": a.name,
             "plug": format!("{path}.{}", a.name),
             "nice": attr_nice(a),
-            "type": type_name(a.ty),
-            "value": shown_json(a, &aztek_scene::draw_style::through_layer(g, &aztek_scene::plug::PlugRef::new(id, i as i32)).unwrap_or_else(|| n.value(i).clone())),
+            "type": attr_type,
+            "value": attr_value,
             "enum": a.enum_names,
             "children": a.child_names,
             "output": a.flags & flags::OUTPUT != 0,
@@ -745,6 +769,53 @@ fn node_attrs(g: &Graph, id: NodeId) -> Value {
             }
         }
     }
+    // A character's member channels, for its Character Set Attributes section.
+    let mut character_members = Vec::new();
+    if n.ty().name == "character" {
+        for (i, p) in aztek_scene::characters::member_plugs(g, id).into_iter().enumerate() {
+            let attr = g.attr(&p);
+            let (long, short) = if p.component >= 0 && attr.ty == aztek_scene::plug::PlugType::Vec3 {
+                let k = p.component as usize;
+                (attr.child_names[k].clone(), attr.child_short[k].clone())
+            } else {
+                (attr.name.clone(), attr.short_name.clone())
+            };
+            let leaf = g.node(p.node).map(|x| x.name().rsplit('|').next().unwrap_or(x.name()).to_string()).unwrap_or_default();
+            let kind = match attr.ty {
+                aztek_scene::plug::PlugType::Bool => "bool",
+                aztek_scene::plug::PlugType::Int => "int",
+                aztek_scene::plug::PlugType::Enum => "enum",
+                _ => "float",
+            };
+            let value = g.peek(&p).map(|v| shown_json(attr, &v)).unwrap_or(Value::Null);
+            let slider = if long.starts_with("translate") || short.starts_with('t') {
+                (-100.0, 100.0)
+            } else if long.starts_with("rotate") || short.starts_with('r') {
+                (-360.0, 360.0)
+            } else if long.starts_with("scale") || short.starts_with('s') {
+                (-10.0, 10.0)
+            } else {
+                (-25.0, 25.0)
+            };
+            character_members.push(json!({
+                "key": format!("member:{i}"),
+                "label": format!("{leaf}.{short}"),
+                "node": leaf,
+                "attr": long,
+                "plug": g.plug_name(&p),
+                "type": kind,
+                "value": value,
+                "enum": attr.enum_names,
+                "sliderMin": slider.0,
+                "sliderMax": slider.1,
+                "locked": g.is_locked(&p),
+                "connected": g.source(&p).is_some(),
+                "keyed": g.source(&p).is_some_and(|s| g.node(s.node).is_some_and(|x| x.ty().name.starts_with("animCurve"))),
+                "doc": attr.doc,
+                "output": attr.flags & flags::OUTPUT != 0,
+            }));
+        }
+    }
     // The first node this one reads from and the first it feeds, for the two buttons beside its name.
     let mut input_node = String::new();
     let mut output_node = String::new();
@@ -764,6 +835,7 @@ fn node_attrs(g: &Graph, id: NodeId) -> Value {
         }
     }
     json!({"name": n.name(), "path": path, "type": n.ty().name, "doc": n.ty().doc, "attrs": attrs, "weights": weights,
+           "characterMembers": character_members,
            "isShape": is_shape(g, id), "isTransform": n.ty().is_a("transform"),
            "inputNode": input_node, "outputNode": output_node, "geometry": geometry, "uuid": n.uuid()})
 }

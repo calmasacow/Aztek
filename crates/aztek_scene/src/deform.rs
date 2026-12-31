@@ -96,7 +96,6 @@ pub(crate) const WEIGHTS: usize = 5;
 /// World matrix of the mesh's transform. The older deformers keep theirs in deformerData from when they were made.
 pub(crate) const GEOM: usize = 6;
 /// Connected from the deformer's set (cluster1Set).
-pub(crate) const DEFORMER_SET: usize = 7;
 /// input[].componentTagExpression: the points it names are the deformer's (empty: its set decides).
 pub(crate) const COMPONENT_TAGS: usize = 8;
 /// weightFunction: a falloff's weights, times the painted ones.

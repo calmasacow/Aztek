@@ -351,7 +351,7 @@ Outliner::Outliner(QWidget* parent) : Panel(parent) {
         // Bookmarks have no hiddenInOutliner plug. Keep a mixed selection intact too.
         for (QTreeWidgetItem* it : tree_->selectedItems())
             if (it->data(0, Qt::UserRole + 2).toString() == "timeSliderBookmark") hide_selected->setEnabled(false);
-        hide->addAction("Unhide All", [] { mel("for ($n in `ls -dag`) if (`getAttr ($n + \".hiddenInOutliner\")`) setAttr ($n + \".hiddenInOutliner\") 0;"); });
+        hide->addAction("Unhide All", [] { mel("for ($n in `ls`) { int $h = 0; catchQuiet($h = `getAttr ($n + \".hiddenInOutliner\")`); if ($h) setAttr ($n + \".hiddenInOutliner\") 0; }"); });
         m.addSeparator();
         QMenu* ref = m.addMenu("Reference");
         ref->addAction("Create Reference...\tCtrl+R", [] { mel("CreateReference;"); });
@@ -463,7 +463,7 @@ struct ShowKind { const char* label; const char* key; bool here; };
 const ShowKind kShowKinds[] = {
     {"Asset", "asset", false}, {"Geometry", "geometry", true}, {"NURBS Objects", "nurbs", true}, {"Polygon Objects", "polygons", true},
     {"Subdiv Objects", "subdiv", false}, {"GPU Cache", "gpuCache", false}, {"Cameras", "cameras", true}, {"Joints", "joints", true},
-    {"IkHandles", "ikHandles", true}, {"Characters", "characters", false}, {"Clips", "clips", false}, {"Sets", "sets", true},
+    {"IkHandles", "ikHandles", true}, {"Characters", "characters", true}, {"Clips", "clips", false}, {"Sets", "sets", true},
     {"Time Slider Bookmarks", "bookmarks", true},
     {"Lights", "lights", true}, {"Optical FX", "opticalFx", false}, {"Lights and Light Sets", "lightsAndSets", true}, {"Light Sets", "lightSets", false},
     {"Lights: Illum. Linked Objects", "illumLinked", false}, {"Lights: Illum. by Default", "illumDefault", false}, {"Not In Render Layers", "notInLayers", false},
@@ -483,6 +483,7 @@ bool of_kind(const QString& key, const QString& icon, const QString& type) {
     if (key == "ikHandles") return icon == "ik" || type == "ikHandle";
     if (key == "bookmarks") return type == "timeSliderBookmark";
     if (key == "sets") return set;
+    if (key == "characters") return icon == "character" || type == "character";
     if (key == "lights") return light;
     if (key == "lightsAndSets") return light || set;
     return false;
@@ -655,39 +656,6 @@ QStringList Outliner::attribute_rows(const QString& path) {
     return names;
 }
 
-namespace {
-
-// An icon with a dark edge round what it draws, so it reads on the row's own colour and on the selection's.
-QIcon outlined(const QIcon& ic, qreal dpr) {
-    const int px = int(16 * dpr + 0.5);
-    QPixmap src = ic.pixmap(QSize(16, 16), dpr);
-    QImage shadow(src.size(), QImage::Format_ARGB32_Premultiplied);
-    shadow.fill(Qt::transparent);
-    {
-        QPainter p(&shadow);
-        p.drawPixmap(0, 0, src);
-        p.setCompositionMode(QPainter::CompositionMode_SourceIn);
-        p.fillRect(shadow.rect(), QColor(20, 20, 20, 235));
-    }
-    QPixmap out(src.size());
-    out.setDevicePixelRatio(src.devicePixelRatio());
-    out.fill(Qt::transparent);
-    {
-        QPainter p(&out);
-        const qreal o = 1.0 / src.devicePixelRatio() * qMax(1.0, dpr * 0.75);
-        shadow.setDevicePixelRatio(src.devicePixelRatio());
-        for (const QPointF& d : {QPointF(-o, 0), QPointF(o, 0), QPointF(0, -o), QPointF(0, o)}) p.drawImage(d, shadow);
-        p.drawPixmap(0, 0, src);
-    }
-    Q_UNUSED(px);
-    QIcon made;
-    made.addPixmap(out, QIcon::Normal);
-    made.addPixmap(out, QIcon::Selected);
-    return made;
-}
-
-} // namespace
-
 void Outliner::add(QTreeWidgetItem* parent, const QJsonObject& node) {
     QString filter = filter_->text().trimmed();
     QString ic = node["icon"].toString();
@@ -727,7 +695,7 @@ void Outliner::add(QTreeWidgetItem* parent, const QJsonObject& node) {
         }
         static QHash<QString, QIcon> edged;
         const QString key = ic + (node["referenced"].toBool() ? "@ref" : "");
-        if (!edged.contains(key)) edged.insert(key, outlined(shown, devicePixelRatioF()));
+        if (!edged.contains(key)) edged.insert(key, outlined_icon(shown, devicePixelRatioF()));
         it->setIcon(0, edged.value(key));
     }
     it->setFlags(it->flags() | Qt::ItemIsEditable | Qt::ItemIsDragEnabled | Qt::ItemIsDropEnabled);

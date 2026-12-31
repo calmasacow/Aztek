@@ -471,6 +471,7 @@ fn register_types() {
                 int_attr("bindMethod", "bm", 0, "How the skin was bound: 0 closest distance, 1 closest in hierarchy, 2 heat map, 3 geodesic voxel."),
                 matrix_in("bindPreMatrix", "pm", true, "A connected bind pre-matrix for an influence; overrides the held one (a skin that moves with a local rig)."),
                 int_attr("nurbsSamples", "ns", 10, "Sample points taken along a NURBS curve influence, or across a surface one: more follow its shape more closely."),
+                AttrDef { flags: flags::INPUT | flags::HIDDEN, ..float_attr_short("deformerSet", "dfs", 0.0, "The skin's set of points, connected from it.", None, None) },
                 AttrDef {
                     name: "geomBind".into(), short_name: "gb".into(), ty: PlugType::Int,
                     flags: flags::INPUT | flags::MESSAGE, default_value: PlugValue::Int(0),
@@ -1315,6 +1316,7 @@ fn bind(s: &mut Session, a: &Args, names: &[String]) -> CmdResult {
         let src = crate::deform_sets::orig_source(g, mesh, src)?;
         let sk = g.create_node(&t, &a.string("name", "skinCluster1"), NO_NODE, true)?;
         set_bind(g, sk, data)?;
+        crate::deform_sets::make_set(g, sk, mesh)?;
         g.set_value(plug(sk, SK_HEAT), PlugValue::Float(heat_falloff))?;
         g.set_value(plug(sk, SK_BIND_METHOD), PlugValue::Int(method))?;
         g.set_value(plug(sk, SK_MAX_INF), PlugValue::Int(max_inf))?;

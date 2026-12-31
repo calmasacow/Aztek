@@ -1322,24 +1322,42 @@ def character_sets(done):
                      if isinstance(x, QtWidgets.QDialog) and x.isVisible() and
                      x.windowTitle() == "Relationship Editor"), None)
     def char_lists(ed):
-        lists = ed.findChildren(QtWidgets.QListWidget)
-        lists.sort(key=lambda x: x.mapTo(ed, QtCore.QPoint(0, 0)).x())
-        return lists[0], lists[1]
-    def click_item(lst, text):
-        for i in range(lst.count()):
-            if lst.item(i).text() == text:
-                lst.scrollToItem(lst.item(i))
-                rect = lst.visualItemRect(lst.item(i))
-                QTest.mouseClick(lst.viewport(), QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, rect.center())
-                return True
-        return False
+        return (ed.findChild(QtWidgets.QTreeWidget, "relationshipCharacterSets"),
+                ed.findChild(QtWidgets.QTreeWidget, "relationshipObjects"))
+    def find_item(tree, text):
+        def walk(it):
+            if it.text(0) == text:
+                return it
+            for i in range(it.childCount()):
+                hit = walk(it.child(i))
+                if hit is not None:
+                    return hit
+            return None
+        if tree is None:
+            return None
+        if hasattr(tree, "topLevelItemCount"):
+            for i in range(tree.topLevelItemCount()):
+                hit = walk(tree.topLevelItem(i))
+                if hit is not None:
+                    return hit
+            return None
+        return walk(tree)
+    def click_row(tree, item):
+        row = tree.itemWidget(item, 0)
+        if row is None:
+            return False
+        QTest.mouseClick(row, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, QtCore.QPoint(80, row.height() // 2))
+        return True
+    def objects_buttons(tree, item):
+        row = tree.itemWidget(item, 0)
+        return row.findChildren(QtWidgets.QToolButton) if row else []
     def select_character_row(ed, text):
         left, _ = char_lists(ed)
-        for i in range(left.count()):
-            if left.item(i).text() == text:
-                left.setCurrentRow(i)
-                QTest.qWait(320)
-                return True
+        item = find_item(left, text)
+        if item is not None:
+            left.setCurrentItem(item)
+            QTest.qWait(320)
+            return True
         return False
     find_menu = lambda title: next((m for m in w.findChildren(QtWidgets.QMenu) if m.title().replace("&", "") == title), None)
     try:
@@ -1395,13 +1413,13 @@ def character_sets(done):
         check("Relationship Editor opens for character sets", ed is not None)
         if ed is not None:
             left, right = char_lists(ed)
-            left_names = [left.item(i).text() for i in range(left.count())]
+            left_names = [left.topLevelItem(i).text(0) for i in range(left.topLevelItemCount())] if left else []
             check("Relationship Editor lists character sets", "hero" in left_names and "alt" in left_names, left_names)
-            hero_item = next((left.item(i) for i in range(left.count()) if left.item(i).text() == "hero"), None)
-            alt_item = next((left.item(i) for i in range(left.count()) if left.item(i).text() == "alt"), None)
+            hero_item = find_item(left, "hero")
+            alt_item = find_item(left, "alt")
             check("Relationship Editor marks the current character set",
-                  hero_item is not None and hero_item.font().bold() and
-                  alt_item is not None and not alt_item.font().bold(), left_names)
+                  hero_item is not None and hero_item.font(0).bold() and
+                  alt_item is not None and not alt_item.font(0).bold(), left_names)
             if select_character_row(ed, "alt"):
                 check("selecting a character in the Relationship Editor sets currentCharacters and selector",
                       mel_q("currentCharacters -q") == ["alt"] and ch.currentText() == "alt",
@@ -1414,32 +1432,57 @@ def character_sets(done):
             check("Relationship Editor Character Editing mode exists", mode is not None)
             if mode is not None:
                 mel_q("select -r selBox;")
-                mode.setCurrentText("Character Editing")
+                mode.setCurrentText("Character editing")
                 QTest.qWait(320)
                 left, right = char_lists(ed)
-                ritems = [right.item(i).text() for i in range(right.count())]
-                check("Character Editing lists unique member attribute plugs",
-                      "selBox.scaleX" in ritems and "selBox.sx" not in ritems and
-                      "selBox.translateX" in ritems and "selBox.custom" in ritems, ritems[:24])
-                check("Character Editing shows existing members selected",
-                      any(right.item(i).text() == "selBox.scaleX" and right.item(i).isSelected()
-                          for i in range(right.count())))
-                if click_item(right, "selBox.scaleX"):
-                    QTest.qWait(320)
-                    check("clicking an attribute in Character Editing removes it from the set",
-                          mel_q("character -im hero selBox.scaleX") is False)
-                    left, right = char_lists(ed)
-                    if click_item(right, "selBox.scaleX"):
+                sel = find_item(right, "selBox")
+                check("Character editing lists selBox", sel is not None)
+                if sel is not None:
+                    buttons = objects_buttons(right, sel)
+                    circle = next((b for b in buttons if b.objectName() == "relCircleExpander"), None)
+                    if circle is not None:
+                        circle.click()
+                        QTest.qWait(220)
+                    sel = find_item(right, "selBox")
+                    attr = find_item(sel, "scaleX") if sel else None
+                    check("Character editing exposes individual member attributes", attr is not None)
+                    if attr is not None and click_row(right, attr):
                         QTest.qWait(320)
-                        check("clicking the attribute again adds it back",
-                              mel_q("character -im hero selBox.scaleX") is True)
+                        check("clicking an attribute in Character editing removes that plug from the set",
+                              mel_q("character -im hero selBox.scaleX") is False)
+                        sel = find_item(right, "selBox")
+                        attr = find_item(sel, "scaleX") if sel else None
+                        if attr is not None and click_row(right, attr):
+                            QTest.qWait(320)
+                            check("clicking the attribute again adds that plug back",
+                                  mel_q("character -im hero selBox.scaleX") is True)
+                mode.setCurrentText("Character membership")
+                QTest.qWait(320)
+                _, right = char_lists(ed)
+                sel = find_item(right, "selBox")
+                check("Character membership lists selBox", sel is not None)
+                if sel is not None and click_row(right, sel):
+                    QTest.qWait(320)
+                    check("clicking an object in Character membership removes the whole object",
+                          mel_q("character -im hero selBox.translateX") is False)
+                    sel = find_item(right, "selBox")
+                    if sel is not None and click_row(right, sel):
+                        QTest.qWait(320)
+                        check("clicking the object again adds its whole membership back",
+                              mel_q("character -im hero selBox.translateX") is True)
+                mode.setCurrentText("Character editing")
+                QTest.qWait(250)
             mel_q("polyCube -n rootSel; polyCube -n childSel; addAttr -ln custom -at double -k 1 childSel; parent childSel rootSel; select -r rootSel;")
             QTest.qWait(280)
-            create_btn = ed.findChild(QtWidgets.QPushButton, "relationshipCreateCharacter")
-            check("Relationship Editor has Create Character Set button",
-                  create_btn is not None and create_btn.isVisible())
-            if create_btn is not None:
-                create_btn.click()
+            edit_menu = next((m for m in ed.findChildren(QtWidgets.QMenu)
+                              if m.objectName() == "relEditMenu"), None)
+            create_act = None
+            if edit_menu is not None:
+                edit_menu.aboutToShow.emit()
+                create_act = next((a for a in edit_menu.actions() if a.text() == "Create Character Set"), None)
+            check("Relationship Editor Edit menu has Create Character Set", create_act is not None)
+            if create_act is not None:
+                create_act.trigger()
                 dlg = None
                 for _ in range(20):
                     QTest.qWait(50)
@@ -1451,8 +1494,8 @@ def character_sets(done):
                 check("Create Character Set Options opens", dlg is not None)
                 if dlg is not None:
                     name_field = dlg.findChild(QtWidgets.QLineEdit, "createCharacterNameField")
-                    below = dlg.findChild(QtWidgets.QRadioButton, "createCharacterHierarchyBelow")
-                    except_mode = dlg.findChild(QtWidgets.QRadioButton, "createCharacterAttributesExcept")
+                    below = dlg.findChild(QtWidgets.QCheckBox, "createCharacterHierarchyCheck")
+                    except_mode = dlg.findChild(QtWidgets.QRadioButton, "createCharacterAllKeyableExcept")
                     ex_t = dlg.findChild(QtWidgets.QCheckBox, "createCharacterExcludeTranslate")
                     ex_r = dlg.findChild(QtWidgets.QCheckBox, "createCharacterExcludeRotate")
                     ex_s = dlg.findChild(QtWidgets.QCheckBox, "createCharacterExcludeScale")

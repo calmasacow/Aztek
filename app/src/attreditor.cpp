@@ -1509,8 +1509,20 @@ QList<AeBox> poly_boxes(const QString& type) {
 QList<AeBox> light_boxes(const QString& type);
 QWidget* light_header(const QString& type, QWidget* parent);
 
+// The character set's tab, from AEcharacterTemplate and AEdependNodeTemplate.
+QList<AeBox> character_boxes() {
+    QList<AeBox> l;
+    l << box("Character Set Attributes", {}, 0);
+    l << box("Node Behavior", {shown("caching", "Caching", "check"), shown("nodeState", "Node State", "combo", "Normal|HasNoEffect|Blocking|Waiting-Normal|Waiting-HasNoEffect|Waiting-Blocking")}, 1);
+    l << box("UUID", {shown("__uuid", "", "uuidValue")}, 1);
+    l << box("Extra Attributes", {shown("hiddenInOutliner", "Hidden in Outliner", "check"), shown("overrideEnabled", "Override", "check"),
+                                  shown("matchNode", "Match Node", "matchNode")}, 1);
+    return l;
+}
+
 // The tree for a node type, when its reference template is laid out here. Other types keep the generic sections.
 QList<AeBox> ae_tree(const QString& type) {
+    if (type == "character") return character_boxes();
     if (type == "transform" || type == "locator" || type == "ikHandle") return transform_boxes();
     if (type == "joint") return joint_boxes();
     if (type == "mesh") return mesh_boxes();
@@ -2622,6 +2634,149 @@ void ae_render_rows(QVBoxLayout* v, QWidget* parent, const QList<AeRow>& rows, c
             v->addWidget(rw);
             continue;
         }
+        if (r.kind == "matchNode") {
+            used.insert(r.attr);
+            auto* rw = new QWidget(parent);
+            auto* h = new QHBoxLayout(rw);
+            h->setContentsMargins(2, 0, 12, 0);
+            h->setSpacing(4);
+            auto* lab = ae_label(label.isEmpty() ? QString("Match Node") : label, rw);
+            h->addWidget(lab);
+            const QString node = a["plug"].toString().section('.', 0, 0);
+            auto* e = new QLineEdit(a["value"].toString(), rw);
+            e->setObjectName("aeField");
+            e->setProperty("matchNodeField", true);
+            e->setFixedHeight(20);
+            e->setMinimumWidth(225);
+            h->addWidget(e, 1);
+            auto* map = new QToolButton(rw);
+            map->setObjectName("mapButton");
+            map->setAutoRaise(true);
+            map->setFixedSize(18, 18);
+            map->setIcon(map_icon(!a["value"].toString().isEmpty()));
+            map->setToolTip("Assign the selected object as the match node");
+            h->addWidget(map);
+            auto assign = [node](const QString& from) {
+                if (node.isEmpty()) return;
+                const QString plug = node + ".matchNode";
+                if (from.trimmed().isEmpty()) exec("disconnectAttr", QJsonObject{{"args", QJsonArray{plug}}});
+                else exec("connectAttr", QJsonObject{{"args", QJsonArray{from.trimmed() + ".message", plug}}, {"force", true}});
+            };
+            QObject::connect(e, &QLineEdit::textEdited, e, [e] { e->setProperty("editing", true); });
+            QObject::connect(e, &QLineEdit::editingFinished, e, [e, assign] {
+                if (!e->property("editing").toBool()) return;
+                e->setProperty("editing", false);
+                assign(e->text());
+            });
+            QObject::connect(map, &QToolButton::clicked, map, [e, assign] {
+                const QJsonArray sel = ask("ls", QJsonObject{{"selection", true}}).toArray();
+                if (!sel.isEmpty() && !sel.first().toString().isEmpty()) {
+                    const QString from = sel.first().toString();
+                    assign(from);
+                    e->setText(from);
+                }
+            });
+            h->addStretch(1);
+            v->addWidget(rw);
+            continue;
+        }
+        if (r.kind == "member") {
+            used.insert(r.attr);
+            if (a.isEmpty()) continue;
+            const QString type = a["type"].toString();
+            const QString plug = a["plug"].toString();
+            const bool ro = read_only(a);
+            auto* rw = new QWidget(parent);
+            auto* h = new QHBoxLayout(rw);
+            h->setContentsMargins(2, 0, 12, 0);
+            h->setSpacing(4);
+            auto* lab = ae_label(label, rw);
+            lab->setToolTip(a["doc"].toString().isEmpty() ? r.attr : a["doc"].toString());
+            h->addWidget(lab);
+            QWidget* field = nullptr;
+            if (type == "bool") {
+                auto* cb = new QCheckBox(rw);
+                cb->setChecked(a["value"].toBool());
+                cb->setEnabled(!ro);
+                cb->setProperty("plugKey", plug);
+                QObject::connect(cb, &QCheckBox::toggled, cb, [plug](bool on) { set_plug(plug, on, "bool"); });
+                field = cb;
+            } else if (type == "enum") {
+                auto* box = new QComboBox(rw);
+                for (const QJsonValue& x : a["enum"].toArray()) box->addItem(x.toString());
+                box->setCurrentIndex(qBound(0, a["value"].toInt(), box->count() - 1));
+                box->setFixedWidth(148);
+                box->setEnabled(!ro);
+                box->setProperty("plugKey", plug);
+                QObject::connect(box, QOverload<int>::of(&QComboBox::activated), box, [plug](int i) { set_plug(plug, i, "int"); });
+                field = box;
+            } else if (type == "int" || type == "float") {
+                auto* w = new QWidget(rw);
+                auto* wh = new QHBoxLayout(w);
+                wh->setContentsMargins(0, 0, 0, 0);
+                wh->setSpacing(4);
+                const double smin = a["sliderMin"].toDouble(a["min"].toDouble(-25.0));
+                const double smax = a["sliderMax"].toDouble(a["max"].toDouble(25.0));
+                const int scale = type == "int" ? 1 : 1000;
+                auto* e = new QLineEdit(rw);
+                e->setObjectName("aeField");
+                e->setProperty("plugKey", plug);
+                e->setFixedSize(78, 20);
+                e->setReadOnly(ro);
+                if (type == "int") e->setText(QString::number(a["value"].toInt())); else e->setText(fmt3(a["value"].toDouble()));
+                QObject::connect(e, &QLineEdit::textEdited, e, [e] { e->setProperty("editing", true); });
+                QObject::connect(e, &QLineEdit::editingFinished, e, [e, plug, type] {
+                    if (!e->property("editing").toBool()) return;
+                    e->setProperty("editing", false);
+                    if (type == "int") set_plug(plug, e->text().toInt(), "int");
+                    else set_plug(plug, e->text().toDouble(), "float");
+                });
+                auto* sl = new AttrSlider(Qt::Horizontal, rw);
+                sl->setObjectName("aeCharacterSlider");
+                sl->setRange(int(std::lround(smin * scale)), int(std::lround(smax * scale)));
+                sl->setValue(int(std::lround(a["value"].toDouble() * scale)));
+                sl->setMinimumWidth(8);
+                sl->setEnabled(!ro);
+                QObject::connect(sl, &QSlider::sliderPressed, sl, [] { exec("undoInfo", QJsonObject{{"openChunk", true}}); });
+                QObject::connect(sl, &QSlider::sliderMoved, e, [e, sl, plug, type, scale](int p) {
+                    const double v = double(p) / scale;
+                    e->setText(type == "int" ? QString::number(qRound(v)) : fmt3(v));
+                    exec_quiet("setAttr", QJsonObject{{"args", QJsonArray{plug, type == "int" ? QJsonValue(qRound(v)) : QJsonValue(v)}}});
+                    Host::get()->poke();
+                });
+                QObject::connect(sl, &QSlider::sliderReleased, sl, [sl, plug, type, scale] {
+                    const double v = double(sl->value()) / scale;
+                    if (type == "int") set_plug(plug, qRound(v), "int");
+                    else set_plug(plug, v, "float");
+                    exec("undoInfo", QJsonObject{{"closeChunk", true}});
+                });
+                wh->addWidget(e);
+                wh->addWidget(sl, 1);
+                field = w;
+            } else {
+                auto* e = new QLineEdit(rw);
+                e->setObjectName("aeField");
+                e->setProperty("plugKey", plug);
+                e->setFixedHeight(20);
+                e->setMinimumWidth(225);
+                e->setText(a["value"].toString());
+                e->setReadOnly(ro);
+                QObject::connect(e, &QLineEdit::textEdited, e, [e] { e->setProperty("editing", true); });
+                QObject::connect(e, &QLineEdit::editingFinished, e, [e, plug] {
+                    if (!e->property("editing").toBool()) return;
+                    e->setProperty("editing", false);
+                    set_plug(plug, e->text(), "string");
+                });
+                field = e;
+            }
+            if (field) {
+                attach_attr_menu(lab, a, field);
+                h->addWidget(field, type == "int" || type == "float" ? 1 : 0);
+            }
+            h->addStretch(1);
+            v->addWidget(rw);
+            continue;
+        }
         if (r.kind == "lightType") {
             auto* rw = new QWidget(parent);
             auto* h = new QHBoxLayout(rw);
@@ -3067,6 +3222,7 @@ void ae_render_tree(QVBoxLayout* v, QWidget* parent, const QList<AeBox>& boxes, 
                 head->set_open(on);
                 remember_section(owner, key, on);
             };
+            if (!b.rows.isEmpty()) ae_render_rows(cv, content, b.rows, by, used, style, 0);
             ae_extra_rows(cv, content, by, used, style);
             continue;
         }
@@ -3631,8 +3787,41 @@ void AttributeEditor::refresh() {
                 b.rows = all;
             }
         }
+        if (node_type == "character") {
+            QList<AeRow> memberRows;
+            for (const QJsonValue& mv : t["characterMembers"].toArray()) {
+                QJsonObject m = mv.toObject();
+                const QString key = m["key"].toString();
+                QJsonObject a;
+                a["attr"] = key;
+                a["plug"] = m["plug"];
+                a["nice"] = m["label"];
+                a["type"] = m["type"];
+                a["value"] = m["value"];
+                a["enum"] = m["enum"];
+                a["doc"] = m["doc"];
+                a["locked"] = m["locked"];
+                a["connected"] = m["connected"];
+                a["keyed"] = m["keyed"];
+                a["output"] = m["output"];
+                a["min"] = m["sliderMin"];
+                a["max"] = m["sliderMax"];
+                a["sliderMin"] = m["sliderMin"];
+                a["sliderMax"] = m["sliderMax"];
+                by.insert(key, a);
+                AeRow r;
+                r.attr = key;
+                r.label = m["label"].toString();
+                r.kind = "member";
+                memberRows << r;
+            }
+            for (AeBox& b : boxes)
+                if (b.title == "Character Set Attributes") b.rows = memberRows;
+        }
         const bool tree_layout = !boxes.isEmpty();
         QSet<QString> used;
+        // The character template suppresses annotation; member channels are shown under Character Set Attributes.
+        if (node_type == "character") used.insert("annotation");
         // The sky dome has its own camera and transmission; the aiCamera and aiTransmission every light carries here
         // mean nothing on it and are not shown, as the reference's dome has neither.
         if (node_type == "aiSkyDomeLight") used << "aiCamera" << "aiTransmission";

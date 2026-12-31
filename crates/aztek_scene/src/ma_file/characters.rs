@@ -108,6 +108,20 @@ impl Writer<'_> {
             members.push(Member { plug: format!("{node}.{attr}"), alias_node, attr, kind, short, long, index: counts[kind as usize], value: units::to_user(kind_unit(kind), value) });
         }
         let n = members.len();
+        let (caching, node_state, hidden_in_outliner, override_enabled, match_node, offset_node) = {
+            let node = self.s.graph.node(c).unwrap();
+            let idx = |a: &str| node.ty().attr_index(a);
+            let bool_of = |a: &str| idx(a).is_some_and(|i| node.bool(i));
+            let src_of = |a: &str| idx(a).and_then(|i| self.s.graph.source(&PlugRef::new(c, i as i32))).map(|p| self.s.graph.path(p.node));
+            (
+                bool_of("caching"),
+                idx("nodeState").map_or(0, |i| node.int(i)),
+                bool_of("hiddenInOutliner"),
+                bool_of("overrideEnabled"),
+                src_of("matchNode"),
+                src_of("offsetNode"),
+            )
+        };
         let mut text = format!("createNode character -n {};\n", quoted(&name));
         text.push_str("\taddAttr -ci true -h true -sn \"aal\" -ln \"attributeAliasList\" -dt \"attributeAlias\";\n");
         if n > 0 {
@@ -129,9 +143,27 @@ impl Writer<'_> {
             let aliases: Vec<String> = members.iter().map(|m| format!("{},{}", quoted(&format!("{}_{}", m.alias_node, m.attr)), quoted(&format!("{}[{}]", m.long, m.index)))).collect();
             let _ = writeln!(text, "\tsetAttr \".aal\" -type \"attributeAlias\" {{{}}} ;", aliases.join(","));
         }
+        if caching {
+            let _ = writeln!(text, "\tsetAttr \".cch\" yes;");
+        }
+        if node_state != 0 {
+            let _ = writeln!(text, "\tsetAttr \".nds\" {node_state};");
+        }
+        if hidden_in_outliner {
+            let _ = writeln!(text, "\tsetAttr \".hio\" yes;");
+        }
+        if override_enabled {
+            let _ = writeln!(text, "\tsetAttr \".ove\" yes;");
+        }
         for (k, m) in members.iter().enumerate() {
             self.conn(&m.plug, &format!("{name}.dnsm[{k}]"));
             self.conn(&format!("{name}.{}[{}]", m.short, m.index), &m.plug);
+        }
+        if let Some(src) = &match_node {
+            self.conn(&format!("{src}.message"), &format!("{name}.matchNode"));
+        }
+        if let Some(src) = &offset_node {
+            self.conn(&format!("{src}.message"), &format!("{name}.offsetNode"));
         }
         if saved.has_poses {
             self.warnings.push(format!("{name}: poses are not written yet; left out"));
@@ -275,6 +307,12 @@ pub(super) struct CharFile {
     sources: Vec<(usize, Vec<(usize, usize)>)>,
     /// Each scheduled clip: its index in the scheduler, its animClip and its source's.
     clips: Vec<(usize, usize, Option<usize>)>,
+    caching: bool,
+    node_state: i64,
+    hidden_in_outliner: bool,
+    override_enabled: bool,
+    match_node: Option<String>,
+    offset_node: Option<String>,
 }
 
 /// A clipLibrary the file holds without a character (`file -import` of a clip file): its channel names and sources.
@@ -388,7 +426,14 @@ pub(super) fn take(d: &mut Doc) -> (Vec<CharFile>, Vec<LibFile>) {
                 clips.push((j, clip, source));
             }
         }
-        out.push(CharFile { node: c, members: members.iter().map(|m| (m.0.clone(), m.1.clone(), m.2)).collect(), library, scheduler, sources, clips });
+        let caching = n.truth(&["cch", "caching"]).unwrap_or(false);
+        let node_state = n.num(&["nds", "nodeState"]).unwrap_or(0.0) as i64;
+        let hidden_in_outliner = n.truth(&["hio", "hiddenInOutliner"]).unwrap_or(false);
+        let override_enabled = n.truth(&["ove", "overrideEnabled"]).unwrap_or(false);
+        let match_node = d.conns.iter().find(|x| x.dst == c && matches!(base(&x.dst_attr), "matchNode" | "mn")).map(|x| d.nodes[x.src].name.clone());
+        let offset_node = d.conns.iter().find(|x| x.dst == c && matches!(base(&x.dst_attr), "offsetNode" | "ofn")).map(|x| d.nodes[x.src].name.clone());
+        out.push(CharFile { node: c, members: members.iter().map(|m| (m.0.clone(), m.1.clone(), m.2)).collect(), library, scheduler, sources, clips,
+            caching, node_state, hidden_in_outliner, override_enabled, match_node, offset_node });
         // Keys on the character's values go to the members they drive.
         let target: HashMap<(u8, usize), (String, String)> = members.iter().map(|m| ((m.2, m.3), (m.0.clone(), m.1.clone()))).collect();
         for x in d.conns.iter_mut() {
@@ -495,8 +540,41 @@ impl Build<'_> {
                 (s.name.clone(), Value::Array(list))
             });
             let name = doc.nodes[f.node].name.clone();
-            if let Err(e) = ch::restore(&mut self.s.graph, &name, &plugs, library, scheduler) {
-                self.warnings.push(format!("{name}: {e}"));
+            let restored = match ch::restore(&mut self.s.graph, &name, &plugs, library, scheduler) {
+                Ok(id) => id,
+                Err(e) => {
+                    self.warnings.push(format!("{name}: {e}"));
+                    continue;
+                }
+            };
+            self.ids[f.node] = Some(restored);
+            let t = self.s.graph.node(restored).unwrap().ty().clone();
+            if let Some(i) = t.attr_index("caching") {
+                let _ = self.s.graph.set_value(PlugRef::new(restored, i as i32), PlugValue::Bool(f.caching));
+            }
+            if let Some(i) = t.attr_index("nodeState") {
+                let _ = self.s.graph.set_value(PlugRef::new(restored, i as i32), PlugValue::Int(f.node_state));
+            }
+            if let Some(i) = t.attr_index("hiddenInOutliner") {
+                let _ = self.s.graph.set_value(PlugRef::new(restored, i as i32), PlugValue::Bool(f.hidden_in_outliner));
+            }
+            if let Some(i) = t.attr_index("overrideEnabled") {
+                let _ = self.s.graph.set_value(PlugRef::new(restored, i as i32), PlugValue::Bool(f.override_enabled));
+            }
+        }
+        // Resolve links after every character is restored, so a character can link to another created later.
+        for f in files {
+            let Some(restored) = self.ids[f.node] else { continue };
+            let t = self.s.graph.node(restored).unwrap().ty().clone();
+            for (src_name, attr_name) in [(&f.match_node, "matchNode"), (&f.offset_node, "offsetNode")] {
+                let Some(src_name) = src_name else { continue };
+                let Some(src_doc) = doc.find(src_name) else { continue };
+                let Some(src) = self.ids[src_doc] else { continue };
+                let Some(i) = t.attr_index(attr_name) else { continue };
+                let src_path = self.s.graph.path(src);
+                if let Ok(msg) = self.s.graph.plug(&format!("{src_path}.message")) {
+                    let _ = self.s.graph.connect(&msg, &PlugRef::new(restored, i as i32), false);
+                }
             }
         }
         // Clips no character names.

@@ -2801,10 +2801,30 @@ pub fn register_types() {
             })
             .expect(name);
         };
-        plain(
-            "character",
-            "A character set: channels gathered to key and clip together.",
-            vec![
+        let state = AttrDef {
+            name: "nodeState".into(),
+            short_name: "nds".into(),
+            ty: PlugType::Enum,
+            default_value: PlugValue::Int(0),
+            flags: flags::INPUT | flags::STORABLE,
+            enum_names: ["Normal", "HasNoEffect", "Blocking", "Waiting-Normal", "Waiting-HasNoEffect", "Waiting-Blocking"].iter().map(|s| s.to_string()).collect(),
+            doc: "0 normal, 1 has no effect, 2 blocking.".into(),
+            ..Default::default()
+        };
+        let bool_attr = |name: &str, short: &str, doc: &str| AttrDef {
+            name: name.into(),
+            short_name: short.into(),
+            ty: PlugType::Bool,
+            default_value: PlugValue::Bool(false),
+            flags: flags::INPUT | flags::STORABLE,
+            doc: doc.into(),
+            ..Default::default()
+        };
+        types::register_type(NodeType {
+            name: "character".into(),
+            icon: "character".into(),
+            doc: "A character set: channels gathered to key and clip together.".into(),
+            own_attrs: vec![
                 AttrDef { name: "memberObjects".into(), short_name: "mo".into(), ty: PlugType::Matrix, default_value: PlugValue::Matrix(glam::DMat4::IDENTITY), flags: flags::INPUT | flags::ARRAY | flags::HIDDEN | flags::ANY_VALUE, doc: "The members' nodes.".into(), ..Default::default() },
                 data_attr("memberAttrs", "ma", "Each member's attr and component."),
                 data_attr("clipLibrary", "cli", "From its library."),
@@ -2813,8 +2833,16 @@ pub fn register_types() {
                 data_attr("offsetObjects", "ofo", "The members used to work out and apply offsets."),
                 AttrDef { name: "annotation".into(), short_name: "an".into(), ty: PlugType::String, default_value: PlugValue::String(String::new()), flags: flags::INPUT | flags::STORABLE, doc: "A note kept with the character.".into(), ..Default::default() },
                 AttrDef { name: "offsetNode".into(), short_name: "ofn".into(), ty: PlugType::Int, default_value: PlugValue::Int(0), flags: flags::INPUT | flags::HIDDEN | flags::MESSAGE, doc: "Its characterOffset node.".into(), ..Default::default() },
+                bool_attr("caching", "cch", "Kept for scripts and scene files."),
+                state,
+                bool_attr("hiddenInOutliner", "hio", "Left out of the Outliner."),
+                bool_attr("overrideEnabled", "ove", "Override enabled for the character set."),
+                AttrDef { name: "matchNode".into(), short_name: "mn".into(), ty: PlugType::Int, default_value: PlugValue::Int(0), flags: flags::INPUT | flags::MESSAGE, doc: "The node whose motion clips are matched, connected by its message.".into(), ..Default::default() },
             ],
-        );
+            create: Some(Arc::new(|| Box::new(PlainNode))),
+            ..Default::default()
+        })
+        .expect("character");
         register_offset_type();
         plain(
             "clipLibrary",

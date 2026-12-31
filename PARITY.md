@@ -8171,3 +8171,26 @@ Done 30/12/2026. Maintain width/height ratio, Maintain ratio (Pixel aspect or De
 resolution changes the pixels rendered; with pixels the size stays. Not checked against the reference's window: typing a
 Device aspect ratio with Pixel aspect kept, or a Pixel aspect ratio with Device aspect kept, changes the width. Not
 there yet: the resolution written into saved pictures.
+
+## Character Sets in the Outliner, Attribute Editor and Relationship Editor (31/12/2026)
+
+Issue #2198. Character (`character`) nodes are listed in the Outliner like other sets, even with DAG Objects Only
+enabled, with an orange character-set icon drawn for Aztek and their member channels listed under them when Set
+Members is on. The Attribute Editor's character tab follows the reference software's sections: Character Set Attributes
+with each member channel's editable field and slider, Node Behavior with Caching and Node State, UUID, and Extra
+Attributes with Hidden in Outliner, Override and Match Node with its map control. The Relationship Editor's Character
+Sets mode has an Options/Help menu bar, a Character editing toolbar combo with add/remove selection buttons, and
+Character Sets and Objects panels with search and their own List, Edit and Show menus. Circle expanders open an
+object's attribute list, square expanders open DAG hierarchy and set members including deformer sets' vertex lists, and
+deformer nodes expose attributes only through the circle expander. Object rows reuse the Outliner icons; attributes are
+white, locked attributes greyed out, vector component names X/Y/Z and R/G/B red/green/blue, and attributes of set nodes
+darkish purple. The Edit menu opens the Create Character Set Options
+window with Character (Name and Include Hierarchy below selected node), Attributes (Include: All keyable, From Channel
+Box, All keyable except with Translate, Rotate, Scale, Visibility and Dynamic), Redirection (Redirect character and
+Rotation and translation, Rotation only or Translation only) and Create Character Set, Apply and Close buttons. Show
+menu entries without an implementation are greyed out with the tooltip "Not implemented yet". Palette, fonts, bevels
+and padding follow the active theme at startup and on runtime theme switches.
+
+Character attributes, node links and skin cluster deformer sets round-trip through scene files.
+Verified by `crates/aztek_host/tests/issue_2198_character_sets.rs`, the existing character, relationship and
+Attribute Editor suites, `tools/check_app.sh`, and the offscreen UI check `tools/ui_checks/character_sets.py`.

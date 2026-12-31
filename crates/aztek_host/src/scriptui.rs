@@ -1064,16 +1064,16 @@ fn apply_one(m: &mut Model, id: Id, kind: &str, key: &str, raw: &Value, changed:
                 set(m, id, key, numeric(kind, raw), changed);
             }
         }
-        (_, "value1" | "value2" | "value3" | "value4") if kind.ends_with("FieldGrp") => set(m, id, key, numeric(kind, raw), changed),
+        (_, "value1" | "value2" | "value3" | "value4" | "value5") if kind.ends_with("FieldGrp") => set(m, id, key, numeric(kind, raw), changed),
         ("checkBoxGrp", "value5") => set(m, id, key, json!(truth(raw)), changed),
         (_, "precision" | "numberOfFields" | "numberOfCheckBoxes" | "numberOfRadioButtons" | "numberOfColumns" | "numberOfRows" | "numberOfDivisions") => set(m, id, key, json!(number(raw) as i64), changed),
         ("checkBoxGrp", "valueArray2" | "valueArray3" | "valueArray4" | "valueArray5") => {
-            for (i, v) in vals.iter().enumerate() {
+            for (i, v) in vals.iter().take(5).enumerate() {
                 set(m, id, &format!("value{}", i + 1), json!(truth(v)), changed);
             }
         }
         ("checkBoxGrp" | "radioButtonGrp", "labelArray2" | "labelArray3" | "labelArray4" | "labelArray5") => {
-            for (i, v) in vals.iter().enumerate() {
+            for (i, v) in vals.iter().take(5).enumerate() {
                 set(m, id, &format!("label{}", i + 1), json!(text(v)), changed);
             }
         }
@@ -1998,7 +1998,7 @@ fn default_value(c: &Control, key: &str) -> Value {
         ("commandLine", "inputAnnotation" | "outputAnnotation") => json!(""),
         (k, "minValue") if is_int_kind(k) || is_float_kind(k) => zero(k),
         (k, "maxValue") if k.ends_with("Slider") || k.ends_with("ScrollBar") => hundred(k),
-        (k, "value" | "value1" | "value2" | "value3" | "value4" | "step") if is_int_kind(k) || is_float_kind(k) => zero(k),
+        (k, "value" | "value1" | "value2" | "value3" | "value4" | "value5" | "step") if is_int_kind(k) || is_float_kind(k) => zero(k),
         ("window" | "workspaceControl" | "dockControl", "title" | "label") => json!(c.name),
         ("dockControl", "area") => json!("left"),
         ("dockControl", "retain" | "enablePopupOption" | "moveable") => json!(true),

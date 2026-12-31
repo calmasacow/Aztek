@@ -3001,6 +3001,9 @@ impl Build<'_> {
         }
         let bd = t.attr_index("bindData").unwrap();
         let _ = self.s.graph.set_value(PlugRef::new(id, bd as i32), PlugValue::Data(Some(Arc::new(bind))));
+        if let Some(mesh) = crate::skin::skin_geometry(&self.s.graph, id) {
+            let _ = crate::deform_sets::make_set(&mut self.s.graph, id, mesh);
+        }
     }
 
     fn create_ik(&mut self, i: usize) {

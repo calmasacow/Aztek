@@ -338,3 +338,16 @@ QToolButton[layerSwatch="true"] { border: 1px solid @border; background: @base; 
 /* The Show Manipulator Tool pane's greyed-out controls: legible labels on every theme. */
 QWidget#showManipToolPane QPushButton:disabled { color: @dim; background: @chrome; border: 1px solid @border; }
 QWidget#showManipToolPane QCheckBox:disabled { color: @dim; }
+
+/* Relationship Editor: Character Sets mode and the Create Character Set Options window. */
+QWidget#relationshipCharacterPage { background: @window; }
+QTreeWidget#relationshipCharacterSets, QTreeWidget#relationshipObjects { background: @base; alternate-background-color: @alt; border: 1px solid @border; color: @text; }
+QLineEdit#relationshipCharacterSearch, QLineEdit#relationshipObjectSearch { background: @base; border: 1px solid @border; padding: 1px 3px; color: @text; }
+QToolButton#relMenuButton { background: @button; border: 1px solid @border; color: @text; padding: 2px 8px; }
+QToolButton#relMenuButton:hover { background: @hover; }
+QToolButton#relMenuButton::menu-indicator { image: none; width: 0; }
+QDialog#createCharacterSetOptions { background: @window; }
+QDialog#createCharacterSetOptions QGroupBox { border: 1px solid @border; border-radius: 2px; margin-top: 8px; padding-top: 6px; }
+QDialog#createCharacterSetOptions QGroupBox::title { subcontrol-origin: margin; left: 8px; padding: 0 4px; color: @bright; }
+QDialog#createCharacterSetOptions QPushButton { background: @button; border: 1px solid @border; color: @text; padding: 3px 12px; }
+QDialog#createCharacterSetOptions QPushButton:hover { background: @hover; }

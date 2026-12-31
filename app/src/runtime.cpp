@@ -339,6 +339,7 @@ void MainWindow::build_runtime() {
     r("HotkeyPreferencesWindow", "Windows", "Hotkey Editor", [this] { show_hotkey_editor(); });
     r("PluginManager", "Windows", "Plug-in Manager", [this] { show_plugin_manager(); });
     r("AttributeEditor", "Windows", "Attribute Editor", [this] { show_attribute_editor(); });
+    r("CreateCharacterSetOptions", "Animation", "Create Character Set Options", [this] { show_create_character_set_options(this); });
     auto window = [this](const char* name, const char* id, const char* ann) {
         QString w = id;
         add_runtime(name, "Windows", ann, [this, w] { show_named_window(w); });
