@@ -131,6 +131,10 @@ QJsonObject OptionsDialog::saved(const QString& command) {
         known.insert(fv.toObject()["name"].toString());
         known.insert(fv.toObject()["short"].toString());
     }
+    if (command == "u3dLayout") {
+        for (const auto& row : query("optionBox", command).toArray())
+            if (row.toObject()["disabled"].toBool()) s.remove(row.toObject()["flag"].toString());
+    }
     for (const QString& k : s.childKeys()) {
         if (!known.isEmpty() && !known.contains(k)) {
             s.remove(k);
@@ -142,11 +146,12 @@ QJsonObject OptionsDialog::saved(const QString& command) {
     return call;
 }
 
-void OptionsDialog::open(const QString& command, const QString& title, const QJsonObject& fixed, const QPoint& at) {
+void OptionsDialog::open(const QString& command, const QString& title, const QJsonObject& fixed, const QPoint& at, std::function<void(const QJsonObject&)> apply) {
     // The eight UV mapping tools have their own replica windows, whichever menu or marking menu opened the box.
     if (uv_open_mapping_options_for_command(main_window_widget(), command, title, fixed, at)) return;
     auto* d = new OptionsDialog(command, title);
     d->fixed_ = fixed;
+    d->apply_ = std::move(apply);
     d->setAttribute(Qt::WA_DeleteOnClose);
     if (!at.isNull()) d->move(at);
     d->show();
@@ -242,12 +247,12 @@ OptionsDialog::OptionsDialog(const QString& command, const QString& title) : QDi
             }
             readers_.append([c, name](QJsonObject& o) { o[name] = QJsonValue::fromVariant(c->currentData()); });
             w = c;
-        } else if (kind == "vec3") {
+        } else if (kind == "vec3" || kind == "box") {
             auto* row = new QWidget(this);
             auto* h = new QHBoxLayout(row);
             h->setContentsMargins(0, 0, 0, 0);
             QList<QDoubleSpinBox*> sbs;
-            for (int k = 0; k < 3; ++k) {
+            for (int k = 0; k < (kind == "box" ? 4 : 3); ++k) {
                 auto* sb = new QDoubleSpinBox(row);
                 sb->setRange(-1e9, 1e9);
                 sb->setDecimals(4);
@@ -255,7 +260,11 @@ OptionsDialog::OptionsDialog(const QString& command, const QString& title) : QDi
                 h->addWidget(sb);
                 sbs << sb;
             }
-            readers_.append([sbs, name](QJsonObject& o) { o[name] = QJsonArray{sbs[0]->value(), sbs[1]->value(), sbs[2]->value()}; });
+            readers_.append([sbs, name](QJsonObject& o) {
+                QJsonArray values;
+                for (auto* sb : sbs) values.append(sb->value());
+                o[name] = values;
+            });
             w = row;
         } else if (kind == "searchReplace") {
             const QJsonArray pair = dflt.toArray();
@@ -295,7 +304,7 @@ OptionsDialog::OptionsDialog(const QString& command, const QString& title) : QDi
             w = row;
         }
         if (w) {
-            if (command == "u3dLayout" && name == "resolution") {
+            if (r["disabled"].toBool()) {
                 w->setEnabled(false);
                 w->setToolTip("Not implemented yet");
             }
@@ -401,7 +410,8 @@ OptionsDialog::OptionsDialog(const QString& command, const QString& title) : QDi
         store(call);
         for (auto it = fixed_.begin(); it != fixed_.end(); ++it)
             if (!call.contains(it.key())) call[it.key()] = it.value();
-        az::exec(command_, call);
+        if (apply_) apply_(call);
+        else az::exec(command_, call);
     };
     connect(apply_close, &QPushButton::clicked, this, [this, run] {
         run();
@@ -417,7 +427,7 @@ OptionsDialog::OptionsDialog(const QString& command, const QString& title) : QDi
         const QJsonObject fixed = fixed_;
         const QPoint at = pos();
         close();
-        OptionsDialog::open(cmd, title, fixed, at);
+        OptionsDialog::open(cmd, title, fixed, at, apply_);
     });
     // Help, beside Edit, as every option window of the reference has (#181).
     QMenu* help = bar->addMenu("Help");
@@ -437,6 +447,10 @@ void OptionsDialog::apply_rules() {
 QJsonObject OptionsDialog::collect() const {
     QJsonObject o;
     for (auto& r : readers_) r(o);
+    if (command_ == "u3dLayout") {
+        for (auto it = widget_of_.cbegin(); it != widget_of_.cend(); ++it)
+            if (!it.value()->isEnabled()) o.remove(it.key());
+    }
     return o;
 }
 

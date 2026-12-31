@@ -2170,7 +2170,12 @@ void UvCanvas::mode_menu(QPoint global, Qt::KeyboardModifiers mods) {
                 item("Unfold Along V", -1, run_cmd("unfold", QJsonObject{{"optimizeAxis", 2}}))};
     };
     auto layout_items = [&]() -> QList<MarkItem> {
-        return {opt("Layout UV", -1, [do_cmd] { do_cmd("u3dLayout", OptionsDialog::saved("u3dLayout")); }, true, "Automatically move, rotate and scale UV shells to maximize the usage of UV texture space", ic_layout, true, [] { OptionsDialog::open("u3dLayout", "Layout"); }),
+        auto options = [this, do_cmd] {
+            OptionsDialog::open("u3dLayout", "Layout", {}, {}, [self = QPointer<UvCanvas>(this), do_cmd](const QJsonObject& call) {
+                if (self) do_cmd("u3dLayout", call);
+            });
+        };
+        return {opt("Layout UV", -1, [do_cmd] { do_cmd("u3dLayout", OptionsDialog::saved("u3dLayout")); }, true, "Automatically move, rotate and scale UV shells to maximize the usage of UV texture space", ic_layout, true, options),
                 item("Layout Along U", -1, run_cmd("texLayoutAlong", QJsonObject{{"direction", "u"}})),
                 item("Layout Along V", -1, run_cmd("texLayoutAlong", QJsonObject{{"direction", "v"}}))};
     };

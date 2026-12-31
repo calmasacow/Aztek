@@ -865,3 +865,31 @@ fn layout_only_packs_selected_shells() {
     us.sort_by(f64::total_cmp);
     close(us[4] - us[3], 0.1, "selected shell spacing");
 }
+
+#[test]
+fn layout_keeps_multiple_rows_finite_when_the_gaps_exceed_the_box() {
+    for mode in [1, 2] {
+        for spacing in [0.05, 2.0] {
+            let mut s = Session::new();
+            run(&mut s, "polyPlane", json!({"name": "p", "width": 2., "height": 2., "subdivisionsX": 2, "subdivisionsY": 2}));
+            for face in 0..4 {
+                run(&mut s, "polyMapCut", json!({"args": [format!("p.f[{face}]")]}));
+            }
+            assert_eq!(uv_shells(&mut s, "p"), 4);
+            run(&mut s, "u3dLayout", json!({"args": ["p"], "layoutScaleMode": mode, "shellSpacing": spacing,
+                "rotateStep": 0., "tileMargin": 0.01}));
+            let points = uvs(&mut s, "p");
+            assert_eq!(points.len(), 32);
+            for axis in 0..2 {
+                let mut values: Vec<_> = points.iter().skip(axis).step_by(2).copied().collect();
+                values.sort_by(f64::total_cmp);
+                assert!(values.iter().all(|x| (0.00999..=0.99001).contains(x)), "{values:?}");
+                let gap = values[8] - values[7];
+                assert!(gap > 0., "{values:?}");
+                if spacing < 1. {
+                    close(gap, spacing, "gap between rows or columns");
+                }
+            }
+        }
+    }
+}

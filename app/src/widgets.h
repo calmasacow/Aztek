@@ -38,7 +38,8 @@ QWidget* make_hypershade(QWidget* parent);
 class OptionsDialog : public QDialog {
     Q_OBJECT
 public:
-    static void open(const QString& command, const QString& title, const QJsonObject& fixed = QJsonObject(), const QPoint& at = QPoint());
+    static void open(const QString& command, const QString& title, const QJsonObject& fixed = QJsonObject(), const QPoint& at = QPoint(),
+                     std::function<void(const QJsonObject&)> apply = {});
     // The remembered settings of a command, as a call.
     static QJsonObject saved(const QString& command);
 private:
@@ -48,6 +49,7 @@ private:
     QString command_;
     // What the menu item itself passes: the projection type, the deformer's kind.
     QJsonObject fixed_;
+    std::function<void(const QJsonObject&)> apply_;
     QList<std::function<void(QJsonObject&)>> readers_;
     // Rows that grey out or switch off others, from the layout's disabledWhen and excludes (#144).
     void apply_rules();
