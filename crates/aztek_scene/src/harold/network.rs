@@ -293,8 +293,9 @@ impl NetBuilder<'_> {
                 let interp = RampInterp::from_index(get_f(self.g, id, "interpolation", 1.0) as i64);
                 let ramp = self.ramp_of(id, "colorEntryList.position", "colorEntryList.color", None, interp);
                 let place = self.place_from_input(id);
+                let gain = self.input(id, "colorGain");
                 let g = &mut *self.g;
-                Node::RampTex { ramp, kind: get_f(g, id, "type", 0.0) as i64, place, uv: None, u_wave: get_f(g, id, "uWave", 0.0) as f32, v_wave: get_f(g, id, "vWave", 0.0) as f32, noise: get_f(g, id, "noise", 0.0) as f32, noise_freq: get_f(g, id, "noiseFreq", 0.5) as f32 }
+                Node::RampTex { ramp, gain, kind: get_f(g, id, "type", 0.0) as i64, place, uv: None, u_wave: get_f(g, id, "uWave", 0.0) as f32, v_wave: get_f(g, id, "vWave", 0.0) as f32, noise: get_f(g, id, "noise", 0.0) as f32, noise_freq: get_f(g, id, "noiseFreq", 0.5) as f32 }
             }
             "noise" => {
                 let place = self.place_from_input(id);

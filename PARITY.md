@@ -2909,7 +2909,8 @@ FBX export: a joint chain asked for goes out whole (its child joints were left o
   12/11/2026): `bulge`, `fractal`, `grid`, `mountain`, `water`; `brownian`, `cloud`, `crater`, `granite`, `leather`,
   `marble`, `rock`, `snow`, `solidFractal`, `stucco`, `volumeNoise`, `wood`; `place3dTexture`, `samplerInfo`,
   `gammaCorrect`, `contrast`, `bump3d`. `ramp` is classed as a 2D texture, as the reference classes it. Harold
-  shades all of them.
+  shades all of them. 31/12/2026. A ramp can take its colour gain from another texture. The connection survives
+  saving and reopening, and Harold samples it at each UV.
 - Differences: the reference's noise is not published, so each pattern has the same character and answers the same
   attributes without matching point for point. Their colour attributes are read as plain values, not as textures.
   `crater` and `stucco` do not give their `outNormal`. `water`'s reflection box and `volumeNoise`'s implode and
