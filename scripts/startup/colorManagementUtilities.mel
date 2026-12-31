@@ -4,8 +4,8 @@
 //
 // Aztek keeps the scene's colour management on the defaultColorMgtGlobals node (cmEnabled, configFileEnabled,
 // configFilePath, workingSpaceName, viewTransformName, viewName, displayName and the output transform attributes for
-// renders and playblasts), and these procedures read and write it there. It has no command that lists the transforms a
-// configuration offers, so each list holds the transform the node names. The policy file is a small XML file of those
+// renders and playblasts), and these procedures read and write it there. The transforms a menu offers come from
+// colorManagementPrefs, falling back to the transform the node names. The policy file is a small XML file of those
 // attributes.
 
 global string $gColorMgtColorManagedNodes[];
@@ -71,10 +71,12 @@ proc int cmuConfigMode()
     return cmuGetInt("configFileEnabled");
 }
 
-// Aztek reads OCIO version 1 style configurations only: view transforms, not view and display pairs.
 proc int cmuOcioV2()
 {
-    return 0;
+    int $v2 = 0;
+    if (`exists colorManagementPrefs`)
+        catchQuiet($v2 = `colorManagementPrefs -query -ociov2Enabled`);
+    return $v2;
 }
 
 proc string[] cmuOne(string $value)
@@ -85,19 +87,48 @@ proc string[] cmuOne(string $value)
     return $out;
 }
 
+proc string[] cmuDisplayNames()
+{
+    string $out[];
+    if (`exists colorManagementPrefs`)
+        catchQuiet($out = `colorManagementPrefs -query -displayNames`);
+    return size($out) ? $out : cmuOne(cmuGet("displayName"));
+}
+
+proc string[] cmuViewNames(string $display)
+{
+    string $out[];
+    if (`exists colorManagementPrefs`)
+        catchQuiet($out = `colorManagementPrefs -query -viewNames -displayName $display`);
+    return size($out) ? $out : cmuOne(cmuGet("viewName"));
+}
+
 proc string[] cmuViewTransformNames()
 {
-    return cmuOne(cmuGet("viewTransformName"));
+    string $out[];
+    if (`exists colorManagementPrefs`)
+        catchQuiet($out = `colorManagementPrefs -query -viewTransformNames`);
+    return size($out) ? $out : cmuOne(cmuGet("viewTransformName"));
 }
 
 proc string[] cmuRenderingSpaceNames()
 {
-    return cmuOne(cmuGet("workingSpaceName"));
+    string $out[];
+    if (`exists colorManagementPrefs`)
+        catchQuiet($out = `colorManagementPrefs -query -renderingSpaceNames`);
+    return size($out) ? $out : cmuOne(cmuGet("workingSpaceName"));
 }
 
 proc string[] cmuOutputTransformNames(int $target)
 {
-    return cmuOne(cmuGet(cmuOut("outputTransformName", $target)));
+    string $out[];
+    if (`exists colorManagementPrefs`) {
+        if ($target == 1)
+            catchQuiet($out = `colorManagementPrefs -query -outputTransformNames -outputTarget "playblast"`);
+        else
+            catchQuiet($out = `colorManagementPrefs -query -outputTransformNames`);
+    }
+    return size($out) ? $out : cmuOne(cmuGet(cmuOut("outputTransformName", $target)));
 }
 
 proc string cmuPolicyFile()
@@ -561,8 +592,9 @@ global proc updateColorMgtPrefsOptionMenus()
 {
     updateOptionMenu("colorManagementRenderingSpaceOptionMenu", cmuRenderingSpaceNames(), cmuGet("workingSpaceName"), 0);
     if (cmuOcioV2()) {
-        updateOptionMenu("colorManagementViewOptionMenu", cmuOne(cmuGet("viewName")), cmuGet("viewName"), 1);
-        updateOptionMenu("colorManagementDisplayOptionMenu", cmuOne(cmuGet("displayName")), cmuGet("displayName"), 1);
+        string $display = cmuGet("displayName");
+        updateOptionMenu("colorManagementDisplayOptionMenu", cmuDisplayNames(), $display, 1);
+        updateOptionMenu("colorManagementViewOptionMenu", cmuViewNames($display), cmuGet("viewName"), 1);
     } else
         updateOptionMenu("colorManagementViewTransformOptionMenu", cmuViewTransformNames(), cmuGet("viewTransformName"), 1);
     updateOutputTransformOptionMenu("colorManagementOutputTransformOptionTypeMenu", "colorManagementOutputTransformOptionMenu", 0);
@@ -658,27 +690,26 @@ global proc updateOutputTransformOptionMenu(string $typeMenu, string $nameMenu, 
     string $names[] = cmuOutputTransformNames($target);
     if (!$useConv)
         $names[size($names)] = "Use View Transform";
-    int $nameExists = `optionMenuGrp -exists $nameMenu` || `rowLayout -exists $nameMenu`;
-    if (cmuOcioV2()) {
-        if (`rowLayout -exists $nameMenu`) {
-            string $button = $nameMenu + "|outputTransformMenuLabel";
-            string $t = $target ? "playblast" : "renderer";
-            cmuOutputMenu($button, $button + "|outputTransformMenuLabelPopup", $names, $t);
-            cmuOutputMenu($button, $nameMenu + "|outputTransformMenuIcon|outputTransformMenuIconPopup", $names, $t);
-            string $sel = cmuGet(cmuOut("outputTransformName", $target));
-            string $label = stringArrayContains($sel, $names) ? $sel : (size($names) ? $names[0] : "");
-            if (cmuGetInt(cmuOut("outputUseViewTransform", $target)))
-                $label = $names[size($names) - 1];
-            button -edit -label $label $button;
-        }
-    } else
+    int $row = `rowLayout -exists $nameMenu`;
+    int $nameExists = `optionMenuGrp -exists $nameMenu` || $row;
+    if ($row) {
+        string $button = $nameMenu + "|outputTransformMenuLabel";
+        string $t = $target ? "playblast" : "renderer";
+        cmuOutputMenu($button, $button + "|outputTransformMenuLabelPopup", $names, $t);
+        cmuOutputMenu($button, $nameMenu + "|outputTransformMenuIcon|outputTransformMenuIconPopup", $names, $t);
+        string $sel = cmuGet(cmuOut("outputTransformName", $target));
+        string $label = stringArrayContains($sel, $names) ? $sel : (size($names) ? $names[0] : "");
+        if (cmuGetInt(cmuOut("outputUseViewTransform", $target)))
+            $label = $names[size($names) - 1];
+        button -edit -label $label $button;
+    } else if (`optionMenuGrp -exists $nameMenu`)
         updateOptionMenu($nameMenu, $names, cmuGet(cmuOut("outputTransformName", $target)), 1);
 
     if (!$nameExists)
         return;
     control -edit -enable $enabled $nameMenu;
     if (cmuGetInt(cmuOut("outputUseViewTransform", $target)) && !$useConv) {
-        if (cmuOcioV2())
+        if ($row)
             button -edit -label $names[size($names) - 1] ($nameMenu + "|outputTransformMenuLabel");
         else
             optionMenuGrp -edit -select (size($names)) $nameMenu;
@@ -713,7 +744,7 @@ global proc onColorMgtOutputTransformOptionMenuChange(string $typeMenu, string $
         return;
     }
     if (!$useConv) {
-        if (cmuOcioV2()) {
+        if (`button -exists ($nameMenu + "|outputTransformMenuLabel")`) {
             if (`button -query -label ($nameMenu + "|outputTransformMenuLabel")` == "Use View Transform") {
                 cmuSetInt(cmuOut("outputUseViewTransform", $target), 1);
                 return;
