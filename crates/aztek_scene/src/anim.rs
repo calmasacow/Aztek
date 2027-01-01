@@ -1777,11 +1777,18 @@ fn register_edit_keys(c: &mut Commands<Session>) {
     );
 }
 
-/// What a curve's values measure, by its type: animCurveTA and animCurveUA hold radians, TL and UL centimetres.
+/// Typed curves carry their own units. A generic curve can also hold radians or centimetres:
+/// setKeyframe stores values in the driven attribute's unit, even for a spotlight or camera.
 pub fn curve_unit(g: &Graph, c: NodeId) -> aztek_ops::units::Unit {
-    match g.node(c).map(|n| n.ty().name.chars().last()) {
-        Some(Some('A')) => aztek_ops::units::Unit::Angle,
-        Some(Some('L')) => aztek_ops::units::Unit::Linear,
-        _ => aztek_ops::units::Unit::None,
+    use aztek_ops::units::Unit;
+    match g.node(c).map(|n| n.ty().name.as_str()) {
+        Some("animCurveTA" | "animCurveUA") => Unit::Angle,
+        Some("animCurveTL" | "animCurveUL") => Unit::Linear,
+        Some("animCurveTU" | "animCurveUU") => {
+            let mut units = driven_by(g, c).into_iter().map(|p| g.attr(&p).unit);
+            let unit = units.next().unwrap_or(Unit::None);
+            if units.all(|u| u == unit) { unit } else { Unit::None }
+        }
+        _ => Unit::None,
     }
 }

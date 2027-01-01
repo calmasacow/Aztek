@@ -201,3 +201,33 @@ fn simplify_uses_the_value_unit_of_each_curve() {
         assert_eq!(keys, json!(times), "{plug}");
     }
 }
+
+#[test]
+fn simplify_uses_the_angle_unit_of_a_keyed_spotlight() {
+    let _turn = turn();
+    let mut s = fresh();
+    units(&mut s, "cm", "deg");
+    run(&mut s, "createNode", json!({"args": ["spotLight"], "name": "beam"}));
+    let plug = "beam.coneAngle";
+    for (time, value) in [(1, 0.0), (2, 2.0), (3, 0.0)] {
+        run(&mut s, "setKeyframe", json!({"args": [plug], "time": time, "value": value}));
+    }
+    run(&mut s, "simplify", json!({"args": [plug], "valueTolerance": 1.0}));
+    let keys = run(&mut s, "keyframe", json!({"args": [plug], "query": true, "queried": ["timeChange"]}));
+    assert_eq!(keys, json!([1., 2., 3.]));
+}
+
+#[test]
+fn filter_curve_uses_the_linear_unit_of_camera_focus_distance() {
+    let _turn = turn();
+    let mut s = fresh();
+    units(&mut s, "m", "deg");
+    run(&mut s, "createNode", json!({"args": ["camera"], "name": "lens"}));
+    let plug = "lens.focusDistance";
+    for (time, value) in [(1, 2.0), (2, 2.5), (3, 2.0)] {
+        run(&mut s, "setKeyframe", json!({"args": [plug], "time": time, "value": value}));
+    }
+    run(&mut s, "filterCurve", json!({"args": [plug], "filter": "simplify", "tolerance": 1.0}));
+    let keys = run(&mut s, "keyframe", json!({"args": [plug], "query": true, "queried": ["timeChange"]}));
+    assert_eq!(keys, json!([1., 3.]));
+}
