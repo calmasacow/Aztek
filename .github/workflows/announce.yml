@@ -1,0 +1,46 @@
+# Posts each new discussion in the Announcements category to the Discord announcement channel.
+# The DISCORD_ANNOUNCEMENTS_WEBHOOK secret is the channel's webhook URL. A manual run posts one existing discussion.
+# GitHub only starts this from the default branch.
+name: Announcements to Discord
+
+on:
+  discussion:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      number:
+        description: "Number of the announcement to post"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  discussions: read
+
+jobs:
+  post:
+    if: >-
+      github.repository == 'srlegrand/Aztek' &&
+      (github.event_name == 'workflow_dispatch' || github.event.discussion.category.slug == 'announcements' ||
+      github.event.discussion.category.name == 'Announcements')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Fetch the discussion
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ inputs.number }}
+        run: |
+          [[ "$NUMBER" =~ ^[0-9]+$ ]] || { echo "::error::Not a discussion number."; exit 1; }
+          gh api "repos/$GITHUB_REPOSITORY/discussions/$NUMBER" > "$RUNNER_TEMP/discussion.json"
+
+      - name: Post
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_ANNOUNCEMENTS_WEBHOOK }}
+        run: |
+          file="$RUNNER_TEMP/discussion.json"
+          [ -f "$file" ] || file="$GITHUB_EVENT_PATH"
+          python3 tools/ci/announce-discord.py "$file"

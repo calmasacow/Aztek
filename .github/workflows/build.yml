@@ -126,6 +126,8 @@ jobs:
       - uses: actions/checkout@v6
       - name: Check paths in MEL tests
         run: python3 tools/ci/check-mel-paths.py
+      - name: Check the Discord announcement script
+        run: python3 tools/ci/test_announce_discord.py
       - name: Compile
         run: tools/check_kit.sh
 
