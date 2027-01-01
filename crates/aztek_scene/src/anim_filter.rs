@@ -94,11 +94,16 @@ pub(crate) fn eval_quaternion(own: &Keys, d: &NodeData, t: f64) -> Option<f64> {
     Some(euler_near(&DMat3::from_quat(q.normalize()), order, reference)[axis])
 }
 
+// rotatePivot and rotatePivotTranslate carry distances.
+fn is_rotation(g: &Graph, p: &PlugRef) -> bool {
+    matches!(g.attr(p).name.as_str(), "rotate" | "rotateAxis")
+}
+
 /// The rotate channels among the curves: node, attr and the curves by axis.
 fn rotate_groups(g: &Graph, curves: &[(PlugRef, NodeId)]) -> Vec<(NodeId, i32, [Option<NodeId>; 3])> {
     let mut out: Vec<(NodeId, i32, [Option<NodeId>; 3])> = Vec::new();
     for (p, c) in curves {
-        if p.component < 0 || p.node == *c || g.attr(p).ty != PlugType::Vec3 || !g.attr(p).name.starts_with("rotate") {
+        if p.component < 0 || p.node == *c || g.attr(p).ty != PlugType::Vec3 || !is_rotation(g, p) {
             continue;
         }
         let i = match out.iter().position(|e| e.0 == p.node && e.1 == p.attr) {
@@ -118,7 +123,7 @@ fn rotation_curves(s: &Session, a: &Args, cmd: &str) -> CmdResult<Vec<(PlugRef, 
     let g = &s.graph;
     let mut out = Vec::new();
     for (p, c) in anim::target_curves(s, a, cmd)? {
-        if g.attr(&p).name.starts_with("rotate") && !out.iter().any(|(_, o)| *o == c) {
+        if is_rotation(g, &p) && !out.iter().any(|(_, o)| *o == c) {
             out.push((p, c));
         }
     }

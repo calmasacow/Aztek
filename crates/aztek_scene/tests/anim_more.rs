@@ -1702,3 +1702,37 @@ fn euler_range_keeps_partial_frames_on_the_same_rotation() {
     s.undo();
     near(floats(&q(&mut s, "keyframe", "pCube1.rx", "valueChange"))[1], 190., 1e-9, "undo");
 }
+
+#[test]
+fn euler_filter_leaves_pivot_distances_alone() {
+    let mut s = Session::new();
+    cube(&mut s);
+    for plug in ["pCube1.rx", "pCube1.rotatePivotX", "pCube1.rotatePivotTranslateX"] {
+        key(&mut s, plug, 1., 170.);
+        key(&mut s, plug, 2., -175.);
+    }
+    run(&mut s, "filterCurve", json!({"args": ["pCube1.rx", "pCube1.rotatePivotX", "pCube1.rotatePivotTranslateX"], "filter": "euler"}));
+    for plug in ["pCube1.rotatePivotX", "pCube1.rotatePivotTranslateX"] {
+        assert_eq!(floats(&q(&mut s, "keyframe", plug, "valueChange")), vec![170., -175.], "{plug}");
+    }
+    assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.rx", "valueChange")), vec![170., 185.]);
+}
+
+#[test]
+fn quaternion_option_smooths_pivot_distances_as_scalars() {
+    for filter in ["butterworth", "gaussian"] {
+        let mut s = Session::new();
+        cube(&mut s);
+        let plugs = ["pCube1.rotatePivotX", "pCube1.tx"];
+        for plug in plugs {
+            for (t, v) in [(1., 0.), (2., 100.), (3., 0.), (4., 0.)] {
+                key(&mut s, plug, t, v);
+            }
+        }
+        let args = json!({"args": plugs, "filter": filter, "useQuaternion": true});
+        assert_eq!(run(&mut s, "filterCurve", args), json!(2), "{filter}");
+        let values = floats(&q(&mut s, "keyframe", plugs[0], "valueChange"));
+        assert_ne!(values, vec![0., 100., 0., 0.]);
+        assert_eq!(values, floats(&q(&mut s, "keyframe", plugs[1], "valueChange")));
+    }
+}
