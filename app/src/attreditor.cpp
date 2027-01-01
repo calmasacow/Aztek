@@ -3566,6 +3566,7 @@ AttributeEditor::AttributeEditor(QWidget* parent, const QString& pinned) : Panel
 }
 
 void AttributeEditor::refresh() {
+    if (auto* modal = QApplication::activeModalWidget(); modal && modal->property("attributeColorPreview").toBool()) return;
     QJsonObject ae = query("attributeEditor", pinned_).toObject();
     const QByteArray now = QJsonDocument(ae).toJson(QJsonDocument::Compact);
     if (now == last_ && tabs_->count()) return;

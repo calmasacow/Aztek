@@ -205,3 +205,38 @@ fn bake_results_keys_what_drives_a_channel() {
     run(&mut s, "currentTime", json!({"args": [11]}));
     assert!((run(&mut s, "getAttr", json!({"args": ["follower.tx"]})).as_f64().unwrap() - 10.0).abs() < 1e-6);
 }
+
+#[test]
+fn color_preview_leaves_animation_history_and_modified_nodes_alone() {
+    use glam::DVec3;
+    let mut s = Session::new();
+    run(&mut s, "shadingNode", json!({"args": ["lambert"], "asShader": true, "name": "mat"}));
+    run(&mut s, "setAttr", json!({"args": ["mat.color", 1, 0, 0], "type": "double3"}));
+    run(&mut s, "setKeyframe", json!({"args": ["mat.colorR"], "time": 1, "value": 1}));
+    run(&mut s, "currentTime", json!({"args": [5]}));
+    run(&mut s, "autoKeyframe", json!({"state": true}));
+    run(&mut s, "polyCube", json!({}));
+    s.undo();
+    let history = |s: &Session| (s.graph.undo_stack().undo_count(), s.graph.undo_stack().redo_count());
+    let before = history(&s);
+    assert!(before.1 > 0);
+    s.graph.clear_modified();
+    let plug = s.graph.plug("mat.color").unwrap();
+    let red = s.graph.plug("mat.colorR").unwrap();
+    for rgb in [DVec3::Y, DVec3::Z] {
+        s.graph.preview_color("mat.color", Some(rgb));
+        assert_eq!(s.graph.value(&plug).unwrap().as_vec3(), rgb);
+        assert_eq!(times(&mut s, "mat.colorR"), vec![1.0]);
+    }
+    s.graph.preview_color("mat.color", None);
+    assert_eq!(s.graph.value(&plug).unwrap().as_vec3(), DVec3::X);
+    assert!(!s.graph.is_held(&red));
+    assert!(s.graph.modified_nodes().is_empty());
+    assert_eq!(history(&s), before);
+    aztek_ops::units::stored(|| run(&mut s, "setAttr", json!({"args": ["mat.color", 0, 1, 0], "type": "double3"})));
+    assert_eq!(times(&mut s, "mat.colorR"), vec![1.0, 5.0]);
+    s.undo();
+    assert_eq!(times(&mut s, "mat.colorR"), vec![1.0]);
+    assert_eq!(s.graph.value(&plug).unwrap().as_vec3(), DVec3::X);
+    run(&mut s, "autoKeyframe", json!({"state": false}));
+}

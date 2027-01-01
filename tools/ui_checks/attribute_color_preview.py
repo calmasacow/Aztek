@@ -21,13 +21,14 @@ def check(red, green, blue):
     assert all(abs(a - b) < 1e-5 for a, b in zip(actual, (red, green, blue))), actual
 
 
-def edit(accept):
+def edit(accept, button):
     dialog = app.activeModalWidget()
     try:
         assert isinstance(dialog, QColorDialog)
         dialog.setCurrentColor(QColor(0, 255, 0))
         check(0, 1, 0)
         QTest.qWait(150)
+        assert button.isVisible(), "editor rebuilt during preview"
         check(0, 1, 0)
         blue = dialog.findChild(QDoubleSpinBox, "colorBlue")
         blue.setValue(blue.maximum())
@@ -43,27 +44,42 @@ def edit(accept):
 def run():
     try:
         window = next(w for w in app.topLevelWidgets() if w.objectName() == "MayaWindow")
-        for enabled, accept in ((True, False), (False, False), (True, True)):
-            cmds.undoInfo(stateWithoutFlush=enabled)
-            depth = cmds.undoInfo(query=True, length=True)
-            tabs = window.findChild(QTabWidget, "aeTabs")
-            tabs.setCurrentIndex(next(i for i in range(tabs.count()) if tabs.tabText(i) == "lambert1"))
-            button = next(w for w in tabs.currentWidget().findChildren(QWidget, "colorSwatch")
-                          if "#ff0000" in w.styleSheet().lower())
-            QTimer.singleShot(100, lambda: edit(accept))
-            button.click()
-            assert not errors, errors
-            assert cmds.undoInfo(query=True, state=True) == enabled
-            assert cmds.undoInfo(query=True, length=True) == depth + int(accept)
-            if accept:
-                check(0, 1, 1)
-                cmds.undo()
+        def keys():
+            return cmds.keyframe("lambert1.colorR", query=True, timeChange=True)
+
+        for animated in (False, True):
+            if animated:
+                cmds.setKeyframe("lambert1.colorR", time=1, value=1)
+                cmds.currentTime(5)
+                cmds.autoKeyframe(state=True)
+                QTest.qWait(150)
+            for enabled, accept in ((True, False), (False, False), (True, True)):
+                cmds.undoInfo(stateWithoutFlush=enabled)
+                depth = cmds.undoInfo(query=True, length=True)
+                tabs = window.findChild(QTabWidget, "aeTabs")
+                tabs.setCurrentIndex(next(i for i in range(tabs.count()) if tabs.tabText(i) == "lambert1"))
+                button = next(w for w in tabs.currentWidget().findChildren(QWidget, "colorSwatch")
+                              if "#ff0000" in w.styleSheet().lower())
+                QTimer.singleShot(100, lambda: edit(accept, button))
+                button.click()
+                assert not errors, errors
+                assert cmds.undoInfo(query=True, state=True) == enabled
+                assert cmds.undoInfo(query=True, length=True) == depth + int(accept)
+                if accept:
+                    check(0, 1, 1)
+                    if animated:
+                        assert keys() == [1, 5], keys()
+                    cmds.undo()
+                    check(1, 0, 0)
+                    cmds.redo()
+                    check(0, 1, 1)
+                    if animated:
+                        assert keys() == [1, 5], keys()
+                    cmds.undo()
                 check(1, 0, 0)
-                cmds.redo()
-                check(0, 1, 1)
-                cmds.undo()
-            check(1, 0, 0)
-            QTest.qWait(150)
+                if animated:
+                    assert keys() == [1], keys()
+                QTest.qWait(150)
         result.write_text("Live color, Cancel and one-step undo passed")
         app.exit(0)
     except Exception:

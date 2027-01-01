@@ -22,6 +22,8 @@ char* aztek_mel(const char* src);
 int aztek_python(const char* src);
 char* aztek_exec(const char* name, const char* call_json);
 char* aztek_exec_quiet(const char* name, const char* call_json);
+// Finish with a null colour to cancel. Only the final colour is an edit.
+void aztek_edit_color(const char* plug, const char* rgb_json, int finish);
 uint64_t aztek_newest_undo_id(void);
 void aztek_retract(void);
 char* aztek_ask(const char* name, const char* call_json);

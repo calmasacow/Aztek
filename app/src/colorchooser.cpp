@@ -1,4 +1,5 @@
 #include "colorchooser.h"
+#include "aztek.h"
 #include "host.h"
 
 #include <QButtonGroup>
@@ -9,6 +10,7 @@
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMouseEvent>
@@ -250,29 +252,18 @@ void ColorDialog::edited(int field, double v) {
 }
 
 bool ColorDialog::edit_attribute(QString plug, QJsonArray held, bool display) {
-    auto args = [&](QJsonArray c) {
-        c.prepend(plug);
-        return QJsonObject{{"args", c}, {"type", "double3"}};
+    const auto name = plug.toUtf8();
+    setProperty("attributeColorPreview", true);
+    preview_ = [&] {
+        const auto rgb = QJsonDocument(over(held, display)).toJson(QJsonDocument::Compact);
+        aztek_edit_color(name.constData(), rgb.constData(), 0);
     };
-    QJsonArray last = held;
-    auto preview = [&](const QJsonArray& c) {
-        if (last == c) return;
-        // Keep undo in its previous state between events, including while other panels refresh.
-        const bool undo = ask("undoInfo", {{"query", true}, {"state", true}}).toBool(true);
-        if (undo) exec_quiet("undoInfo", {{"stateWithoutFlush", false}});
-        exec_quiet("setAttr", args(c));
-        if (undo) exec_quiet("undoInfo", {{"stateWithoutFlush", true}});
-        last = c;
-    };
-    preview_ = [&] { preview(over(held, display)); };
     const bool accepted = exec() == QDialog::Accepted;
     preview_ = {};
-    // Restore the exact starting value before recording the final edit.
-    preview(held);
-    if (accepted) {
-        const auto final = over(held, display);
-        if (final != held) az::exec("setAttr", args(final));
-    }
+    const auto final = over(held, display);
+    const auto rgb = QJsonDocument(final).toJson(QJsonDocument::Compact);
+    aztek_edit_color(name.constData(), accepted && final != held ? rgb.constData() : nullptr, 1);
+    setProperty("attributeColorPreview", false);
     return accepted;
 }
 

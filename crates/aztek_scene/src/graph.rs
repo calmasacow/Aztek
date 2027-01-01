@@ -941,6 +941,8 @@ pub struct Graph {
     selection_serial: u64,
     /// Driven plugs keeping a user-set value.
     held: BTreeSet<PlugRef>,
+    /// The modal colour picker owns one temporary value and only the holds it added.
+    color_preview: Option<(PlugRef, PlugValue, Vec<PlugRef>)>,
     driven_set: Option<DrivenSetHook>,
     driven_vec_set: Option<DrivenVecSetHook>,
     delete_hook: Option<DeleteHook>,
@@ -1078,6 +1080,7 @@ impl Graph {
             selection: Vec::new(),
             selection_serial: 0,
             held: BTreeSet::new(),
+            color_preview: None,
             driven_set: None,
             driven_vec_set: None,
             delete_hook: None,
@@ -1315,6 +1318,7 @@ impl Graph {
         self.selection.clear();
         self.selection_serial += 1;
         self.held.clear();
+        self.color_preview = None;
         self.display_turns.clear();
         self.turned.clear();
         self.texture_search.clear();
@@ -3188,6 +3192,49 @@ impl Graph {
         }
         self.evaluate();
         self.playback = taken.playback;
+    }
+
+    /// Show a colour without running the driven edit hooks, recording undo or marking the node modified.
+    /// The picker restores the original before committing a normal setAttr.
+    pub fn preview_color(&mut self, name: &str, color: Option<DVec3>) {
+        let Some(rgb) = color else {
+            if let Some((p, old, added)) = self.color_preview.take() {
+                for dst in added {
+                    self.held.remove(&dst);
+                }
+                if self.plug(name).ok() == Some(p) {
+                    self.put_quietly(&p, &old);
+                }
+            }
+            return;
+        };
+        let Ok(p) = self.plug(name) else { return };
+        let a = self.attr(&p);
+        if p.component >= 0 || a.ty != PlugType::Vec3 || !a.has(flags::INPUT) || self.is_locked(&p) {
+            return;
+        }
+        if a.is_array() && (p.element < 0 || self.nodes[&p.node].element(p.attr as usize, p.element).is_none()) {
+            return;
+        }
+        let mut value = PlugValue::Vec3(rgb);
+        a.clamp(&mut value);
+        // Keep the original and its holds across the whole drag.
+        if let Some((active, _, _)) = &self.color_preview {
+            if *active == p {
+                self.put_quietly(&p, &value);
+            }
+            return;
+        }
+        let Ok(old) = self.value(&p) else { return };
+        let mut added = Vec::new();
+        for component in -1..3 {
+            let dst = PlugRef { component, ..p };
+            if self.inputs.contains_key(&dst) && self.held.insert(dst) {
+                added.push(dst);
+            }
+        }
+        self.color_preview = Some((p, old, added));
+        self.put_quietly(&p, &value);
     }
 
     /// A plug's stored value, with what it drives left to compute. Held values stay held.
