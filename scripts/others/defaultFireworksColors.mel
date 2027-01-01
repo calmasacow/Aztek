@@ -1,13 +1,9 @@
-// defaultFireworksColors: the starting colours of the fireworks sparks.
+// defaultFireworksColors: the starting colours of the fireworks sparks: round the colour wheel, from red back to red.
 global proc vector[] defaultFireworksColors(int $numColors)
 {
-    optionVar -intValue "defaultFireworksColors_built" 1;
-    vector $colors[] = {<<1.0,0.4,0.1>>, <<1.0,0.9,0.4>>, <<0.4,0.7,1.0>>};
-    if ($numColors > 0 && $numColors < 3) {
-        vector $short[] = {};
-        int $i = 0;
-        while ($i < $numColors) { $short[$i] = $colors[$i]; $i += 1; }
-        return $short;
-    }
+    vector $colors[] = {};
+    int $i;
+    for ($i = 0; $i < $numColors; $i++)
+        $colors[$i] = hsv_to_rgb(<<(float)$i / max(1, $numColors - 1), 1, 1>>);
     return $colors;
 }

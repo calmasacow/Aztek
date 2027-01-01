@@ -127,8 +127,8 @@ global proc setFireworksControls(string $parent, int $setFactorySettings)
     dynSetClipEffectsOptionVars("fireworks", $setFactorySettings);
     dcecText($parent, "Name", "dynClipFireworksName", "clipFireworksName");
     dcecInt($parent, "Rockets", "dynClipFireworksRockets", "clipFireworksRockets", 1, 200);
-    dcecInt($parent, "Trail Colours", "dynClipFireworksTrailColors", "clipFireworksTrail", 1, 16);
-    dcecInt($parent, "Spark Colours", "dynClipFireworksSparkColors", "clipFireworksSpark", 1, 16);
+    dcecInt($parent, "Trail Colours", "dynClipFireworksTrailColors", "clipFireworksTrail", 1, 64);
+    dcecInt($parent, "Spark Colours", "dynClipFireworksSparkColors", "clipFireworksSpark", 1, 64);
     dcecFloat($parent, "Launch Rate", "dynClipFireworksLaunchRate", "clipFireworksRate", 0.1, 60.0);
     dcecFloat($parent, "First Launch", "dynClipFireworksFirstLaunchFrame", "clipFireworksFirst", 0.0, 1000.0);
 }

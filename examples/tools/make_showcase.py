@@ -1201,5 +1201,39 @@ def _():
     look((14, 7, 14), (0, 3.5, 6))
 
 
+@scene("effects", "fireworks")
+def _():
+    # Effects > Fireworks over a town by the water. The materials give out light, and a lens effects imager on Harold
+    # makes them glow. The settings are on fireworks1; the rockets on fireworks1Effect.
+    fw = mc.aztekFireworks(n="fireworks1", rockets=16, seed=11, launchPosition=(0, 0, 0), burstCenter=(0, 34, 0), burstExtent=(52, 14, 20),
+                           launchRate=2.2, minFlightTime=22, maxFlightTime=34, maxBurstSpeed=26, minSparksCount=160, maxSparksCount=280,
+                           sparksColorSpread=2, trailEmitRate=80, sparksIncandescence=4, trailIncandescence=2)[0]
+    mc.setAttr(fw + ".sparksMaxTailSize", 2.4)
+    water = mc.polyPlane(n="water", w=400, h=400, sx=1, sy=1)[0]
+    mat("waterMat", (0.01, 0.015, 0.03), water, "standardSurface", specularRoughness=0.12)
+    random.seed(5)
+    town, x = [], -60.0
+    while x < 60:
+        w, h = random.uniform(4, 8), random.uniform(3, 13)
+        house = mc.polyCube(n="house1", w=w, h=h, d=6)[0]
+        mc.move(x + w / 2, h / 2, -26 + random.uniform(-3, 3), house)
+        town.append(house)
+        x += w + random.uniform(0.3, 2)
+    mc.group(town, n="town")
+    mat("houseMat", (0.08, 0.08, 0.1), town, "standardSurface", specularRoughness=0.5)
+    mc.polyPlane(n="night", w=700, h=400, sx=1, sy=1, ax=(0, 0, 1))
+    mc.move(0, 100, -120, "night")
+    mat("nightMat", (0.004, 0.006, 0.02), ["night"], "standardSurface", specular=0, specularColor=(0, 0, 0), specularRoughness=1)
+    moon = mc.directionalLight(n="moon", i=0.6, rgb=(0.5, 0.6, 1))
+    mc.rotate(-40, 35, 0, "moon")
+    lens = mc.createNode("aiImagerLensEffects", n="glow")
+    for a, v in (("bloomThreshold", 1), ("bloomRadius", 6), ("bloomStrength", 0.35), ("vignetting", 0.3)):
+        mc.setAttr(lens + "." + a, v)
+    mc.connectAttr(lens + ".message", "defaultHaroldRenderOptions.imagers[0]")
+    mc.setAttr("defaultRenderGlobals.currentRenderer", "harold", type="string")
+    mc.playbackOptions(min=1, max=240)
+    look((0, 9, 78), (0, 30, 0), 22)
+
+
 open(os.path.join(ROOT, "tools", "make_showcase.log"), "w").write("\n".join(LOG) + "\n")
 os._exit(0)

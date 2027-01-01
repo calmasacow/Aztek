@@ -57,6 +57,7 @@ pub mod freeze;
 pub mod draw_style;
 pub mod duplicate;
 pub mod dynamics;
+pub mod fireworks;
 pub mod dyn_cmds;
 pub mod dyn_particles;
 pub mod dyn_solve;

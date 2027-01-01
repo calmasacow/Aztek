@@ -312,6 +312,9 @@ void MainWindow::build_runtime() {
     r("RenderSequence", "Rendering", "Render a sequence of frames", [this] { render_sequence_dialog(this); });
     r("RenderSequenceOptions", "Rendering", "Render a sequence of frames", [this] { render_sequence_dialog(this); });
     r("TextureViewWindow", "Windows", "UV Editor", [this] { show_uv_editor(); });
+    // Effects > Fireworks, with what its option box was left at.
+    r("Fireworks", "Effects", "Make fireworks", [] { exec("aztekFireworks", OptionsDialog::saved("aztekFireworks")); });
+    r("FireworksOptions", "Effects", "The settings fireworks are made with", [] { OptionsDialog::open("aztekFireworks", "Fireworks"); });
     r("UVSetEditor", "Windows", "UV Set Editor", [this] { show_named_window("uvSetEditor"); });
     r("DeletePolyElements", "Polygons", "Delete Edge/Vertex", [] { delete_edge_vertex(); });
     // As the reference's menu items: the emitter, particles for it to emit into, and the two connected (#96). The

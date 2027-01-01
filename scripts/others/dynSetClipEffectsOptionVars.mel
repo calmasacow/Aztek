@@ -100,20 +100,20 @@ global proc setFireOptionVars(int $setFactorySettings)
 global proc setFireworksOptionVars(int $setFactorySettings)
 {
     dcevString("dynClipFireworksName", "fireworks1", $setFactorySettings);
-    dcevInt("dynClipFireworksTrailColors", 3, $setFactorySettings);
-    dcevInt("dynClipFireworksSparkColors", 5, $setFactorySettings);
-    dcevString("dynClipFireworksTrailColorProc", "", $setFactorySettings);
-    dcevString("dynClipFireworksSparkColorProc", "", $setFactorySettings);
-    dcevInt("dynClipFireworksRockets", 5, $setFactorySettings);
+    dcevInt("dynClipFireworksTrailColors", 5, $setFactorySettings);
+    dcevInt("dynClipFireworksSparkColors", 32, $setFactorySettings);
+    dcevString("dynClipFireworksTrailColorProc", "defaultRocketTrailColors", $setFactorySettings);
+    dcevString("dynClipFireworksSparkColorProc", "defaultFireworksColors", $setFactorySettings);
+    dcevInt("dynClipFireworksRockets", 10, $setFactorySettings);
     dcevFloat("dynClipFireworksLaunchX", 0.0, $setFactorySettings);
-    dcevFloat("dynClipFireworksLaunchY", 10.0, $setFactorySettings);
+    dcevFloat("dynClipFireworksLaunchY", 0.0, $setFactorySettings);
     dcevFloat("dynClipFireworksLaunchZ", 0.0, $setFactorySettings);
     dcevFloat("dynClipFireworksBurstCenterX", 0.0, $setFactorySettings);
-    dcevFloat("dynClipFireworksBurstCenterY", 10.0, $setFactorySettings);
+    dcevFloat("dynClipFireworksBurstCenterY", 15.0, $setFactorySettings);
     dcevFloat("dynClipFireworksBurstCenterZ", 0.0, $setFactorySettings);
-    dcevFloat("dynClipFireworksBurstExtentX", 5.0, $setFactorySettings);
+    dcevFloat("dynClipFireworksBurstExtentX", 10.0, $setFactorySettings);
     dcevFloat("dynClipFireworksBurstExtentY", 5.0, $setFactorySettings);
-    dcevFloat("dynClipFireworksBurstExtentZ", 5.0, $setFactorySettings);
+    dcevFloat("dynClipFireworksBurstExtentZ", 10.0, $setFactorySettings);
     dcevFloat("dynClipFireworksFirstLaunchFrame", 1.0, $setFactorySettings);
     dcevFloat("dynClipFireworksLaunchRate", 3.0, $setFactorySettings);
     dcevFloat("dynClipFireworksMinFlightTime", 20.0, $setFactorySettings);

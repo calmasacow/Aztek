@@ -181,7 +181,7 @@ Only rows still `missing` on the issue branch are listed.
 - `others/cutAttachCurvesToolScript.mel` (cutAttachCurvesProperties): **missing dependency** — the cut/attach curve contexts are missing
 - `others/cutCurveToolScript.mel` (cutCurveProperties): **missing dependency** — the cut curve context and its options are missing
 - `others/extendCosCurveToolScript.mel` (extendCosCurveProperties): **missing dependency** — the extend curve context is missing
-- `others/fireworks.mel` (fireworks): **missing dependency** — the fireworks dynamic nodes and their attributes are missing
+- `others/fireworks.mel` (fireworks): done 31/12/2026, on `aztekFireworks` and the `fireworks` node
 - `others/fixRenderLayerOutAdjustmentErrors.mel` (cleanDuplicateAdjustments): **missing dependency** — render layer adjustment nodes are missing
 - `others/fltLightPointColorEditor.mel` (fltColorJobCleanup): **missing dependency** — the OpenFlight light point colour editor commands are missing
 - `others/fltLightPointNormalEditor.mel` (fltLPChangeNormal): **missing dependency** — the OpenFlight light point normal editor commands are missing

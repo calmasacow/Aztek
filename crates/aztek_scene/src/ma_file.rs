@@ -17,6 +17,7 @@
 
 mod deformers;
 mod dynamics;
+mod fireworks;
 mod unknown;
 mod lights;
 mod shading;
@@ -430,6 +431,8 @@ struct Doc {
     nodes: Vec<MaNode>,
     by_name: HashMap<String, Vec<usize>>,
     conns: Vec<Conn>,
+    /// The reference's fireworks, taken out of the nodes to be made as Aztek's.
+    fireworks: Vec<fireworks::Found>,
     /// Made when the build starts (make_index), once the document no longer changes.
     index: std::sync::OnceLock<DocIndex>,
     /// Centimetres per file unit, degrees per file unit.
@@ -550,7 +553,7 @@ impl Doc {
 
     fn parse(text: &str) -> Doc {
         FILE_UNITS.with(|u| u.set((1.0, std::f64::consts::PI / 180.0)));
-        let mut d = Doc { light_set: Vec::new(), relationships: Vec::new(), nodes: Vec::new(), by_name: HashMap::new(), conns: Vec::new(), index: std::sync::OnceLock::new(), lin: 1.0, ang: std::f64::consts::PI / 180.0, fps: None, drop_frame: false, warnings: Vec::new(), refs: Vec::new(), ref_load: Vec::new(), instances: Vec::new(), instance_conns: Vec::new(), ref_conns: Vec::new(), up_z: false, requires: Vec::new(), plugin_versions: HashMap::new(), plugin_data_types: HashMap::new(), file_info: Vec::new(), characters: Vec::new(), libraries: Vec::new() };
+        let mut d = Doc { light_set: Vec::new(), relationships: Vec::new(), nodes: Vec::new(), by_name: HashMap::new(), conns: Vec::new(), fireworks: Vec::new(), index: std::sync::OnceLock::new(), lin: 1.0, ang: std::f64::consts::PI / 180.0, fps: None, drop_frame: false, warnings: Vec::new(), refs: Vec::new(), ref_load: Vec::new(), instances: Vec::new(), instance_conns: Vec::new(), ref_conns: Vec::new(), up_z: false, requires: Vec::new(), plugin_versions: HashMap::new(), plugin_data_types: HashMap::new(), file_info: Vec::new(), characters: Vec::new(), libraries: Vec::new() };
         let mut lex = Lexer::new(text);
         let mut st = Vec::new();
         let mut current: Option<usize> = None;
@@ -1549,7 +1552,7 @@ const DRAW_CHANNELS: &[&str] = &[
 ];
 
 /// Rigging and animation nodes that are all attributes and connections.
-const PLAIN_NODES: &[&str] = &[crate::skin_layers::DATA_TYPE, "geomBind", "timeSliderBookmark", "audio", "xgmSplineBase", "xgmModifierScale", "xgmModifierSculpt", "xgmModifierClump", "xgmModifierNoise", "xgmModifierCut", "xgmModifierCollide", "xgmModifierDisplace", "xgmModifierGuide", "xgmModifierLinearWire", "xgmCurveToSpline", "xgmModifierSplineCache", "AlembicNode", "collider", "rigidBody", "dynamicConstraint", "heldNode", "unknown", "network", "blendWeighted", "makeThreePointCircularArc", "makeTwoPointCircularArc", "makeNurbCircle", "makeNurbPlane", "makeNurbSphere", "makeNurbCylinder", "makeNurbCone", "makeNurbTorus", "makeNurbCube", "surfaceInfo", "nurbsTessellate", "curveFromSurfaceIso", "pointOnSurfaceInfo", "closestPointOnSurface", "makeNurbsSquare", "motionPath", "ramp", "extrude", "reverseSurface", "transformGeometry", "pointOnCurveInfo", "curveInfo", "nearestPointOnCurve", "container", "controller", "timeWarp", "hierarchyTreeNode", "curveFromMeshEdge", "characterMap", "keyingGroup", "filter", "filterEuler", "filterResample", "filterSimplify", "filterClosestSample", "characterOffset"];
+const PLAIN_NODES: &[&str] = &[crate::fireworks::TYPE, crate::skin_layers::DATA_TYPE, "geomBind", "timeSliderBookmark", "audio", "xgmSplineBase", "xgmModifierScale", "xgmModifierSculpt", "xgmModifierClump", "xgmModifierNoise", "xgmModifierCut", "xgmModifierCollide", "xgmModifierDisplace", "xgmModifierGuide", "xgmModifierLinearWire", "xgmCurveToSpline", "xgmModifierSplineCache", "AlembicNode", "collider", "rigidBody", "dynamicConstraint", "heldNode", "unknown", "network", "blendWeighted", "makeThreePointCircularArc", "makeTwoPointCircularArc", "makeNurbCircle", "makeNurbPlane", "makeNurbSphere", "makeNurbCylinder", "makeNurbCone", "makeNurbTorus", "makeNurbCube", "surfaceInfo", "nurbsTessellate", "curveFromSurfaceIso", "pointOnSurfaceInfo", "closestPointOnSurface", "makeNurbsSquare", "motionPath", "ramp", "extrude", "reverseSurface", "transformGeometry", "pointOnCurveInfo", "curveInfo", "nearestPointOnCurve", "container", "controller", "timeWarp", "hierarchyTreeNode", "curveFromMeshEdge", "characterMap", "keyingGroup", "filter", "filterEuler", "filterResample", "filterSimplify", "filterClosestSample", "characterOffset"];
 /// The same under a transform.
 const PLAIN_SHAPES: &[&str] = &["hairSystem", "imagePlane", "poseInterpolator", "xgmSplineDescription", "solver", "particles", "field", "emitter", "follicle", "distanceDimShape", "paramDimension", "annotationShape", "dropoffLocator", "lattice", "baseLattice", "softModHandle", "mayaUsdProxyShape", "AL_usdmaya_ProxyShape", "ProxyUsdGeomCamera"];
 
@@ -2748,6 +2751,11 @@ impl Build<'_> {
         let Some(shape) = self.id(i) else { return };
         let doc = self.doc;
         let n = &doc.nodes[i];
+        // Fireworks make it: joined to them once their node is there (make_fireworks).
+        if doc.input(i, &["i", "inMesh"]).is_some_and(|c| doc.nodes[c.src].ty == crate::fireworks::TYPE) {
+            self.used[i] = true;
+            return;
+        }
         // History the file keeps is made as history, every step of it (#209).
         if let Some(o) = history_io::walk_ordered(doc, i, &self.meshes) {
             self.build_ordered(i, shape, o);
@@ -4269,6 +4277,7 @@ fn build(s: &mut Session, doc: &Doc, import: bool) -> Vec<String> {
     }
     crate::hik::after_load(&mut b.s.graph);
     crate::scripted::link_geom_matrices(&mut b.s.graph);
+    b.make_fireworks();
     b.replay_post_edits();
     // Keys on a joint an IK handle drives: on the joint in the file, on the solver's FK rotate here.
     for c in &doc.conns {
@@ -4389,6 +4398,7 @@ pub fn read_text(s: &mut Session, text: &str, import: bool) -> Vec<String> {
     if !import {
         s.extras.file_info = doc.file_info.clone();
     }
+    doc.fireworks = fireworks::take(&mut doc);
     let dyn_warnings = dynamics::translate(&mut doc);
     doc.warnings.extend(dyn_warnings);
     let (characters, libraries) = characters::take(&mut doc);
@@ -5306,8 +5316,16 @@ impl Writer<'_> {
                 self.write_chain(&chain, &path, &orig, &stored);
             }
             None => {
+                // Fireworks: the effect's node makes the mesh. It is written as it is now as well, for a program that
+                // has no such node.
+                let into = PlugRef::new(shape, MeshNode::IN_MESH as i32);
+                let effect = self.s.graph.source(&into).filter(|p| self.s.graph.node(p.node).is_some_and(|n| n.ty().name == crate::fireworks::TYPE));
+                if let Some(from) = &effect {
+                    let from = self.s.graph.plug_name(from);
+                    self.conn(&from, &format!("{path}.i"));
+                }
                 // A mesh with history is written as its history, the shape holding no geometry of its own (#209).
-                match self.history_chain(PlugRef::new(shape, MeshNode::IN_MESH as i32)) {
+                match if effect.is_some() { Ok(None) } else { self.history_chain(into) } {
                     Ok(Some(h)) => {
                         self.node_tag_lines(shape);
                         self.write_history(&h, &path, parent, &format!("{path}.i"));

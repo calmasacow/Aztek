@@ -190,14 +190,18 @@ global proc createFireLayout(string $parent)
 global proc createFireworksLayout(string $parent)
 {
     dynClipLayoutText($parent, "Name", "dynClipFireworksName", "fireworks1");
-    dynClipLayoutInt($parent, "Trail Colors", "dynClipFireworksTrailColors", 3);
-    dynClipLayoutInt($parent, "Spark Colors", "dynClipFireworksSparkColors", 5);
-    dynClipLayoutText($parent, "Trail Color Proc", "dynClipFireworksTrailColorProc", "");
-    dynClipLayoutText($parent, "Spark Color Proc", "dynClipFireworksSparkColorProc", "");
-    dynClipLayoutInt($parent, "Rockets", "dynClipFireworksRockets", 5);
+    dynClipLayoutInt($parent, "Trail Colors", "dynClipFireworksTrailColors", 5);
+    dynClipLayoutInt($parent, "Spark Colors", "dynClipFireworksSparkColors", 32);
+    dynClipLayoutText($parent, "Trail Color Proc", "dynClipFireworksTrailColorProc", "defaultRocketTrailColors");
+    dynClipLayoutText($parent, "Spark Color Proc", "dynClipFireworksSparkColorProc", "defaultFireworksColors");
+    dynClipLayoutInt($parent, "Rockets", "dynClipFireworksRockets", 10);
     dynClipLayoutVector($parent, "Launch", "dynClipFireworksLaunchX", "dynClipFireworksLaunchY", "dynClipFireworksLaunchZ", 0.0);
+    if (!`optionVar -exists dynClipFireworksBurstCenterY`)
+        optionVar -floatValue dynClipFireworksBurstCenterY 15.0;
+    if (!`optionVar -exists dynClipFireworksBurstExtentY`)
+        optionVar -floatValue dynClipFireworksBurstExtentY 5.0;
     dynClipLayoutVector($parent, "Burst Center", "dynClipFireworksBurstCenterX", "dynClipFireworksBurstCenterY", "dynClipFireworksBurstCenterZ", 0.0);
-    dynClipLayoutVector($parent, "Burst Extent", "dynClipFireworksBurstExtentX", "dynClipFireworksBurstExtentY", "dynClipFireworksBurstExtentZ", 5.0);
+    dynClipLayoutVector($parent, "Burst Extent", "dynClipFireworksBurstExtentX", "dynClipFireworksBurstExtentY", "dynClipFireworksBurstExtentZ", 10.0);
     dynClipLayoutFloat($parent, "First Launch Frame", "dynClipFireworksFirstLaunchFrame", 1.0);
     dynClipLayoutFloat($parent, "Launch Rate", "dynClipFireworksLaunchRate", 3.0);
     dynClipLayoutFloat($parent, "Min Flight Time", "dynClipFireworksMinFlightTime", 20.0);

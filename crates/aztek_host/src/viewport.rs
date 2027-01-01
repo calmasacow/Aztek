@@ -4821,7 +4821,7 @@ impl Viewport {
 
 fn r_supports(gpu: &Gpu) -> bool {
     let limits = unsafe { gpu.shared.instance.get_physical_device_properties(gpu.shared.phys).limits };
-    limits.max_push_constants_size as usize >= std::mem::size_of::<MatPush>()
+    crate::render::draws_materials(&limits)
 }
 
 fn drop_mesh(gpu: &mut Gpu, m: GpuMesh) {

@@ -257,6 +257,13 @@ and `-delete` act on it. The format is Aztek's own, not the reference's `.mcx`:
 
 A later record for the same frame replaces an earlier one, so appending never rewrites the file.
 
+## Fireworks (31/12/2026)
+
+`fireworks.rs` in `aztek_scene` is not part of the solve. Each spark leaves its rocket's burst with a speed, and gravity
+and drag have an exact answer at any time, so the `fireworks` node works out the frame asked for and nothing before it.
+`aztekFireworks` makes the node, the group with the settings, the meshes and their materials. `ma_file/fireworks.rs`
+reads the reference's particle fireworks into the same thing.
+
 ## Room to grow
 
 Particles carry a phase (cloth, particle, rigid, fluid); `Extension` lets later systems such as liquids, smoke and fire

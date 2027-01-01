@@ -476,7 +476,7 @@ impl View {
         let realtime = (self.renderer == RendererKind::Realtime || (self.renderer == RendererKind::Harold && !harold_all)) && self.r.realtime();
         if self.renderer == RendererKind::Realtime && !self.r.realtime() && !self.rt_warned {
             self.rt_warned = true;
-            core.push("// Warning: the Default renderer needs a graphics device with 256 bytes of push constants: drawing with Legacy //".to_string(), crate::core::LineKind::Warning);
+            core.push("// Warning: the Default renderer needs more room for a draw's constants than this graphics device has: drawing with Legacy //".to_string(), crate::core::LineKind::Warning);
         }
         self.vp.prepare_lights(&self.gpu, &self.r, &mut core.s, &items, realtime);
         if self.gpu.is_gl() {

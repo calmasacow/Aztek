@@ -3,7 +3,7 @@
 Generated from the command registry by `cargo run -p aztek_host --example gen_commands`; do not edit by hand.
 Commands take the reference's flags, long or short, in MEL and in Python (`aztek.cmds` or `maya.cmds`).
 
-1590 commands.
+1592 commands.
 
 ## AL_usdmaya_LayerCreateLayer
 
@@ -3752,6 +3752,46 @@ The environment variables Aztek knows of: -q lists each with whether it is read 
 | `icon` | `i` | The file of this icon, or an empty string. |
 | `shelfFiles` | `sf` | The shelf_*.mel files on the shelf path. |
 
+## aztekFireworks
+
+Makes fireworks: rockets launched one after another, their trails and their bursts, and the materials they are in. Effects > Fireworks and the fireworks procedure go through it. Returns [group, node]: the settings are on the group, the rockets on the node.
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `name` | `n` | The group's name: fireworks1. |
+| `rockets` | `nr` | How many rockets: 10. |
+| `sparkColors` | `nsc` | How many colours the bursts use, round the colour wheel: 32. |
+| `trailColors` | `ntc` | How many materials the trails use, pale yellow: 5. |
+| `sparkColor` | `sc` | A colour the bursts use in place of those. Given again for each. |
+| `trailColor` | `tc` | A colour the trails use in place of those. Given again for each. |
+| `launchPosition` | `lp` | Where rockets are launched: 0 0 0. |
+| `burstCenter` | `bc` | The middle of the box the bursts are in: 0 15 0. |
+| `burstExtent` | `be` | That box's size: 10 5 10. |
+| `firstLaunchFrame` | `flf` | The frame the first rocket is launched on: 1. |
+| `launchRate` | `lr` | Rockets launched a second: 3. |
+| `minFlightTime` | `mnf` | The fewest frames a rocket flies: 20. |
+| `maxFlightTime` | `mxf` | The most frames a rocket flies: 40. |
+| `seed` | `sd` | Another number, other fireworks: 1. |
+| `maxBurstSpeed` | `mbs` | How fast the fastest sparks leave a burst. |
+| `minSparksCount` | `msc` | The fewest sparks a burst has. |
+| `maxSparksCount` | `xsc` | The most sparks a burst has. |
+| `sparksColorSpread` | `scs` | How many colours either side of its own a burst also uses. |
+| `rocketGravity` | `rg` | Gravity on the rockets: more bends their flight more. They reach their bursts all the same. |
+| `showAllBurstPositions` | `sbp` | Mark where every rocket bursts. |
+| `showAllLaunchPositions` | `slp` | Mark where every rocket is launched. |
+| `trailEmitRate` | `ter` | Sparks a second in a rocket's trail. |
+| `trailEmitSpeed` | `tes` | How fast sparks leave the trail. |
+| `trailEmitSpread` | `tsp` | How wide sparks leave the trail: 0 straight, 1 any way. |
+| `trailMinTailSize` | `tmn` | The shortest a trail's sparks are. |
+| `trailMaxTailSize` | `tmx` | The longest a trail's sparks are. |
+| `sparksMinTailSize` | `smn` | The shortest a burst's sparks are. |
+| `sparksMaxTailSize` | `smx` | The longest a burst's sparks are. |
+| `displayGeometry` | `dg` | On: sparks are cones. Off: thin streaks. |
+| `trailGlow` | `tg` | Added to how bright the trails are. |
+| `trailIncandescence` | `ti` | How bright the trails are of themselves. Above 1 they light a render. |
+| `sparksGlow` | `sg` | Added to how bright the sparks are. |
+| `sparksIncandescence` | `si` | How bright the sparks are of themselves. Above 1 they light a render. |
+
 ## aztekHikBodyPartSelectionMask
 
 The body parts selected in a control set.
@@ -3884,6 +3924,10 @@ Arguments: meshes (the selection when none)
 | `voxelResolution` | `vr` | With a voxel bind: 64, 128, 256, 512 or 1024 (256). |
 | `unbind` | `ub` | Takes the skin off. |
 | `query` | `q` | What each character has, for the window. |
+
+## aztekSavedPlaybackRange
+
+The playback range saved with the scene: min, max, animation start and end; empty when the scene has none.
 
 ## aztekSoundPeaks
 
@@ -5150,35 +5194,43 @@ Arguments: name
 | `label2` | `l2` |  |
 | `label3` | `l3` |  |
 | `label4` | `l4` |  |
+| `label5` | `l5` |  |
 | `labelArray2` | `la2` |  |
 | `labelArray3` | `la3` |  |
 | `labelArray4` | `la4` |  |
+| `labelArray5` | `la5` |  |
 | `value1` | `v1` |  |
 | `value2` | `v2` |  |
 | `value3` | `v3` |  |
 | `value4` | `v4` |  |
+| `value5` | `v5` |  |
 | `valueArray2` | `va2` |  |
 | `valueArray3` | `va3` |  |
 | `valueArray4` | `va4` |  |
+| `valueArray5` | `va5` |  |
 | `changeCommand` | `cc` |  |
 | `changeCommand1` | `cc1` |  |
 | `changeCommand2` | `cc2` |  |
 | `changeCommand3` | `cc3` |  |
 | `changeCommand4` | `cc4` |  |
+| `changeCommand5` | `cc5` |  |
 | `onCommand` | `onc` |  |
 | `onCommand1` | `on1` |  |
 | `onCommand2` | `on2` |  |
 | `onCommand3` | `on3` |  |
 | `onCommand4` | `on4` |  |
+| `onCommand5` | `on5` |  |
 | `offCommand` | `ofc` |  |
 | `offCommand1` | `of1` |  |
 | `offCommand2` | `of2` |  |
 | `offCommand3` | `of3` |  |
 | `offCommand4` | `of4` |  |
+| `offCommand5` | `of5` |  |
 | `enable1` | `en1` |  |
 | `enable2` | `en2` |  |
 | `enable3` | `en3` |  |
 | `enable4` | `en4` |  |
+| `enable5` | `en5` |  |
 | `editable` | `ed` |  |
 | `vertical` | `vr` |  |
 | `columnWidth1` | `cw1` |  |
@@ -11594,19 +11646,24 @@ This machine's hardware: -cpuType, -megaHertz, -numProcessors, -graphicsType, -b
 
 ## haroldBake
 
-Bakes beauty, AOVs and material attributes over object UVs into image files and a manifest. Beauty is always included. Returns the files, manifests and warnings.
+Bakes beauty, AOVs and material attributes over object UVs into image files and a manifest. Beauty is optional and on by default. Returns the files, manifests and warnings.
 
 | Flag | Short | Description |
 | --- | --- | --- |
-| `objects` | `obj` | Objects to bake, each name or name:uvSet; the selection when empty. |
+| `objects` | `obj` | Objects to bake: name, name:target or name:source>target; name:src>tgt+child1+child2 makes a consolidated compartment. |
+| `beauty` | `bt` | Include the beauty pass; true by default. |
+| `consolidated` | `cs` | Bake compartments into one image per pass for head and children; off by default. |
 | `aovs` | `aovs` | AOV names: N, Z, diffuse_direct, RGBA_key and the rest of the renderer's list. |
 | `attributes` | `attr` | OpenPBR, standard surface or translated attribute names. |
 | `width` | `w` | Image width; 512 without it. |
 | `height` | `h` | Image height; 512 without it. |
-| `samples` | `s` | Path samples per texel; 16 without it. |
-| `aa` | `aa` | Coverage samples: 1, or 4 for 2x2. |
+| `samples` | `s` | Total path samples per texel, shared across coverage subpixels; 16 without it. |
+| `aa` | `aa` | Coverage subpixels per texel: 1, or 4 for a 2x2 stratified grid. |
 | `padding` | `pad` | Texels of seam fill; 4 without it. |
-| `uvSet` | `uv` | Default UV set for rows without one; the object's current set without it. |
+| `uvSet` | `uv` | Default target UV set for rows without one; the object's current set without it. |
+| `sourceUv` | `suv` | Default source UV set for rows without a source; the target set without it. |
+| `passUvSource` | `pus` | Per-pass source UV overrides: pass=uvSet pairs. |
+| `passUvTarget` | `put` | Per-pass target UV overrides: pass=uvSet pairs. |
 | `folder` | `f` | Output folder; textures without it. |
 | `name` | `n` | File name prefix. |
 | `background` | `bg` | Background outside coverage: red green blue alpha. |

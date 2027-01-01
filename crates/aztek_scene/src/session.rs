@@ -224,6 +224,7 @@ impl Session {
         crate::shading_connection::register(&mut s.commands);
         crate::dyn_cmds::register(&mut s.commands);
         crate::dyn_particles::register(&mut s.commands);
+        crate::fireworks::register(&mut s.commands);
         crate::nurbs_tools::register(&mut s.commands);
         crate::blind_data::register(&mut s.commands);
         crate::dg_timer::register(&mut s.commands);

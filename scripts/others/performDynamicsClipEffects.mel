@@ -168,20 +168,20 @@ global proc string setFireCmdString()
 global proc string setFireworksCmdString()
 {
     string $name = dynClipString("dynClipFireworksName", "fireworks1");
-    int $trailColors = dynClipInt("dynClipFireworksTrailColors", 3);
-    int $sparkColors = dynClipInt("dynClipFireworksSparkColors", 5);
-    string $trailProc = dynClipString("dynClipFireworksTrailColorProc", "");
-    string $sparkProc = dynClipString("dynClipFireworksSparkColorProc", "");
-    int $rockets = dynClipInt("dynClipFireworksRockets", 5);
+    int $trailColors = dynClipInt("dynClipFireworksTrailColors", 5);
+    int $sparkColors = dynClipInt("dynClipFireworksSparkColors", 32);
+    string $trailProc = dynClipString("dynClipFireworksTrailColorProc", "defaultRocketTrailColors");
+    string $sparkProc = dynClipString("dynClipFireworksSparkColorProc", "defaultFireworksColors");
+    int $rockets = dynClipInt("dynClipFireworksRockets", 10);
     float $lx = dynClipFloat("dynClipFireworksLaunchX", 0.0);
-    float $ly = dynClipFloat("dynClipFireworksLaunchY", 10.0);
+    float $ly = dynClipFloat("dynClipFireworksLaunchY", 0.0);
     float $lz = dynClipFloat("dynClipFireworksLaunchZ", 0.0);
     float $cx = dynClipFloat("dynClipFireworksBurstCenterX", 0.0);
-    float $cy = dynClipFloat("dynClipFireworksBurstCenterY", 10.0);
+    float $cy = dynClipFloat("dynClipFireworksBurstCenterY", 15.0);
     float $cz = dynClipFloat("dynClipFireworksBurstCenterZ", 0.0);
-    float $ex = dynClipFloat("dynClipFireworksBurstExtentX", 5.0);
+    float $ex = dynClipFloat("dynClipFireworksBurstExtentX", 10.0);
     float $ey = dynClipFloat("dynClipFireworksBurstExtentY", 5.0);
-    float $ez = dynClipFloat("dynClipFireworksBurstExtentZ", 5.0);
+    float $ez = dynClipFloat("dynClipFireworksBurstExtentZ", 10.0);
     float $first = dynClipFloat("dynClipFireworksFirstLaunchFrame", 1.0);
     float $rate = dynClipFloat("dynClipFireworksLaunchRate", 3.0);
     float $minFlight = dynClipFloat("dynClipFireworksMinFlightTime", 20.0);
@@ -376,6 +376,9 @@ global proc int selectionListOk(string $clipEffect)
 {
     if (!isValidClipEffect($clipEffect))
         return 0;
+    // Fireworks are made from nothing.
+    if (dynClipKey($clipEffect) == "fireworks")
+        return 1;
     string $selected[] = `ls -selection`;
     if (!size($selected)) {
         warning ("Select the objects for " + dynClipTitle(dynClipKey($clipEffect)) + " first.");

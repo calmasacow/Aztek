@@ -247,8 +247,41 @@ const FUNCTIONS: &[(&str, usize, usize)] = &[
     ("min", 2, 2), ("max", 2, 2), ("clamp", 3, 3), ("linstep", 3, 3), ("smoothstep", 3, 3), ("step", 2, 2),
     ("mag", 1, 1), ("unit", 1, 1), ("cross", 2, 2), ("dot", 2, 2), ("angle", 2, 2),
     ("noise", 1, 3), ("dnoise", 1, 1), ("rand", 1, 2), ("sphrand", 1, 1), ("gauss", 1, 2), ("seed", 1, 1),
+    ("rgb_to_hsv", 1, 1), ("hsv_to_rgb", 1, 1),
     ("print", 1, 1),
 ];
+
+/// A colour as hue, saturation and value, the hue from 0 to 1.
+pub fn rgb_hsv(c: [f64; 3]) -> [f64; 3] {
+    let (hi, lo) = (c[0].max(c[1]).max(c[2]), c[0].min(c[1]).min(c[2]));
+    let d = hi - lo;
+    if d <= 0.0 {
+        return [0.0, 0.0, hi];
+    }
+    let h = if hi == c[0] {
+        (c[1] - c[2]) / d
+    } else if hi == c[1] {
+        2.0 + (c[2] - c[0]) / d
+    } else {
+        4.0 + (c[0] - c[1]) / d
+    };
+    [(h / 6.0).rem_euclid(1.0), if hi > 0.0 { d / hi } else { 0.0 }, hi]
+}
+
+/// Hue, saturation and value as a colour.
+pub fn hsv_rgb([h, s, v]: [f64; 3]) -> [f64; 3] {
+    let h = h.rem_euclid(1.0) * 6.0;
+    let f = h.fract();
+    let (p, q, t) = (v * (1.0 - s), v * (1.0 - s * f), v * (1.0 - s * (1.0 - f)));
+    match h as i32 {
+        0 => [v, t, p],
+        1 => [q, v, p],
+        2 => [p, v, t],
+        3 => [p, q, v],
+        4 => [t, p, v],
+        _ => [v, p, q],
+    }
+}
 
 struct Parser<'a> {
     toks: Vec<(Tok, usize, usize)>,
@@ -896,6 +929,8 @@ impl Run<'_> {
             "dot" => a[0].v().dot(a[1].v()),
             "angle" => a[0].v().angle_between(a[1].v()),
             "unit" => return Val::V(a[0].v().normalize_or_zero()),
+            "rgb_to_hsv" => return Val::V(DVec3::from_array(rgb_hsv(a[0].v().to_array()))),
+            "hsv_to_rgb" => return Val::V(DVec3::from_array(hsv_rgb(a[0].v().to_array()))),
             "cross" => return Val::V(a[0].v().cross(a[1].v())),
             "noise" => match (a.len(), &a[0]) {
                 (1, Val::V(v)) => noise(*v),

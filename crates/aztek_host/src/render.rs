@@ -1054,12 +1054,16 @@ pub struct VkRenderer {
     pub layout: vk::PipelineLayout,
     pipelines: Vec<(Kind, vk::Pipeline)>,
     pub line_width: bool,
-    /// The device allows the material pipelines' push constants. Without them a material draws as a flat colour.
+    /// The device has room for the material pipelines' constants. Without it a material draws as a flat colour.
     pub materials: bool,
+    /// Where the constants go when they are more than the device's push constants.
+    constants: Option<Constants>,
+    material_room: Room,
+    rt_room: Room,
     material_layout: vk::PipelineLayout,
     /// A view's lights and highlights: set 2 of the material pipelines.
     pub light_layout: vk::DescriptorSetLayout,
-    /// The Realtime renderer's pipelines, and whether the device has room for their constants (256 bytes).
+    /// The Realtime renderer's pipelines, and whether the device has room for their constants.
     pub realtime: bool,
     rt_layout: vk::PipelineLayout,
     rt_pipelines: Vec<(Kind, vk::Pipeline)>,
@@ -1069,6 +1073,107 @@ pub struct VkRenderer {
     pub rt_shadow_layout: vk::DescriptorSetLayout,
     /// The far side of the transmissive bodies: back faces, their view normal and view distance.
     backface_pipeline: [vk::Pipeline; 2],
+}
+
+/// Room for the material pipelines' constants on a device that allows fewer push constants than they need: a uniform
+/// buffer each draw has its own part of, begun again with each frame.
+struct Constants {
+    set_layout: vk::DescriptorSetLayout,
+    /// The offset's step: no part is larger, and every device allows an offset of 256.
+    parts: std::cell::RefCell<Parts>,
+}
+
+#[derive(Default)]
+struct Parts {
+    frame: u64,
+    used: usize,
+    blocks: Vec<(Buffer, vk::DescriptorSet)>,
+}
+
+const PART: usize = 256;
+const PARTS_A_BLOCK: usize = 1024;
+
+impl Constants {
+    fn new(gpu: &Gpu) -> Constants {
+        let binding = [vk::DescriptorSetLayoutBinding::default()
+            .binding(0)
+            .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER_DYNAMIC)
+            .descriptor_count(1)
+            .stage_flags(vk::ShaderStageFlags::VERTEX | vk::ShaderStageFlags::FRAGMENT)];
+        let set_layout = unsafe { gpu.device.create_descriptor_set_layout(&vk::DescriptorSetLayoutCreateInfo::default().bindings(&binding), None).expect("constants layout") };
+        Constants { set_layout, parts: Default::default() }
+    }
+
+    fn block(&self, gpu: &Gpu) -> (Buffer, vk::DescriptorSet) {
+        let buffer = gpu.buffer_with(vk::BufferUsageFlags::UNIFORM_BUFFER, &vec![0u8; PART * PARTS_A_BLOCK]);
+        unsafe {
+            let sizes = [vk::DescriptorPoolSize::default().ty(vk::DescriptorType::UNIFORM_BUFFER_DYNAMIC).descriptor_count(1)];
+            let pool = gpu.device.create_descriptor_pool(&vk::DescriptorPoolCreateInfo::default().max_sets(1).pool_sizes(&sizes), None).expect("constants pool");
+            let set = gpu.device.allocate_descriptor_sets(&vk::DescriptorSetAllocateInfo::default().descriptor_pool(pool).set_layouts(&[self.set_layout])).expect("constants set")[0];
+            let info = [vk::DescriptorBufferInfo::default().buffer(buffer.buffer).range(PART as u64)];
+            gpu.device.update_descriptor_sets(&[vk::WriteDescriptorSet::default().dst_set(set).dst_binding(0).descriptor_type(vk::DescriptorType::UNIFORM_BUFFER_DYNAMIC).buffer_info(&info)], &[]);
+            (buffer, set)
+        }
+    }
+
+    /// Writes a draw's constants and binds them as set `at` of `layout`. The frame before is done with its own by the
+    /// time a frame begins, so the parts are used again.
+    fn push(&self, gpu: &Gpu, layout: vk::PipelineLayout, at: u32, bytes: &[u8]) {
+        debug_assert!(bytes.len() <= PART);
+        let mut p = self.parts.borrow_mut();
+        if p.frame != gpu.frame {
+            p.frame = gpu.frame;
+            p.used = 0;
+        }
+        let (block, part) = (p.used / PARTS_A_BLOCK, p.used % PARTS_A_BLOCK);
+        if block == p.blocks.len() {
+            let b = self.block(gpu);
+            p.blocks.push(b);
+        }
+        p.used += 1;
+        let (buffer, set) = &p.blocks[block];
+        let offset = part * PART;
+        if let Some(to) = buffer.alloc.as_ref().and_then(|a| a.mapped_ptr()) {
+            unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), (to.as_ptr() as *mut u8).add(offset), bytes.len()) };
+        }
+        unsafe { gpu.device.cmd_bind_descriptor_sets(gpu.cmd, vk::PipelineBindPoint::GRAPHICS, layout, at, &[*set], &[offset as u32]) };
+    }
+}
+
+/// The set the constants are in, where they are in a buffer: after the pipelines' own.
+const MATERIAL_CONSTANTS: u32 = 3;
+const REALTIME_CONSTANTS: u32 = 5;
+
+/// How a device takes `size` bytes of constants for each draw.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Room {
+    Push,
+    /// In a buffer, as set this many.
+    Buffer(u32),
+    None,
+}
+
+fn room(limits: &vk::PhysicalDeviceLimits, size: usize, set: u32) -> Room {
+    if limits.max_push_constants_size as usize >= size {
+        Room::Push
+    } else if limits.max_bound_descriptor_sets > set {
+        Room::Buffer(set)
+    } else {
+        Room::None
+    }
+}
+
+/// Whether a device can draw materials with their maps and lights.
+pub fn draws_materials(limits: &vk::PhysicalDeviceLimits) -> bool {
+    room(limits, std::mem::size_of::<MatPush>(), MATERIAL_CONSTANTS) != Room::None
+}
+
+/// A shader with its push constants read from a buffer in the set `room` says instead.
+fn constants_from(src: &str, room: Room) -> String {
+    match room {
+        Room::Buffer(set) => src.replace("layout(push_constant) uniform PC", &format!("layout(set = {set}, binding = 0, std140) uniform PC")),
+        _ => src.to_string(),
+    }
 }
 
 /// The view's pipelines: Vulkan's, or the OpenGL viewport's programs (#315). Field reads go to Vulkan's; the OpenGL
@@ -1305,7 +1410,10 @@ impl VkRenderer {
                 d.destroy_shader_module(m, None);
             }
             let limits = gpu.shared.instance.get_physical_device_properties(gpu.shared.phys).limits;
-            let materials = limits.max_push_constants_size as usize >= std::mem::size_of::<MatPush>();
+            let material_room = room(&limits, std::mem::size_of::<MatPush>(), MATERIAL_CONSTANTS);
+            let rt_room = room(&limits, std::mem::size_of::<RtPush>(), REALTIME_CONSTANTS);
+            let constants = [material_room, rt_room].iter().any(|r| matches!(r, Room::Buffer(_))).then(|| Constants::new(gpu));
+            let materials = material_room != Room::None;
             let mut material_layout = vk::PipelineLayout::null();
             let mut light_layout = vk::DescriptorSetLayout::null();
             if materials {
@@ -1315,13 +1423,18 @@ impl VkRenderer {
                     vk::DescriptorSetLayoutBinding::default().binding(1).descriptor_type(vk::DescriptorType::UNIFORM_BUFFER).descriptor_count(1).stage_flags(vk::ShaderStageFlags::FRAGMENT),
                 ];
                 light_layout = d.create_descriptor_set_layout(&vk::DescriptorSetLayoutCreateInfo::default().bindings(&bindings), None).unwrap();
-                let sets = [set, set, light_layout];
+                let mut sets = vec![set, set, light_layout];
                 let range = [vk::PushConstantRange::default()
                     .stage_flags(vk::ShaderStageFlags::VERTEX | vk::ShaderStageFlags::FRAGMENT)
                     .size(std::mem::size_of::<MatPush>() as u32)];
-                material_layout = d.create_pipeline_layout(&vk::PipelineLayoutCreateInfo::default().set_layouts(&sets).push_constant_ranges(&range), None).unwrap();
-                let vs = module(MATERIAL_VS, naga::ShaderStage::Vertex);
-                let fs = module(MATERIAL_FS, naga::ShaderStage::Fragment);
+                let mut info = vk::PipelineLayoutCreateInfo::default();
+                match (material_room, &constants) {
+                    (Room::Buffer(_), Some(c)) => sets.push(c.set_layout),
+                    _ => info = info.push_constant_ranges(&range),
+                }
+                material_layout = d.create_pipeline_layout(&info.set_layouts(&sets), None).unwrap();
+                let vs = module(&constants_from(MATERIAL_VS, material_room), naga::ShaderStage::Vertex);
+                let fs = module(&constants_from(MATERIAL_FS, material_room), naga::ShaderStage::Fragment);
                 for kind in [Kind::Material, Kind::MaterialCull, Kind::MaterialBlend, Kind::MaterialBlendCull] {
                     let stages = [
                         vk::PipelineShaderStageCreateInfo::default().stage(vk::ShaderStageFlags::VERTEX).module(vs).name(c"main"),
@@ -1369,7 +1482,7 @@ impl VkRenderer {
                 d.destroy_shader_module(vs, None);
                 d.destroy_shader_module(fs, None);
             }
-            let rt_realtime = materials && limits.max_push_constants_size as usize >= std::mem::size_of::<RtPush>();
+            let rt_realtime = materials && rt_room != Room::None;
             let mut rt_layout = vk::PipelineLayout::null();
             let mut rt_pipelines = Vec::new();
             let mut rt_planar_pipelines = Vec::new();
@@ -1383,13 +1496,18 @@ impl VkRenderer {
                     vk::DescriptorSetLayoutBinding::default().binding(3).descriptor_type(vk::DescriptorType::SAMPLER).descriptor_count(1).stage_flags(vk::ShaderStageFlags::FRAGMENT),
                 ];
                 rt_shadow_layout = d.create_descriptor_set_layout(&vk::DescriptorSetLayoutCreateInfo::default().bindings(&shadow_bindings), None).unwrap();
-                let sets = [tex, tex, light_layout, tex, rt_shadow_layout];
+                let mut sets = vec![tex, tex, light_layout, tex, rt_shadow_layout];
                 let range = [vk::PushConstantRange::default()
                     .stage_flags(vk::ShaderStageFlags::VERTEX | vk::ShaderStageFlags::FRAGMENT)
                     .size(std::mem::size_of::<RtPush>() as u32)];
-                rt_layout = d.create_pipeline_layout(&vk::PipelineLayoutCreateInfo::default().set_layouts(&sets).push_constant_ranges(&range), None).unwrap();
-                let vs = module(REALTIME_VS, naga::ShaderStage::Vertex);
-                let fs = module(REALTIME_FS, naga::ShaderStage::Fragment);
+                let mut info = vk::PipelineLayoutCreateInfo::default();
+                match (rt_room, &constants) {
+                    (Room::Buffer(_), Some(c)) => sets.push(c.set_layout),
+                    _ => info = info.push_constant_ranges(&range),
+                }
+                rt_layout = d.create_pipeline_layout(&info.set_layouts(&sets), None).unwrap();
+                let vs = module(&constants_from(REALTIME_VS, rt_room), naga::ShaderStage::Vertex);
+                let fs = module(&constants_from(REALTIME_FS, rt_room), naga::ShaderStage::Fragment);
                 for kind in [Kind::Material, Kind::MaterialCull, Kind::MaterialBlend, Kind::MaterialBlendCull] {
                     let stages = [
                         vk::PipelineShaderStageCreateInfo::default().stage(vk::ShaderStageFlags::VERTEX).module(vs).name(c"main"),
@@ -1552,7 +1670,7 @@ impl VkRenderer {
                 d.destroy_shader_module(vs, None);
                 d.destroy_shader_module(fs, None);
             }
-            VkRenderer { layout, pipelines, line_width: feats.wide_lines != 0, materials, material_layout, light_layout, realtime: rt_realtime, rt_layout, rt_pipelines, rt_planar_pipelines, rt_shadow_layout, backface_pipeline }
+            VkRenderer { layout, pipelines, line_width: feats.wide_lines != 0, materials, constants, material_room, rt_room, material_layout, light_layout, realtime: rt_realtime, rt_layout, rt_pipelines, rt_planar_pipelines, rt_shadow_layout, backface_pipeline }
         }
     }
 
@@ -1604,12 +1722,18 @@ impl VkRenderer {
     }
 
     pub fn push_realtime(&self, gpu: &Gpu, p: &RtPush) {
+        if let (Room::Buffer(at), Some(c)) = (self.rt_room, &self.constants) {
+            return c.push(gpu, self.rt_layout, at, bytemuck::bytes_of(p));
+        }
         unsafe {
             gpu.device.cmd_push_constants(gpu.cmd, self.rt_layout, vk::ShaderStageFlags::VERTEX | vk::ShaderStageFlags::FRAGMENT, 0, bytemuck::bytes_of(p));
         }
     }
 
     pub fn push_material(&self, gpu: &Gpu, p: &MatPush) {
+        if let (Room::Buffer(at), Some(c)) = (self.material_room, &self.constants) {
+            return c.push(gpu, self.material_layout, at, bytemuck::bytes_of(p));
+        }
         unsafe {
             gpu.device.cmd_push_constants(gpu.cmd, self.material_layout, vk::ShaderStageFlags::VERTEX | vk::ShaderStageFlags::FRAGMENT, 0, bytemuck::bytes_of(p));
         }
@@ -1691,6 +1815,32 @@ mod tests {
             (crate::realtime::SHADOW_FS, naga::ShaderStage::Fragment),
         ] {
             assert!(!compile(src, stage).is_empty());
+        }
+    }
+
+    /// A device with 128 bytes of push constants reads the materials' constants from a buffer: the shaders compile that
+    /// way too, and a block of whole vectors is laid out in it as in the structs.
+    #[test]
+    fn a_device_with_few_push_constants_still_draws_materials() {
+        let few = vk::PhysicalDeviceLimits { max_push_constants_size: 128, max_bound_descriptor_sets: 32, ..Default::default() };
+        let plenty = vk::PhysicalDeviceLimits { max_push_constants_size: 256, max_bound_descriptor_sets: 4, ..Default::default() };
+        let neither = vk::PhysicalDeviceLimits { max_push_constants_size: 128, max_bound_descriptor_sets: 3, ..Default::default() };
+        assert!(draws_materials(&few) && draws_materials(&plenty) && !draws_materials(&neither));
+        for (size, set, sources) in [
+            (std::mem::size_of::<MatPush>(), MATERIAL_CONSTANTS, [(MATERIAL_VS, naga::ShaderStage::Vertex), (MATERIAL_FS, naga::ShaderStage::Fragment)]),
+            (std::mem::size_of::<RtPush>(), REALTIME_CONSTANTS, [(REALTIME_VS, naga::ShaderStage::Vertex), (REALTIME_FS, naga::ShaderStage::Fragment)]),
+        ] {
+            assert!(size <= PART);
+            assert_eq!(room(&plenty, size, set), Room::Push);
+            assert_eq!(room(&few, size, set), Room::Buffer(set));
+            for (src, stage) in sources {
+                let src = constants_from(src, Room::Buffer(set));
+                assert!(!src.contains("push_constant") && src.contains("std140) uniform PC"));
+                let block = src.split("uniform PC {").nth(1).unwrap().split('}').next().unwrap();
+                let declared: usize = block.split(';').filter_map(|f| f.split_whitespace().next()).map(|t| match t { "mat4" => 64, "vec4" => 16, t => panic!("{t} is not whole vectors") }).sum();
+                assert_eq!(declared, size);
+                assert!(!compile(&src, stage).is_empty());
+            }
         }
     }
 

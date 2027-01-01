@@ -807,7 +807,7 @@ Shallower than the reference:
 - Highlights: the blinn formula is the textbook one and not checked against the reference's. phongE, anisotropic and standardSurface draw a blinn of about the same width.
 - No image based light, reflections, bump, fog, barn doors, decay regions, or light colour from a texture.
 - A link is per shape: one made to a shading group holds for shapes the group holds whole or in part, not per face.
-- X-Ray draws with default lighting. A device with under 256 bytes of push constants draws flat colours, as it did.
+- X-Ray draws with default lighting. A device with under 256 bytes of push constants gets the same constants through a uniform buffer (31/12/2026); it drew flat colours before.
 - No spot light cone or penumbra manipulators, no Show Manipulator tool for lights, no Light Linking editor. Use Default Material under lights has no highlights.
 - `lightlink -hierarchy` is accepted and has no effect. Past 16 lights nothing says some were left out.
 
@@ -8288,6 +8288,23 @@ them in physical units by default: the two match only with `physicalLights` off.
 Checked by `crates/aztek_scene/tests/light_parity.rs` (the viewport's formula against the renderer for each shape, with
 `aiNormalize` and `aiDecayType` on and off), `crates/aztek_scene/tests/harold.rs` (the mesh's material, a flat mesh
 light against the same area light, and mesh lights in mirrors and rough metal) and `crates/aztek_host/tests/lights_mel.rs` (what the shaders are given).
+
+## Fireworks (31/12/2026)
+
+Effects > Fireworks, with its option box, and the reference's `fireworks`, `fwSetRocketAttributes`, `fwSetSparksAttributes`
+and `fwSetTrailAttributes` procedures. The command under them is `aztekFireworks`. The settings are attributes of the group
+under the reference's names: burst speed, sparks count, colour spread, trail emission, tail sizes, glow and incandescence.
+A `fireworks` node works out the whole effect from the time and its rockets, with no simulation or cache, so the time
+slider goes both ways. Sparks and trails are meshes, one per colour, with a standardSurface each whose emission is the
+incandescence plus the glow, so the Default viewport and Harold both draw them. A lens effects imager gives the glow.
+
+A `.ma` file with the reference's fireworks opens into the same effect: rockets, colours, settings and the file's own
+materials are kept, and its particles, emitter, fields and instancers are replaced.
+
+Differences: the sparks' paths are Aztek's own and don't match the reference's one by one. The glow is emission, not
+shader glow. The other effects of the menu (fire, smoke, lightning, shatter, flow) are not there.
+Checked by `crates/aztek_scene/tests/fireworks.rs` and `crates/aztek_host/tests/procs_fireworks.rs`.
+Example: `examples/effects/fireworks.ma`; script: `examples/scripts/happy_new_year.py`.
 
 ## Lens effects wait for a whole pass (31/12/2026)
 

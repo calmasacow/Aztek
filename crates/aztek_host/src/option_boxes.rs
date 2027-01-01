@@ -80,6 +80,36 @@ fn world_up() -> Value {
 /// The rows for a command's option box; empty when it has no layout of its own.
 pub fn rows(command: &str) -> Vec<Value> {
     match command {
+        // Effects
+        "aztekFireworks" => vec![
+            s("name", "Fireworks name"),
+            i("rockets", "Rockets", 10),
+            v3("launchPosition", "Launch position", [0.0; 3]),
+            v3("burstCenter", "Burst area centre", [0.0, 15.0, 0.0]),
+            v3("burstExtent", "Burst area extents", [10.0, 5.0, 10.0]),
+            f("firstLaunchFrame", "First launch frame", 1.0),
+            f("launchRate", "Launch rate (per second)", 3.0),
+            f("minFlightTime", "Min flight time (frames)", 20.0),
+            f("maxFlightTime", "Max flight time (frames)", 40.0),
+            f("maxBurstSpeed", "Max burst speed", 20.0),
+            after_line(i("trailColors", "Trail colours", 5)),
+            f("trailEmitRate", "Trail emit rate", 150.0),
+            f("trailEmitSpeed", "Trail emit speed", 0.5),
+            f("trailEmitSpread", "Trail emit spread", 0.5),
+            f("trailMinTailSize", "Trail min tail size", 0.5),
+            f("trailMaxTailSize", "Trail max tail size", 2.0),
+            f("trailGlow", "Trail glow", 0.3),
+            f("trailIncandescence", "Trail incandescence", 2.0),
+            after_line(i("sparkColors", "Spark colours", 32)),
+            f("minSparksCount", "Min sparks count", 100.0),
+            f("maxSparksCount", "Max sparks count", 200.0),
+            f("sparksColorSpread", "Sparks colour spread", 3.0),
+            f("sparksMinTailSize", "Sparks min tail size", 0.5),
+            f("sparksMaxTailSize", "Sparks max tail size", 2.0),
+            f("sparksGlow", "Sparks glow", 0.3),
+            f("sparksIncandescence", "Sparks incandescence", 3.0),
+            after_line(i("seed", "Seed", 1)),
+        ],
         "selectSimilar" => vec![b("allSelected", "All selected", true)],
         // Constrain
         "parentConstraint" => vec![b("maintainOffset", "Maintain offset", true), skip("skipTranslate", "Translate"), skip("skipRotate", "Rotate"), f("weight", "Weight", 1.0)],

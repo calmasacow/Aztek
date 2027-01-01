@@ -1,69 +1,74 @@
-// fireworks: keeps the settings this procedure receives and passes them to the matching host operation when one
-// is present; the values stay in option variables so a later call reads them back.
+// fireworks: makes fireworks through aztekFireworks, with the colours the two colour procedures give, and the procedures
+// that set an effect's rockets, sparks and trails. The settings are attributes of the group fireworks returns.
+
+// The -flag r g b for each colour a colour procedure makes.
+proc string azFwColors(string $flag, string $colorProc, int $count)
+{
+    if ($colorProc == "" || $count < 1)
+        return "";
+    if (!`exists $colorProc`) {
+        warning ("fireworks: there is no procedure " + $colorProc + " to make colours: the default ones are used.");
+        return "";
+    }
+    vector $colors[] = `eval ($colorProc + "(" + $count + ")")`;
+    string $flags = "";
+    vector $c;
+    for ($c in $colors)
+        $flags += " -" + $flag + " " + ($c.x) + " " + ($c.y) + " " + ($c.z);
+    return $flags;
+}
+
+proc azFwSet(string $fireworks, string $attribute, float $value)
+{
+    if ($fireworks == "") {
+        warning ("fireworks: no effect named to set " + $attribute + " on.");
+        return;
+    }
+    if (!`attributeQuery -node $fireworks -exists $attribute`)
+        error ($fireworks + " is not fireworks: it has no " + $attribute + ".");
+    setAttr ($fireworks + "." + $attribute) $value;
+}
 
 global proc string fireworks(string $fireworksName, int $numRocketTrailsColors, int $numSparksColors, string $trailColorCreationProc, string $sparksColorCreationProc, int $numRockets, float $launchPositionX, float $launchPositionY, float $launchPositionZ, float $burstAreaCenterX, float $burstAreaCenterY, float $burstAreaCenterZ, float $burstAreaExtentX, float $burstAreaExtentY, float $burstAreaExtentZ, float $firstLaunchFrame, float $launchRate, float $minFlightTimeInFrames, float $maxFlightTimeInFrames)
 {
-    optionVar -intValue "fireworks_built" 1;
-    optionVar -stringValue "fireworks_fireworksName" $fireworksName;
-    optionVar -intValue "fireworks_numRocketTrailsColors" $numRocketTrailsColors;
-    optionVar -intValue "fireworks_numSparksColors" $numSparksColors;
-    optionVar -stringValue "fireworks_trailColorCreationProc" $trailColorCreationProc;
-    optionVar -stringValue "fireworks_sparksColorCreationProc" $sparksColorCreationProc;
-    optionVar -intValue "fireworks_numRockets" $numRockets;
-    optionVar -floatValue "fireworks_launchPositionX" $launchPositionX;
-    optionVar -floatValue "fireworks_launchPositionY" $launchPositionY;
-    optionVar -floatValue "fireworks_launchPositionZ" $launchPositionZ;
-    optionVar -floatValue "fireworks_burstAreaCenterX" $burstAreaCenterX;
-    optionVar -floatValue "fireworks_burstAreaCenterY" $burstAreaCenterY;
-    optionVar -floatValue "fireworks_burstAreaCenterZ" $burstAreaCenterZ;
-    optionVar -floatValue "fireworks_burstAreaExtentX" $burstAreaExtentX;
-    optionVar -floatValue "fireworks_burstAreaExtentY" $burstAreaExtentY;
-    optionVar -floatValue "fireworks_burstAreaExtentZ" $burstAreaExtentZ;
-    optionVar -floatValue "fireworks_firstLaunchFrame" $firstLaunchFrame;
-    optionVar -floatValue "fireworks_launchRate" $launchRate;
-    optionVar -floatValue "fireworks_minFlightTimeInFrames" $minFlightTimeInFrames;
-    optionVar -floatValue "fireworks_maxFlightTimeInFrames" $maxFlightTimeInFrames;
-    return "";
+    if ($fireworksName == "")
+        $fireworksName = "fireworks1";
+    string $cmd = "aztekFireworks -name \"" + $fireworksName + "\" -rockets " + max(1, $numRockets)
+        + " -sparkColors " + max(1, $numSparksColors) + " -trailColors " + max(1, $numRocketTrailsColors)
+        + azFwColors("sparkColor", $sparksColorCreationProc, $numSparksColors)
+        + azFwColors("trailColor", $trailColorCreationProc, $numRocketTrailsColors)
+        + " -launchPosition " + $launchPositionX + " " + $launchPositionY + " " + $launchPositionZ
+        + " -burstCenter " + $burstAreaCenterX + " " + $burstAreaCenterY + " " + $burstAreaCenterZ
+        + " -burstExtent " + $burstAreaExtentX + " " + $burstAreaExtentY + " " + $burstAreaExtentZ
+        + " -firstLaunchFrame " + $firstLaunchFrame + " -launchRate " + $launchRate
+        + " -minFlightTime " + $minFlightTimeInFrames + " -maxFlightTime " + $maxFlightTimeInFrames;
+    string $made[] = `eval $cmd`;
+    return $made[0];
 }
-
-// fwSetRocketAttributes: keeps the settings this procedure receives and passes them to the matching host operation when one
-// is present; the values stay in option variables so a later call reads them back.
 
 global proc fwSetRocketAttributes(string $fireworks, float $maxBurstSpeed, int $sparksColorSpread)
 {
-    optionVar -intValue "fireworks_built" 1;
-    optionVar -stringValue "fireworks_fireworks" $fireworks;
-    optionVar -floatValue "fireworks_maxBurstSpeed" $maxBurstSpeed;
-    optionVar -intValue "fireworks_sparksColorSpread" $sparksColorSpread;
+    azFwSet($fireworks, "maxBurstSpeed", $maxBurstSpeed);
+    azFwSet($fireworks, "sparksColorSpread", $sparksColorSpread);
 }
-
-// fwSetSparksAttributes: keeps the settings this procedure receives and passes them to the matching host operation when one
-// is present; the values stay in option variables so a later call reads them back.
 
 global proc fwSetSparksAttributes(string $fireworks, int $minSparksCount, int $maxSparksCount, float $minTailSize, float $maxTailSize, float $glow, float $incandescence)
 {
-    optionVar -intValue "fireworks_built" 1;
-    optionVar -stringValue "fireworks_fireworks" $fireworks;
-    optionVar -intValue "fireworks_minSparksCount" $minSparksCount;
-    optionVar -intValue "fireworks_maxSparksCount" $maxSparksCount;
-    optionVar -floatValue "fireworks_minTailSize" $minTailSize;
-    optionVar -floatValue "fireworks_maxTailSize" $maxTailSize;
-    optionVar -floatValue "fireworks_glow" $glow;
-    optionVar -floatValue "fireworks_incandescence" $incandescence;
+    azFwSet($fireworks, "minSparksCount", $minSparksCount);
+    azFwSet($fireworks, "maxSparksCount", $maxSparksCount);
+    azFwSet($fireworks, "sparksMinTailSize", $minTailSize);
+    azFwSet($fireworks, "sparksMaxTailSize", $maxTailSize);
+    azFwSet($fireworks, "sparksGlow", $glow);
+    azFwSet($fireworks, "sparksIncandescence", $incandescence);
 }
-
-// fwSetTrailAttributes: keeps the settings this procedure receives and passes them to the matching host operation when one
-// is present; the values stay in option variables so a later call reads them back.
 
 global proc fwSetTrailAttributes(string $fireworks, float $emitRate, float $emitSpeed, float $emitSpread, float $minTailSize, float $maxTailSize, float $glow, float $incandescence)
 {
-    optionVar -intValue "fireworks_built" 1;
-    optionVar -stringValue "fireworks_fireworks" $fireworks;
-    optionVar -floatValue "fireworks_emitRate" $emitRate;
-    optionVar -floatValue "fireworks_emitSpeed" $emitSpeed;
-    optionVar -floatValue "fireworks_emitSpread" $emitSpread;
-    optionVar -floatValue "fireworks_minTailSize" $minTailSize;
-    optionVar -floatValue "fireworks_maxTailSize" $maxTailSize;
-    optionVar -floatValue "fireworks_glow" $glow;
-    optionVar -floatValue "fireworks_incandescence" $incandescence;
+    azFwSet($fireworks, "trailEmitRate", $emitRate);
+    azFwSet($fireworks, "trailEmitSpeed", $emitSpeed);
+    azFwSet($fireworks, "trailEmitSpread", $emitSpread);
+    azFwSet($fireworks, "trailMinTailSize", $minTailSize);
+    azFwSet($fireworks, "trailMaxTailSize", $maxTailSize);
+    azFwSet($fireworks, "trailGlow", $glow);
+    azFwSet($fireworks, "trailIncandescence", $incandescence);
 }

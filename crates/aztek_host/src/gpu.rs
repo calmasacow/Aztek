@@ -464,6 +464,8 @@ pub struct VkGpu {
     pub acquired: vk::Semaphore,
     pub rendered: Vec<vk::Semaphore>,
     pub garbage: Vec<Buffer>,
+    /// Frames begun: what is only for one frame is told from this.
+    pub frame: u64,
 }
 
 impl VkGpu {
@@ -628,6 +630,7 @@ impl VkGpu {
             acquired,
             rendered: Vec::new(),
             garbage: Vec::new(),
+            frame: 0,
         };
         gpu.recreate_swapchain(width, height)?;
         Ok(gpu)
@@ -1269,6 +1272,7 @@ impl VkGpu {
         unsafe {
             self.device.wait_for_fences(&[self.fence], true, u64::MAX).ok()?;
             self.free_garbage();
+            self.frame += 1;
             if self.extent.width == 0 || self.extent.height == 0 {
                 return None;
             }

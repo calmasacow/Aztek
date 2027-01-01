@@ -35,7 +35,7 @@ pub const EMITTER: &str = "emitter";
 pub const CONSTRAINT: &str = "dynamicConstraint";
 
 /// Every type this module makes.
-pub const TYPES: &[&str] = &[SOLVER, CLOTH, PARTICLES, RIGID, COLLIDER, FIELD, EMITTER, CONSTRAINT];
+pub const TYPES: &[&str] = &[SOLVER, CLOTH, PARTICLES, RIGID, COLLIDER, FIELD, EMITTER, CONSTRAINT, crate::fireworks::TYPE];
 
 pub const FIELD_KINDS: &[&str] = &["gravity", "air", "drag", "newton", "radial", "turbulence", "uniform", "vortex", "volumeAxis"];
 pub const EMITTER_KINDS: &[&str] = &["directional", "omni", "surface", "curve", "volume"];

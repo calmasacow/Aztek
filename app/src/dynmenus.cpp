@@ -93,6 +93,10 @@ QList<QMenu*> MainWindow::dynamics_menus() {
     });
     out << fields;
 
+    auto* effects = new QMenu("Effects", this);
+    cmd(effects, "Fireworks", "aztekFireworks", {}, QString(), true);
+    out << effects;
+
     auto* cons = new QMenu("Constraints", this);
     struct C { const char* label; const char* type; };
     for (C c : {C{"Component to Component", "componentToComponent"}, C{"Point to Surface", "pointToSurface"}, C{"Weld Adjacent Borders", "weld"}, C{"Tearable Surface", "tear"},
