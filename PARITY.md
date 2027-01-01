@@ -659,6 +659,14 @@ Added or fixed for it:
 - `follicle`, on surfaces and meshes: X along U, Y along V, Z the normal. It may drive its own transform (`free_of_parent` on its type).
 - 30/12/2026 (#2117). Scene files keep the sphere, cylinder, cone and torus NURBS construction nodes,
   `closestPointOnSurface`, `pointOnSurfaceInfo` and `curveFromSurfaceIso`. A U isoparm on the latter runs along U at fixed V.
+- 01/01/2027 (#2117). Two more rigs. A joint can be solved by IK and held by a constraint at once: the solver keeps its rotate and
+  the constraint's applies wherever IK is off. An object can have two constraints of one kind on different channels (position from one
+  parent constraint, rotation from another). A deformer can be in a chain twice, at two geometry indices. Binary files hold
+  nurbsSurface and lattice values both ways; trimmed and rational surfaces in them are still left out, with a warning. What drives an aim,
+  tangent or normal constraint's aimVector, upVector or worldUpVector is read and written. A follicle's parameterU and parameterV
+  default to 0, as in the reference: files leave a 0 out. FK controls carried by a joint IK solves apply when IK is off. A wrap from a file binds to the driver's base
+  shape (`.bp`), since files hold no binding; a curve driver's base is not read, so that wrap binds to the curve as it is. Skin, cluster
+  and blendShape on a lattice are still left out.
 - `transformGeometry`, makeNurbCircle and makeNurbPlane in files; curve `.cp[k]` drivable; `blendWeighted` and `pointOnCurveInfo` read.
 - Deformers on curves and surfaces: `nurbsToPoints` and `pointsToNurbs` carry the CVs through skinCluster, blendShape, wire and tweak.
   They are extra nodes in `listHistory`, which the reference does not have. They are not saved: files hold the reference's own connections.
