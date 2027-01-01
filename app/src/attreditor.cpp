@@ -637,10 +637,7 @@ QWidget* color_field(const QJsonObject& a, QWidget* parent) {
     QObject::connect(swatch, &QPushButton::clicked, swatch, [swatch, plug, value, stored] {
         // Owned by the window, not the swatch: the swatch's colour is a style sheet, which its children would take.
         ColorDialog d(picker_start(value, stored), swatch->window(), "Color");
-        if (d.exec() != QDialog::Accepted) return;
-        QJsonArray call = d.over(value, stored);
-        call.prepend(plug);
-        exec("setAttr", QJsonObject{{"args", call}, {"type", "double3"}});
+        d.edit_attribute(plug, value, stored);
     });
     h->addWidget(swatch);
     // The slider runs the colour's value from black to full, keeping its hue and saturation.

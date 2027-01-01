@@ -29,8 +29,11 @@ def pick(plug, edits, accept=True):
     def drive():
         dialog = QApplication.activeModalWidget()
         try:
+            dialog.findChild(QComboBox, "colorScale").setCurrentIndex(0)
             for name, value in edits.items():
                 dialog.findChild(QDoubleSpinBox, "color" + name).setValue(value)
+                channel = ("Red", "Green", "Blue").index(name)
+                assert abs(cmds.getAttr(plug)[0][channel] - value) < 1e-7, (cmds.getAttr(plug), value)
         except Exception:
             failed.append(traceback.format_exc())
         dialog.done(QDialog.Accepted if accept and not failed else QDialog.Rejected)
@@ -54,11 +57,6 @@ def check():
         reset()
         near(held(), HELD)
 
-        def unit_scale():
-            # Fields from 0 to 1.0, whatever the last session chose.
-            QApplication.activeModalWidget().findChild(QComboBox, "colorScale").setCurrentIndex(0)
-
-        QTimer.singleShot(100, unit_scale)
         pick(plug, {"Red": 0.234567})
         near(held(), (0.234567, HELD[1], HELD[2]))
 
@@ -90,7 +88,7 @@ def check():
         message = traceback.format_exc()
     with open(os.environ["CHECK_RESULT"], "w") as stream:
         stream.write(message)
-    QApplication.quit()
+    QApplication.exit(0 if message == "PASS" else 1)
 
 
 grade = cmds.createNode("aiImagerColorCorrect")

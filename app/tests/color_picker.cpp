@@ -25,6 +25,7 @@ static void require(bool ok, std::source_location at = std::source_location::cur
 namespace az {
 QJsonValue ask(const QString&, const QJsonObject&) { return {}; }
 QJsonValue exec(const QString&, const QJsonObject&) { return {}; }
+QJsonValue exec_quiet(const QString&, const QJsonObject&) { return {}; }
 QJsonObject state() { return {}; }
 }
 

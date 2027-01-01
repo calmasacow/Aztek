@@ -483,11 +483,10 @@ private:
         connect(swatch, &QPushButton::clicked, this, [this, plug, held, put, paint] {
             const QJsonArray before = held();
             ColorDialog d(picker_start(before, true), this, plug);
-            if (d.exec() != QDialog::Accepted) return;
+            if (!d.edit_attribute(plug, before, true)) return;
             const QJsonArray c = d.over(before, true);
             put(c);
             paint();
-            exec("setAttr", QJsonObject{{"args", colour_args(plug, c)}});
         });
         readers_ << [parts, sl, plug, put, paint] {
             if (sl->isSliderDown()) return;

@@ -129,6 +129,7 @@ ColorDialog::ColorDialog(const QColor& start, QWidget* parent, const QString& ti
         to_hsv(value_, hsv_);
         take_picked();
         show_values();
+        if (preview_) preview_();
     });
 }
 
@@ -245,6 +246,34 @@ void ColorDialog::edited(int field, double v) {
     syncing_ = false;
     note_picked();
     show_values();
+    if (preview_) preview_();
+}
+
+bool ColorDialog::edit_attribute(QString plug, QJsonArray held, bool display) {
+    auto args = [&](QJsonArray c) {
+        c.prepend(plug);
+        return QJsonObject{{"args", c}, {"type", "double3"}};
+    };
+    QJsonArray last = held;
+    auto preview = [&](const QJsonArray& c) {
+        if (last == c) return;
+        // Keep undo in its previous state between events, including while other panels refresh.
+        const bool undo = ask("undoInfo", {{"query", true}, {"state", true}}).toBool(true);
+        if (undo) exec_quiet("undoInfo", {{"stateWithoutFlush", false}});
+        exec_quiet("setAttr", args(c));
+        if (undo) exec_quiet("undoInfo", {{"stateWithoutFlush", true}});
+        last = c;
+    };
+    preview_ = [&] { preview(over(held, display)); };
+    const bool accepted = exec() == QDialog::Accepted;
+    preview_ = {};
+    // Restore the exact starting value before recording the final edit.
+    preview(held);
+    if (accepted) {
+        const auto final = over(held, display);
+        if (final != held) az::exec("setAttr", args(final));
+    }
+    return accepted;
 }
 
 void ColorDialog::move_channel(int i, double v) {
