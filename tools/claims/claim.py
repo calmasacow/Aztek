@@ -13,9 +13,16 @@ from syncing its status. Each claimed issue's GitHub status is moved out of
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 
 import audit
+
+ISSUE_REFERENCE = re.compile(r"(?i)(?:#|GH-)\d+\b|/issues/\d+\b")
+
+
+def has_issue_reference(plan: str) -> bool:
+    return ISSUE_REFERENCE.search(plan) is not None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -40,6 +47,15 @@ def main(argv: list[str] | None = None) -> int:
         help="leave the GitHub issue status untouched",
     )
     args = parser.parse_args(argv)
+
+    if has_issue_reference(args.plan):
+        print(
+            "claim gate: --plan must not contain issue references (#N or GH-N); the same text is posted "
+            "on every claimed issue, and GitHub keeps cross-reference events after a comment is edited "
+            "or deleted.",
+            file=sys.stderr,
+        )
+        return 2
 
     try:
         results = audit.audit(args.issues, args.repo)

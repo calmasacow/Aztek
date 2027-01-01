@@ -27,6 +27,12 @@ MEL parity, OpenMaya parity, bug fixes and documentation alike. `CONTRIBUTING.md
    writes `Claimed: <plan>` or `Claimed: taking over from @name, <plan>` for a lapsed claim, and leaves an
    issue we already claimed alone. Never post a `Claimed:` comment by hand.
 
+   **Keep issue numbers out of `--plan`.** When claiming several issues in one run, the same plan text is
+   posted in every `Claimed:` comment, so `#N` or `GH-N` references to other issues create GitHub
+   cross-references between them. Editing or deleting the claim comment does not remove those historical
+   cross-reference events from the issues' timelines or "Mentioned in" lists. Describe the work without
+   issue numbers or issue links; `claim.py` refuses a plan containing them.
+
    It also moves each claimed issue's GitHub **status** out of `Backlog` to `In progress` (the default
    `--status`), so an issue never sits in `Backlog` once work starts. Status ids are looked up per
    repository from issues and `AZTEK_STATUS_ID_<NAME>` overrides (Aztek defaults: `Backlog` 2,
