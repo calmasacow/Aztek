@@ -1683,3 +1683,22 @@ fn filters_stop_at_an_end_time_between_samples() {
         assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.tx", "timeChange")), vec![1., 2., 3., 4., 5., 6.]);
     }
 }
+
+#[test]
+fn euler_range_keeps_partial_frames_on_the_same_rotation() {
+    let mut s = Session::new();
+    cube(&mut s);
+    for axis in ["pCube1.rx", "pCube1.rz"] {
+        key(&mut s, axis, 1., 0.);
+        key(&mut s, axis, 2., 190.);
+    }
+    key(&mut s, "pCube1.ry", 1., 0.);
+    key(&mut s, "pCube1.ry", 3., 0.);
+    run(&mut s, "filterCurve", json!({"args": ["pCube1"], "filter": "euler", "startTime": 1, "endTime": 2}));
+    for axis in ["pCube1.rx", "pCube1.rz"] {
+        near(floats(&q(&mut s, "keyframe", axis, "valueChange"))[1], -170., 1e-9, axis);
+    }
+    assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.ry", "timeChange")), vec![1., 3.]);
+    s.undo();
+    near(floats(&q(&mut s, "keyframe", "pCube1.rx", "valueChange"))[1], 190., 1e-9, "undo");
+}
