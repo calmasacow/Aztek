@@ -1666,3 +1666,20 @@ fn standalone_simplify_skips_locked_channels() {
         assert_eq!(floats(&q(&mut s, "keyframe", plug, "timeChange")), [1., 2., 3.]);
     }
 }
+
+#[test]
+fn filters_stop_at_an_end_time_between_samples() {
+    for filter in ["butterworth", "gaussian", "resample"] {
+        let mut s = Session::new();
+        cube(&mut s);
+        for t in 1..=6 {
+            key(&mut s, "pCube1.tx", t as f64, t as f64);
+        }
+        // The next two-frame sample would duplicate the untouched key on frame 5.
+        run(&mut s, "filterCurve", json!({"args": ["pCube1.tx"], "filter": filter,
+            "samplingRate": 12., "period": 1. / 12., "startTime": 1., "endTime": 4.}));
+        assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.tx", "timeChange")), vec![1., 3., 4., 5., 6.], "{filter}");
+        s.undo();
+        assert_eq!(floats(&q(&mut s, "keyframe", "pCube1.tx", "timeChange")), vec![1., 2., 3., 4., 5., 6.]);
+    }
+}
