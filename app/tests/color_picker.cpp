@@ -4,6 +4,9 @@
 // QT_QPA_PLATFORM=offscreen ./color_picker [0-to-1.png [0-to-255.png]]
 #include "colorchooser.h"
 #include "host.h"
+#include "aztek.h"
+#include <QJsonDocument>
+#include <QTimer>
 #include <QApplication>
 #include <QComboBox>
 #include <QDoubleSpinBox>
@@ -21,7 +24,22 @@ static void require(bool ok, std::source_location at = std::source_location::cur
     if (!ok) qFatal("Colour picker check failed at line %u", unsigned(at.line()));
 }
 
-// The picker asks the core for nothing; the palette windows beside it do.
+// Observe the picker at the host boundary without a scene.
+static QJsonArray preview, committed;
+static int edits = 0;
+extern "C" void aztek_edit_color(const char* plug, const char* rgb, int finish) {
+    require(QByteArray(plug) == "material.color");
+    if (finish) {
+        preview = {};
+        if (rgb) {
+            ++edits;
+            committed = QJsonDocument::fromJson(rgb).array();
+        }
+    } else {
+        preview = QJsonDocument::fromJson(rgb).array();
+    }
+}
+
 namespace az {
 QJsonValue ask(const QString&, const QJsonObject&) { return {}; }
 QJsonValue exec(const QString&, const QJsonObject&) { return {}; }
@@ -235,5 +253,19 @@ int main(int argc, char** argv) {
     require(plain.findChild<QComboBox*>("colorScale")->currentIndex() == 1);
     require(plain.findChild<QDoubleSpinBox*>("colorBlue")->value() == 30);
     require(!plain.findChild<QDoubleSpinBox*>("colorAlpha") && plain.color().alpha() == 255);
+    for (bool accept : {false, true}) {
+        az::ColorDialog picker(Qt::red, nullptr, "Color");
+        QTimer::singleShot(0, &picker, [&] {
+            picker.setCurrentColor(Qt::green);
+            require(preview == QJsonArray{0, 1, 0});
+            picker.findChild<QDoubleSpinBox*>("colorBlue")->setValue(255);
+            require(preview == QJsonArray{0, 1, 1} && edits == 0);
+            if (accept) picker.accept();
+            else picker.reject();
+        });
+        require(picker.edit_attribute("material.color", {1, 0, 0}, true) == accept);
+        require(preview.isEmpty() && edits == int(accept));
+    }
+    require(committed == QJsonArray{0, 1, 1});
     return 0;
 }

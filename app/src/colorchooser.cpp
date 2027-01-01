@@ -1,4 +1,5 @@
 #include "colorchooser.h"
+#include "aztek.h"
 #include "host.h"
 
 #include <QButtonGroup>
@@ -9,6 +10,7 @@
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMouseEvent>
@@ -129,6 +131,7 @@ ColorDialog::ColorDialog(const QColor& start, QWidget* parent, const QString& ti
         to_hsv(value_, hsv_);
         take_picked();
         show_values();
+        if (preview_) preview_();
     });
 }
 
@@ -245,6 +248,23 @@ void ColorDialog::edited(int field, double v) {
     syncing_ = false;
     note_picked();
     show_values();
+    if (preview_) preview_();
+}
+
+bool ColorDialog::edit_attribute(QString plug, QJsonArray held, bool display) {
+    const auto name = plug.toUtf8();
+    setProperty("attributeColorPreview", true);
+    preview_ = [&] {
+        const auto rgb = QJsonDocument(over(held, display)).toJson(QJsonDocument::Compact);
+        aztek_edit_color(name.constData(), rgb.constData(), 0);
+    };
+    const bool accepted = exec() == QDialog::Accepted;
+    preview_ = {};
+    const auto final = over(held, display);
+    const auto rgb = QJsonDocument(final).toJson(QJsonDocument::Compact);
+    aztek_edit_color(name.constData(), accepted && final != held ? rgb.constData() : nullptr, 1);
+    setProperty("attributeColorPreview", false);
+    return accepted;
 }
 
 void ColorDialog::move_channel(int i, double v) {

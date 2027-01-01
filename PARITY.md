@@ -8156,6 +8156,10 @@ suites, `tools/check_app.sh`, `python3 tools/ci/check-mel-paths.py`, and the off
 
 ## Colour picker: 0 to 1 and 0 to 255 (#2150)
 
+01/01/2027 (#2234). The Attribute Editor and imager colour pickers preview the attribute as the colour changes.
+Preview leaves Auto Key, modified nodes and undo history alone. Cancel restores the original channels.
+OK records a single edit, including any keys it sets. Checked by `tools/ui_checks/attribute_color_preview.py` and `tools/ui_checks/imager_color_precision.py`.
+
 Done 30/12/2026. The colour picker, wherever a colour is chosen, has a list, Range, that sets its saturation, value, red,
 green, blue and alpha fields to run 0 to 1.0 or 0 to 255 (the default); the choice is remembered. Changing it changes no
 value, a value typed from 0 to 1.0 is kept to six decimals rather than rounded to 8 bits, and in the Attribute Editor and

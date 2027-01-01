@@ -5,6 +5,7 @@
 #include <QColorDialog>
 #include <QJsonArray>
 #include <QString>
+#include <functional>
 
 class QDoubleSpinBox;
 class QSpinBox;
@@ -19,6 +20,8 @@ class ColorDialog : public QColorDialog {
 public:
     ColorDialog(const QColor& start, QWidget* parent, const QString& title, bool alpha = false);
     QColor color() const;
+    // Preview an attribute while the picker is open. Only OK adds an undo step.
+    bool edit_attribute(QString plug, QJsonArray held, bool display);
     // Red, green and blue from 0 to 1, as typed.
     QJsonArray rgb() const { return QJsonArray{value_[0], value_[1], value_[2]}; }
     double alpha() const { return value_[3]; }
@@ -54,6 +57,7 @@ private:
     bool picked_ = false;
     double top_ = 1.0;
     bool syncing_ = false;
+    std::function<void()> preview_;
 };
 
 // The colour to open the picker with for an attribute's red, green and blue: each kept in 0 to 1.

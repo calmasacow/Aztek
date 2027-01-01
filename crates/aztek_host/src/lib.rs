@@ -467,6 +467,26 @@ pub extern "C" fn aztek_exec_quiet(name: *const c_char, call: *const c_char) -> 
     })
 }
 
+/// The picker previews a stored colour. Only accepting it runs the driven edit hooks.
+#[no_mangle]
+pub extern "C" fn aztek_edit_color(plug: *const c_char, rgb: *const c_char, finish: i32) {
+    let plug = cstr(plug);
+    let color = if rgb.is_null() { None } else { serde_json::from_str::<[f64; 3]>(&cstr(rgb)).ok() };
+    with(|h| {
+        if finish == 0 {
+            h.core.s.graph.preview_color(&plug, color.map(glam::DVec3::from_array));
+        } else {
+            h.core.s.graph.preview_color(&plug, None);
+            if let Some([r, g, b]) = color {
+                // Like the viewport tools, edit in stored units so keyed children can take the change.
+                let call = json!({"args": [plug, r, g, b], "type": "double3"});
+                let _ = aztek_ops::units::stored(|| h.core.exec("setAttr", call));
+            }
+        }
+        h.core.version += 1;
+    });
+}
+
 /// A read-only command (a query): no history lines, and the panels aren't told anything changed.
 #[no_mangle]
 pub extern "C" fn aztek_ask(name: *const c_char, call: *const c_char) -> *mut c_char {
