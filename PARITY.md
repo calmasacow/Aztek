@@ -8372,3 +8372,14 @@ window, including the tool bar display toggles, Cut, Symmetrize, Create Empty UV
 still `Not implemented yet`, logs `// Warning: <name>: no options window available //` in the Script Editor and does not
 run its normal action. Disabled controls are left alone and are neither triggered nor warned about. Verified by
 `tools/ui_checks/uv_editor.py build/aztek`.
+
+## OpenEXR textures in the viewports (01/01/2027)
+
+A file texture in OpenEXR showed on its Hypershade swatch and in renders, which Harold reads, while the mesh stayed grey
+in the viewport, whose own reader had no OpenEXR. The Default and Legacy viewports now read it, for materials, sky dome
+lights, image planes and USD previews. Its values are taken by the file node's colour space as Harold takes them. They
+are held in 8 bits: anything over 1 shows as 1. Image planes and USD previews take an OpenEXR file as linear. The
+Attribute Editor's image chooser lists OpenEXR and HDR files. Still not drawn: textures in the OpenGL viewport (#315), and
+`<UDIM>` names in either, which Harold renders. Checked by the tests in `crates/aztek_host/src/textures.rs` and, under
+Xvfb, by a material on the Default and Legacy renderers and an image plane. Sky dome lights and USD previews share the
+reader and were not looked at.

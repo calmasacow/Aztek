@@ -53,3 +53,6 @@ pyo3-build-config = { version = "0.30", optional = true }
 [features]
 default = ["python"]
 python = ["dep:pyo3", "dep:pyo3-build-config"]
+
+[dev-dependencies]
+exr = "1.72"

@@ -326,42 +326,57 @@ pub fn picture_rgba8(path: &Path) -> Result<(u32, u32, Vec<u8>), String> {
     Ok((level.w, level.h, texels.into_iter().flatten().collect()))
 }
 
+/// The pixels of an OpenEXR file's first layer, as they are written, top row first.
+pub struct ExrPixels {
+    pub width: u32,
+    pub height: u32,
+    pub texels: Vec<[f32; 4]>,
+    /// Bits in a channel of the file.
+    pub source_depth: u8,
+    pub has_alpha: bool,
+}
+
+pub fn exr_pixels(path: &Path) -> Result<ExrPixels, String> {
+    use exr::prelude::*;
+    let image = read_first_flat_layer_from_file(path).map_err(|e| e.to_string())?;
+    let layer = image.layer_data;
+    let (w, h) = (layer.size.width(), layer.size.height());
+    let mut px = vec![[0.0f32, 0.0, 0.0, 1.0]; w * h];
+    let mut source_depth = 0u8;
+    for channel in &layer.channel_data.list {
+        let name = format!("{}", channel.name);
+        let depth = match &channel.sample_data {
+            FlatSamples::F16(_) => 16,
+            FlatSamples::F32(_) => 32,
+            FlatSamples::U32(_) => 32,
+        };
+        source_depth = source_depth.max(depth);
+        let k = match name.as_str() {
+            "R" => Some(0),
+            "G" => Some(1),
+            "B" => Some(2),
+            "A" => Some(3),
+            "Y" | "Z" => Some(0),
+            _ => None,
+        };
+        if let Some(k) = k {
+            for (i, v) in channel.sample_data.values_as_f32().enumerate() {
+                if i < px.len() {
+                    px[i][k] = v;
+                }
+            }
+        }
+    }
+    let has_alpha = px.iter().any(|p| p[3] < 1.0);
+    Ok(ExrPixels { width: w as u32, height: h as u32, texels: px, source_depth, has_alpha })
+}
+
 /// Reads an image file into its finest level. Eight bit images stay eight bit; others become floats.
 fn read_level(path: &Path) -> Result<(Level, bool, bool), String> {
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
     if ext == "exr" {
-        use exr::prelude::*;
-        let image = read_first_flat_layer_from_file(path).map_err(|e| e.to_string())?;
-        let layer = image.layer_data;
-        let (w, h) = (layer.size.width(), layer.size.height());
-        let mut px = vec![[0.0f32, 0.0, 0.0, 1.0]; w * h];
-        let mut source_depth = 0u8;
-        for channel in &layer.channel_data.list {
-            let name = format!("{}", channel.name);
-            let depth = match &channel.sample_data {
-                FlatSamples::F16(_) => 16,
-                FlatSamples::F32(_) => 32,
-                FlatSamples::U32(_) => 32,
-            };
-            source_depth = source_depth.max(depth);
-            let k = match name.as_str() {
-                "R" => Some(0),
-                "G" => Some(1),
-                "B" => Some(2),
-                "A" => Some(3),
-                "Y" | "Z" => Some(0),
-                _ => None,
-            };
-            if let Some(k) = k {
-                for (i, v) in channel.sample_data.values_as_f32().enumerate() {
-                    if i < px.len() {
-                        px[i][k] = v;
-                    }
-                }
-            }
-        }
-        let has_alpha = px.iter().any(|p| p[3] < 1.0);
-        return Ok((Level { w: w as u32, h: h as u32, texels: Texels::F32(px), source_depth }, true, has_alpha));
+        let p = exr_pixels(path)?;
+        return Ok((Level { w: p.width, h: p.height, texels: Texels::F32(p.texels), source_depth: p.source_depth }, true, p.has_alpha));
     }
     let reader = image::ImageReader::open(path).map_err(|e| e.to_string())?.with_guessed_format().map_err(|e| e.to_string())?;
     let img = reader.decode().map_err(|e| e.to_string())?;
