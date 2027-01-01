@@ -12,8 +12,10 @@
 #include <QPointer>
 #include <QSettings>
 
+#include <QAbstractButton>
 #include <QAbstractItemView>
 #include <QActionGroup>
+#include <QApplication>
 #include <QComboBox>
 #include <QCheckBox>
 #include <QContextMenuEvent>
@@ -2165,7 +2167,12 @@ void UvCanvas::mode_menu(QPoint global, Qt::KeyboardModifiers mods) {
                 opt("Automatic Mapping", -1, automatic, true, "Create UV texture coordinates for the selected object or faces by automatically finding the best UV placement using simultaneous projections from multiple planes", ic_auto, false, mappingOptions("auto"))};
     };
     auto unfold_items = [&]() -> QList<MarkItem> {
-        return {opt("Unfold", -1, run_cmd("u3dUnfold"), true, "Unwrap the selected objects or shells for better texture space distribution and to remove overlap", ic_unfold),
+        auto options = [this, do_cmd] {
+            OptionsDialog::open("u3dUnfold", "Unfold", {}, {}, [self = QPointer<UvCanvas>(this), do_cmd](const QJsonObject& call) {
+                if (self) do_cmd("u3dUnfold", call);
+            });
+        };
+        return {opt("Unfold", -1, run_cmd("u3dUnfold"), true, "Unwrap the selected objects or shells for better texture space distribution and to remove overlap", ic_unfold, false, options),
                 item("Unfold Along U", -1, run_cmd("unfold", QJsonObject{{"optimizeAxis", 1}})),
                 item("Unfold Along V", -1, run_cmd("unfold", QJsonObject{{"optimizeAxis", 2}}))};
     };
@@ -2572,8 +2579,71 @@ void UvEditor::apply_flags(const QJsonObject& p) {
     if (p["frameSelected"].toBool()) canvas_->frame(true);
 }
 
+namespace {
+
+QString uv_button_label(QAbstractButton* button) {
+    QString label = button->text();
+    label.remove('&');
+    label = label.trimmed();
+    if (label.isEmpty()) {
+        QString tip = button->toolTip().section('\n', 0, 0).trimmed();
+        const int colon = tip.indexOf(':');
+        if (colon > 0) tip = tip.left(colon).trimmed();
+        if (tip.size() > 60) tip = tip.left(57) + QStringLiteral("...");
+        label = tip;
+    }
+    if (label.isEmpty()) label = button->objectName();
+    if (label.isEmpty()) label = QStringLiteral("UV Editor button");
+    return label;
+}
+
+} // namespace
+
+UvEditor::~UvEditor() {
+    if (qApp) qApp->removeEventFilter(this);
+}
+
+void UvEditor::set_button_option(QAbstractButton* button, std::function<void()> option) {
+    if (!button || !option) return;
+    button_options_.insert(button, std::move(option));
+    connect(button, &QObject::destroyed, this, [this, button] {
+        button_options_.remove(button);
+        shift_pressed_.remove(button);
+    });
+}
+
+bool UvEditor::eventFilter(QObject* watched, QEvent* event) {
+    const bool press = event->type() == QEvent::MouseButtonPress || event->type() == QEvent::MouseButtonDblClick;
+    if (!press && event->type() != QEvent::MouseButtonRelease)
+        return QWidget::eventFilter(watched, event);
+    auto* button = qobject_cast<QAbstractButton*>(watched);
+    if (!button || button->window() != window()) return QWidget::eventFilter(watched, event);
+    bool owns = false;
+    for (QWidget* widget = button; widget; widget = widget->parentWidget()) {
+        if (widget == this) { owns = true; break; }
+        if (widget->isWindow()) break;
+    }
+    if (!owns) return QWidget::eventFilter(watched, event);
+    auto* mouse = static_cast<QMouseEvent*>(event);
+    if (press) {
+        if (mouse->button() == Qt::LeftButton && (mouse->modifiers() & Qt::ShiftModifier) && button->isEnabled()) {
+            shift_pressed_.insert(button);
+            return true;
+        }
+        shift_pressed_.remove(button);
+        return QWidget::eventFilter(watched, event);
+    }
+    if (!shift_pressed_.remove(button)) return QWidget::eventFilter(watched, event);
+    if (mouse->button() == Qt::LeftButton && button->isEnabled() && button->rect().contains(mouse->position().toPoint())) {
+        if (auto option = button_options_.value(button)) option();
+        else uv_warn_no_options(uv_button_label(button));
+    }
+    return true;
+}
+
 UvEditor::UvEditor(QWidget* parent) : QWidget(parent) {
     setObjectName("uvEditor");
+    qApp->installEventFilter(this);
     setCursor(Qt::ArrowCursor);
     uv_editors().append(this);
     connect(this, &QObject::destroyed, [this] { uv_editors().removeOne(this); });

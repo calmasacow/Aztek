@@ -8326,3 +8326,13 @@ a very bright pixel to the end of the line and drew stripes; they take nothing o
 In an atmosphere, a ray that leaves the scene now and then made such a pixel, billions of times too bright: the weight of a
 point of the fog came from a tangent past the right angle. It comes from where the point is now.
 Checked by `imager.rs`'s and `fog.rs`'s own tests and `lens_effects_wait_for_a_whole_pass` and `a_late_look_at_a_pass_shows_that_pass` in `crates/aztek_scene/tests/harold.rs`.
+
+## UV Editor Shift-left options (01/01/2027, #2227)
+
+In the UV Editor, Shift-left click on a tool bar, UV Toolkit, option control or menu button opens that control's
+options window when one exists. The available windows are the eight UV mapping windows, Auto-Seams, Layout, Unfold,
+Pin UVs Options and Pin Tool Settings; the normal button or menu action does not also run. A control without an options
+window, including the tool bar display toggles, Cut, Symmetrize, Create Empty UV Set and menu items whose option box is
+still `Not implemented yet`, logs `// Warning: <name>: no options window available //` in the Script Editor and does not
+run its normal action. Disabled controls are left alone and are neither triggered nor warned about. Verified by
+`tools/ui_checks/uv_editor.py build/aztek`.

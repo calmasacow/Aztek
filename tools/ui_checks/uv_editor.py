@@ -1579,6 +1579,231 @@ def main():
         canvas.setFocus(); QTest.keyClick(canvas, QtCore.Qt.Key_W); QTest.qWait(100)
         cmds.softSelect(softSelectEnabled=0)
 
+        # Shift-left click: an available options window opens without running the normal action; a button without
+        # one logs a Script Editor warning and leaves its normal action alone. Disabled buttons are not force-fired.
+        history_file = os.path.join(os.environ.get("UV_EDITOR_WORK", ""), "history.txt")
+        cmds.scriptEditorInfo(historyFilename=history_file, writeHistory=True)
+        def clear_history():
+            open(history_file, "w").close()
+        def history_text():
+            try:
+                return open(history_file).read()
+            except OSError:
+                return ""
+        def ensure_fold(name):
+            head = heads.get(name)
+            if head is not None and not head.isChecked():
+                head.click(); QTest.qWait(120)
+        def shift_click(widget):
+            QTest.mouseClick(widget, QtCore.Qt.LeftButton, QtCore.Qt.ShiftModifier, widget.rect().center())
+            QTest.qWait(220)
+        def close_option_dialog(predicate):
+            dlg = next((x for x in app.topLevelWidgets() if x.isVisible() and predicate(x)), None)
+            if dlg is not None:
+                keep_dialog = dlg
+                keep.append(keep_dialog)
+                QTest.qWait(80)
+                dlg.close()
+                QTest.qWait(120)
+            return dlg
+        def click_menu_row(menu_name, label, mods):
+            m = top_menu(menu_name)
+            if m is None: return None
+            m.aboutToShow.emit()
+            act = next((a for a in m.actions() if a.text().replace("&", "").split("\t")[0] == label), None)
+            if act is None: return None
+            m.popup(QtCore.QPoint(140, 140)); QTest.qWait(100)
+            r = m.actionGeometry(act)
+            QTest.mouseClick(m, QtCore.Qt.LeftButton, mods, r.center())
+            QTest.qWait(220)
+            if m.isVisible(): m.close()
+            return act
+        def shift_press_release_menu_row(menu_name, label):
+            m = top_menu(menu_name)
+            if m is None: return None
+            m.aboutToShow.emit()
+            act = next((a for a in m.actions() if a.text().replace("&", "").split("\t")[0] == label), None)
+            if act is None: return None
+            m.popup(QtCore.QPoint(140, 140)); QTest.qWait(100)
+            r = m.actionGeometry(act)
+            QTest.mousePress(m, QtCore.Qt.LeftButton, QtCore.Qt.ShiftModifier, r.center())
+            QTest.mouseRelease(m, QtCore.Qt.LeftButton, QtCore.Qt.NoModifier, r.center())
+            QTest.qWait(220)
+            if m.isVisible(): m.close()
+            return act
+
+        # Available mapping button opens its mapping options window without running the projection.
+        ensure_fold("Create")
+        planar_btn = next((b for b in win.findChildren(QtWidgets.QToolButton)
+                           if b.text() == "Planar" and b.objectName() == "uvTkToolButton" and b.isVisible()), None)
+        cmds.polyCube(name="shiftPlanar"); cmds.select("shiftPlanar.f[*]", replace=True); QTest.qWait(200)
+        planar_before = len(cmds.ls(type="polyPlanarProj") or [])
+        planar_uv_before = cmds.polyEditUV("shiftPlanar.map[*]", query=True)
+        shift_click(planar_btn)
+        planar_dialog = close_option_dialog(lambda x: x.property("uvMappingOptionKind") == "planar")
+        check("Shift+LMB on Planar opens Planar Mapping Options without projecting",
+              planar_btn is not None and planar_dialog is not None and
+              len(cmds.ls(type="polyPlanarProj") or []) == planar_before and
+              cmds.polyEditUV("shiftPlanar.map[*]", query=True) == planar_uv_before,
+              (planar_btn.text() if planar_btn else None, planar_dialog is not None,
+               len(cmds.ls(type="polyPlanarProj") or []), planar_before))
+
+        # Auto-Seams opens its option window without running the seam command.
+        ensure_fold("Cut and Sew")
+        autoseam_btn = next((b for b in win.findChildren(QtWidgets.QToolButton)
+                             if b.text() == "Auto-Seams" and b.objectName() == "uvTkToolButton" and b.isVisible()), None)
+        cmds.polyCube(name="shiftSeam"); cmds.select("shiftSeam.f[*]", replace=True); QTest.qWait(200)
+        seam_uv_before = cmds.polyEditUV("shiftSeam.map[*]", query=True)
+        shift_click(autoseam_btn)
+        autoseam_dialog = close_option_dialog(lambda x: x.property("uvMappingOptionKind") == "autoseam")
+        check("Shift+LMB on Auto-Seams opens Auto Seam UVs Options without cutting seams",
+              autoseam_btn is not None and autoseam_dialog is not None and
+              cmds.polyEditUV("shiftSeam.map[*]", query=True) == seam_uv_before,
+              (autoseam_btn is not None, autoseam_dialog is not None))
+
+        # Layout opens the existing Layout Options dialog without running Layout.
+        ensure_fold("Arrange and Layout")
+        layout_btn = find("uvTkLayoutBtn")
+        cmds.polyCube(name="shiftLayout"); cmds.polyMapCut("shiftLayout.f[0]")
+        cmds.select("shiftLayout", replace=True); QTest.qWait(200)
+        layout_uv_before = cmds.polyEditUV("shiftLayout.map[*]", query=True)
+        shift_click(layout_btn)
+        layout_dialog = close_option_dialog(lambda x: x.windowTitle() == "Layout Options")
+        check("Shift+LMB on Layout opens Layout Options without laying out UVs",
+              layout_dialog is not None and
+              cmds.polyEditUV("shiftLayout.map[*]", query=True) == layout_uv_before,
+              (layout_dialog is not None, cmds.polyEditUV("shiftLayout.map[*]", query=True) == layout_uv_before))
+
+        # Unfold opens its existing Unfold Options dialog without running Unfold.
+        ensure_fold("Unfold")
+        unfold_btn = next((b for b in win.findChildren(QtWidgets.QToolButton)
+                           if b.text() == "Unfold" and b.objectName() == "uvTkToolButton" and b.isVisible()), None)
+        cmds.polyCube(name="shiftUnfold"); cmds.polyMapCut("shiftUnfold.f[0]")
+        cmds.select("shiftUnfold", replace=True); QTest.qWait(200)
+        unfold_uv_before = cmds.polyEditUV("shiftUnfold.map[*]", query=True)
+        shift_click(unfold_btn)
+        unfold_dialog = close_option_dialog(lambda x: x.windowTitle() == "Unfold Options")
+        check("Shift+LMB on Unfold opens Unfold Options without unfolding",
+              unfold_btn is not None and unfold_dialog is not None and
+              cmds.polyEditUV("shiftUnfold.map[*]", query=True) == unfold_uv_before,
+              (unfold_btn is not None, unfold_dialog is not None))
+
+        # A toolbar QToolButton without options warns and keeps its toggle and action untouched.
+        grid_btn = find("uvTbGrid")
+        grid_before = grid_btn.isChecked()
+        clear_history()
+        shift_click(grid_btn)
+        grid_after_history = history_text()
+        check("Shift+LMB on a toolbar button without options warns and does not toggle",
+              grid_btn.isChecked() == grid_before and
+              "// Warning: Grid: no options window available //" in grid_after_history,
+              (grid_before, grid_btn.isChecked(), grid_after_history[-200:]))
+
+        # Other button kinds are covered too: QPushButton, QRadioButton and QCheckBox.
+        ensure_fold("Selection")
+        cmds.polyCube(name="shiftWarn"); cmds.select("shiftWarn.map[0:3]", replace=True); QTest.qWait(200)
+        sel_before = cmds.ls(selection=True, flatten=True)
+        clear_btn = find("uvTkClearSelection")
+        clear_history()
+        shift_click(clear_btn)
+        clear_after_history = history_text()
+        check("Shift+LMB on Clear warns and does not clear the selection",
+              cmds.ls(selection=True, flatten=True) == sel_before and
+              "// Warning: Clear: no options window available //" in clear_after_history,
+              (cmds.ls(selection=True, flatten=True), clear_after_history[-200:]))
+
+        ensure_fold("Transform")
+        if not find("uvTkPivot4").isChecked():
+            find("uvTkPivot4").click(); QTest.qWait(80)
+        pivot0 = find("uvTkPivot0")
+        clear_history()
+        shift_click(pivot0)
+        pivot_after_history = history_text()
+        check("Shift+LMB on a pivot radio button warns and keeps the pivot",
+              not pivot0.isChecked() and find("uvTkPivot4").isChecked() and
+              "// Warning: uvTkPivot0: no options window available //" in pivot_after_history,
+              (pivot0.isChecked(), find("uvTkPivot4").isChecked(), pivot_after_history[-200:]))
+
+        retain = find("uvTkRetainSpacing")
+        retain_before = retain.isChecked()
+        clear_history()
+        shift_click(retain)
+        retain_after_history = history_text()
+        check("Shift+LMB on a check box warns and does not toggle",
+              retain.isChecked() == retain_before and
+              "// Warning: Retain component spacing: no options window available //" in retain_after_history,
+              (retain_before, retain.isChecked(), retain_after_history[-200:]))
+
+        # Disabled controls are not force-fired and do not log a warning.
+        iso_btn = find("uvTbIsolate")
+        clear_history()
+        shift_click(iso_btn)
+        iso_after_history = history_text()
+        check("Shift+LMB on a disabled button does nothing",
+              not iso_btn.isEnabled() and "no options window available" not in iso_after_history,
+              (iso_btn.isEnabled(), iso_after_history[-200:]))
+
+        # Menu rows: available option boxes open on Shift+LMB; plain rows warn instead of running.
+        cmds.polyCube(name="menuShiftPlanar"); cmds.select("menuShiftPlanar.f[*]", replace=True); QTest.qWait(200)
+        menu_planar_before = len(cmds.ls(type="polyPlanarProj") or [])
+        menu_planar_uv_before = cmds.polyEditUV("menuShiftPlanar.map[*]", query=True)
+        click_menu_row("Create", "Planar", QtCore.Qt.ShiftModifier)
+        menu_planar_dialog = close_option_dialog(lambda x: x.property("uvMappingOptionKind") == "planar")
+        check("Shift+LMB on a menu option box opens its options window without running the item",
+              menu_planar_dialog is not None and
+              len(cmds.ls(type="polyPlanarProj") or []) == menu_planar_before and
+              cmds.polyEditUV("menuShiftPlanar.map[*]", query=True) == menu_planar_uv_before,
+              (menu_planar_dialog is not None, len(cmds.ls(type="polyPlanarProj") or [])))
+
+        cmds.polyCube(name="menuShiftFlip"); cmds.select("menuShiftFlip.map[0:3]", replace=True); QTest.qWait(200)
+        menu_flip_before = uvs("menuShiftFlip")
+        clear_history()
+        click_menu_row("Modify", "Flip", QtCore.Qt.ShiftModifier)
+        menu_flip_history = history_text()
+        check("Shift+LMB on a menu row without options warns and does not run",
+              all_near(uvs("menuShiftFlip"), menu_flip_before) and
+              "// Warning: Flip: no options window available //" in menu_flip_history,
+              (menu_flip_history[-200:], uvs("menuShiftFlip"), menu_flip_before))
+
+        cmds.polyCube(name="menuShiftCut"); cmds.select("menuShiftCut.f[*]", replace=True); QTest.qWait(200)
+        cut_nodes_before = len(cmds.ls(type="polyMapCut") or [])
+        cut_uv_before = uvs("menuShiftCut")
+        clear_history()
+        shift_press_release_menu_row("Cut/Sew", "Cut")
+        menu_cut_history = history_text()
+        check("Shift press then release without Shift on a menu row is consumed",
+              len(cmds.ls(type="polyMapCut") or []) == cut_nodes_before and
+              all_near(uvs("menuShiftCut"), cut_uv_before) and
+              "// Warning: Cut: no options window available //" in menu_cut_history,
+              (len(cmds.ls(type="polyMapCut") or []), cut_nodes_before, menu_cut_history[-200:]))
+
+        # Rapid Shift double-click on a toolkit button without options must not run its normal action.
+        ensure_fold("Cut and Sew")
+        cut_tool = next((b for b in win.findChildren(QtWidgets.QToolButton)
+                         if b.text() == "Cut" and b.objectName() == "uvTkToolButton" and b.isVisible()), None)
+        cmds.polyCube(name="shiftDoubleCut"); cmds.select("shiftDoubleCut.f[*]", replace=True); QTest.qWait(200)
+        double_nodes_before = len(cmds.ls(type="polyMapCut") or [])
+        double_uv_before = uvs("shiftDoubleCut")
+        clear_history()
+        if cut_tool is not None:
+            center = cut_tool.rect().center()
+            global_center = cut_tool.mapToGlobal(center)
+            QTest.mousePress(cut_tool, QtCore.Qt.LeftButton, QtCore.Qt.ShiftModifier, center)
+            QTest.mouseRelease(cut_tool, QtCore.Qt.LeftButton, QtCore.Qt.ShiftModifier, center)
+            dbl = QtGui.QMouseEvent(QtCore.QEvent.MouseButtonDblClick, QtCore.QPointF(center), QtCore.QPointF(global_center),
+                                    QtCore.Qt.LeftButton, QtCore.Qt.LeftButton, QtCore.Qt.ShiftModifier)
+            QtWidgets.QApplication.sendEvent(cut_tool, dbl)
+            QTest.mouseRelease(cut_tool, QtCore.Qt.LeftButton, QtCore.Qt.ShiftModifier, center)
+            QTest.qWait(220)
+        double_history = history_text()
+        check("Shift double-click on a toolkit button without options warns and does not run",
+              cut_tool is not None and
+              len(cmds.ls(type="polyMapCut") or []) == double_nodes_before and
+              all_near(uvs("shiftDoubleCut"), double_uv_before) and
+              double_history.count("// Warning: Cut: no options window available //") >= 2,
+              (cut_tool is not None, len(cmds.ls(type="polyMapCut") or []), double_nodes_before,
+               double_history.count("// Warning: Cut: no options window available //")))
+
         # Distinct rendered icons for toolkit buttons.
         imgs = {}
         for b in win.findChildren(QtWidgets.QToolButton):

@@ -3,6 +3,7 @@
 #pragma once
 #include <QHash>
 #include <QStringList>
+class QAbstractButton;
 class QComboBox;
 class QToolButton;
 class QDoubleSpinBox;
@@ -30,6 +31,8 @@ class UvCanvas;
 
 // The distinct option action of a UV Editor menu item, when it has one (uvtoolkit.cpp).
 std::function<void()> uv_menu_option_action(QAction* action);
+// Logs the Script Editor warning for a UV Editor control whose Shift-left click has no options window (uvtoolkit.cpp).
+void uv_warn_no_options(const QString& label);
 // Measure Pixel Distance for the UV marking menu, shared with the Image menu (uvtoolkit.cpp).
 void uv_measure_pixel_distance(UvCanvas* canvas);
 
@@ -259,6 +262,7 @@ class UvEditor : public QWidget {
     Q_OBJECT
 public:
     explicit UvEditor(QWidget* parent = nullptr);
+    ~UvEditor() override;
     void refresh();
     // The tool, from the texture contexts; every UV Editor follows it.
     static void set_tool_everywhere(const QString& t);
@@ -280,6 +284,13 @@ private:
     void assign_checker();
     void run_mapping_name(const QString& name);
     void open_mapping_options(const QString& kind);
+    void open_layout_options();
+    void open_unfold_options();
+    // Shift-left click: opens a button's registered options window, or warns when it has none.
+    void set_button_option(QAbstractButton* button, std::function<void()> option);
+    bool eventFilter(QObject* watched, QEvent* event) override;
+    QHash<QAbstractButton*, std::function<void()>> button_options_;
+    QSet<QAbstractButton*> shift_pressed_;
     void symmetrize();
     QWidget* toolkit_ = nullptr;
     UvCanvas* canvas_ = nullptr;

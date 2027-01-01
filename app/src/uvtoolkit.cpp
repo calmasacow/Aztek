@@ -290,6 +290,24 @@ void UvEditor::open_mapping_options(const QString& kind) {
     });
 }
 
+// Layout's options window, on this editor's canvas targets.
+void UvEditor::open_layout_options() {
+    QPointer<UvEditor> self(this);
+    OptionsDialog::open("u3dLayout", "Layout", {}, {}, [self](const QJsonObject& call) {
+        if (self) self->run("u3dLayout", call);
+    });
+}
+
+// Unfold's options window, on this editor's canvas targets.
+void UvEditor::open_unfold_options() {
+    QPointer<UvEditor> self(this);
+    OptionsDialog::open("u3dUnfold", "Unfold", {}, {}, [self](const QJsonObject& call) {
+        if (!self) return;
+        self->run("u3dUnfold", call);
+        Host::get()->poke();
+    });
+}
+
 // Symmetrize: the UVs picked mirrored across the edge picked with them, onto the other side of the mesh.
 void UvEditor::symmetrize() {
     const QJsonArray t = canvas_->targets();
@@ -418,26 +436,6 @@ private:
     QLineEdit* mode_ = nullptr;
 };
 
-class UvShiftToolButton : public QToolButton {
-public:
-    explicit UvShiftToolButton(QWidget* parent = nullptr) : QToolButton(parent) {}
-    std::function<void()> shift_fn;
-protected:
-    void mouseReleaseEvent(QMouseEvent* e) override {
-        if (shift_fn && e->button() == Qt::LeftButton && (e->modifiers() & Qt::ShiftModifier)) {
-            {
-                QSignalBlocker hold(this);
-                QToolButton::mouseReleaseEvent(e);
-            }
-            setDown(false);
-            shift_fn();
-            e->accept();
-            return;
-        }
-        QToolButton::mouseReleaseEvent(e);
-    }
-};
-
 class UvAction : public QAction {
 public:
     UvAction(const QString& text, QObject* parent) : QAction(text, parent) {}
@@ -496,7 +494,36 @@ protected:
         }
         QMenu::leaveEvent(e);
     }
+    void mousePressEvent(QMouseEvent* e) override {
+        shift_action_ = nullptr;
+        if (e->button() == Qt::LeftButton && (e->modifiers() & Qt::ShiftModifier)) {
+            QAction* a = actionAt(e->position().toPoint());
+            if (a && !a->isSeparator() && a->isVisible() && a->isEnabled()) shift_action_ = a;
+        }
+        QMenu::mousePressEvent(e);
+    }
     void mouseReleaseEvent(QMouseEvent* e) override {
+        if (shift_action_ && e->button() == Qt::LeftButton) {
+            QAction* a = shift_action_;
+            shift_action_ = nullptr;
+            if (a && actionAt(e->position().toPoint()) == a && !a->isSeparator() && a->isVisible() && a->isEnabled()) {
+                const bool available = a->property("optionBox").toBool() && a->property("optionEnabled").toBool();
+                auto fn = available ? uv_menu_option_action(a) : std::function<void()>{};
+                if (fn) {
+                    close();
+                    fn();
+                } else {
+                    QString label = a->text();
+                    label.remove('&');
+                    label = label.section('\t', 0, 0).trimmed();
+                    if (label.isEmpty()) label = a->objectName();
+                    uv_warn_no_options(label.isEmpty() ? QStringLiteral("UV Editor menu item") : label);
+                    close();
+                }
+            }
+            e->accept();
+            return;
+        }
         for (QAction* a : actions()) {
             if (!a->property("optionBox").toBool() || !a->isVisible() || a->menu()) continue;
             const QRect r = actionGeometry(a);
@@ -520,6 +547,7 @@ protected:
     }
 private:
     bool option_tip_shown_ = false;
+    QPointer<QAction> shift_action_;
 };
 
 class UvSetHandle : public QWidget {
@@ -746,6 +774,10 @@ std::function<void()> uv_menu_option_action(QAction* action) {
     return {};
 }
 
+void uv_warn_no_options(const QString& label) {
+    log(QString("// Warning: %1: no options window available //").arg(label), 4);
+}
+
 QWidget* UvEditor::build_menu_bar() {
     auto* bar = new QMenuBar(this);
     bar->setNativeMenuBar(false);
@@ -967,9 +999,7 @@ QWidget* UvEditor::build_menu_bar() {
     uv_action(modify, "Distribute Shells", cmd("texDistributeShells", QJsonObject{{"direction", "u"}, {"spacing", 0.0}}), {}, true,
               "Distribute the selected UV shells evenly");
     uv_action(modify, "Gather Shells", cmd("texGatherShells"), {}, false, "Gather the selected UV shells together");
-    uv_action(modify, "Layout", cmd("u3dLayout"), "Ctrl+L", true, "Pack the selected UV shells", [this] {
-        OptionsDialog::open("u3dLayout", "Layout", {}, {}, [self = QPointer<UvEditor>(this)](const QJsonObject& call) { if (self) self->run("u3dLayout", call); });
-    });
+    uv_action(modify, "Layout", cmd("u3dLayout"), "Ctrl+L", true, "Pack the selected UV shells", [this] { open_layout_options(); });
     uv_action(modify, "Layout Along", cmd("texLayoutAlong", QJsonObject{{"direction", "u"}}), {}, true,
               "Pack the selected UV shells along U or V");
     uv_action(modify, "Orient Shells", cmd("texOrientShells"), {}, false, "Orient the selected UV shells");
@@ -998,7 +1028,7 @@ QWidget* UvEditor::build_menu_bar() {
     uv_action(modify, "Straighten Shell", cmd("texStraightenShell"), {}, false, "Straighten the selected UV shell");
     uv_action(modify, "Straighten UVs", cmd("texStraightenUVs", QJsonObject{{"angle", 30.0}}), {}, true,
               "Straighten the selected UVs");
-    uv_action(modify, "Unfold", cmd("u3dUnfold"), "Ctrl+U", true, "Unfold the selected UVs");
+    uv_action(modify, "Unfold", cmd("u3dUnfold"), "Ctrl+U", true, "Unfold the selected UVs", [this] { open_unfold_options(); });
     modify->addSeparator();
     uv_action(modify, "Warp Image", [this, meshes] {
         const QJsonArray m = meshes();
@@ -1521,7 +1551,8 @@ QWidget* UvEditor::build_toolkit() {
     auto* tkMenu = new QMenuBar(panel);
     tkMenu->setObjectName("uvTkMenuBar");
     tkMenu->setNativeMenuBar(false);
-    QMenu* optMenu = tkMenu->addMenu("Options");
+    auto* optMenu = new UvMenu("Options", tkMenu);
+    tkMenu->addMenu(optMenu);
     optMenu->addAction("Reset All UV Toolkit Panel Settings", [this] {
         reset_ui();
         canvas_->reset_pivot();
@@ -1536,7 +1567,8 @@ QWidget* UvEditor::build_toolkit() {
         if (auto* scroll = findChild<QScrollArea*>("uvToolkitScroll"))
             if (auto* bar = scroll->verticalScrollBar()) bar->setValue(0);
     });
-    QMenu* helpMenu = tkMenu->addMenu("Help");
+    auto* helpMenu = new UvMenu("Help", tkMenu);
+    tkMenu->addMenu(helpMenu);
     helpMenu->addAction("Help on UV Toolkit", [] { QDesktopServices::openUrl(QUrl("https://github.com/srlegrand/Aztek#readme")); });
     outer->addWidget(tkMenu);
 
@@ -1559,7 +1591,7 @@ QWidget* UvEditor::build_toolkit() {
         g->setSpacing(2);
         int i = 0;
         for (auto& [label, fn] : items) {
-            auto* b = new UvShiftToolButton(body);
+            auto* b = new QToolButton(body);
             b->setObjectName("uvTkToolButton");
             b->setText(label);
             b->setIcon(uv_icon(tk_icon_kind(label), 16));
@@ -1569,7 +1601,7 @@ QWidget* UvEditor::build_toolkit() {
             b->setFixedHeight(22);
             QString tip = tk_tip(label);
             if (options.contains(label)) {
-                b->shift_fn = options.value(label);
+                set_button_option(b, options.value(label));
                 tip += "\nShift + LMB: Options";
             }
             b->setToolTip(tip);
@@ -1615,7 +1647,7 @@ QWidget* UvEditor::build_toolkit() {
 
     auto tool_btn = [this](QWidget* parent, const QString& label, std::function<void()> fn,
                            std::function<void()> shift_fn = {}) {
-        auto* b = new UvShiftToolButton(parent);
+        auto* b = new QToolButton(parent);
         b->setObjectName("uvTkToolButton");
         b->setText(label);
         b->setIcon(uv_icon(tk_icon_kind(label), 16));
@@ -1625,7 +1657,7 @@ QWidget* UvEditor::build_toolkit() {
         b->setFixedHeight(22);
         QString tip = tk_tip(label);
         if (shift_fn) {
-            b->shift_fn = std::move(shift_fn);
+            set_button_option(b, std::move(shift_fn));
             tip += "\nShift + LMB: Options";
         }
         b->setToolTip(tip);
@@ -1734,7 +1766,7 @@ QWidget* UvEditor::build_toolkit() {
             symBtn->setIcon(uv_icon("tk_symmetrize", 22));
             symBtn->setFixedSize(24, 22);
             symBtn->setAutoRaise(true);
-            symBtn->setToolTip("Symmetrize: Mirror UVs across an axis using topological symmetry.\nShift + LMB: Options.");
+            symBtn->setToolTip("Symmetrize: Mirror UVs across an axis using topological symmetry.");
             connect(symBtn, &QToolButton::clicked, this, [this] { symmetrize(); });
             if (auto* row = qobject_cast<QHBoxLayout*>(v->itemAt(v->count() - 1)->layout())) row->addWidget(symBtn);
         }
@@ -1805,7 +1837,7 @@ QWidget* UvEditor::build_toolkit() {
         g->setContentsMargins(2, 2, 2, 4);
         g->setSpacing(2);
         auto option_btn = [this, body](const QString& label, const QString& role, std::function<void()> fn, std::function<void()> shiftFn) {
-            auto* b = new UvShiftToolButton(body);
+            auto* b = new QToolButton(body);
             b->setObjectName(QString("uvTk%1").arg(label == "Pin" ? "Pin" : label == "Pin Tool" ? "PinTool" : label == "Invert Pinning" ? "InvertPin" : label == "Unpin" ? "Unpin" : "UnpinAll"));
             b->setText(label);
             b->setIcon(uv_icon(tk_icon_kind(label), 16));
@@ -1815,7 +1847,7 @@ QWidget* UvEditor::build_toolkit() {
             b->setFixedHeight(22);
             b->setToolTip(tk_tip(label));
             b->setProperty("uvPinRole", role);
-            b->shift_fn = std::move(shiftFn);
+            if (shiftFn) set_button_option(b, std::move(shiftFn));
             connect(b, &QToolButton::clicked, this, std::move(fn));
             return b;
         };
@@ -2258,7 +2290,7 @@ QWidget* UvEditor::build_toolkit() {
         factorPopup->setFocusPolicy(Qt::NoFocus);
 
         factorPopup->setToolTip("Load a default or saved preset");
-        auto* presets = new QMenu(factorPopup);
+        auto* presets = new UvMenu(factorPopup);
         for (double v : {1.0, 0.1, 0.01}) {
             QAction* a = presets->addAction(QString::number(v, 'f', 4));
             connect(a, &QAction::triggered, this, [factor, v] { factor->setValue(v); });
@@ -2296,7 +2328,7 @@ QWidget* UvEditor::build_toolkit() {
         move_snap->setText(moveSnapOn ? "On" : "Off");
         move_step->setValue(moveSnapValue > 0 ? moveSnapValue : 0.10);
         move_step->setEnabled(moveSnapOn);
-        auto* moveSnapMenu = new QMenu(move_snap_toggle);
+        auto* moveSnapMenu = new UvMenu(move_snap_toggle);
         auto set_move_snap = [body, move_snap, move_step, set_move_ctx](bool on) {
             body->setProperty("moveSnapOn", on);
             move_snap->setText(on ? "On" : "Off");
@@ -2367,7 +2399,7 @@ QWidget* UvEditor::build_toolkit() {
         rotatePreset->setText(QString::fromUtf8("\u25be"));
         rotatePreset->setFixedSize(15, 24);
         rotatePreset->setAutoRaise(true);
-        auto* rotateMenu = new QMenu(rotatePreset);
+        auto* rotateMenu = new UvMenu(rotatePreset);
         for (double v : {15.0, 45.0, 90.0, 180.0})
             rotateMenu->addAction(QString::number(v, 'f', 4));
         rotatePreset->setMenu(rotateMenu);
@@ -2435,7 +2467,7 @@ QWidget* UvEditor::build_toolkit() {
         rotStepRow->addWidget(rot_step);
         rotStepRow->addStretch(1);
         rv->addLayout(rotStepRow);
-        auto* rotSnapMenu = new QMenu(rot_snap_toggle);
+        auto* rotSnapMenu = new UvMenu(rot_snap_toggle);
         auto set_rot_snap = [rot_snap, rot_step](bool on) {
             rot_snap->setText(on ? "On" : "Off");
             rot_step->setEnabled(on);
@@ -2474,7 +2506,7 @@ QWidget* UvEditor::build_toolkit() {
         scalePreset->setText(QString::fromUtf8("\u25be"));
         scalePreset->setFixedSize(15, 24);
         scalePreset->setAutoRaise(true);
-        auto* scaleMenu = new QMenu(scalePreset);
+        auto* scaleMenu = new UvMenu(scalePreset);
         for (double v : {2.0, 4.0})
             scaleMenu->addAction(QString::number(v, 'f', 4));
         scalePreset->setMenu(scaleMenu);
@@ -2545,7 +2577,7 @@ QWidget* UvEditor::build_toolkit() {
         scaleStepRow->addWidget(scale_step);
         scaleStepRow->addStretch(1);
         sv->addLayout(scaleStepRow);
-        auto* scaleSnapMenu = new QMenu(scale_snap_toggle);
+        auto* scaleSnapMenu = new UvMenu(scale_snap_toggle);
         auto set_scale_snap = [scale_snap, scale_step](bool on) {
             scale_snap->setText(on ? "On" : "Off");
             scale_step->setEnabled(on);
@@ -2711,7 +2743,7 @@ QWidget* UvEditor::build_toolkit() {
         g->setSpacing(2);
         g->addWidget(tool_btn(body, "Optimize", cmd("u3dOptimize")), 0, 0);
         g->addWidget(tool_btn(body, "Optimize Tool", [this] { canvas_->set_tool("brush:optimize"); }), 0, 1);
-        g->addWidget(tool_btn(body, "Unfold", cmd("u3dUnfold")), 1, 0);
+        g->addWidget(tool_btn(body, "Unfold", cmd("u3dUnfold"), [this] { open_unfold_options(); }), 1, 0);
         g->addWidget(tool_btn(body, "Unfold Tool", [this] { canvas_->set_tool("brush:unfold"); }), 1, 1);
         v->addLayout(g);
         auto make_toggle = [&](QWidget* parent, const QString& text, const QString& tip, bool checked) {
@@ -3071,7 +3103,7 @@ QWidget* UvEditor::build_toolkit() {
         auto* layoutGroup = new QButtonGroup(body);
         layoutGroup->addButton(uBtn);
         layoutGroup->addButton(vBtn);
-        auto* layoutBtn = tool_btn(body, "Layout", cmd("u3dLayout"));
+        auto* layoutBtn = tool_btn(body, "Layout", cmd("u3dLayout"), [this] { open_layout_options(); });
         layoutBtn->setObjectName("uvTkLayoutBtn");
         layoutBtn->setFixedWidth(133);
         auto* layoutRow = new QHBoxLayout();
@@ -3120,7 +3152,7 @@ QWidget* UvEditor::build_toolkit() {
         auto* top = new QHBoxLayout();
         top->setSpacing(2);
         top->addStretch(1);
-        QToolButton* createBtn = make_tk_button("uvset_create", "Create empty UV set\nShift + LMB: Options", "uvTkUVSetCreateBtn");
+        QToolButton* createBtn = make_tk_button("uvset_create", "Create empty UV set", "uvTkUVSetCreateBtn");
         QToolButton* copyBtn = make_tk_button("uvset_copy", "Copy the selected face's UVs from the active UVset to the specified UVset", "uvTkUVSetCopyToBtn");
         QToolButton* dupBtn = make_tk_button("uvset_duplicate", "Duplicate UV Set", "uvTkUVSetDuplicateBtn");
         QToolButton* propBtn = make_tk_button("uvset_propagate", "Propagate UV Set: Copy current UV set to all selected meshes that do not contain this UV set", "uvTkUVSetPropagateBtn");
