@@ -666,7 +666,7 @@ pub(crate) fn driven_scalar_set(g: &mut Graph, dst: &PlugRef, src: &PlugRef, v: 
     if passive(&driver) {
         return Some(DrivenEdit::Handled);
     }
-    if driver != "ikSolve" {
+    if !crate::ik::drives_joints(&driver) {
         return None;
     }
     let mut whole = g.value(&dst.whole()).map(|x| x.as_vec3()).unwrap_or(DVec3::ZERO);
@@ -691,7 +691,7 @@ pub fn install(g: &mut Graph) {
 /// A vector set on a channel IK or a geometry constraint drives. None leaves it to the animation hook.
 pub(crate) fn driven_vec_set(g: &mut Graph, dst: &PlugRef, src: &PlugRef, v: DVec3) -> Option<DrivenEdit> {
     let driver = g.node(src.node).map(|n| n.ty().name.clone())?;
-    if driver == "ikSolve" {
+    if crate::ik::drives_joints(&driver) {
         return Some(crate::ik::set_fk(g, src, v));
     }
     if passive(&driver) && driver != "geometryConstraint" {

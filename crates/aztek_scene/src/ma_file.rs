@@ -378,6 +378,13 @@ struct Conn {
     dst_attr: String,
 }
 
+/// The vectors an aim, tangent or normal constraint turns by, whole or one axis: aimVector, upVector, worldUpVector.
+fn is_aim_direction(attr: &str) -> bool {
+    let whole = attr.strip_suffix(['X', 'Y', 'Z']).unwrap_or(attr);
+    matches!(whole, "aimVector" | "upVector" | "worldUpVector")
+        || matches!(attr, "a" | "ax" | "ay" | "az" | "u" | "ux" | "uy" | "uz" | "wu" | "wux" | "wuy" | "wuz")
+}
+
 /// An attribute path without its indices: "ip[0].ig" is "ip.ig".
 fn plain_attr(a: &str) -> String {
     let mut out = String::with_capacity(a.len());
@@ -2056,7 +2063,8 @@ fn walk_chain(doc: &Doc, shape: usize, stored: &HashMap<usize, MaMesh>) -> Chain
     let mut at = shape;
     // Which geometry of a deformer the walk came out of: that index is the way back.
     let mut through = 0;
-    while seen.insert(at) {
+    // Keyed by geometry too: a deformer can take its own output back in at another index (#2117).
+    while seen.insert((at, through)) {
         let plain = |c: &&Conn| c.dst == at && INPUT_ATTRS.contains(&plain_attr(&c.dst_attr).as_str());
         let by_index = doc.conns_in(at).filter(plain).find(|c| first_index(&c.dst_attr).unwrap_or(0) == through);
         let Some(conn) = by_index.or_else(|| doc.conns_in(at).find(plain)) else { break };
@@ -3596,7 +3604,12 @@ impl Build<'_> {
             if src_plug == dst_plug {
                 continue;
             }
-            if let Err(e) = self.s.graph.connect(&src_plug, &dst_plug, false) {
+            let made = if crate::ik::joint_plug_for_fk(&self.s.graph, &dst_plug).is_some() {
+                crate::ik::connect_fk(&mut self.s.graph, &src_plug, &dst_plug).map_err(|e| e.to_string())
+            } else {
+                self.s.graph.connect(&src_plug, &dst_plug, false).map(|_| ()).map_err(|e| e.to_string())
+            };
+            if let Err(e) = made {
                 self.warnings.push(format!("{}.{} -> {}.{}: {e}", doc.nodes[sn].name, sa, doc.nodes[c.dst].name, c.dst_attr));
             }
         }
@@ -3614,8 +3627,8 @@ impl Build<'_> {
                 self.plain_connection(c, c.src, &c.src_attr, src, dst);
             } else if is_constraint(c.dst) && c.src != c.dst {
                 let Some(e) = plain_attr(&c.dst_attr).strip_prefix('w').and_then(|x| x.parse::<usize>().ok()) else {
-                    // What else a rig drives on one: whether it runs, and its offset.
-                    if matches!(plain_attr(&c.dst_attr).as_str(), "nds" | "nodeState" | "o" | "offset" | "ox" | "oy" | "oz" | "offsetX" | "offsetY" | "offsetZ") {
+                    // What else a rig drives on one: whether it runs, its offset, and the directions an aim constraint turns by.
+                    if matches!(plain_attr(&c.dst_attr).as_str(), "nds" | "nodeState" | "o" | "offset" | "ox" | "oy" | "oz" | "offsetX" | "offsetY" | "offsetZ") || is_aim_direction(&plain_attr(&c.dst_attr)) {
                         let (sn, sa) = self.real_source(c);
                         if let (Some(src), Some(dst)) = (self.id(sn), self.id(c.dst)) {
                             self.plain_connection(c, sn, &sa, src, dst);
@@ -4243,6 +4256,7 @@ fn build(s: &mut Session, doc: &Doc, import: bool) -> Vec<String> {
     }
     b.s.graph.evaluation_suspended = false;
     b.constraint_connections();
+    b.bind_wraps();
     for i in 0..count {
         if doc.nodes[i].ty == "dagPose" {
             b.create_pose(i);
@@ -6092,7 +6106,7 @@ impl Writer<'_> {
             }
             // Keys and controls driving an IK joint live on the solver's FK rotate here; in the file they go on the
             // joint, as the reference keeps them.
-            if dn.ty().name == "ikSolve" {
+            if crate::ik::drives_joints(&dn.ty().name) {
                 if let Some(joint) = crate::ik::joint_plug_for_fk(g, &dst) {
                     if self.keep.contains(&joint.node) && self.keep.contains(&src.node) {
                         let from = if anim::is_curve(g, src.node) { format!("{}.o", g.path(src.node)) } else { g.plug_name(&src) };
@@ -6174,6 +6188,10 @@ impl Writer<'_> {
                     let from = if st.attr_index("keys").is_some() { "o".to_string() } else { g.plug_name(&src).rsplit('.').next().unwrap_or("").to_string() };
                     let (a, b) = (g.path(src.node), g.path(dst.node));
                     self.conn(&format!("{a}.{from}"), &format!("{b}.w{e}"));
+                } else if is_aim_direction(&attr.name) || matches!(attr.name.as_str(), "nodeState" | "offset") {
+                    // What the reader takes back: whether it runs, its offset and its directions.
+                    let (a, b) = (shading::short_plug(g, &src), shading::short_plug(g, &dst));
+                    self.conn(&a, &b);
                 }
                 continue;
             }
@@ -6568,7 +6586,7 @@ pub fn write_text(s: &mut Session, file_name: &str, only: Option<&[NodeId]>) -> 
             w.write_layer(id);
         } else if ty == crate::references::REF_NODE_TYPE {
             let _ = writeln!(w.out, "createNode reference -n {};", quoted(n.name()));
-        } else if ty == skin::SKIN_TYPE || ty == "ikSolve" {
+        } else if ty == skin::SKIN_TYPE || crate::ik::drives_joints(ty) {
             // Written with their mesh and handle.
         } else if crate::deform::is_deformer(ty) || w.chain_written.contains(&id) {
             if !w.chain_written.contains(&id) {

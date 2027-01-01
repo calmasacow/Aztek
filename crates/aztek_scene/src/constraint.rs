@@ -693,7 +693,8 @@ pub(crate) fn driven_of(g: &Graph, c: NodeId) -> Option<NodeId> {
             if crate::anim_layers::is_blend(g, d.node) {
                 return crate::anim_layers::final_plugs(g, *d).first().map(|x| x.node);
             }
-            return Some(d.node);
+            // A joint IK drives: the constraint is on its own rotate, which the solver holds.
+            return Some(crate::ik::joint_plug_for_fk(g, d).map_or(d.node, |j| j.node));
         }
     }
     None
@@ -701,7 +702,12 @@ pub(crate) fn driven_of(g: &Graph, c: NodeId) -> Option<NodeId> {
 
 /// Whether a constraint drives any of the object's channels.
 pub(crate) fn is_constrained(g: &Graph, id: NodeId) -> bool {
-    g.connections().iter().any(|(d, s)| d.node == id && kind_of(g, s.node).is_some())
+    g.connections().iter().any(|(d, s)| kind_of(g, s.node).is_some() && on_object(g, d, id))
+}
+
+/// Whether a plug is a channel of the object, or its own rotate on the solver that drives it.
+fn on_object(g: &Graph, d: &PlugRef, id: NodeId) -> bool {
+    d.node == id || crate::ik::joint_plug_for_fk(g, d).is_some_and(|j| j.node == id)
 }
 
 fn kind_of(g: &Graph, c: NodeId) -> Option<usize> {
@@ -1095,15 +1101,18 @@ fn axes_of(v: Option<&Value>) -> Vec<usize> {
     out
 }
 
-/// Connects a constraint output, whole or the axes not skipped.
+/// Connects a constraint output, whole or the axes not skipped. A rotate IK solves stays the solver's: the constraint
+/// drives the joint's own rotate under it, which applies wherever IK is off (#2117).
 fn drive(g: &mut Graph, c: NodeId, out: usize, driven: NodeId, attr: usize, skip: &[usize]) -> CmdResult<()> {
-    if skip.is_empty() {
-        g.connect(&plug(c, out), &plug(driven, attr), true)?;
-        return Ok(());
-    }
-    for k in 0..3 {
-        if !skip.contains(&k) {
-            g.connect(&PlugRef::component(c, out as i32, k as i32), &PlugRef::component(driven, attr as i32, k as i32), true)?;
+    let all = [-1];
+    let axes: Vec<i32> = (0..3).filter(|k| !skip.contains(&(*k as usize))).collect();
+    for &k in if skip.is_empty() { &all[..] } else { &axes[..] } {
+        let at = |node: NodeId, attr: usize| if k < 0 { plug(node, attr) } else { PlugRef::component(node, attr as i32, k) };
+        match crate::ik::fk_plug_for(g, &at(driven, attr)) {
+            Some(fk) => crate::ik::connect_fk(g, &at(c, out), &fk)?,
+            None => {
+                g.connect(&at(c, out), &at(driven, attr), true)?;
+            }
         }
     }
     Ok(())
@@ -1143,13 +1152,31 @@ fn apply_settings(g: &mut Graph, c: NodeId, a: &Args) -> CmdResult<()> {
 
 /// A constraint of this kind that drives `node`.
 fn constraint_on(g: &Graph, node: NodeId, kind: usize) -> Option<NodeId> {
+    constraints_on(g, node, kind).first().copied()
+}
+
+fn constraints_on(g: &Graph, node: NodeId, kind: usize) -> Vec<NodeId> {
     let connections = g.connections();
-    let on_node: Vec<NodeId> = connections.iter().filter(|(d, s)| d.node == node && kind_of(g, s.node).is_some()).map(|(_, s)| s.node).collect();
-    if let Some(&c) = on_node.iter().find(|&&c| kind_of(g, c) == Some(kind)) {
-        return Some(c);
+    let on_node: Vec<NodeId> = connections.iter().filter(|(d, s)| kind_of(g, s.node).is_some() && on_object(g, d, node)).map(|(_, s)| s.node).collect();
+    let mut out: Vec<NodeId> = Vec::new();
+    for &c in on_node.iter().filter(|&&c| kind_of(g, c) == Some(kind)) {
+        if !out.contains(&c) {
+            out.push(c);
+        }
     }
-    // One feeding the geometry constraint on the object.
-    on_node.iter().filter_map(|&c| g.source(&plug(c, REST_T))).map(|s| s.node).find(|&c| kind_of(g, c) == Some(kind))
+    if out.is_empty() {
+        // One feeding the geometry constraint on the object.
+        out.extend(on_node.iter().filter_map(|&c| g.source(&plug(c, REST_T))).map(|s| s.node).find(|&c| kind_of(g, c) == Some(kind)));
+    }
+    out
+}
+
+/// Whether a constraint drives any channel left by these skips.
+fn drives_any(g: &Graph, c: NodeId, skips: [(usize, &[usize]); 3]) -> bool {
+    skips.iter().any(|&(out, skip)| {
+        let whole = !g.destinations(&plug(c, out)).is_empty();
+        (0..3).any(|k| !skip.contains(&k) && (whole || !g.destinations(&PlugRef::component(c, out as i32, k as i32)).is_empty()))
+    })
 }
 
 /// The constraint a query or edit means: named itself, or the kind on the object named.
@@ -1418,7 +1445,10 @@ fn constrain(s: &mut Session, a: &Args, cmd: &str, kind: usize) -> CmdResult {
     g.evaluate();
     g.open_chunk(cmd);
     let r = (|| -> CmdResult<NodeId> {
-        let existing = constraint_on(g, driven, kind);
+        // A call adds to the constraint that drives the channels it asks for. One on others stands by itself: a control
+        // can take its position from one parent constraint and its rotation from a second (#2117).
+        let skips = [(OUT_T, &skip_t[..]), (OUT_R, &skip_r[..]), (OUT_S, &skip_s[..])];
+        let existing = constraints_on(g, driven, kind).into_iter().find(|&c| drives_any(g, c, skips));
         let is_new = existing.is_none();
         let c = match existing {
             Some(c) => c,

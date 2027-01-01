@@ -123,6 +123,7 @@ const ADVANCED_TWIST: [&str; 12] = ["dTwistControlEnable", "dWorldUpType", "dFor
 const IK_RAMP: usize = IK_ADVANCED + 12;
 const IK_ROOT_TWIST: usize = IK_RAMP + 1;
 const IK_TWIST_TYPE: usize = IK_RAMP + 2;
+const IK_WEIGHT: usize = IK_RAMP + 3;
 /// Spline IK's twistType, as the menu and the attribute have them; the command takes the names in TWIST_TYPE_FLAGS.
 const TWIST_TYPES: [&str; 4] = ["Linear", "Ease In", "Ease Out", "Ease In Out"];
 const TWIST_TYPE_FLAGS: [&str; 4] = ["linear", "easeIn", "easeOut", "easeInOut"];
@@ -151,10 +152,97 @@ fn fk_name(i: usize) -> String {
     format!("fkRotate{i}")
 }
 
+/// A chain joint whose own rotate waits on the solver: an FK control under the joint above, turning this one. One solver
+/// node would then wait on itself, so the joint gets a node of its own that takes the solved rotate and the joint's own
+/// and blends them (#2117).
+const JOINT_BLEND: &str = "ikJointBlend";
+const JB_IK: usize = 0;
+const JB_FK: usize = 1;
+const JB_WEIGHT: usize = 2;
+const JB_ORDER: usize = 3;
+const JB_OUT: usize = 4;
+
+fn is_joint_blend(g: &Graph, id: NodeId) -> bool {
+    g.node(id).is_some_and(|n| n.ty().name == JOINT_BLEND)
+}
+
+/// Whether a node type drives chain joints' rotates: the solver, or a joint's own blend after it.
+pub(crate) fn drives_joints(type_name: &str) -> bool {
+    type_name == "ikSolve" || type_name == JOINT_BLEND
+}
+
+struct JointBlend;
+
+impl NodeBehavior for JointBlend {
+    fn compute(&mut self, _ctx: &EvalContext, d: &mut NodeData) {
+        let (ik, fk, weight) = (d.vec3(JB_IK), d.vec3(JB_FK), d.float(JB_WEIGHT));
+        let out = if weight >= 1.0 {
+            ik
+        } else if weight <= 0.0 {
+            fk
+        } else {
+            blend_rotate(RotateOrder::from_index(d.int(JB_ORDER)), fk, ik, weight)
+        };
+        d.set_output(JB_OUT, PlugValue::Vec3(out));
+    }
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+/// What a joint's own rotate is fed by, connected: to the solver, or where that would make the solver wait on itself, to
+/// a blend of the joint's own. `fk` is what `fk_plug_for` gave.
+pub(crate) fn connect_fk(g: &mut Graph, src: &PlugRef, fk: &PlugRef) -> CmdResult<()> {
+    let Err(e) = g.connect(src, fk, true) else { return Ok(()) };
+    let Some(joint) = joint_plug_for_fk(g, fk).filter(|_| !is_joint_blend(g, fk.node)) else { return Err(e.into()) };
+    split_joint(g, fk)?;
+    let Some(own) = fk_plug_for(g, &joint) else { return Err(e.into()) };
+    g.connect(src, &own, true)?;
+    Ok(())
+}
+
+/// Gives the joint a solver's FK plug stands for its own blend node.
+fn split_joint(g: &mut Graph, fk: &PlugRef) -> CmdResult<()> {
+    let fk = fk.whole();
+    let Some(rotate) = joint_plug_for_fk(g, &fk) else { return Ok(()) };
+    let Some(solved) = g.source(&rotate) else { return Ok(()) };
+    let own = g.value(&fk)?;
+    let id = g.create_node(&types::find(JOINT_BLEND).unwrap(), "ikJointBlend1", NO_NODE, true)?;
+    g.set_value(plug(id, JB_FK), own)?;
+    for (c, p) in [(-1, fk), (0, PlugRef::component(fk.node, fk.attr, 0)), (1, PlugRef::component(fk.node, fk.attr, 1)), (2, PlugRef::component(fk.node, fk.attr, 2))] {
+        if let Some(src) = g.source(&p) {
+            g.disconnect(&p);
+            g.connect(&src, &if c < 0 { plug(id, JB_FK) } else { PlugRef::component(id, JB_FK as i32, c) }, true)?;
+        }
+    }
+    g.connect(&solved, &plug(id, JB_IK), true)?;
+    g.connect(&plug(fk.node, IK_WEIGHT), &plug(id, JB_WEIGHT), true)?;
+    g.connect(&plug(id, JB_OUT), &rotate, true)?;
+    Ok(())
+}
+
+/// Takes a joint's own blend away again. Gives what fed its own rotate: the joint's plug and the source.
+fn join_joint(g: &mut Graph, j: NodeId) -> CmdResult<Vec<(PlugRef, PlugRef)>> {
+    let rotate = plug(j, Transform::ROTATE);
+    let Some(src) = g.source(&rotate).filter(|s| is_joint_blend(g, s.node)) else { return Ok(Vec::new()) };
+    let mut out = Vec::new();
+    for c in -1..3 {
+        let at = |node: NodeId, attr: usize| if c < 0 { plug(node, attr) } else { PlugRef::component(node, attr as i32, c) };
+        if let Some(s) = g.source(&at(src.node, JB_FK)) {
+            out.push((at(j, Transform::ROTATE), s));
+        }
+    }
+    g.delete_node(src.node)?;
+    Ok(out)
+}
+
 /// The solver's FK plug that stands for a joint rotate it drives (whole or one channel): what keys on that rotate go to.
 pub fn fk_plug_for(g: &Graph, joint_rotate: &PlugRef) -> Option<PlugRef> {
     let src = g.source(&joint_rotate.whole())?;
     let n = g.node(src.node)?;
+    if n.ty().name == JOINT_BLEND {
+        return Some(if joint_rotate.component >= 0 { PlugRef::component(src.node, JB_FK as i32, joint_rotate.component) } else { plug(src.node, JB_FK) });
+    }
     if n.ty().name != "ikSolve" {
         return None;
     }
@@ -167,12 +255,19 @@ pub fn fk_plug_for(g: &Graph, joint_rotate: &PlugRef) -> Option<PlugRef> {
 /// The joint rotate an FK plug of a solver stands for, the other way round (for writing files).
 pub fn joint_plug_for_fk(g: &Graph, fk: &PlugRef) -> Option<PlugRef> {
     let n = g.node(fk.node)?;
-    if n.ty().name != "ikSolve" {
-        return None;
-    }
-    let i: usize = g.attr(&fk.whole()).name.strip_prefix("fkRotate")?.parse().ok()?;
-    let out = n.ty().attr_index(&out_name(i))?;
-    let dst = g.destinations(&plug(fk.node, out)).into_iter().next()?;
+    let dst = if n.ty().name == JOINT_BLEND {
+        if fk.attr as usize != JB_FK {
+            return None;
+        }
+        g.destinations(&plug(fk.node, JB_OUT)).into_iter().next()?
+    } else {
+        if n.ty().name != "ikSolve" {
+            return None;
+        }
+        let i: usize = g.attr(&fk.whole()).name.strip_prefix("fkRotate")?.parse().ok()?;
+        let out = n.ty().attr_index(&out_name(i))?;
+        g.destinations(&plug(fk.node, out)).into_iter().next()?
+    };
     Some(if fk.component >= 0 { PlugRef::component(dst.node, dst.attr, fk.component) } else { dst.whole() })
 }
 
@@ -684,9 +779,9 @@ fn solve_spline(input: &SolveInput) -> (Vec<DVec3>, Option<DVec3>) {
     (out, root)
 }
 
-fn blend_rotate(j: &ChainJoint, fk: DVec3, ik: DVec3, t: f64) -> DVec3 {
-    let (a, b) = (DQuat::from_mat3(&mat3(fk, j.order)), DQuat::from_mat3(&mat3(ik, j.order)));
-    euler_near(&DMat3::from_quat(a.slerp(b, t)), j.order, fk)
+fn blend_rotate(order: RotateOrder, fk: DVec3, ik: DVec3, t: f64) -> DVec3 {
+    let (a, b) = (DQuat::from_mat3(&mat3(fk, order)), DQuat::from_mat3(&mat3(ik, order)));
+    euler_near(&DMat3::from_quat(a.slerp(b, t)), order, fk)
 }
 
 pub struct IkSolve;
@@ -752,12 +847,15 @@ impl NodeBehavior for IkSolve {
         if let Some(t) = root_at {
             d.set_output(IK_ROOT, PlugValue::Vec3(t));
         }
+        d.set_output(IK_WEIGHT, PlugValue::Float(if solved.is_empty() { 0.0 } else { weight }));
+        // Joints with a blend of their own take the solved rotate as it is.
+        let split = |i: usize| chain.get("split").and_then(Value::as_array).is_some_and(|a| a.iter().any(|x| x.as_u64() == Some(i as u64)));
         for (i, j) in joints.iter().enumerate() {
             let Some(attr) = d.ty().attr_index(&out_name(i)) else { continue };
             let e = fk_of(i, j);
             let out = match solved.get(i) {
-                Some(&ik) if weight >= 1.0 => ik,
-                Some(&ik) => blend_rotate(j, e, ik, weight),
+                Some(&ik) if weight >= 1.0 || split(i) => ik,
+                Some(&ik) => blend_rotate(j.order, e, ik, weight),
                 None => e,
             };
             d.set_output(attr, PlugValue::Vec3(out));
@@ -870,11 +968,27 @@ pub(crate) fn register_types() {
             data_attr("dTwistRampKeys", "dtrk", "The ramp's entries, from the texture on the handle's dTwistRamp."),
             AttrDef { short_name: "rtm".into(), flags: flags::INPUT | flags::HIDDEN, ..bool_attr("rootTwistMode", false, "From the handle.") },
             AttrDef { name: "twistType".into(), short_name: "twt".into(), ty: PlugType::Int, default_value: PlugValue::Int(0), flags: flags::INPUT | flags::HIDDEN, ..Default::default() },
+            AttrDef { flags: flags::OUTPUT | flags::HIDDEN, ..float_attr_short("outWeight", "owt", 0.0, "How much of the solved pose the joints get.", None, None) },
         ],
         create: Some(Arc::new(|| Box::new(IkSolve))),
         ..Default::default()
     })
     .expect("ikSolve");
+    types::register_type(NodeType {
+        name: JOINT_BLEND.into(),
+        icon: "target".into(),
+        doc: "Blends a chain joint's own rotate with the solved one, where its own waits on the chain above it.".into(),
+        own_attrs: vec![
+            vec3_attr("ikRotate", "ikr", DVec3::ZERO, flags::INPUT | flags::HIDDEN, "From the solver."),
+            vec3_attr("fkRotate", "fkr", DVec3::ZERO, flags::INPUT | flags::STORABLE | flags::HIDDEN | flags::KEYABLE, "The joint's own (FK) rotate."),
+            AttrDef { flags: flags::INPUT | flags::HIDDEN, ..float_attr_short("ikWeight", "ikw", 0.0, "From the solver.", None, None) },
+            AttrDef { name: "rotateOrder".into(), short_name: "ro".into(), ty: PlugType::Int, default_value: PlugValue::Int(0), flags: flags::INPUT | flags::HIDDEN, doc: "The joint's.".into(), ..Default::default() },
+            vec3_attr("outRotate", "or", DVec3::ZERO, flags::OUTPUT | flags::HIDDEN, "The joint's rotate."),
+        ],
+        create: Some(Arc::new(|| Box::new(JointBlend))),
+        ..Default::default()
+    })
+    .expect(JOINT_BLEND);
     for name in SOLVER_TYPES {
         types::register_type(NodeType {
             name: name.into(),
@@ -962,10 +1076,12 @@ pub(crate) fn joints_of(g: &Graph, solver: NodeId) -> Vec<NodeId> {
     let ty = n.type_arc().clone();
     for i in 0.. {
         let Some(attr) = ty.attr_index(&out_name(i)) else { break };
-        match g.destinations(&plug(solver, attr)).first() {
-            Some(d) => out.push(d.node),
-            None => break,
+        let Some(mut d) = g.destinations(&plug(solver, attr)).first().copied() else { break };
+        if is_joint_blend(g, d.node) {
+            let Some(j) = g.destinations(&plug(d.node, JB_OUT)).first().copied() else { break };
+            d = j;
         }
+        out.push(d.node);
     }
     out
 }
@@ -1018,6 +1134,18 @@ pub(crate) fn sync_handle(g: &mut Graph, handle: NodeId, after: bool) -> bool {
     }
     let end_t = g.node(end).unwrap().data().vec3(Transform::TRANSLATE);
     let mut chain = json!({"valid": valid, "joints": joints.iter().map(|&j| joint_json(g, j)).collect::<Vec<_>>(), "end": vec3_json(end_t)});
+    let split: Vec<usize> = joints.iter().enumerate().filter(|(_, &j)| g.source(&plug(j, Transform::ROTATE)).is_some_and(|s| is_joint_blend(g, s.node))).map(|(i, _)| i).collect();
+    for &i in &split {
+        let order = PlugValue::Int(g.node(joints[i]).unwrap().data().int(Transform::ROTATE_ORDER));
+        let to = plug(g.source(&plug(joints[i], Transform::ROTATE)).unwrap().node, JB_ORDER);
+        if g.node(to.node).unwrap().data().value(JB_ORDER) != &order {
+            g.set_derived(&to, &order);
+            changed = true;
+        }
+    }
+    if !split.is_empty() {
+        chain["split"] = json!(split);
+    }
     // A plug-in's solver is told which nodes these are, to answer for them while it solves.
     if g.node(handle).is_some_and(|n| n.int(IkHandle::SOLVER_TYPE) == PLUGIN_SOLVER) {
         let named = g.node(handle).map(|n| n.value(IkHandle::IK_SOLVER).as_str().to_string()).unwrap_or_default();
@@ -1100,6 +1228,9 @@ fn snap_handle(g: &mut Graph, handle: NodeId, end: NodeId, solver: NodeId) -> bo
 /// A set on a joint's rotate while a solver drives it: the joint's own rotate, which applies wherever IK is off.
 pub(crate) fn set_fk(g: &mut Graph, src: &PlugRef, v: DVec3) -> DrivenEdit {
     let solver = src.node;
+    if is_joint_blend(g, solver) {
+        return if g.set_value(plug(solver, JB_FK), PlugValue::Vec3(v)).is_ok() { DrivenEdit::Handled } else { DrivenEdit::Reject };
+    }
     let name = g.attr(&src.whole()).name.clone();
     let Some(i) = name.strip_prefix("outRotate").and_then(|x| x.parse::<usize>().ok()) else { return DrivenEdit::Reject };
     let mut fk = json_of(g.node(solver).unwrap().data(), IK_FK);
@@ -1236,6 +1367,10 @@ fn chain_between(g: &Graph, start: NodeId, end: NodeId) -> CmdResult<Vec<NodeId>
 
 /// Points the solver at a chain: its outputs, each joint's own rotate, and the effector under the end joint's parent.
 fn wire_chain(g: &mut Graph, handle: NodeId, solver: NodeId, effector: NodeId, chain: &[NodeId], end: NodeId) -> CmdResult<()> {
+    let mut own = Vec::new();
+    for j in joints_of(g, solver) {
+        own.extend(join_joint(g, j)?);
+    }
     for old in 0.. {
         let ty = g.node(solver).unwrap().type_arc().clone();
         let Some(attr) = ty.attr_index(&out_name(old)) else { break };
@@ -1276,19 +1411,29 @@ fn wire_chain(g: &mut Graph, handle: NodeId, solver: NodeId, effector: NodeId, c
                 moved.push((src, PlugRef::component(solver, fk as i32, c)));
             }
         }
-        for (src, to) in moved {
-            g.connect(&src, &to, true)?;
-        }
         for c in 0..3 {
             g.disconnect(&PlugRef::component(j, Transform::ROTATE as i32, c));
         }
         g.connect(&plug(solver, attr), &rotate, true)?;
+        for (src, to) in moved {
+            let to = fk_plug_for(g, &if to.component >= 0 { PlugRef::component(j, Transform::ROTATE as i32, to.component) } else { rotate }).unwrap_or(to);
+            connect_fk(g, &src, &to)?;
+        }
     }
     let end_parent = g.parent(end);
     if g.parent(effector) != end_parent {
         g.set_parent(effector, end_parent, false, usize::MAX)?;
     }
     g.connect(&plug(end, Transform::TRANSLATE), &plug(effector, Transform::TRANSLATE), true)?;
+    // What fed joints with a blend of their own: back on the joint's rotate if it has left the chain.
+    for (rotate, src) in own {
+        match fk_plug_for(g, &rotate) {
+            Some(fk) => connect_fk(g, &src, &fk)?,
+            None => {
+                g.connect(&src, &rotate, true)?;
+            }
+        }
+    }
     sync_handle(g, handle, false);
     Ok(())
 }
@@ -1399,6 +1544,7 @@ pub(crate) fn leave_chain(g: &mut Graph, j: NodeId) -> CmdResult<()> {
         if joints.first() == Some(&j) || end_of(g, h) == Some(j) || !joints.contains(&j) {
             continue;
         }
+        join_joint(g, j)?;
         g.disconnect(&plug(j, Transform::ROTATE));
         if let Some(eff) = effector_of(g, h).filter(|&e| g.parent(e) == j) {
             let up = g.parent(j);
@@ -1410,6 +1556,9 @@ pub(crate) fn leave_chain(g: &mut Graph, j: NodeId) -> CmdResult<()> {
 
 fn delete_handle(g: &mut Graph, h: NodeId, spare: &[NodeId]) -> CmdResult<()> {
     let (sv, eff) = (solver_of(g, h), effector_of(g, h));
+    for j in sv.map(|s| joints_of(g, s)).unwrap_or_default() {
+        join_joint(g, j)?;
+    }
     for id in [sv, eff, Some(h)].into_iter().flatten() {
         if !spare.contains(&id) {
             g.delete_node(id)?;

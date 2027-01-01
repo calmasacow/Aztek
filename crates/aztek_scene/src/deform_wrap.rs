@@ -10,6 +10,8 @@ use rayon::prelude::*;
 use serde_json::{json, Value};
 
 use crate::attr_defs::{bool_attr, enum_attr, float_attr_short, mesh_attr};
+use aztek_geo::Mesh;
+
 use crate::components;
 use crate::deform::{self, data_attr, f, flat, floats_of, input_mesh, insert_at, plug, set_floats, unflat, weight_at, Cmd, Place, BASE_COUNT, ENVELOPE, GEOM, IN, OUT};
 use crate::graph::Graph;
@@ -168,6 +170,36 @@ pub(crate) fn register_types(gf: Arc<NodeType>) {
 
 /// Binds a wrap's points to its influences as they are now.
 pub(crate) fn bind(g: &mut Graph, n: NodeId) -> CmdResult<()> {
+    // Brings the influences up to date.
+    if input_mesh(g, n).is_none() {
+        return Ok(());
+    }
+    let node = g.node(n).unwrap();
+    let now: Vec<Influence> = node.elements(DRIVER_POINTS).iter().filter_map(|(i, v)| Some((*i, v.as_mesh()?.clone(), node.element(DRIVER_MATRIX, *i).map_or(DMat4::IDENTITY, |x| x.as_matrix())))).collect();
+    bind_to(g, n, &now)
+}
+
+/// An influence to bind to: its element, its mesh, its world matrix.
+pub(crate) type Influence = (i32, Arc<Mesh>, DMat4);
+
+/// True once the points are bound.
+pub(crate) fn is_bound(g: &Graph, n: NodeId) -> bool {
+    g.node(n).is_some_and(|x| floats_of(x.data(), BIND).is_some())
+}
+
+/// The influences a file gives a wrap: each element with its shape, and that shape's world matrix connected as the command does.
+pub(crate) fn connect_matrices(g: &mut Graph, n: NodeId) {
+    for (e, shape) in influences(g, n) {
+        let to = PlugRef::element(n, DRIVER_MATRIX as i32, e.element);
+        let xf = crate::dag::transform_of(g, shape);
+        if g.source(&to).is_none() && g.node(xf).is_some_and(|x| x.ty().is_a("transform")) {
+            let _ = g.connect(&plug(xf, Transform::WORLD_MATRIX), &to, false);
+        }
+    }
+}
+
+/// Binds a wrap's points to the influences given, which need not be where the node's own are now.
+pub(crate) fn bind_to(g: &mut Graph, n: NodeId, influences: &[Influence]) -> CmdResult<()> {
     let Some(input) = input_mesh(g, n) else { return Ok(()) };
     let node = g.node(n).unwrap();
     let geom = node.data().matrix(GEOM);
@@ -175,9 +207,7 @@ pub(crate) fn bind(g: &mut Graph, n: NodeId) -> CmdResult<()> {
     // Every influence's triangles, in world space.
     let mut tris: Vec<(i32, [u32; 3], [DVec3; 3])> = Vec::new();
     let mut loose: Vec<(i32, u32, DVec3)> = Vec::new();
-    for (i, v) in node.elements(DRIVER_POINTS) {
-        let Some(m) = v.as_mesh() else { continue };
-        let w = node.element(DRIVER_MATRIX, *i).map_or(DMat4::IDENTITY, |x| x.as_matrix());
+    for (i, m, w) in influences {
         if m.num_faces() == 0 {
             loose.extend((0..m.point_capacity()).filter(|&p| m.point_valid(p)).map(|p| (*i, p, w.transform_point3(m.position(p)))));
         }
@@ -211,13 +241,20 @@ pub(crate) fn bind(g: &mut Graph, n: NodeId) -> CmdResult<()> {
                     ((t[0] + (t[1] - t[0]) * u + (t[2] - t[0]) * v - q).length(), i, u, v)
                 })
                 .collect();
-            near.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
-            let nearest = tris[near[0].1];
-            let keep: Vec<(f64, usize, f64, f64)> = if exclusive {
-                vec![near[0]]
+            let nearer = |a: &(f64, usize, f64, f64), b: &(f64, usize, f64, f64)| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1));
+            let first = *near.iter().min_by(|a, b| nearer(a, b)).unwrap();
+            let nearest = tris[first.1];
+            let keep = if exclusive {
+                vec![first]
             } else {
                 let touches = |i: usize| tris[i].0 == nearest.0 && tris[i].1.iter().any(|x| nearest.1.contains(x));
-                near.iter().enumerate().filter(|(k, e)| (*k == 0 && auto) || ((max_distance <= 0.0 || e.0 <= max_distance) && (!surface || touches(e.1)))).map(|(_, e)| *e).take(MOST_TRIANGLES).collect()
+                near.retain(|e| (e.1 == first.1 && auto) || ((max_distance <= 0.0 || e.0 <= max_distance) && (!surface || touches(e.1))));
+                if near.len() > MOST_TRIANGLES {
+                    near.select_nth_unstable_by(MOST_TRIANGLES - 1, nearer);
+                    near.truncate(MOST_TRIANGLES);
+                }
+                near.sort_by(nearer);
+                near
             };
             // Nearer triangles count for more.
             let raw: Vec<f64> = keep.iter().map(|e| 1.0 / (e.0 * e.0 + 1e-8)).collect();
