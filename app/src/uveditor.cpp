@@ -2601,6 +2601,9 @@ QString uv_button_label(QAbstractButton* button) {
 
 UvEditor::~UvEditor() {
     if (qApp) qApp->removeEventFilter(this);
+    // QWidget deletes its buttons after the option and press tables are gone.
+    for (auto it = button_options_.cbegin(); it != button_options_.cend(); ++it)
+        disconnect(it.key(), &QObject::destroyed, this, nullptr);
 }
 
 void UvEditor::set_button_option(QAbstractButton* button, std::function<void()> option) {
