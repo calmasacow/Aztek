@@ -567,7 +567,17 @@ fn pack_charts(charts: &mut [&mut aztek_uv::chart::Chart], lo: DVec2, hi: DVec2,
     let (fill0, ..) = best_for(0.0);
     let s0 = if p.scale == 0 { 1.0 } else { 1.0 / fill0.max(1e-12) };
     let pad = if p.relative { p.spacing * total.sqrt() } else { p.spacing / s0 };
-    let (fill, uw, h, at) = best_for(pad);
+    let mut best = best_for(pad);
+    // Narrow shells can fit side by side even when their padding alone exceeds
+    // every area-based trial width. Try the full width at the initial scale too.
+    if !p.relative && pad > 0.0 {
+        let (at, uw, h) = pack(avail.x / s0, pad);
+        let fill = (uw / avail.x).max(h / avail.y);
+        if fill < best.0 {
+            best = (fill, uw, h, at);
+        }
+    }
+    let (fill, uw, h, at) = best;
     let (sx, sy) = match p.scale {
         0 => (1.0, 1.0),
         2 => (avail.x / uw.max(1e-12), avail.y / h.max(1e-12)),

@@ -4114,6 +4114,9 @@ page; what Archive Scene packs, its
 
 ### Layout over UDIM tiles (16/11/2026)
 
+31/12/2026 (#2187). Layout tries the full available row width so padding between narrow shells
+does not force them onto separate rows when they fit side by side at full height.
+
 30/12/2026 (#2187). UV Editor Modify > Layout and the marking menu open the existing Layout options.
 The plain action and Toolkit button use the saved flags. The final fit reserves shell spacing in UV
 units for both uniform and non-uniform scaling. If the gaps alone fill the region, the gaps scale down too.
