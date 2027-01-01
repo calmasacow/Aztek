@@ -3597,7 +3597,12 @@ impl Build<'_> {
             if src_plug == dst_plug {
                 continue;
             }
-            if let Err(e) = self.s.graph.connect(&src_plug, &dst_plug, false) {
+            let made = if crate::ik::joint_plug_for_fk(&self.s.graph, &dst_plug).is_some() {
+                crate::ik::connect_fk(&mut self.s.graph, &src_plug, &dst_plug).map_err(|e| e.to_string())
+            } else {
+                self.s.graph.connect(&src_plug, &dst_plug, false).map(|_| ()).map_err(|e| e.to_string())
+            };
+            if let Err(e) = made {
                 self.warnings.push(format!("{}.{} -> {}.{}: {e}", doc.nodes[sn].name, sa, doc.nodes[c.dst].name, c.dst_attr));
             }
         }
@@ -6093,7 +6098,7 @@ impl Writer<'_> {
             }
             // Keys and controls driving an IK joint live on the solver's FK rotate here; in the file they go on the
             // joint, as the reference keeps them.
-            if dn.ty().name == "ikSolve" {
+            if crate::ik::drives_joints(&dn.ty().name) {
                 if let Some(joint) = crate::ik::joint_plug_for_fk(g, &dst) {
                     if self.keep.contains(&joint.node) && self.keep.contains(&src.node) {
                         let from = if anim::is_curve(g, src.node) { format!("{}.o", g.path(src.node)) } else { g.plug_name(&src) };
@@ -6569,7 +6574,7 @@ pub fn write_text(s: &mut Session, file_name: &str, only: Option<&[NodeId]>) -> 
             w.write_layer(id);
         } else if ty == crate::references::REF_NODE_TYPE {
             let _ = writeln!(w.out, "createNode reference -n {};", quoted(n.name()));
-        } else if ty == skin::SKIN_TYPE || ty == "ikSolve" {
+        } else if ty == skin::SKIN_TYPE || crate::ik::drives_joints(ty) {
             // Written with their mesh and handle.
         } else if crate::deform::is_deformer(ty) || w.chain_written.contains(&id) {
             if !w.chain_written.contains(&id) {

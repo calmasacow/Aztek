@@ -1047,3 +1047,119 @@ fn a_deformer_can_be_in_a_chain_twice() {
         assert!((y(&mut s) - stored - 2.0).abs() < 1e-6, "{ty}: {stored} then {}", y(&mut s));
     }
 }
+
+/// A chain whose start joint is held to the body by a parent constraint and solved by IK at once, as limbs on a body are.
+/// Both drive the start joint's rotate: IK has it while it is on, the constraint's applies under it (#2117).
+#[test]
+fn a_constrained_start_joint_is_still_solved_by_ik() {
+    let body = format!(
+        "createNode transform -n \"body\";\n\tsetAttr \".t\" -type \"double3\" 0 5 0 ;\n\tsetAttr \".r\" -type \"double3\" 0 0 90 ;\n\
+         createNode joint -n \"j1\";\ncreateNode joint -n \"j2\" -p \"j1\";\n\tsetAttr \".t\" -type \"double3\" 2 0 0 ;\n\tsetAttr \".pa\" -type \"double3\" 0 0 -90 ;\n\
+         createNode joint -n \"j3\" -p \"j2\";\n\tsetAttr \".t\" -type \"double3\" 2 0 0 ;\ncreateNode ikEffector -n \"e\" -p \"j2\";\n\
+         createNode ikHandle -n \"h\";\n\tsetAttr \".t\" -type \"double3\" 0 2 0 ;\n\tsetAttr \".pv\" -type \"double3\" 0 0 1 ;\ncreateNode ikRPsolver -n \"ikRPsolver\";\n\
+         {}connectAttr \"j1.msg\" \"h.hsj\";\nconnectAttr \"e.hp\" \"h.hee\";\nconnectAttr \"ikRPsolver.msg\" \"h.hsv\";\nconnectAttr \"j3.tx\" \"e.tx\";\n",
+        constraint("j1_parentConstraint1", "j1", "body", "bodyW0", true)
+    );
+    let check = |s: &mut Session| {
+        assert_near(world_at(s, "j1"), &[0.0, 5.0, 0.0], "on the body");
+        assert_near(world_at(s, "j3"), &[0.0, 2.0, 0.0], "the end reaches the handle");
+        s.run("setAttr", json!({"args": ["body.ty", 5.5]})).unwrap();
+        assert_near(world_at(s, "j1"), &[0.0, 5.5, 0.0], "follows the body");
+        assert_near(world_at(s, "j3"), &[0.0, 2.0, 0.0], "and the end stays put");
+        s.run("setAttr", json!({"args": ["body.ty", 5.0]})).unwrap();
+        s.run("setAttr", json!({"args": ["h.ikBlend", 0.0]})).unwrap();
+        assert_near(get(s, "j1.r"), &[0.0, 0.0, 90.0], "IK off: the constraint's rotation");
+    };
+    let (mut s, w) = load(&body);
+    assert!(w.is_empty(), "{w:?}");
+    check(&mut s);
+    check(&mut after_saving(&body));
+}
+
+/// The same made by the commands: a constraint added to a joint IK already solves doesn't take it from the solver, and a
+/// query on the joint finds it (#2117).
+#[test]
+fn constraining_an_ik_start_joint_leaves_it_to_ik() {
+    let mut s = Session::new();
+    for (name, x) in [("j1", 0.0), ("j2", 2.0), ("j3", 4.0)] {
+        s.run("joint", json!({"position": [x, 0.0, if name == "j2" { 0.5 } else { 0.0 }], "name": name})).unwrap();
+    }
+    s.run("ikHandle", json!({"startJoint": "j1", "endEffector": "j3", "solver": "ikRPsolver", "name": "h"})).unwrap();
+    s.run("spaceLocator", json!({"name": "body"})).unwrap();
+    s.run("orientConstraint", json!({"args": ["body", "j1"], "name": "oc"})).unwrap();
+    s.run("setAttr", json!({"args": ["h.t", 2.0, 2.0, 0.0], "type": "double3"})).unwrap();
+    assert_near(world_at(&mut s, "j3"), &[2.0, 2.0, 0.0], "the end reaches the handle");
+    assert_eq!(s.run("orientConstraint", json!({"args": ["j1"], "query": true, "queried": ["targetList"]})).unwrap(), json!(["body"]));
+    s.run("setAttr", json!({"args": ["body.ry", 30.0]})).unwrap();
+    s.run("setAttr", json!({"args": ["h.ikBlend", 0.0]})).unwrap();
+    assert_near(get(&mut s, "j1.r"), &[0.0, 30.0, 0.0], "IK off: the constraint's rotation");
+}
+
+/// Two parent constraints on one control: position from one target, rotation from another (#2117).
+#[test]
+fn position_and_rotation_can_come_from_two_parent_constraints() {
+    let only = |text: String, keep: [&str; 3]| -> String {
+        text.lines().filter(|l| !l.contains("\" \"ctrl.") || keep.iter().any(|k| l.contains(&format!("\"ctrl.{k}\"")))).map(|l| format!("{l}\n")).collect()
+    };
+    let body = format!(
+        "createNode transform -n \"a\";\n\tsetAttr \".t\" -type \"double3\" 1 2 3 ;\ncreateNode transform -n \"b\";\n\tsetAttr \".r\" -type \"double3\" 0 0 40 ;\ncreateNode transform -n \"ctrl\";\n{}{}",
+        only(constraint("posConstraint", "ctrl", "a", "aW0", true), ["tx", "ty", "tz"]),
+        only(constraint("oriConstraint", "ctrl", "b", "bW0", true), ["rx", "ry", "rz"])
+    );
+    let (mut s, w) = load(&body);
+    assert!(w.is_empty(), "{w:?}");
+    for s in [&mut s, &mut after_saving(&body)] {
+        assert_near(get(s, "ctrl.t"), &[1.0, 2.0, 3.0], "position");
+        s.run("setAttr", json!({"args": ["b.rz", 70.0]})).unwrap();
+        assert_near(get(s, "ctrl.r"), &[0.0, 0.0, 70.0], "rotation");
+        assert_near(get(s, "ctrl.t"), &[1.0, 2.0, 3.0], "position still");
+    }
+    // By the commands: a call for the channels a constraint drives adds to it, one for others makes a second.
+    let mut s = Session::new();
+    for n in ["a", "b", "ctrl"] {
+        s.run("spaceLocator", json!({"name": n})).unwrap();
+    }
+    let xyz = json!(["x", "y", "z"]);
+    let one = s.run("parentConstraint", json!({"args": ["a", "ctrl"], "skipRotate": xyz})).unwrap();
+    let two = s.run("parentConstraint", json!({"args": ["b", "ctrl"], "skipTranslate": xyz})).unwrap();
+    assert_ne!(one, two);
+    assert_eq!(s.run("parentConstraint", json!({"args": ["a", "ctrl"], "skipTranslate": xyz})).unwrap(), two);
+}
+
+/// An arm with both: IK on the joints, and a control for each joint that turns it, the lower one carried by the upper
+/// joint. The lower joint's own rotate waits on the solved upper one (#2117).
+#[test]
+fn fk_controls_under_an_ik_chain_apply_when_ik_is_off() {
+    let orient = |joint: &str, ctrl: &str| {
+        format!(
+            "createNode orientConstraint -n \"{joint}_oc\" -p \"{joint}\";\n\taddAttr -dcb 0 -ci true -k true -sn \"w0\" -ln \"{ctrl}W0\" -dv 1 -min 0 -at \"double\";\n\
+             connectAttr \"{ctrl}.r\" \"{joint}_oc.tg[0].tr\";\nconnectAttr \"{ctrl}.pm\" \"{joint}_oc.tg[0].tpm\";\nconnectAttr \"{joint}_oc.w0\" \"{joint}_oc.tg[0].tw\";\n\
+             connectAttr \"{joint}_oc.crx\" \"{joint}.rx\";\nconnectAttr \"{joint}_oc.cry\" \"{joint}.ry\";\nconnectAttr \"{joint}_oc.crz\" \"{joint}.rz\";\n"
+        )
+    };
+    let body = format!(
+        "createNode joint -n \"j1\";\ncreateNode joint -n \"j2\" -p \"j1\";\n\tsetAttr \".t\" -type \"double3\" 2 0 0 ;\n\tsetAttr \".pa\" -type \"double3\" 0 0 -90 ;\n\
+         createNode joint -n \"j3\" -p \"j2\";\n\tsetAttr \".t\" -type \"double3\" 2 0 0 ;\ncreateNode ikEffector -n \"e\" -p \"j2\";\n\
+         createNode transform -n \"c1\";\n\tsetAttr \".r\" -type \"double3\" 0 0 90 ;\ncreateNode transform -n \"c2\" -p \"j1\";\n\tsetAttr \".t\" -type \"double3\" 2 0 0 ;\n\tsetAttr \".r\" -type \"double3\" 0 0 -90 ;\n\
+         createNode ikHandle -n \"h\";\n\tsetAttr \".t\" -type \"double3\" 0 -3 0 ;\n\tsetAttr \".pv\" -type \"double3\" 1 0 0 ;\ncreateNode ikRPsolver -n \"ikRPsolver\";\n\
+         {}{}connectAttr \"j1.msg\" \"h.hsj\";\nconnectAttr \"e.hp\" \"h.hee\";\nconnectAttr \"ikRPsolver.msg\" \"h.hsv\";\nconnectAttr \"j3.tx\" \"e.tx\";\n",
+        orient("j1", "c1"),
+        orient("j2", "c2")
+    );
+    let (mut s, w) = load(&body);
+    assert!(w.is_empty(), "{w:?}");
+    for s in [&mut s, &mut after_saving(&body)] {
+        assert_near(world_at(s, "j3"), &[0.0, -3.0, 0.0], "IK on: at the handle");
+        s.run("setAttr", json!({"args": ["h.snapEnable", false]})).unwrap();
+        s.run("setAttr", json!({"args": ["h.ikBlend", 0.0]})).unwrap();
+        assert_near(world_at(s, "j2"), &[0.0, 2.0, 0.0], "IK off: the upper control");
+        assert_near(world_at(s, "j3"), &[2.0, 2.0, 0.0], "and the lower one, on top of it");
+        s.run("setAttr", json!({"args": ["c2.rz", 0.0]})).unwrap();
+        assert_near(world_at(s, "j3"), &[0.0, 4.0, 0.0], "the lower control turns the lower joint");
+        s.run("setAttr", json!({"args": ["h.ikBlend", 1.0]})).unwrap();
+        assert_near(world_at(s, "j3"), &[0.0, -3.0, 0.0], "IK on again");
+        // The handle goes, and its parts with it.
+        s.run("delete", json!({"args": ["h"]})).unwrap();
+        assert!(!s.graph.nodes().iter().any(|&n| s.graph.node(n).is_some_and(|x| x.ty().name.starts_with("ikJointBlend"))));
+    }
+}
