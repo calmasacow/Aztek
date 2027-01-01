@@ -616,7 +616,7 @@ void make_file_texture(const QString& plug, const QString& path) {
     exec("defaultNavigation", QJsonObject{{"connectToExisting", true}, {"source", file}, {"destination", plug}});
 }
 
-const char* kImageFilter = "Images (*.png *.jpg *.jpeg *.tga *.bmp *.tif *.tiff *.psd);;All Files (*)";
+const char* kImageFilter = "Images (*.png *.jpg *.jpeg *.tga *.bmp *.tif *.tiff *.exr *.hdr *.psd);;All Files (*)";
 
 // A colour: its swatch, and the slot a texture goes in.
 QWidget* color_field(const QJsonObject& a, QWidget* parent) {

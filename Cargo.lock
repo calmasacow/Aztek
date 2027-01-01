@@ -322,6 +322,7 @@ dependencies = [
  "aztek_undo",
  "aztek_usd",
  "bytemuck",
+ "exr",
  "glam 0.29.3",
  "glow",
  "gpu-allocator",

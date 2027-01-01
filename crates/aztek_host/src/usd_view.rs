@@ -444,7 +444,7 @@ pub fn draw(gpu: &mut Gpu, r: &Renderer, s: &mut Session, view_proj: DMat4, view
                         bound_look = b.look;
                         let set = d.scene.looks[b.look].texture.as_ref().and_then(|t| {
                             let path = if std::path::Path::new(t).exists() { t.clone() } else { format!("{}/{t}", d.file_dir) };
-                            crate::textures::with_cache(gpu, |c| c.get(gpu, &path, true)).map(|l| l.set)
+                            crate::textures::with_cache(gpu, |c| c.get(gpu, &path, crate::textures::assumed_srgb(&path))).map(|l| l.set)
                         });
                         unsafe { gpu.device.cmd_bind_descriptor_sets(gpu.cmd, vk::PipelineBindPoint::GRAPHICS, layout, 0, &[set.unwrap_or(white)], &[]) };
                     }

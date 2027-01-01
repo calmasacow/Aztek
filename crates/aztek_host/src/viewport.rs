@@ -2645,7 +2645,7 @@ impl Viewport {
         }
         let (vp, view) = (self.view_proj(), self.cam.view());
         for d in draws {
-            let tex = if d.file.is_empty() || d.display_mode == 1 || gpu.is_gl() { None } else { crate::textures::with_cache(gpu, |c| c.get(gpu, &d.file, true)) };
+            let tex = if d.file.is_empty() || d.display_mode == 1 || gpu.is_gl() { None } else { crate::textures::with_cache(gpu, |c| c.get(gpu, &d.file, crate::textures::assumed_srgb(&d.file))) };
             let (iw, ih) = tex.map_or((1, 1), |t| t.size);
             let ga = d.right.length() / d.up.length().max(1e-12);
             let (fx, fy) = aztek_scene::image_plane::fitted(d.fit, ga, iw as f64 / ih.max(1) as f64, d.to_size);

@@ -30,6 +30,33 @@ pub fn decode(path: &str) -> Result<Decoded, String> {
     Ok(Decoded { width, height, rgba: rgba.into_raw(), has_alpha })
 }
 
+/// Whether an image file is an OpenEXR one, by what it starts with.
+fn is_exr(path: &str) -> bool {
+    use std::io::Read;
+    let mut magic = [0u8; 4];
+    std::fs::File::open(path).and_then(|mut f| f.read_exact(&mut magic)).is_ok() && magic == [0x76, 0x2f, 0x31, 0x01]
+}
+
+/// An image file as the views upload it, and whether its bytes are sRGB encoded, so the device decodes them. `srgb`: its
+/// values are taken as sRGB encoded, as Harold takes them. OpenEXR's floats fit 8 bits: values that are not sRGB encoded
+/// already are encoded, which keeps their dark end, and anything over 1 is held at 1.
+fn read_for_view(path: &str, srgb: bool) -> Result<(Decoded, bool), String> {
+    if !is_exr(path) {
+        return Ok((decode(path)?, srgb));
+    }
+    let p = aztek_render::texture::exr_pixels(Path::new(path))?;
+    let byte = |c: f32| (c.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
+    let color = |c: f32| byte(if srgb { c } else { aztek_render::texture::linear_to_srgb(c.clamp(0.0, 1.0)) });
+    let rgba = p.texels.iter().flat_map(|t| [color(t[0]), color(t[1]), color(t[2]), byte(t[3])]).collect();
+    Ok((Decoded { width: p.width, height: p.height, rgba, has_alpha: p.has_alpha }, true))
+}
+
+/// Whether an image named with no colour space is sRGB encoded: an OpenEXR file holds linear values. By the name alone,
+/// as it is asked every frame.
+pub fn assumed_srgb(path: &str) -> bool {
+    !Path::new(path).extension().is_some_and(|e| e.eq_ignore_ascii_case("exr"))
+}
+
 struct Entry {
     image: vk::Image,
     view: vk::ImageView,
@@ -209,7 +236,8 @@ impl TextureCache {
             return None;
         }
         let held = painted.and_then(|_| aztek_scene::paint3d::held(path)).map(|c| Decoded { width: c.width, height: c.height, has_alpha: c.rgba.chunks_exact(4).any(|p| p[3] != 255), rgba: c.rgba.to_vec() });
-        let decoded = match held.map_or_else(|| decode(path), Ok) {
+        let srgb_now = srgb && cm.enabled();
+        let (mut decoded, encoded) = match held.map_or_else(|| read_for_view(path, srgb_now), |d| Ok((d, srgb_now))) {
             Ok(d) => d,
             Err(e) => {
                 self.failed.insert(key, mtime);
@@ -220,14 +248,12 @@ impl TextureCache {
         self.failed.remove(&key);
         // Colour management: an sRGB texture into the rendering space, still sRGB encoded so the device decodes it; with
         // it off, read as it is.
-        let mut decoded = decoded;
-        let srgb_now = srgb && cm.enabled();
         if srgb_now {
             if let Some(m) = cm.from_rec709() {
                 into_rendering(&mut decoded.rgba, m);
             }
         }
-        let mut entry = self.upload(gpu, &decoded, srgb_now, mtime)?;
+        let mut entry = self.upload(gpu, &decoded, encoded, mtime)?;
         entry.color = cm.inputs;
         entry.painted = painted;
         let loaded = Loaded { set: entry.set, has_alpha: entry.has_alpha, size: entry.size };
@@ -382,5 +408,55 @@ impl TextureCache {
             dev.update_descriptor_sets(&writes, &[]);
             Some(Entry { image, view, alloc: Some(alloc), set, mtime, checked: Instant::now(), has_alpha: source.has_alpha, size: (source.width, source.height), color: 0, painted: None })
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn exr(name: &str) -> String {
+        let path = std::env::temp_dir().join(format!("aztek_{}_{name}", std::process::id()));
+        let px = [(0.5f32, 0.25f32, 0.0f32, 1.0f32), (4.0, 1.0, 0.002, 0.5)];
+        exr::prelude::write_rgba_file(&path, 2, 1, |x, _| px[x]).unwrap();
+        path.display().to_string()
+    }
+
+    /// Hypershade swatches read OpenEXR through Harold; the views read it too, as the same colours.
+    #[test]
+    fn a_view_reads_openexr() {
+        let path = exr("linear.exr");
+        let (d, encoded) = read_for_view(&path, false).unwrap();
+        assert!(encoded, "linear values are encoded for the device to decode");
+        assert_eq!((d.width, d.height, d.has_alpha), (2, 1, true));
+        assert_eq!(d.rgba, [188, 137, 0, 255, 255, 255, 7, 128]);
+        // Taken as sRGB encoded, the values are kept as written.
+        let (d, encoded) = read_for_view(&path, true).unwrap();
+        assert!(encoded);
+        assert_eq!(d.rgba, [128, 64, 0, 255, 255, 255, 1, 128]);
+        assert!(!assumed_srgb(&path));
+        let _ = std::fs::remove_file(path);
+    }
+
+    /// A file Harold writes with its depth shows its colour.
+    #[test]
+    fn a_render_with_depth_shows_its_colour() {
+        let path = std::env::temp_dir().join(format!("aztek_{}_depth.exr", std::process::id()));
+        let layers = [("RGBA".to_string(), vec![glam::Vec4::new(0.25, 0.5, 0.0, 1.0)]), ("Z".to_string(), vec![glam::Vec4::splat(10.0)])];
+        aztek_render::output::write_exr(&path, 1, 1, &layers, false).unwrap();
+        let (d, _) = read_for_view(&path.display().to_string(), false).unwrap();
+        assert_eq!(d.rgba, [137, 188, 0, 255]);
+        let _ = std::fs::remove_file(path);
+    }
+
+    /// Other formats go by their contents, whatever their name ends in.
+    #[test]
+    fn a_png_named_exr_is_a_png() {
+        let path = std::env::temp_dir().join(format!("aztek_{}_png.exr", std::process::id()));
+        image::save_buffer_with_format(&path, &[10, 20, 30, 255], 1, 1, image::ExtendedColorType::Rgba8, image::ImageFormat::Png).unwrap();
+        let path = path.display().to_string();
+        let (d, encoded) = read_for_view(&path, false).unwrap();
+        assert_eq!((d.rgba.as_slice(), encoded), (&[10, 20, 30, 255][..], false));
+        let _ = std::fs::remove_file(path);
     }
 }
