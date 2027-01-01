@@ -311,6 +311,11 @@ pub fn shell_tool_changed(tool: &str) {
     };
     let m = with_ctx(|c| c.all.get(mode).and_then(|x| x.props.get("mode")).and_then(Value::as_i64)).unwrap_or(default_prop(kind, "mode").as_i64().unwrap_or(2));
     view_all("axisOrientation", json!(axis_name(kind, m)));
+    let preserve = with_ctx(|c| {
+        let ctx = c.all.get(&c.current).filter(|x| x.kind == kind).or_else(|| c.all.get(mode));
+        ctx.and_then(|x| x.props.get("preserveChildPosition")).is_some_and(truthy)
+    });
+    view_all("preserveChildren", json!(preserve));
 }
 
 fn add_ctx_flags(c: Cmd, spec: &str) -> Cmd {
@@ -569,8 +574,17 @@ fn apply_to_views(s: &mut Session, kind: &str, name: &str, flags: &Map<String, V
     if let Some(v) = on_off("tweakMode") {
         view_all("tweakMode", json!(v));
     }
-    if let Some(v) = on_off("preserveChildPosition") {
-        view_all("preserveChildren", json!(v));
+    if let Some(v) = flags.get("preserveChildPosition") {
+        // Restoring an inactive tool must not pin the children of a group in the active tool.
+        let active = with_ctx(|c| match c.current.as_str() {
+            "moveSuperContext" => name == "Move",
+            "RotateSuperContext" => name == "Rotate",
+            "scaleSuperContext" => name == "Scale",
+            current => current == name,
+        });
+        if active {
+            view_all("preserveChildren", json!(truthy(v)));
+        }
     }
     if let Some(v) = on_off("preserveUV") {
         s.graph.move_opts.preserve_uv = v;
