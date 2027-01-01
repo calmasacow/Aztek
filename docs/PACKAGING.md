@@ -11,7 +11,8 @@ run by hand.
 
 The workflow trades speed for builds that finish (from 14/11/2026):
 
-- Two jobs at a time everywhere (`CARGO_BUILD_JOBS`, `CMAKE_BUILD_PARALLEL_LEVEL`, `RUST_TEST_THREADS`), no
+- At most two jobs at a time everywhere (`CARGO_BUILD_JOBS`, `CMAKE_BUILD_PARALLEL_LEVEL`), and one where
+  `tools/build-jobs.sh` finds too little memory free for two; one thread per test binary (`RUST_TEST_THREADS`), no
   incremental builds and no debug info in test builds, so a build stays within the runner's memory. The two
   single-threaded syntax checks (`tools/check_kit.sh`, `tools/check_app.sh`) run two files at a time.
 - Linux links with `ld.lld` where the runner has it (Ubuntu, Rocky 9); Rocky 8's GCC toolset keeps its own binutils.

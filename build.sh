@@ -7,6 +7,7 @@
 # Every build is self-contained: the Qt, Python and PySide6/shiboken6 it uses are fetched into build/ when they are not
 # there, the program is built against those and never against the system's, and the result runs with nothing else
 # installed. tools/bundle/versions.sh holds the versions.
+# The number of jobs follows the cores and free memory (tools/build-jobs.sh); AZTEK_JOBS=<n> sets it by hand.
 set -euo pipefail
 cd "$(dirname "$0")"
 . tools/bundle/versions.sh
@@ -78,7 +79,10 @@ if [ -f "$DIR/CMakeCache.txt" ]; then
   fi
 fi
 cmake -B "$DIR" -G Ninja -DCMAKE_BUILD_TYPE="$TYPE" "${EXTRA[@]}"
-cmake --build "$DIR"
+# As many jobs as the machine has cores and memory for, behind whatever else is running (tools/build-jobs.sh).
+JOBS=$(tools/build-jobs.sh)
+export CARGO_BUILD_JOBS="$JOBS" CMAKE_BUILD_PARALLEL_LEVEL="$JOBS"
+nice -n 10 cmake --build "$DIR"
 APP=$DIR/Aztek
 packaging/linux/stage-app.sh "$DIR" "$APP" "$PY" "$QTDIR" "$OIDN"
 echo "Built $APP (run $APP/AppRun)"

@@ -17,6 +17,9 @@ done
 batch="${rest[0]:-40}"
 case "$batch" in ''|*[!0-9]*|0) batch=40 ;; esac
 target="${CARGO_TARGET_DIR:-target}"
+# No more compiler jobs than the machine has cores and memory for.
+jobs=$(tools/build-jobs.sh)
+export CARGO_BUILD_JOBS="$jobs"
 # Batches that failed. Every batch runs to the end, so one run shows every failing test, not only the first.
 failed=()
 

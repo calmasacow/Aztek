@@ -120,6 +120,10 @@ command once on release so the history shows one reference-style line.
     build.bat                  # Windows (PowerShell script build.ps1), which fetches them into build\ and makes build\dist
     cargo test --workspace     # all Rust tests; keep them green
 
+The build scripts take their number of jobs from `tools/build-jobs.sh` (`.ps1` on Windows; change both together): cores
+and free memory, `AZTEK_JOBS=<n>` overrides. Never start a build that bypasses it: for cargo by hand, first
+`export CARGO_BUILD_JOBS=$(tools/build-jobs.sh)`, or use `tools/ci/limited-cargo.sh`.
+
 On a bare Linux machine with no desktop (a fresh container or server), run `tools/install-build-deps.sh` once first:
 it installs the OpenGL, Vulkan and xcb packages the bundled Qt needs, plus Xvfb for the UI checks.
 

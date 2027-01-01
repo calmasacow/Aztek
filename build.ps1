@@ -3,6 +3,7 @@
 # program is built against those and never against a Qt or Python from the machine, and build\dist runs with nothing else
 # installed. tools\bundle\versions.ps1 holds the versions. Needs Visual Studio 2022 (or Build Tools) with the C++ workload,
 # Rust (rustup) and CMake; Ninja ships with Visual Studio's CMake tools.
+# The number of jobs follows the cores and free memory (tools\build-jobs.ps1); $env:AZTEK_JOBS sets it by hand.
 param(
     [switch]$Debug,
     [switch]$Run
@@ -48,8 +49,22 @@ cmake -B $dir -G Ninja "-DCMAKE_BUILD_TYPE=$type" "-DCMAKE_PREFIX_PATH=$Qt" "-DP
     "-DPython3_ROOT_DIR=$bundle" "-DPython3_FIND_REGISTRY=NEVER" `
     "-DPython3_INCLUDE_DIR=$bundle\include" "-DPython3_LIBRARY=$bundle\libs\python313.lib"
 if ($LASTEXITCODE) { throw "configure failed" }
-cmake --build $dir
-if ($LASTEXITCODE) { throw "build failed" }
+# As many jobs as the machine has cores and memory for, behind whatever else is running (tools\build-jobs.ps1). The
+# shell that called this script gets its own settings back: what starts from it takes its priority.
+$jobs = & "$PSScriptRoot\tools\build-jobs.ps1"
+$before = $env:CARGO_BUILD_JOBS, $env:CMAKE_BUILD_PARALLEL_LEVEL
+$shell = Get-Process -Id $PID
+$priority = $shell.PriorityClass
+try {
+    $env:CARGO_BUILD_JOBS = "$jobs"
+    $env:CMAKE_BUILD_PARALLEL_LEVEL = "$jobs"
+    $shell.PriorityClass = "BelowNormal"
+    cmake --build $dir
+    if ($LASTEXITCODE) { throw "build failed" }
+} finally {
+    $shell.PriorityClass = $priority
+    $env:CARGO_BUILD_JOBS, $env:CMAKE_BUILD_PARALLEL_LEVEL = $before
+}
 
 # A runnable folder that needs nothing else installed: the exe, Qt's DLLs and plugins, the VC runtime, Python's DLL and
 # standard library with PySide6 and shiboken6 (Python finds Lib\os.py beside the exe), and the example scenes.

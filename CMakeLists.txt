@@ -170,7 +170,8 @@ add_executable(aztek WIN32
   app/src/examples.cpp
   app/src/resources.qrc
   $<$<PLATFORM_ID:Windows>:app/icons/aztek.rc>)
-add_dependencies(aztek aztek_host_build)
+# After both of cargo's builds: one beside the C++ compiler would run twice the jobs asked for.
+add_dependencies(aztek aztek_host_build harold_program)
 # The examples built into the program as :/examples, so every copy has them even where no examples folder came with
 # it; examples.cpp writes them out to the user's data folder then. A new or removed file configures again.
 file(GLOB_RECURSE AZTEK_EXAMPLE_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/examples/*)

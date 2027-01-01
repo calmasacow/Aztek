@@ -35,6 +35,9 @@ script installs whatever else is missing (Homebrew, which asks for your password
 What you build yourself runs straight away: Windows checks programs that were downloaded. Prebuilt packages are under
 [Install](#install), and [Running unsigned builds](#running-unsigned-builds) says how to open the Windows one.
 
+The build picks how many jobs to run from the machine's cores and free memory and runs at low priority, so the machine
+stays usable. `AZTEK_JOBS=2 ./build.sh` sets the number by hand (`$env:AZTEK_JOBS = 2` in PowerShell).
+
 <details>
 <summary>Build details for Linux, macOS and Windows</summary>
 

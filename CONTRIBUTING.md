@@ -62,6 +62,11 @@ Tests:
     cargo test -p aztek_scene              # the crate you changed; each crate keeps its tests in tests/
     cargo test --workspace                 # everything, as CI runs it
 
+Cargo on its own takes every core and can run a machine out of memory. The build scripts pick a number of jobs from the
+cores and free memory (`tools/build-jobs.sh`); give cargo the same one first:
+
+    export CARGO_BUILD_JOBS=$(tools/build-jobs.sh)
+
 `cargo test` needs a Python 3.13 for pyo3. After `./build.sh` has fetched one:
 
     export PYO3_PYTHON=$PWD/build/python/bin/python3.13

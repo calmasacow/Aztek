@@ -26,7 +26,8 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Slow and sure: every build here runs two jobs at a time, so a runner never runs out of memory, and every download is
+# Slow and sure: every build here runs at most two jobs at a time, and one where tools/build-jobs.sh finds too little
+# memory free for two, so a runner never runs out of memory, and every download is
 # tried again before it fails. A step that still fails is run again (tools/ci/retry.sh) with one job at a time. Tests
 # run one thread per binary: the log capture is shared by the process, so parallel tests can take each other's lines.
 # Linux runs the whole test suite; the other platforms run its quick set (--quick) and still build, package and smoke
@@ -130,6 +131,28 @@ jobs:
         run: python3 tools/ci/test_announce_discord.py
       - name: Compile
         run: tools/check_kit.sh
+
+  # How many jobs a build may run (tools/build-jobs.sh, .ps1), on made-up machines and on each system's own runner.
+  build-jobs:
+    if: github.event_name != 'workflow_dispatch' || inputs.release_run_id == ''
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, macos-15, windows-2022]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - name: Test
+        run: $([ "$RUNNER_OS" = Windows ] && echo python || echo python3) tools/ci/test_build_jobs.py -v
+      - name: This runner
+        run: |
+          unset CARGO_BUILD_JOBS CMAKE_BUILD_PARALLEL_LEVEL
+          tools/build-jobs.sh
+          if [ "$RUNNER_OS" = Windows ]; then powershell -NoProfile -ExecutionPolicy Bypass -File tools/build-jobs.ps1; fi
 
   # The shell's C++ as strict C++17 under clang and GCC, in a few minutes: what would stop the Windows (MSVC) or macOS
   # (AppleClang) compile stops here first, and those builds don't start on code that can't compile.
@@ -940,7 +963,7 @@ jobs:
   # platforms or none. Daily builds keep their packages as artifacts. A manual run may name an earlier successful daily
   # run (release_run_id) to publish its artifacts without rebuilding.
   release:
-    needs: [gate, kit, app, linux, ubuntu-2604, rocky, verify-rpm, verify-deb, verify-appimage, appimage-arm64, verify-appimage-arm64, arch, windows, macos]
+    needs: [gate, kit, app, build-jobs, linux, ubuntu-2604, rocky, verify-rpm, verify-deb, verify-appimage, appimage-arm64, verify-appimage-arm64, arch, windows, macos]
     if: >-
       always() && needs.gate.result == 'success' && needs.gate.outputs.go == 'true'
       && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
