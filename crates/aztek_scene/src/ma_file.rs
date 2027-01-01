@@ -4256,6 +4256,7 @@ fn build(s: &mut Session, doc: &Doc, import: bool) -> Vec<String> {
     }
     b.s.graph.evaluation_suspended = false;
     b.constraint_connections();
+    b.bind_wraps();
     for i in 0..count {
         if doc.nodes[i].ty == "dagPose" {
             b.create_pose(i);

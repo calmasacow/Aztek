@@ -566,6 +566,39 @@ impl Build<'_> {
         }
     }
 
+    /// Binds the wraps of a file another application wrote. It holds no binding, only each influence's shape when it was added
+    /// (`.bp`, its base): the points bind to those, and follow what the influences (`.dp`) do from there.
+    pub(super) fn bind_wraps(&mut self) {
+        let doc = self.doc;
+        let wraps: Vec<(usize, NodeId)> = self.deformers.iter().filter(|d| doc.nodes[d.doc].ty == "wrap").map(|d| (d.doc, d.id)).collect();
+        for (i, id) in wraps {
+            if crate::deform_wrap::is_bound(&self.s.graph, id) {
+                continue;
+            }
+            crate::deform_wrap::connect_matrices(&mut self.s.graph, id);
+            // Left out of the file, these are off; a wrap made here has them on.
+            let n = &doc.nodes[i];
+            let t = self.s.graph.node(id).unwrap().type_arc().clone();
+            for (names, off) in [(["md", "maxDistance"], PlugValue::Float(0.0)), (["awt", "autoWeightThreshold"], PlugValue::Bool(false))] {
+                if let (None, Some(a)) = (n.set_of(&names), t.attr_index(names[1])) {
+                    let _ = self.s.graph.set_value(deform::plug(id, a), off);
+                }
+            }
+            let mut bases = Vec::new();
+            for c in doc.conns_in(i).filter(|c| c.dst == i && matches!(plain_attr(&c.dst_attr).as_str(), "bp" | "basePoints")) {
+                let Some(shape) = self.id(c.src) else { continue };
+                // A curve's base is not read: the wrap binds to the curve as it is.
+                let Ok(PlugValue::Mesh(Some(mesh))) = self.s.graph.value(&deform::plug(shape, MeshNode::OUT_MESH)) else { continue };
+                let xf = crate::dag::transform_of(&self.s.graph, shape);
+                bases.push((first_index(&c.dst_attr).unwrap_or(0) as i32, mesh, rig::world(&mut self.s.graph, xf)));
+            }
+            let made = if bases.is_empty() { crate::deform_wrap::bind(&mut self.s.graph, id) } else { crate::deform_wrap::bind_to(&mut self.s.graph, id, &bases) };
+            if let Err(e) = made {
+                self.warnings.push(format!("{}: {e}", n.name));
+            }
+        }
+    }
+
     fn connect_quietly(&mut self, a: &str, b: &str) {
         let g = &mut self.s.graph;
         if let (Ok(x), Ok(y)) = (g.plug(a), g.plug(b)) {
