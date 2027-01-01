@@ -438,6 +438,17 @@ mod tests {
         let _ = std::fs::remove_file(path);
     }
 
+    /// A file Harold writes with its depth shows its colour.
+    #[test]
+    fn a_render_with_depth_shows_its_colour() {
+        let path = std::env::temp_dir().join(format!("aztek_{}_depth.exr", std::process::id()));
+        let layers = [("RGBA".to_string(), vec![glam::Vec4::new(0.25, 0.5, 0.0, 1.0)]), ("Z".to_string(), vec![glam::Vec4::splat(10.0)])];
+        aztek_render::output::write_exr(&path, 1, 1, &layers, false).unwrap();
+        let (d, _) = read_for_view(&path.display().to_string(), false).unwrap();
+        assert_eq!(d.rgba, [137, 188, 0, 255]);
+        let _ = std::fs::remove_file(path);
+    }
+
     /// Other formats go by their contents, whatever their name ends in.
     #[test]
     fn a_png_named_exr_is_a_png() {

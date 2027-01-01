@@ -326,7 +326,8 @@ pub fn picture_rgba8(path: &Path) -> Result<(u32, u32, Vec<u8>), String> {
     Ok((level.w, level.h, texels.into_iter().flatten().collect()))
 }
 
-/// The pixels of an OpenEXR file's first layer, as they are written, top row first.
+/// The pixels of an OpenEXR file's first layer, as they are written, top row first. A layer with no R, G or B shows its
+/// luminance (Y), or its depth (Z) without that, as grey.
 pub struct ExrPixels {
     pub width: u32,
     pub height: u32,
@@ -343,28 +344,30 @@ pub fn exr_pixels(path: &Path) -> Result<ExrPixels, String> {
     let (w, h) = (layer.size.width(), layer.size.height());
     let mut px = vec![[0.0f32, 0.0, 0.0, 1.0]; w * h];
     let mut source_depth = 0u8;
-    for channel in &layer.channel_data.list {
-        let name = format!("{}", channel.name);
+    let names: Vec<String> = layer.channel_data.list.iter().map(|c| c.name.to_string()).collect();
+    let has = |n: &str| names.iter().any(|x| x == n);
+    let scalar = if has("R") || has("G") || has("B") {
+        None
+    } else {
+        ["Y", "Z"].into_iter().find(|n| has(n))
+    };
+    for (channel, name) in layer.channel_data.list.iter().zip(&names) {
         let depth = match &channel.sample_data {
             FlatSamples::F16(_) => 16,
             FlatSamples::F32(_) => 32,
             FlatSamples::U32(_) => 32,
         };
         source_depth = source_depth.max(depth);
-        let k = match name.as_str() {
-            "R" => Some(0),
-            "G" => Some(1),
-            "B" => Some(2),
-            "A" => Some(3),
-            "Y" | "Z" => Some(0),
-            _ => None,
+        let into = match name.as_str() {
+            "R" => 0..1,
+            "G" => 1..2,
+            "B" => 2..3,
+            "A" => 3..4,
+            n if scalar == Some(n) => 0..3,
+            _ => continue,
         };
-        if let Some(k) = k {
-            for (i, v) in channel.sample_data.values_as_f32().enumerate() {
-                if i < px.len() {
-                    px[i][k] = v;
-                }
-            }
+        for (p, v) in px.iter_mut().zip(channel.sample_data.values_as_f32()) {
+            p[into.clone()].fill(v);
         }
     }
     let has_alpha = px.iter().any(|p| p[3] < 1.0);
@@ -629,6 +632,19 @@ pub fn any_tile(key: &TextureKey) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A render's depth beside its colour leaves the colour alone; on its own it shows as grey.
+    #[test]
+    fn exr_depth_is_read_only_without_colour() {
+        let path = std::env::temp_dir().join(format!("aztek-exr-depth-{}.exr", std::process::id()));
+        let color = ("RGBA".to_string(), vec![Vec4::new(0.25, 0.5, 0.0, 1.0)]);
+        let depth = ("Z".to_string(), vec![Vec4::splat(10.0)]);
+        crate::output::write_exr(&path, 1, 1, &[color, depth.clone()], false).unwrap();
+        assert_eq!(exr_pixels(&path).unwrap().texels, [[0.25, 0.5, 0.0, 1.0]]);
+        crate::output::write_exr(&path, 1, 1, &[depth], false).unwrap();
+        assert_eq!(exr_pixels(&path).unwrap().texels, [[10.0, 10.0, 10.0, 1.0]]);
+        let _ = std::fs::remove_file(path);
+    }
 
     #[test]
     fn source_depth_records_the_file_bits() {

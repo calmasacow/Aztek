@@ -8378,7 +8378,8 @@ run its normal action. Disabled controls are left alone and are neither triggere
 A file texture in OpenEXR showed on its Hypershade swatch and in renders, which Harold reads, while the mesh stayed grey
 in the viewport, whose own reader had no OpenEXR. The Default and Legacy viewports now read it, for materials, sky dome
 lights, image planes and USD previews. Its values are taken by the file node's colour space as Harold takes them. They
-are held in 8 bits: anything over 1 shows as 1. Image planes and USD previews take an OpenEXR file as linear. The
+are held in 8 bits: anything over 1 shows as 1. Image planes and USD previews take an OpenEXR file as linear. In
+renders and viewports alike, a file's luminance or depth channel is read only when it has no colour, as grey. The
 Attribute Editor's image chooser lists OpenEXR and HDR files. Still not drawn: textures in the OpenGL viewport (#315), and
 `<UDIM>` names in either, which Harold renders. Checked by the tests in `crates/aztek_host/src/textures.rs` and, under
 Xvfb, by a material on the Default and Legacy renderers and an image plane. Sky dome lights and USD previews share the
