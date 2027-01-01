@@ -1163,3 +1163,26 @@ fn fk_controls_under_an_ik_chain_apply_when_ik_is_off() {
         assert!(!s.graph.nodes().iter().any(|&n| s.graph.node(n).is_some_and(|x| x.ty().name.starts_with("ikJointBlend"))));
     }
 }
+
+// #2117: a rig takes the up direction from a joint's Y axis through a vectorProduct, and a limb's twist is read from the result.
+#[test]
+fn a_connected_world_up_vector_is_kept() {
+    let body = "createNode transform -n \"tgt\";\n\tsetAttr \".t\" -type \"double3\" 5 0 0 ;\ncreateNode transform -n \"ref\";\n\tsetAttr \".r\" -type \"double3\" 90 0 0 ;\ncreateNode transform -n \"obj\";\ncreateNode aimConstraint -n \"obj_aimConstraint1\" -p \"obj\";\n\taddAttr -dcb 0 -ci true -sn \"w0\" -ln \"tgtW0\" -dv 1 -at \"double\";\ncreateNode vectorProduct -n \"axis\";\n\tsetAttr \".op\" 3;\n\tsetAttr \".i1\" -type \"float3\" 0 1 0 ;\nconnectAttr \"ref.wm\" \"axis.m\";\nconnectAttr \"axis.o\" \"obj_aimConstraint1.wu\";\nconnectAttr \"tgt.t\" \"obj_aimConstraint1.tg[0].tt\";\nconnectAttr \"obj_aimConstraint1.w0\" \"obj_aimConstraint1.tg[0].tw\";\nconnectAttr \"obj_aimConstraint1.crx\" \"obj.rx\";\nconnectAttr \"obj_aimConstraint1.cry\" \"obj.ry\";\nconnectAttr \"obj_aimConstraint1.crz\" \"obj.rz\";\n";
+    let (mut s, w) = load(body);
+    assert!(w.is_empty(), "{w:?}");
+    assert_near(get(&mut s, "obj.rotate"), &[90.0, 0.0, 0.0], "up is the other object's Y");
+    s.run("setAttr", json!({"args": ["ref.rx", 30.0]})).unwrap();
+    assert_near(get(&mut s, "obj.rotate"), &[30.0, 0.0, 0.0], "and follows it");
+    let (text, _) = aztek_scene::ma_file::write_text(&mut s, "aim.ma", None);
+    assert!(text.contains("obj_aimConstraint1.wu\""), "written back: {text}");
+}
+
+// #2117: a follicle at the start of a surface leaves its parameter out of the file, since 0 is the default.
+#[test]
+fn a_follicle_with_no_stored_parameter_sits_at_the_start() {
+    let body = format!(
+        "{PLANE}createNode transform -n \"fol\";\n\tsetAttr \".it\" no;\ncreateNode follicle -n \"folShape\" -p \"fol\";\n\tsetAttr \".pv\" 0.5;\nconnectAttr \"sheetShape.l\" \"folShape.is\";\nconnectAttr \"sheetShape.wm\" \"folShape.iwm\";\nconnectAttr \"folShape.ot\" \"fol.t\";\nconnectAttr \"folShape.or\" \"fol.r\";\n"
+    );
+    let (mut s, _) = load(&body);
+    assert_near(get(&mut s, "fol.translate"), &[-1.0, 0.0, 0.0], "U 0, V half");
+}

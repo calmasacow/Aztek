@@ -378,6 +378,13 @@ struct Conn {
     dst_attr: String,
 }
 
+/// The vectors an aim, tangent or normal constraint turns by, whole or one axis: aimVector, upVector, worldUpVector.
+fn is_aim_direction(attr: &str) -> bool {
+    let whole = attr.strip_suffix(['X', 'Y', 'Z']).unwrap_or(attr);
+    matches!(whole, "aimVector" | "upVector" | "worldUpVector")
+        || matches!(attr, "a" | "ax" | "ay" | "az" | "u" | "ux" | "uy" | "uz" | "wu" | "wux" | "wuy" | "wuz")
+}
+
 /// An attribute path without its indices: "ip[0].ig" is "ip.ig".
 fn plain_attr(a: &str) -> String {
     let mut out = String::with_capacity(a.len());
@@ -3620,8 +3627,8 @@ impl Build<'_> {
                 self.plain_connection(c, c.src, &c.src_attr, src, dst);
             } else if is_constraint(c.dst) && c.src != c.dst {
                 let Some(e) = plain_attr(&c.dst_attr).strip_prefix('w').and_then(|x| x.parse::<usize>().ok()) else {
-                    // What else a rig drives on one: whether it runs, and its offset.
-                    if matches!(plain_attr(&c.dst_attr).as_str(), "nds" | "nodeState" | "o" | "offset" | "ox" | "oy" | "oz" | "offsetX" | "offsetY" | "offsetZ") {
+                    // What else a rig drives on one: whether it runs, its offset, and the directions an aim constraint turns by.
+                    if matches!(plain_attr(&c.dst_attr).as_str(), "nds" | "nodeState" | "o" | "offset" | "ox" | "oy" | "oz" | "offsetX" | "offsetY" | "offsetZ") || is_aim_direction(&plain_attr(&c.dst_attr)) {
                         let (sn, sa) = self.real_source(c);
                         if let (Some(src), Some(dst)) = (self.id(sn), self.id(c.dst)) {
                             self.plain_connection(c, sn, &sa, src, dst);
@@ -6180,6 +6187,10 @@ impl Writer<'_> {
                     let from = if st.attr_index("keys").is_some() { "o".to_string() } else { g.plug_name(&src).rsplit('.').next().unwrap_or("").to_string() };
                     let (a, b) = (g.path(src.node), g.path(dst.node));
                     self.conn(&format!("{a}.{from}"), &format!("{b}.w{e}"));
+                } else if is_aim_direction(&attr.name) || matches!(attr.name.as_str(), "nodeState" | "offset") {
+                    // What the reader takes back: whether it runs, its offset and its directions.
+                    let (a, b) = (shading::short_plug(g, &src), shading::short_plug(g, &dst));
+                    self.conn(&a, &b);
                 }
                 continue;
             }
