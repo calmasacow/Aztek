@@ -89,3 +89,21 @@ fn changing_a_lights_type_keeps_the_new_shape_selected() {
     let ae = query::attribute_editor(&c, &shape);
     assert_eq!(tab(&ae, &shape)["type"], "directionalLight");
 }
+
+#[test]
+fn selecting_a_mesh_or_its_shading_group_keeps_focus_and_connected_tabs() {
+    let mut c = Core::new();
+    mel(&mut c, "polyCube -n pCube1;");
+    mel(&mut c, "select pCubeShape1;");
+    let ae = query::attribute_editor(&c, "");
+    assert_eq!(ae["focus"], "pCubeShape1");
+    for name in ["pCube1", "pCubeShape1", "polyCube1", "initialShadingGroup", "lambert1"] {
+        assert_eq!(ae["tabs"].as_array().unwrap().iter().filter(|t| t["name"] == name).count(), 1, "{name}");
+    }
+
+    mel(&mut c, "select -ne initialShadingGroup;");
+    let ae = query::attribute_editor(&c, "");
+    assert_eq!(ae["focus"], "initialShadingGroup");
+    tab(&ae, "initialShadingGroup");
+    tab(&ae, "lambert1");
+}
