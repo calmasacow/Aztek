@@ -10,6 +10,7 @@
 # AZTEK_NOTARY_ISSUER as well, --package notarizes the app (packaging/macos/sign.sh, notarize.sh).
 # Every build is self-contained: Qt, Python and PySide6/shiboken6 are fetched into build/ when they are not there, and
 # are copied into Aztek.app, which runs with nothing else installed. tools/bundle/versions.sh holds the versions.
+# The number of jobs follows the cores and free memory (tools/build-jobs.sh); AZTEK_JOBS=<n> sets it by hand.
 set -euo pipefail
 cd "$(dirname "$0")"
 . tools/bundle/versions.sh
@@ -100,7 +101,10 @@ EXTRA=(-DPython3_EXECUTABLE="$PY" -DPython3_INCLUDE_DIR="$PYINC" -DPython3_LIBRA
 export PYO3_PYTHON="$PY"
 
 cmake -B "$DIR" -G Ninja -DCMAKE_BUILD_TYPE="$TYPE" "${EXTRA[@]}"
-cmake --build "$DIR"
+# As many jobs as the machine has cores and memory for, behind whatever else is running (tools/build-jobs.sh).
+JOBS=$(tools/build-jobs.sh)
+export CARGO_BUILD_JOBS="$JOBS" CMAKE_BUILD_PARALLEL_LEVEL="$JOBS"
+nice -n 10 cmake --build "$DIR"
 APP="$DIR/aztek.app"
 echo "Built $APP"
 

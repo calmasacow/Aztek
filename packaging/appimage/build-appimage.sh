@@ -37,7 +37,10 @@ FILE="aztek-${VERSION}-${MACHINE}.AppImage"
 if [ -n "$BUNDLE" ]; then ARGS=(-DAZTEK_PYTHON_BUNDLE="$BUNDLE"); else ARGS=(-DPython3_EXECUTABLE="$PY"); fi
 [ -n "$QT" ] && ARGS+=(-DCMAKE_PREFIX_PATH="$QT")
 PYO3_PYTHON="$PY" cmake -S "$SRC" -B "$BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release "${ARGS[@]}"
-PYO3_PYTHON="$PY" cmake --build "$BUILD"
+# As many jobs as the machine has cores and memory for, behind whatever else is running (tools/build-jobs.sh).
+JOBS=$(tools/build-jobs.sh)
+export CARGO_BUILD_JOBS="$JOBS" CMAKE_BUILD_PARALLEL_LEVEL="$JOBS"
+PYO3_PYTHON="$PY" nice -n 10 cmake --build "$BUILD"
 
 APPDIR=$BUILD/AppDir
 rm -rf "$APPDIR"
