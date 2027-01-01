@@ -132,3 +132,35 @@ fn channel_manipulator_ends_on_tool_activation_or_deselection() {
     assert_eq!(vp.eff_tool(), Tool::Select);
     assert_eq!(ok(&mut c, picks), json!([]));
 }
+
+#[test]
+fn preserve_children_follows_the_active_transform_tool() {
+    use aztek_host::ctx_cmds::shell_tool_changed;
+    let mut c = Core::new();
+    let sync = |mut preserve: bool| {
+        for request in aztek_host::take_ui_requests_for_tests().as_array().unwrap() {
+            if let Some(body) = request.as_str().unwrap().strip_prefix("viewAll|") {
+                let setting: serde_json::Value = serde_json::from_str(body).unwrap();
+                if setting["key"] == "preserveChildren" {
+                    preserve = setting["value"].as_bool().unwrap();
+                }
+            }
+        }
+        preserve
+    };
+    shell_tool_changed("move");
+    ok(&mut c, "manipMoveContext -e -pcp false Move; manipScaleContext -e -pcp true Scale;");
+    assert!(!sync(false), "restoring Scale changed Move");
+    shell_tool_changed("scale");
+    assert!(sync(false));
+    shell_tool_changed("rotate");
+    assert!(!sync(true), "Rotate inherited Scale's setting");
+    shell_tool_changed("scale");
+    assert!(sync(false));
+    shell_tool_changed("move");
+    let preserve = sync(true);
+    assert!(!preserve, "Move inherited Scale's setting");
+    ok(&mut c, "polyCube -n box; group -n assembly box;");
+    c.exec_silent("move", json!({"args": ["assembly"], "by": [0, 10, 0], "preserveChildPosition": preserve})).unwrap();
+    assert_eq!(ok(&mut c, "xform -q -ws -t box;"), json!([0.0, 10.0, 0.0]));
+}
