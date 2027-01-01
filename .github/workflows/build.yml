@@ -530,7 +530,7 @@ jobs:
           if-no-files-found: error
 
   arch:
-    needs: [gate, kit, app, build-jobs, linux, appimage-arm64]
+    needs: [gate, kit, app, linux, appimage-arm64]
     if: always() && needs.gate.outputs.go == 'true' && needs.kit.result == 'success' && needs.app.result == 'success' && (github.event_name != 'workflow_dispatch' || inputs.release_run_id == '')
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
