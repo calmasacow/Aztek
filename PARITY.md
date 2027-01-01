@@ -8337,6 +8337,9 @@ Checked by `imager.rs`'s and `fog.rs`'s own tests and `lens_effects_wait_for_a_w
 
 ## Layout UVs Options window (01/01/2027)
 
+On 01/01/2027 (#2187), packing iterations after the fourth try different starting shells in each sorted order.
+Layout keeps the best fit across the trials.
+
 Issue #2226. UV Editor Modify > Layout and the UV Toolkit Layout options box open the reference's Layout UVs Options
 window, with Edit and Help menus: Method (Unfold3D, Legacy); Settings (Fix non-manifold geometry); Pack Settings
 (Packing Resolution and Packing Iterations with sliders, Multiple Objects Pack Together (non-overlapping) or Pack
