@@ -20,6 +20,9 @@ def scene(name):
             mc.file(new=True, force=True)
             mc.currentUnit(l="cm", a="deg", t="film")
             fn()
+            # These lights were set up in viewport units for the comparison renders.
+            if mc.ls(type="pointLight") or mc.ls(type="directionalLight"):
+                mc.setAttr("defaultHaroldRenderOptions.physicalLights", False)
             mc.select(clear=True)
             mc.currentTime(mc.playbackOptions(q=True, min=True))
             mc.file(rename=os.path.join(OUT, name + ".ma"))

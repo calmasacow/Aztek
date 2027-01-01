@@ -137,6 +137,7 @@ createNode polyCube -n "polyCube3";
 	setAttr ".sh" 1;
 	setAttr ".sd" 1;
 createNode aiOptions -s -n "defaultArnoldRenderOptions";
+	setAttr ".physicalLights" no;
 createNode aiAOVFilter -s -n "defaultArnoldFilter";
 createNode aiAOVDriver -s -n "defaultArnoldDriver";
 createNode aiAOVDriver -s -n "defaultArnoldDisplayDriver";
