@@ -584,16 +584,16 @@ impl Build<'_> {
                     let _ = self.s.graph.set_value(deform::plug(id, a), off);
                 }
             }
-            let mut bases = Vec::new();
+            // Each driver where its base is, or where the driver itself is when the file has no base for it.
+            let mut drivers = crate::deform_wrap::current(&mut self.s.graph, id);
             for c in doc.conns_in(i).filter(|c| c.dst == i && matches!(plain_attr(&c.dst_attr).as_str(), "bp" | "basePoints")) {
-                let Some(shape) = self.id(c.src) else { continue };
+                let (Some(shape), Some(k)) = (self.id(c.src), drivers.iter().position(|d| d.0 as i64 == first_index(&c.dst_attr).unwrap_or(0))) else { continue };
                 // A curve's base is not read: the wrap binds to the curve as it is.
                 let Ok(PlugValue::Mesh(Some(mesh))) = self.s.graph.value(&deform::plug(shape, MeshNode::OUT_MESH)) else { continue };
                 let xf = crate::dag::transform_of(&self.s.graph, shape);
-                bases.push((first_index(&c.dst_attr).unwrap_or(0) as i32, mesh, rig::world(&mut self.s.graph, xf)));
+                drivers[k] = (drivers[k].0, mesh, rig::world(&mut self.s.graph, xf));
             }
-            let made = if bases.is_empty() { crate::deform_wrap::bind(&mut self.s.graph, id) } else { crate::deform_wrap::bind_to(&mut self.s.graph, id, &bases) };
-            if let Err(e) = made {
+            if let Err(e) = crate::deform_wrap::bind_to(&mut self.s.graph, id, &drivers) {
                 self.warnings.push(format!("{}: {e}", n.name));
             }
         }

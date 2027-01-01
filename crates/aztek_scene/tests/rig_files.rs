@@ -1187,15 +1187,17 @@ fn a_follicle_with_no_stored_parameter_sits_at_the_start() {
     assert_near(get(&mut s, "fol.translate"), &[-1.0, 0.0, 0.0], "U 0, V half");
 }
 
+/// A square mesh of side 2 at height y, under the transform its name gives.
+fn quad(name: &str, y: f64, more: &str) -> String {
+    format!(
+        "createNode mesh -n \"{name}\" -p \"{}\";\n{more}\tsetAttr -s 4 \".vt[0:3]\"  -1 {y} -1 1 {y} -1 1 {y} 1 -1 {y} 1;\n\tsetAttr -s 4 \".ed[0:3]\"  0 1 0 1 2 0 2 3 0 3 0 0;\n\tsetAttr \".fc[0]\" -type \"polyFaces\"\n\t\tf 4 0 1 2 3;\n",
+        name.trim_end_matches("Orig").trim_end_matches("Shape")
+    )
+}
+
 // #2117: clothes wrapped to a body stayed behind when the body moved. A file holds no binding, only the driver's shape when it was wrapped.
 #[test]
 fn a_wrap_binds_to_the_drivers_base_shape() {
-    let quad = |name: &str, y: f64, more: &str| {
-        format!(
-            "createNode mesh -n \"{name}\" -p \"{}\";\n{more}\tsetAttr -s 4 \".vt[0:3]\"  -1 {y} -1 1 {y} -1 1 {y} 1 -1 {y} 1;\n\tsetAttr -s 4 \".ed[0:3]\"  0 1 0 1 2 0 2 3 0 3 0 0;\n\tsetAttr \".fc[0]\" -type \"polyFaces\"\n\t\tf 4 0 1 2 3;\n",
-            name.trim_end_matches("Orig").trim_end_matches("Shape")
-        )
-    };
     let body = format!(
         "createNode transform -n \"body\";\n\tsetAttr \".t\" -type \"double3\" 0 2 0 ;\n{}createNode transform -n \"bodyBase\";\n{}createNode transform -n \"cloth\";\n{}{}\
          createNode wrap -n \"wrap1\";\n\tsetAttr \".md\" 1;\n\tsetAttr \".awt\" 1;\n\
@@ -1215,4 +1217,29 @@ fn a_wrap_binds_to_the_drivers_base_shape() {
     assert_near(at(&mut s), &[-1.0, 2.5, -1.0], "the driver moved after it was wrapped");
     s.run("setAttr", json!({"args": ["body.ty", 5.0]})).unwrap();
     assert_near(at(&mut s), &[-1.0, 5.5, -1.0], "follows the driver");
+}
+
+// A wrap with two drivers and a base for only one of them: the other is bound where it is.
+#[test]
+fn a_wrap_driver_with_no_base_is_still_bound() {
+    for base in [false, true] {
+        let body = format!(
+            "createNode transform -n \"body\";\n\tsetAttr \".t\" -type \"double3\" 0 2 0 ;\n{}createNode transform -n \"bodyBase\";\n{}createNode transform -n \"near\";\n{}createNode transform -n \"cloth\";\n{}{}\
+             createNode wrap -n \"wrap1\";\n\tsetAttr \".md\" 1;\n\tsetAttr \".awt\" 1;\n\
+             connectAttr \"clothShapeOrig.w\" \"wrap1.ip[0].ig\";\nconnectAttr \"clothShape.wm\" \"wrap1.gm\";\nconnectAttr \"wrap1.og[0]\" \"clothShape.i\";\n\
+             connectAttr \"bodyShape.w\" \"wrap1.dp[0]\";\nconnectAttr \"nearShape.w\" \"wrap1.dp[1]\";\n{}",
+            quad("bodyShape", 20.0, ""),
+            quad("bodyBaseShape", 20.0, ""),
+            quad("nearShape", 0.0, ""),
+            quad("clothShape", 0.5, ""),
+            quad("clothShapeOrig", 0.5, "\tsetAttr \".io\" yes;\n"),
+            if base { "connectAttr \"bodyBaseShape.w\" \"wrap1.bp[0]\";\n" } else { "" },
+        );
+        let (mut s, w) = load(&body);
+        assert!(w.is_empty(), "{w:?}");
+        s.run("setAttr", json!({"args": ["near.ty", 5.0]})).unwrap();
+        let v = s.run("xform", json!({"args": ["cloth.vtx[0]"], "query": true, "worldSpace": true, "translation": true})).unwrap();
+        let at = v.as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect();
+        assert_near(at, &[-1.0, 5.5, -1.0], if base { "one base" } else { "no base" });
+    }
 }

@@ -666,8 +666,9 @@ Added or fixed for it:
   parent constraint, rotation from another). A deformer can be in a chain twice, at two geometry indices. Binary files hold
   nurbsSurface and lattice values both ways; trimmed and rational surfaces in them are still left out, with a warning. What drives an aim,
   tangent or normal constraint's aimVector, upVector or worldUpVector is read and written. A follicle's parameterU and parameterV
-  default to 0, as in the reference: files leave a 0 out. FK controls carried by a joint IK solves apply when IK is off. A wrap from a file binds to the driver's base
-  shape (`.bp`), since files hold no binding; a curve driver's base is not read, so that wrap binds to the curve as it is. Skin, cluster
+  default to 0, as in the reference: files leave a 0 out. FK controls carried by a joint IK solves apply when IK is off. A wrap from a file, which
+  holds no binding, binds each driver at its base shape (`.bp`), or where the driver is when the file has no base for it (01/01/2027). A curve
+  driver's base is not read, so the curve too is bound where it is. Skin, cluster
   and blendShape on a lattice are still left out.
 - `transformGeometry`, makeNurbCircle and makeNurbPlane in files; curve `.cp[k]` drivable; `blendWeighted` and `pointOnCurveInfo` read.
 - Deformers on curves and surfaces: `nurbsToPoints` and `pointsToNurbs` carry the CVs through skinCluster, blendShape, wire and tweak.

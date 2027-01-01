@@ -168,14 +168,19 @@ pub(crate) fn register_types(gf: Arc<NodeType>) {
     .expect("wrap");
 }
 
-/// Binds a wrap's points to its influences as they are now.
-pub(crate) fn bind(g: &mut Graph, n: NodeId) -> CmdResult<()> {
-    // Brings the influences up to date.
+/// A wrap's influences as they are now.
+pub(crate) fn current(g: &mut Graph, n: NodeId) -> Vec<Influence> {
+    // Reading the input brings the influences up to date.
     if input_mesh(g, n).is_none() {
-        return Ok(());
+        return Vec::new();
     }
     let node = g.node(n).unwrap();
-    let now: Vec<Influence> = node.elements(DRIVER_POINTS).iter().filter_map(|(i, v)| Some((*i, v.as_mesh()?.clone(), node.element(DRIVER_MATRIX, *i).map_or(DMat4::IDENTITY, |x| x.as_matrix())))).collect();
+    node.elements(DRIVER_POINTS).iter().filter_map(|(i, v)| Some((*i, v.as_mesh()?.clone(), node.element(DRIVER_MATRIX, *i).map_or(DMat4::IDENTITY, |x| x.as_matrix())))).collect()
+}
+
+/// Binds a wrap's points to its influences as they are now.
+pub(crate) fn bind(g: &mut Graph, n: NodeId) -> CmdResult<()> {
+    let now = current(g, n);
     bind_to(g, n, &now)
 }
 
