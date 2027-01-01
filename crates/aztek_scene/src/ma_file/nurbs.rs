@@ -19,7 +19,9 @@ fn walk(doc: &Doc, shape: usize) -> NurbsChain {
     let mut seen = HashSet::new();
     let mut at = shape;
     let mut through = 0;
-    while seen.insert(at) {
+    // A node can be in the chain more than once, for a different geometry each time: a lattice whose own output goes back
+    // in at another index (#2117).
+    while seen.insert((at, through)) {
         let plain = |k: &&Conn| k.dst == at && IN.contains(&plain_attr(&k.dst_attr).as_str());
         let by_index = doc.conns_in(at).filter(plain).find(|k| first_index(&k.dst_attr).unwrap_or(0) == through);
         let Some(conn) = by_index.or_else(|| doc.conns_in(at).find(plain)) else { break };

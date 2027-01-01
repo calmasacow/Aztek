@@ -77,7 +77,8 @@ pub(super) fn walk_ordered(doc: &Doc, shape: usize, stored: &HashMap<usize, MaMe
     let mut at = shape;
     let mut through = 0;
     let file_deformer = |t: &str| deformers::is_file_deformer(t) || crate::scripted::is_plugin_deformer(t);
-    while seen.insert(at) {
+    // Keyed by geometry too: a deformer can take its own output back in at another index (#2117).
+    while seen.insert((at, through)) {
         let plain = |c: &&Conn| c.dst == at && INPUT_ATTRS.contains(&plain_attr(&c.dst_attr).as_str());
         let by_index = doc.conns_in(at).filter(plain).find(|c| first_index(&c.dst_attr).unwrap_or(0) == through);
         let Some(conn) = by_index.or_else(|| doc.conns_in(at).find(plain)) else { break };

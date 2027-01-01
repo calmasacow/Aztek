@@ -2056,7 +2056,8 @@ fn walk_chain(doc: &Doc, shape: usize, stored: &HashMap<usize, MaMesh>) -> Chain
     let mut at = shape;
     // Which geometry of a deformer the walk came out of: that index is the way back.
     let mut through = 0;
-    while seen.insert(at) {
+    // Keyed by geometry too: a deformer can take its own output back in at another index (#2117).
+    while seen.insert((at, through)) {
         let plain = |c: &&Conn| c.dst == at && INPUT_ATTRS.contains(&plain_attr(&c.dst_attr).as_str());
         let by_index = doc.conns_in(at).filter(plain).find(|c| first_index(&c.dst_attr).unwrap_or(0) == through);
         let Some(conn) = by_index.or_else(|| doc.conns_in(at).find(plain)) else { break };

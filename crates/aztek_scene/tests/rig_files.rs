@@ -1021,3 +1021,29 @@ connectAttr "source.oc" "rp.cg";
     std::fs::remove_file(path).unwrap();
     assert_eq!(depth, 8);
 }
+
+/// A deformer that takes its own output back in at another index acts twice: a lattice round a head, holding a hat's
+/// controls once by themselves and once with the rest (#2117).
+#[test]
+fn a_deformer_can_be_in_a_chain_twice() {
+    let cv = "\t\t1 3 0 no 3\n\t\t4 0 1 2 3\n\t\t4\n\t\t0 0 0\n\t\t1 0 0\n\t\t2 0 0\n\t\t3 0 0\n\t\t;\n";
+    let sf = "\t\t1 1 0 0 no\n\t\t2 0 1\n\t\t2 0 1\n\t\t4\n\t\t0 0 0\n\t\t0 0 1\n\t\t1 0 0\n\t\t1 0 1\n\t\t;\n";
+    for (ty, data) in [("nurbsCurve", cv), ("nurbsSurface", sf)] {
+        let body = format!(
+            "createNode transform -n \"c\";\ncreateNode {ty} -n \"cShape\" -p \"c\";\ncreateNode {ty} -n \"cShapeOrig\" -p \"c\";\n\tsetAttr \".io\" yes;\n\tsetAttr \".cc\" -type \"{ty}\" \n{data}\
+             createNode transform -n \"hand\";\n\tsetAttr \".t\" -type \"double3\" 0 1 0 ;\ncreateNode clusterHandle -n \"handShape\" -p \"hand\";\ncreateNode cluster -n \"cl\";\n\
+             \tsetAttr -s 2 \".ip\";\n\tsetAttr -s 2 \".og\";\ncreateNode groupParts -n \"gp\";\n\tsetAttr \".ic\" -type \"componentList\" 1 \"cv[*]\";\n\
+             connectAttr \"hand.wm\" \"cl.ma\";\nconnectAttr \"handShape.x\" \"cl.x\";\n\
+             connectAttr \"cShapeOrig.ws\" \"cl.ip[3].ig\";\nconnectAttr \"cl.og[3]\" \"gp.ig\";\nconnectAttr \"gp.og\" \"cl.ip[8].ig\";\nconnectAttr \"cl.og[8]\" \"cShape.cr\";\n"
+        );
+        let (mut s, w) = load(&body);
+        assert!(w.iter().all(|x| !x.contains("cShape")), "{w:?}");
+        let y = |s: &mut Session| {
+            let at = if ty == "nurbsCurve" { "c.cv[1]" } else { "c.cv[1][1]" };
+            s.run("xform", json!({"args": [at], "query": true, "translation": true, "worldSpace": true})).unwrap()[1].as_f64().unwrap()
+        };
+        let stored = y(&mut s);
+        s.run("setAttr", json!({"args": ["hand.ty", 2.0]})).unwrap();
+        assert!((y(&mut s) - stored - 2.0).abs() < 1e-6, "{ty}: {stored} then {}", y(&mut s));
+    }
+}
