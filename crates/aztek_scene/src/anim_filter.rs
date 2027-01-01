@@ -403,7 +403,7 @@ fn simplify(s: &mut Session, a: &Args) -> CmdResult {
 /// The curve sampled every `step` frames from lo to hi, hi included.
 fn sample(k: &Keys, lo: f64, hi: f64, step: f64) -> Vec<(f64, f64)> {
     let mut out = Vec::new();
-    let n = ((hi - lo) / step).round().max(0.0) as usize;
+    let n = ((hi - lo) / step).floor().max(0.0) as usize;
     for i in 0..=n {
         let t = lo + i as f64 * step;
         out.push((t, k.eval_inside(t, k.weighted)));
