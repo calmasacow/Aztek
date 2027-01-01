@@ -383,6 +383,11 @@ fn simplify(s: &mut Session, a: &Args) -> CmdResult {
         let driven = s.graph.node(c).is_some_and(|x| x.ty().name.starts_with("animCurveU"));
         let time_tol = if driven { float_tol } else { time_tol };
         let k = anim::keys_of(&s.graph, c);
+        let tol = if aztek_ops::units::user_call() {
+            aztek_ops::units::to_stored(anim::curve_unit(&s.graph, c), tol)
+        } else {
+            tol
+        };
         let r = reduce(&k, tol, time_tol, pick.range(), None);
         if r.keys.len() != k.keys.len() {
             set_filtered_keys(s, c, r)?;
