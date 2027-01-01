@@ -1168,3 +1168,19 @@ fn layout_fifth_iteration_can_improve_the_fit() {
         }
     }
 }
+
+#[test]
+fn layout_keeps_requested_padding_when_a_grid_fits() {
+    let mut s = Session::new();
+    run(&mut s, "polyPlane", json!({"name": "p", "subdivisionsX": 2, "subdivisionsY": 2}));
+    run(&mut s, "polyMapCut", json!({"args": ["p.f[*]"]}));
+    assert_eq!(uv_shells(&mut s, "p"), 4);
+    // Only a two-by-two grid fits the requested gap on both axes.
+    run(&mut s, "u3dLayout", json!({"args": ["p"], "shellSpacing": 0.8, "tileMargin": 0., "rotateStep": 0.}));
+    let points = uvs(&mut s, "p");
+    for axis in 0..2 {
+        let mut coords: Vec<_> = points.iter().skip(axis).step_by(2).copied().collect();
+        coords.sort_by(f64::total_cmp);
+        close(coords[8] - coords[7], 0.8, "shell spacing");
+    }
+}

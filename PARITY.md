@@ -4268,6 +4268,8 @@ page; what Archive Scene packs, its
 
 ### Layout over UDIM tiles (16/11/2026)
 
+01/01/2027 (#2187). When scaling shells to fit, Layout prefers a packing that keeps the requested
+shell padding. It reduces the gap only if none of the arrangements tried can keep it.
 31/12/2026 (#2187). Layout tries the full available row width so padding between narrow shells
 does not force them onto separate rows when they fit side by side at full height.
 

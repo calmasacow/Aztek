@@ -1150,7 +1150,14 @@ fn pack_tile(pieces: &[Piece], active: &[usize], lo: DVec2, hi: DVec2, p: &Pack)
         for &w in &widths {
             let arr = shelf_pack_active(pieces, active, &order, w, rot_strategy);
             if let Some((scale, score, s)) = evaluate_arrangement(&arr, avail, p) {
-                if best.as_ref().is_none_or(|b| score > b.0 + 1e-12) {
+                // A larger scale earned by cutting the requested gap is only a fallback.
+                if best.as_ref().is_none_or(|(best_score, _, _, gap)| {
+                    if p.scale != 0 && (s >= p.spacing) != (*gap >= p.spacing) {
+                        s >= p.spacing
+                    } else {
+                        score > *best_score + 1e-12
+                    }
+                }) {
                     best = Some((score, arr, scale, s));
                 }
             }
