@@ -27,6 +27,7 @@
 #include <QRadioButton>
 #include <QSettings>
 #include <QSlider>
+#include <QSpinBox>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -164,6 +165,25 @@ void fitOptionCombo(OptionCombo* combo, int classicWidth) {
     combo->setFixedWidth(qMax(classicWidth, combo->styledSizeHint().width()));
 }
 
+// The option body: a shade between the window and its button colour, as the reference draws it, following the theme.
+class OptionBody : public QWidget {
+public:
+    explicit OptionBody(QWidget* parent = nullptr) : QWidget(parent) {}
+protected:
+    void paintEvent(QPaintEvent*) override {
+        const QColor a = theme_color("window");
+        const QColor b = theme_color("button");
+        QPainter p(this);
+        if (a.isValid() && b.isValid()) {
+            p.fillRect(rect(), QColor(int(a.red() + (b.red() - a.red()) * 0.2 + 0.5),
+                                      int(a.green() + (b.green() - a.green()) * 0.2 + 0.5),
+                                      int(a.blue() + (b.blue() - a.blue()) * 0.2 + 0.5)));
+        } else {
+            p.fillRect(rect(), palette().color(QPalette::Window));
+        }
+    }
+};
+
 // A section: the reference's light grey title bar over a darker body, with a two-pixel inset.
 class OptionSection : public QWidget {
 public:
@@ -178,7 +198,7 @@ public:
         outer->addWidget(header);
         auto* bodyRow = new QHBoxLayout();
         bodyRow->setContentsMargins(2, 0, 2, 0);
-        body_ = new QWidget(this);
+        body_ = new OptionBody(this);
         body_->setObjectName(QStringLiteral("uvOptionSectionBody"));
         bodyRow->addWidget(body_);
         outer->addLayout(bodyRow);
@@ -213,11 +233,14 @@ void addLabel(QGridLayout* grid, QWidget* parent, int row, const QString& text, 
 
 int addRow(QGridLayout* grid, QWidget* parent, const QString& label, QWidget* control, bool stretch = false, QLabel** labelOut = nullptr) {
     const int row = grid->rowCount();
-    addLabel(grid, parent, row, label, labelOut);
+    QLabel* l = nullptr;
+    addLabel(grid, parent, row, label, &l);
     if (control) {
+        if (l) l->setBuddy(control);
         if (stretch) grid->addWidget(control, row, 1);
         else grid->addWidget(control, row, 1, Qt::AlignLeft | Qt::AlignVCenter);
     }
+    if (labelOut) *labelOut = l;
     return row;
 }
 
@@ -250,6 +273,19 @@ QDoubleSpinBox* makeField(const QString& name, QWidget* parent, double value, do
     return s;
 }
 
+QSpinBox* makeIntField(const QString& name, QWidget* parent, int value, int lo, int hi, int width = 68) {
+    auto* s = new QSpinBox(parent);
+    s->setObjectName(name);
+    s->setLocale(QLocale::c());
+    s->setButtonSymbols(QAbstractSpinBox::NoButtons);
+    s->setRange(lo, hi);
+    s->setValue(value);
+    s->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    s->setFixedWidth(width);
+    s->setFixedHeight(20);
+    return s;
+}
+
 QLineEdit* makeText(const QString& name, QWidget* parent, const QString& value) {
     auto* e = new QLineEdit(value, parent);
     e->setObjectName(name);
@@ -266,6 +302,55 @@ QSlider* makeSlider(const QString& name, QWidget* parent, int lo, int hi, int va
     s->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     s->setFocusPolicy(Qt::NoFocus);
     return s;
+}
+
+struct LayoutRegion {
+    const char* label;
+    double u0, u1, v0, v1;
+};
+
+const QVector<LayoutRegion>& layout_regions() {
+    static const QVector<LayoutRegion> regions{
+        {"Full square", 0.0, 1.0, 0.0, 1.0},
+        {"Top half", 0.0, 1.0, 0.5, 1.0},
+        {"Top left", 0.0, 0.5, 0.5, 1.0},
+        {"Top right", 0.5, 1.0, 0.5, 1.0},
+        {"Bottom half", 0.0, 1.0, 0.0, 0.5},
+        {"Bottom left", 0.0, 0.5, 0.0, 0.5},
+        {"Bottom right", 0.5, 1.0, 0.0, 0.5},
+        {"Left half", 0.0, 0.5, 0.0, 1.0},
+        {"Right half", 0.5, 1.0, 0.0, 1.0},
+    };
+    return regions;
+}
+
+QString setting_string(QSettings& s, const QString& key, const QString& fallback) {
+    QString t = s.value(key, fallback).toString();
+    if (t.size() >= 2 && t.startsWith('"') && t.endsWith('"')) t = t.mid(1, t.size() - 2);
+    return t;
+}
+
+double setting_double(QSettings& s, const QString& key, double fallback) {
+    QVariant v = s.value(key, fallback);
+    bool ok = false;
+    const double d = v.toString().toDouble(&ok);
+    return ok ? d : v.toDouble();
+}
+
+int setting_int(QSettings& s, const QString& key, int fallback) {
+    QVariant v = s.value(key, fallback);
+    bool ok = false;
+    const int i = v.toString().toInt(&ok);
+    if (ok) return i;
+    return v.toInt();
+}
+
+bool setting_bool(QSettings& s, const QString& key, bool fallback) {
+    if (!s.contains(key)) return fallback;
+    const QString t = s.value(key).toString().trimmed().toLower();
+    if (t == "true" || t == "1") return true;
+    if (t == "false" || t == "0") return false;
+    return s.value(key).toBool();
 }
 
 class OptionDialog : public QDialog {
@@ -301,6 +386,21 @@ public:
         auto* section = new OptionSection(title, this);
         sectionsLayout_->addWidget(section);
         return section->grid();
+    }
+
+    void setSectionSpacing(int px) { sectionsLayout_->setSpacing(px); }
+
+    QGridLayout* addTopGrid() {
+        auto* holder = new QWidget(this);
+        auto* g = new QGridLayout(holder);
+        g->setContentsMargins(9, 4, 5, 8);
+        g->setHorizontalSpacing(8);
+        g->setVerticalSpacing(2);
+        g->setColumnMinimumWidth(0, kLabelColumn);
+        g->setColumnStretch(1, 1);
+        g->setAlignment(Qt::AlignTop);
+        sectionsLayout_->addWidget(holder);
+        return g;
     }
 
     void addDescription(const QString& text) {
@@ -488,6 +588,95 @@ QJsonObject uv_mapping_saved_call(const QString& kind, bool only_if_saved) {
         add_uv_set("uvSet1");
     }
     call["constructionHistory"] = ask("constructionHistory", QJsonObject{{"query", true}}).toBool();
+    return call;
+}
+
+QJsonObject uv_layout_saved_call() {
+    QSettings s;
+    s.beginGroup("options/u3dLayout");
+    QString method = setting_string(s, "method", "unfold3D");
+    if (method.compare("legacy", Qt::CaseInsensitive) != 0) method = "unfold3D";
+    const bool fix = setting_bool(s, "fixNonManifold", false);
+    const int resolution = std::clamp(setting_int(s, "resolution", 256), 32, 8192);
+    const int iterations = std::clamp(setting_int(s, "mutations", 1), 1, 10);
+    const bool separate = setting_bool(s, "multiObject", false);
+    const bool stack = setting_bool(s, "stackSimilar", false);
+    const int pre_rotate = std::clamp(setting_int(s, "preRotateMode", 0), 0, 5);
+    const int pre_scale = std::clamp(setting_int(s, "preScaleMode", 1), 0, 2);
+    const bool translate = setting_bool(s, "translate", true);
+    bool rotate = setting_bool(s, "rotateShells", s.contains("rotateShells") ? false : setting_double(s, "rotateStep", 90.0) != 0.0);
+    const double rotate_step = std::clamp(setting_double(s, "rotateStep", 90.0), 0.0, 360.0);
+    const double rotate_min = std::clamp(setting_double(s, "rotateMin", 0.0), 0.0, 360.0);
+    const double rotate_max = std::clamp(setting_double(s, "rotateMax", 360.0), 0.0, 360.0);
+    if (rotate_step <= 0.0 || rotate_max <= 0.0) rotate = false;
+    const int map_size = std::clamp(setting_int(s, "textureMapSize", 1024), 1, 65536);
+    const int pad_units = setting_int(s, "paddingUnits", 0) == 1 ? 1 : 0;
+    const double shell_padding = setting_double(s, "shellPadding", 0.0);
+    const double tile_padding = setting_double(s, "tilePadding", 0.0);
+    double spacing;
+    double margin;
+    if (s.contains("shellPadding")) {
+        const double px = pad_units == 0 ? double(map_size) : 1.0;
+        spacing = std::max(0.0, shell_padding) / px;
+        margin = std::max(0.0, tile_padding) / px;
+    } else if (s.contains("shellSpacing")) {
+        spacing = std::max(0.0, setting_double(s, "shellSpacing", 0.0039));
+        margin = std::max(0.0, setting_double(s, "tileMargin", spacing));
+    } else {
+        spacing = 0.0;
+        margin = 0.0;
+    }
+    const int assign = std::clamp(setting_int(s, "tileAssignMode", 0), 0, 1);
+    const int tile_u = std::clamp(setting_int(s, "tileU", 1), 1, 100);
+    const int tile_v = std::clamp(setting_int(s, "tileV", 1), 1, 100);
+    int region_i = std::clamp(setting_int(s, "packingRegion", -1), -1, int(layout_regions().size()));
+    QJsonArray box;
+    if (region_i < 0) {
+        // A saved packBox from the older option box, in Umin Umax Vmin Vmax order.
+        const QString raw = s.value("packBox").toString();
+        QJsonArray parsed = parse(raw).toArray();
+        if (parsed.size() != 4 && parsed.size() == 1) parsed = parsed[0].toArray();
+        if (parsed.size() == 4) {
+            double n[4] = {parsed[0].toDouble(), parsed[1].toDouble(), parsed[2].toDouble(), parsed[3].toDouble()};
+            box = QJsonArray{std::min(n[0], n[1]), std::max(n[0], n[1]), std::min(n[2], n[3]), std::max(n[2], n[3])};
+        } else {
+            region_i = 0;
+        }
+    }
+    if (region_i >= 0 && box.isEmpty()) {
+        if (region_i < layout_regions().size()) {
+            const LayoutRegion& r = layout_regions()[region_i];
+            box = QJsonArray{r.u0, r.u1, r.v0, r.v1};
+        } else {
+            const double u0 = setting_double(s, "uMin", 0.0);
+            const double u1 = setting_double(s, "uMax", 1.0);
+            const double v0 = setting_double(s, "vMin", 0.0);
+            const double v1 = setting_double(s, "vMax", 1.0);
+            box = QJsonArray{std::min(u0, u1), std::max(u0, u1), std::min(v0, v1), std::max(v0, v1)};
+        }
+    }
+    const int scale_mode = std::clamp(setting_int(s, "layoutScaleMode", 1), 0, 2);
+    QJsonObject call;
+    call["method"] = method;
+    call["fixNonManifold"] = fix;
+    call["resolution"] = resolution;
+    call["mutations"] = iterations;
+    call["multiObject"] = separate;
+    call["stackSimilar"] = stack;
+    call["preRotateMode"] = pre_rotate;
+    call["preScaleMode"] = pre_scale;
+    call["translate"] = translate;
+    call["rotateStep"] = rotate ? rotate_step : 0.0;
+    call["rotateMin"] = rotate_min;
+    call["rotateMax"] = rotate_max;
+    call["shellSpacing"] = spacing;
+    call["tileMargin"] = margin;
+    call["packBox"] = box;
+    call["tileAssignMode"] = assign;
+    call["tileU"] = tile_u;
+    call["tileV"] = tile_v;
+    call["layoutScaleMode"] = scale_mode;
+    s.endGroup();
     return call;
 }
 
@@ -1000,6 +1189,345 @@ bool open_uv_mapping_options(QWidget* parent, const QString& kind, const QPoint&
             syncFit();
         }, apply);
         d->resize(545, 397);
+    } else if (kind == "layout") {
+        d->setWindowTitle("Layout UVs Options");
+        d->setSectionSpacing(3);
+        QGridLayout* top = d->addTopGrid();
+        auto* methodGroup = new QButtonGroup(d);
+        auto* methodUnfold = makeRadio("Unfold3D", optName(kind, "methodUnfold3D"), d, methodGroup);
+        auto* methodLegacy = makeRadio("Legacy", optName(kind, "methodLegacy"), d, methodGroup);
+        addRow(top, d, "Method", methodUnfold);
+        addRow(top, d, QString(), methodLegacy);
+
+        QGridLayout* grid = d->addSection("Settings");
+        auto* fixNonManifold = makeCheck("Fix non-manifold geometry", optName(kind, "fixNonManifold"), d, false);
+        fixNonManifold->setToolTip("Clean non-manifold geometry before laying out the UVs.");
+        addRow(grid, d, QString(), fixNonManifold);
+
+        grid = d->addSection("Pack Settings");
+        auto* resolution = makeIntField(optName(kind, "resolution"), d, 256, 32, 8192, 68);
+        auto* resolutionSlider = makeSlider(optName(kind, "resolutionSlider"), d, 32, 8192, 256);
+        auto* resolutionRow = new QWidget(d);
+        auto* resolutionLayout = new QHBoxLayout(resolutionRow);
+        resolutionLayout->setContentsMargins(0, 0, 0, 0);
+        resolutionLayout->setSpacing(8);
+        resolutionLayout->addWidget(resolution);
+        resolutionLayout->addWidget(resolutionSlider, 1);
+        QLabel* resolutionLabel = nullptr;
+        addRow(grid, d, "Packing Resolution:", resolutionRow, true, &resolutionLabel);
+        if (resolutionLabel) resolutionLabel->setBuddy(resolution);
+        auto* iterations = makeIntField(optName(kind, "iterations"), d, 1, 1, 10, 68);
+        auto* iterationsSlider = makeSlider(optName(kind, "iterationsSlider"), d, 1, 10, 1);
+        auto* iterationsRow = new QWidget(d);
+        auto* iterationsLayout = new QHBoxLayout(iterationsRow);
+        iterationsLayout->setContentsMargins(0, 0, 0, 0);
+        iterationsLayout->setSpacing(8);
+        iterationsLayout->addWidget(iterations);
+        iterationsLayout->addWidget(iterationsSlider, 1);
+        QLabel* iterationsLabel = nullptr;
+        addRow(grid, d, "Packing Iterations:", iterationsRow, true, &iterationsLabel);
+        if (iterationsLabel) iterationsLabel->setBuddy(iterations);
+        auto* objectsGroup = new QButtonGroup(d);
+        auto* packTogether = makeRadio("Pack Together (non-overlapping)", optName(kind, "packTogether"), d, objectsGroup);
+        auto* packSeparate = makeRadio("Pack Separately (overlapping)", optName(kind, "packSeparate"), d, objectsGroup);
+        QLabel* objectsLabel = nullptr;
+        addRow(grid, d, "Multiple Objects:", packTogether, false, &objectsLabel);
+        if (objectsLabel) objectsLabel->setBuddy(packTogether);
+        addRow(grid, d, QString(), packSeparate);
+        auto* stackSimilar = makeCheck(QString(), optName(kind, "stackSimilar"), d, false);
+        addRow(grid, d, "Stack Similar:", stackSimilar);
+
+        grid = d->addSection("Shell Pre-Transform Settings");
+        auto* preRotate = new OptionCombo(d);
+        preRotate->setObjectName(optName(kind, "preRotateMode"));
+        for (auto [label, value] : {std::pair{"Off", 0}, {"Horizontal", 1}, {"Vertical", 2},
+                                    {"Align X to V", 3}, {"Align Y to V", 4}, {"Align Z to V", 5}})
+            preRotate->addItem(label, value);
+        fitOptionCombo(preRotate, 102);
+        addRow(grid, d, "Shell Pre-Rotation:", preRotate);
+        auto* preScale = new OptionCombo(d);
+        preScale->setObjectName(optName(kind, "preScaleMode"));
+        for (auto [label, value] : {std::pair{"Off", 0}, {"Preserve 3D Ratios", 1}, {"Preserve UV Ratios", 2}})
+            preScale->addItem(label, value);
+        fitOptionCombo(preScale, 148);
+        addRow(grid, d, "Shell Pre-Scaling:", preScale);
+
+        grid = d->addSection("Shell Transform Settings");
+        auto* translate = makeCheck(QString(), optName(kind, "translate"), d, true);
+        addRow(grid, d, "Translate Shells:", translate);
+        auto* rotate = makeCheck(QString(), optName(kind, "rotate"), d, false);
+        addRow(grid, d, "Rotate Shells:", rotate);
+        QLabel* stepLabel = nullptr;
+        QLabel* minLabel = nullptr;
+        QLabel* maxLabel = nullptr;
+        auto* rotateStep = makeField(optName(kind, "rotateStep"), d, 90.0, 0.0, 360.0, 68);
+        addRow(grid, d, "Rotation Steps:", rotateStep, false, &stepLabel);
+        auto* rotateMin = makeField(optName(kind, "rotateMin"), d, 0.0, 0.0, 360.0, 68);
+        addRow(grid, d, "Minimum Shell Rotation:", rotateMin, false, &minLabel);
+        auto* rotateMax = makeField(optName(kind, "rotateMax"), d, 360.0, 0.0, 360.0, 68);
+        addRow(grid, d, "Maximum Shell Rotation:", rotateMax, false, &maxLabel);
+        auto* warning = new QLabel("Warning: A small step value will significantly increase packing time.", d);
+        warning->setObjectName(optName(kind, "warning"));
+        grid->addWidget(warning, grid->rowCount(), 1, Qt::AlignLeft | Qt::AlignVCenter);
+
+        grid = d->addSection("Layout Settings");
+        auto* textureMapSize = new OptionCombo(d);
+        textureMapSize->setObjectName(optName(kind, "textureMapSize"));
+        for (int sz : {32, 64, 128, 256, 512, 1024, 2048, 4096, 8192})
+            textureMapSize->addItem(QString::number(sz), sz);
+        fitOptionCombo(textureMapSize, 102);
+        addRow(grid, d, "Texture Map Size:", textureMapSize);
+        auto* paddingGroup = new QButtonGroup(d);
+        auto* paddingPixels = makeRadio("Pixels", optName(kind, "paddingPixels"), d, paddingGroup);
+        auto* paddingUv = makeRadio("UV", optName(kind, "paddingUv"), d, paddingGroup);
+        auto* paddingRow = new QWidget(d);
+        auto* paddingLayout = new QHBoxLayout(paddingRow);
+        paddingLayout->setContentsMargins(0, 0, 0, 0);
+        paddingLayout->setSpacing(26);
+        paddingLayout->addWidget(paddingPixels);
+        paddingLayout->addWidget(paddingUv);
+        paddingLayout->addStretch(1);
+        QLabel* paddingLabel = nullptr;
+        addRow(grid, d, "Padding Units:", paddingRow, false, &paddingLabel);
+        if (paddingLabel) paddingLabel->setBuddy(paddingPixels);
+        auto* shellPadding = makeField(optName(kind, "shellPadding"), d, 0.0, 0.0, 100000.0, 68);
+        addRow(grid, d, "Shell Padding:", shellPadding);
+        auto* tilePadding = makeField(optName(kind, "tilePadding"), d, 0.0, 0.0, 100000.0, 68);
+        addRow(grid, d, "Tile Padding:", tilePadding);
+        auto* shellDistribution = new OptionCombo(d);
+        shellDistribution->setObjectName(optName(kind, "tileAssignMode"));
+        shellDistribution->addItem("Distribute", 0);
+        shellDistribution->addItem("Shell Centers", 1);
+        fitOptionCombo(shellDistribution, 102);
+        addRow(grid, d, "Shell Distribution:", shellDistribution);
+        auto* tileU = makeIntField(optName(kind, "tileU"), d, 1, 1, 100, 68);
+        auto* tileV = makeIntField(optName(kind, "tileV"), d, 1, 1, 100, 68);
+        auto* tilesRow = new QWidget(d);
+        auto* tilesLayout = new QHBoxLayout(tilesRow);
+        tilesLayout->setContentsMargins(0, 0, 0, 0);
+        tilesLayout->setSpacing(8);
+        tilesLayout->addWidget(tileU);
+        auto* vLabel = new QLabel("V:", tilesRow);
+        vLabel->setBuddy(tileV);
+        tilesLayout->addWidget(vLabel);
+        tilesLayout->addWidget(tileV);
+        tilesLayout->addStretch(1);
+        QLabel* tilesLabel = nullptr;
+        addRow(grid, d, "Tiles U:", tilesRow, false, &tilesLabel);
+        if (tilesLabel) tilesLabel->setBuddy(tileU);
+        auto* packingRegion = new OptionCombo(d);
+        packingRegion->setObjectName(optName(kind, "packingRegion"));
+        for (int i = 0; i < layout_regions().size(); ++i)
+            packingRegion->addItem(layout_regions()[i].label, i);
+        packingRegion->addItem("Custom", int(layout_regions().size()));
+        fitOptionCombo(packingRegion, 102);
+        addRow(grid, d, "Packing Region:", packingRegion);
+        auto* uMin = makeField(optName(kind, "uMin"), d, 0.0, -1000.0, 1000.0, 68);
+        auto* uMax = makeField(optName(kind, "uMax"), d, 1.0, -1000.0, 1000.0, 68);
+        auto* vMin = makeField(optName(kind, "vMin"), d, 0.0, -1000.0, 1000.0, 68);
+        auto* vMax = makeField(optName(kind, "vMax"), d, 1.0, -1000.0, 1000.0, 68);
+        auto makePairRow = [d](QDoubleSpinBox* a, QDoubleSpinBox* b) {
+            auto* row = new QWidget(d);
+            auto* h = new QHBoxLayout(row);
+            h->setContentsMargins(0, 0, 0, 0);
+            h->setSpacing(8);
+            h->addWidget(a);
+            h->addWidget(b);
+            h->addStretch(1);
+            return row;
+        };
+        QLabel* uLabel = nullptr;
+        QLabel* vLabel2 = nullptr;
+        addRow(grid, d, "U:", makePairRow(uMin, uMax), false, &uLabel);
+        addRow(grid, d, "V:", makePairRow(vMin, vMax), false, &vLabel2);
+        if (uLabel) uLabel->setBuddy(uMin);
+        if (vLabel2) vLabel2->setBuddy(vMin);
+        auto* scaleMode = new OptionCombo(d);
+        scaleMode->setObjectName(optName(kind, "scaleMode"));
+        scaleMode->addItem("Off", 0);
+        scaleMode->addItem("Uniform", 1);
+        scaleMode->addItem("Non-Uniform", 2);
+        fitOptionCombo(scaleMode, 102);
+        addRow(grid, d, "Scale Mode:", scaleMode);
+
+        QObject::connect(resolution, QOverload<int>::of(&QSpinBox::valueChanged), d, [resolutionSlider](int v) {
+            if (resolutionSlider->value() != v) resolutionSlider->setValue(v);
+        });
+        QObject::connect(resolutionSlider, &QSlider::valueChanged, d, [resolution](int v) {
+            if (resolution->value() != v) resolution->setValue(v);
+        });
+        QObject::connect(iterations, QOverload<int>::of(&QSpinBox::valueChanged), d, [iterationsSlider](int v) {
+            if (iterationsSlider->value() != v) iterationsSlider->setValue(v);
+        });
+        QObject::connect(iterationsSlider, &QSlider::valueChanged, d, [iterations](int v) {
+            if (iterations->value() != v) iterations->setValue(v);
+        });
+
+        auto syncRotate = [=] {
+            const bool on = rotate->isChecked();
+            for (QWidget* w : {static_cast<QWidget*>(rotateStep), static_cast<QWidget*>(rotateMin),
+                               static_cast<QWidget*>(rotateMax), static_cast<QWidget*>(stepLabel),
+                               static_cast<QWidget*>(minLabel), static_cast<QWidget*>(maxLabel)})
+                if (w) w->setEnabled(on);
+        };
+        QObject::connect(rotate, &QCheckBox::toggled, d, [syncRotate](bool) { syncRotate(); });
+
+        auto syncRegion = [=] {
+            const int idx = packingRegion->currentData().toInt();
+            const bool custom = idx >= layout_regions().size();
+            for (QWidget* w : {static_cast<QWidget*>(uMin), static_cast<QWidget*>(uMax),
+                               static_cast<QWidget*>(vMin), static_cast<QWidget*>(vMax),
+                               static_cast<QWidget*>(uLabel), static_cast<QWidget*>(vLabel2)})
+                if (w) w->setEnabled(custom);
+            if (!custom) {
+                const LayoutRegion& r = layout_regions().at(idx);
+                uMin->setValue(r.u0);
+                uMax->setValue(r.u1);
+                vMin->setValue(r.v0);
+                vMax->setValue(r.v1);
+            }
+        };
+        QObject::connect(packingRegion, QOverload<int>::of(&QComboBox::currentIndexChanged), d,
+                         [syncRegion](int) { syncRegion(); });
+
+        auto setCombo = [](OptionCombo* combo, int value, int fallback) {
+            int i = combo->findData(value);
+            if (i < 0) i = combo->findData(fallback);
+            if (i >= 0) combo->setCurrentIndex(i);
+        };
+
+        auto defaults = [=] {
+            methodUnfold->setChecked(true);
+            fixNonManifold->setChecked(false);
+            resolution->setValue(256);
+            resolutionSlider->setValue(256);
+            iterations->setValue(1);
+            iterationsSlider->setValue(1);
+            packTogether->setChecked(true);
+            stackSimilar->setChecked(false);
+            setCombo(preRotate, 0, 0);
+            setCombo(preScale, 1, 1);
+            translate->setChecked(true);
+            rotate->setChecked(false);
+            rotateStep->setValue(90.0);
+            rotateMin->setValue(0.0);
+            rotateMax->setValue(360.0);
+            setCombo(textureMapSize, 1024, 1024);
+            paddingPixels->setChecked(true);
+            shellPadding->setValue(0.0);
+            tilePadding->setValue(0.0);
+            setCombo(shellDistribution, 0, 0);
+            tileU->setValue(1);
+            tileV->setValue(1);
+            setCombo(packingRegion, 0, 0);
+            uMin->setValue(0.0);
+            uMax->setValue(1.0);
+            vMin->setValue(0.0);
+            vMax->setValue(1.0);
+            setCombo(scaleMode, 1, 1);
+            syncRotate();
+            syncRegion();
+        };
+        auto load = [=](bool saved) {
+            if (!saved) {
+                defaults();
+                return;
+            }
+            QSettings s;
+            s.beginGroup("options/u3dLayout");
+            const QString method = setting_string(s, "method", "unfold3D");
+            (method.compare("legacy", Qt::CaseInsensitive) == 0 ? methodLegacy : methodUnfold)->setChecked(true);
+            fixNonManifold->setChecked(setting_bool(s, "fixNonManifold", false));
+            resolution->setValue(std::clamp(setting_int(s, "resolution", 256), 32, 8192));
+            resolutionSlider->setValue(resolution->value());
+            iterations->setValue(std::clamp(setting_int(s, "mutations", 1), 1, 10));
+            iterationsSlider->setValue(iterations->value());
+            (setting_bool(s, "multiObject", false) ? packSeparate : packTogether)->setChecked(true);
+            stackSimilar->setChecked(setting_bool(s, "stackSimilar", false));
+            setCombo(preRotate, std::clamp(setting_int(s, "preRotateMode", 0), 0, 5), 0);
+            setCombo(preScale, std::clamp(setting_int(s, "preScaleMode", 1), 0, 2), 1);
+            translate->setChecked(setting_bool(s, "translate", true));
+            rotate->setChecked(setting_bool(s, "rotateShells", false));
+            rotateStep->setValue(std::clamp(setting_double(s, "rotateStep", 90.0), 0.0, 360.0));
+            rotateMin->setValue(std::clamp(setting_double(s, "rotateMin", 0.0), 0.0, 360.0));
+            rotateMax->setValue(std::clamp(setting_double(s, "rotateMax", 360.0), 0.0, 360.0));
+            setCombo(textureMapSize, std::clamp(setting_int(s, "textureMapSize", 1024), 32, 8192), 1024);
+            (setting_int(s, "paddingUnits", 0) == 1 ? paddingUv : paddingPixels)->setChecked(true);
+            shellPadding->setValue(std::clamp(setting_double(s, "shellPadding", 0.0), 0.0, 100000.0));
+            tilePadding->setValue(std::clamp(setting_double(s, "tilePadding", 0.0), 0.0, 100000.0));
+            setCombo(shellDistribution, std::clamp(setting_int(s, "tileAssignMode", 0), 0, 1), 0);
+            tileU->setValue(std::clamp(setting_int(s, "tileU", 1), 1, 100));
+            tileV->setValue(std::clamp(setting_int(s, "tileV", 1), 1, 100));
+            const int region_count = layout_regions().size();
+            const int region = std::clamp(setting_int(s, "packingRegion", 0), 0, region_count);
+            setCombo(packingRegion, region, 0);
+            uMin->setValue(setting_double(s, "uMin", 0.0));
+            uMax->setValue(setting_double(s, "uMax", 1.0));
+            vMin->setValue(setting_double(s, "vMin", 0.0));
+            vMax->setValue(setting_double(s, "vMax", 1.0));
+            setCombo(scaleMode, std::clamp(setting_int(s, "layoutScaleMode", 1), 0, 2), 1);
+            s.endGroup();
+            syncRotate();
+            syncRegion();
+        };
+        auto save = [=] {
+            QSettings s;
+            s.beginGroup("options/u3dLayout");
+            s.setValue("method", methodLegacy->isChecked() ? "legacy" : "unfold3D");
+            s.setValue("fixNonManifold", fixNonManifold->isChecked());
+            s.setValue("resolution", resolution->value());
+            s.setValue("mutations", iterations->value());
+            s.setValue("multiObject", packSeparate->isChecked());
+            s.setValue("stackSimilar", stackSimilar->isChecked());
+            s.setValue("preRotateMode", preRotate->currentData().toInt());
+            s.setValue("preScaleMode", preScale->currentData().toInt());
+            s.setValue("translate", translate->isChecked());
+            s.setValue("rotateShells", rotate->isChecked());
+            s.setValue("rotateStep", rotateStep->value());
+            s.setValue("rotateMin", rotateMin->value());
+            s.setValue("rotateMax", rotateMax->value());
+            s.setValue("textureMapSize", textureMapSize->currentData().toInt());
+            s.setValue("paddingUnits", paddingUv->isChecked() ? 1 : 0);
+            s.setValue("shellPadding", shellPadding->value());
+            s.setValue("tilePadding", tilePadding->value());
+            s.setValue("tileAssignMode", shellDistribution->currentData().toInt());
+            s.setValue("tileU", tileU->value());
+            s.setValue("tileV", tileV->value());
+            s.setValue("packingRegion", packingRegion->currentData().toInt());
+            s.setValue("uMin", uMin->value());
+            s.setValue("uMax", uMax->value());
+            s.setValue("vMin", vMin->value());
+            s.setValue("vMax", vMax->value());
+            s.setValue("layoutScaleMode", scaleMode->currentData().toInt());
+            s.endGroup();
+        };
+        auto validate = [=]() -> bool {
+            if (rotate->isChecked() && rotateStep->value() <= 0.0) {
+                QMessageBox::warning(d, "Layout UVs Options", "Rotation Steps must be greater than 0.");
+                return false;
+            }
+            if (rotate->isChecked() && rotateMin->value() > rotateMax->value()) {
+                QMessageBox::warning(d, "Layout UVs Options", "Minimum Shell Rotation must not exceed Maximum Shell Rotation.");
+                return false;
+            }
+            if (packingRegion->currentData().toInt() >= layout_regions().size()
+                && (uMin->value() >= uMax->value() || vMin->value() >= vMax->value())) {
+                QMessageBox::warning(d, "Layout UVs Options", "Custom packing region ranges need a minimum below the maximum.");
+                return false;
+            }
+            return true;
+        };
+        auto apply = [=] {
+            if (!validate()) return;
+            save();
+            d->run("u3dLayout", uv_layout_saved_call());
+        };
+        load(true);
+        d->finish("Layout UVs", save, [=] {
+            QSettings().remove("options/u3dLayout");
+            defaults();
+        }, apply);
+        d->resize(567, 879);
     } else if (kind == "autoseam") {
         d->setWindowTitle("Auto Seam Options");
         QGridLayout* grid = d->addSection("Settings");
@@ -1106,6 +1634,11 @@ bool open_uv_mapping_options(QWidget* parent, const QString& kind, const QPoint&
     d->raise();
     d->activateWindow();
     return true;
+}
+
+bool open_uv_layout_options(QWidget* parent, const QPoint& at,
+                            std::function<void(const QString&, const QJsonObject&)> runner) {
+    return open_uv_mapping_options(parent, "layout", at, std::move(runner));
 }
 
 bool uv_open_mapping_options_for_command(QWidget* parent, const QString& command, const QString& title,

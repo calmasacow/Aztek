@@ -8331,6 +8331,34 @@ In an atmosphere, a ray that leaves the scene now and then made such a pixel, bi
 point of the fog came from a tangent past the right angle. It comes from where the point is now.
 Checked by `imager.rs`'s and `fog.rs`'s own tests and `lens_effects_wait_for_a_whole_pass` and `a_late_look_at_a_pass_shows_that_pass` in `crates/aztek_scene/tests/harold.rs`.
 
+## Layout UVs Options window (01/01/2027)
+
+Issue #2226. UV Editor Modify > Layout and the UV Toolkit Layout options box open the reference's Layout UVs Options
+window, with Edit and Help menus: Method (Unfold3D, Legacy); Settings (Fix non-manifold geometry); Pack Settings
+(Packing Resolution and Packing Iterations with sliders, Multiple Objects Pack Together (non-overlapping) or Pack
+Separately (overlapping), Stack Similar); Shell Pre-Transform Settings (Shell Pre-Rotation Off, Horizontal, Vertical,
+Align X to V, Align Y to V, Align Z to V; Shell Pre-Scaling Off, Preserve 3D Ratios, Preserve UV Ratios); Shell
+Transform Settings (Translate Shells, Rotate Shells, Rotation Steps, Minimum Shell Rotation, Maximum Shell Rotation and
+the warning that a small step value increases packing time); and Layout Settings (Texture Map Size, Padding Units
+Pixels or UV, Shell Padding, Tile Padding, Shell Distribution Distribute or Shell Centers, Tiles U and V, Packing Region
+Full square, the half and corner regions and Custom U/V ranges, and Scale Mode Off, Uniform or Non-Uniform), with Layout
+UVs, Apply and Close buttons. Defaults, dependent enabled states (rotation fields follow Rotate Shells, region fields
+follow Custom) and validation match the window. Every option is implemented and wired to `u3dLayout`: the padding
+values convert from pixels through Texture Map Size, the region presets fill the pack box, and the saved settings drive
+the plain Layout action and the Toolkit button. Classic is matched at startup and all themes propagate at runtime.
+
+`u3dLayout` takes the new `-method` (unfold3D or legacy), `-fixNonManifold` and `-stackSimilar` flags, and its
+`-resolution`, `-mutations`, `-multiObject`, `-preRotateMode`, `-rotateMin`, `-rotateMax`, `-rotateStep`, `-translate`,
+`-preScaleMode`, `-layoutScaleMode`, `-tileAssignMode`, tile and pack box flags are now applied.
+Pack Together collects the selected shells of every selected object into one packing set, matching the result of
+combining the objects first and leaving no overlap between objects. Pack Separately packs each object into the same
+region independently, so separate objects overlap. Stack Similar stacks matching shells before packing only when
+their aligned UV shapes match; different UV shapes pack independently. Unfold3D checks non-manifold geometry and
+refuses to run without Fix non-manifold geometry, which cleans it first.
+
+Checked by `crates/aztek_scene/tests/uv.rs`, `crates/aztek_host/tests/option_boxes.rs`, `tools/check_app.sh` and the
+offscreen UI check `tools/ui_checks/uv_layout_options.py`.
+
 ## UV Editor Shift-left options (01/01/2027, #2227)
 
 In the UV Editor, Shift-left click on a tool bar, UV Toolkit, option control or menu button opens that control's

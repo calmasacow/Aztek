@@ -104,13 +104,18 @@ fn mirror_joint_name_fields() {
 }
 
 #[test]
-fn layout_exposes_the_pack_box_and_omits_unsupported_settings() {
+fn layout_options_are_all_implemented_and_run() {
     let layout = rows("u3dLayout");
     let call = call_of("u3dLayout", &[]);
     assert_eq!(call["packBox"], json!([0., 1., 0., 1.]));
-    for flag in ["resolution", "preRotateMode", "rotateMin", "rotateMax", "multiObject", "mutations"] {
-        assert!(layout.iter().any(|r| r["flag"] == flag && r["disabled"] == true), "{flag}");
-        assert!(call.get(flag).is_none(), "{flag}");
+    for flag in [
+        "method", "fixNonManifold", "resolution", "mutations", "multiObject", "stackSimilar", "preRotateMode",
+        "preScaleMode", "translate", "rotateStep", "rotateMin", "rotateMax", "shellSpacing", "tileMargin",
+        "tileAssignMode", "tileU", "tileV", "packBox", "layoutScaleMode",
+    ] {
+        assert!(layout.iter().any(|r| r["flag"] == flag), "{flag} missing");
+        assert!(layout.iter().all(|r| r["disabled"] != true), "{flag} disabled");
+        assert!(call.get(flag).is_some(), "{flag} not sent");
     }
     let mut c = Core::new();
     c.mel("polyPlane -n sheet; select sheet;");

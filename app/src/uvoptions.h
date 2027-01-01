@@ -43,4 +43,11 @@ bool uv_open_mapping_options_for_command(QWidget* parent, const QString& command
 // Opens the window for a UV mapping runtime command name or its `Options` name; false for any other name.
 bool uv_open_mapping_options_for_name(QWidget* parent, const QString& name, const QPoint& at = QPoint());
 
+// The call u3dLayout's Layout UVs Options window and its saved settings build, including padding unit conversion.
+QJsonObject uv_layout_saved_call();
+
+// Opens the Layout UVs Options window; runner runs u3dLayout with the chosen call, defaulting to exec + poke.
+bool open_uv_layout_options(QWidget* parent, const QPoint& at = QPoint(),
+                            std::function<void(const QString&, const QJsonObject&)> runner = {});
+
 } // namespace az

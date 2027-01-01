@@ -910,3 +910,236 @@ fn layout_fits_narrow_shells_side_by_side_with_padding() {
     vs.sort_by(f64::total_cmp);
     close(vs[4] - vs[3], 1., "both shells span the tile height");
 }
+
+fn bbox(uv: &[f64]) -> (f64, f64, f64, f64) {
+    let mut u0 = f64::MAX;
+    let mut u1 = f64::MIN;
+    let mut v0 = f64::MAX;
+    let mut v1 = f64::MIN;
+    for p in uv.chunks(2) {
+        u0 = u0.min(p[0]);
+        u1 = u1.max(p[0]);
+        v0 = v0.min(p[1]);
+        v1 = v1.max(p[1]);
+    }
+    (u0, u1, v0, v1)
+}
+
+fn boxes_disjoint(a: (f64, f64, f64, f64), b: (f64, f64, f64, f64)) -> bool {
+    a.1 <= b.0 + 1e-6 || b.1 <= a.0 + 1e-6 || a.3 <= b.2 + 1e-6 || b.3 <= a.2 + 1e-6
+}
+
+fn sorted_uvs(points: &[f64]) -> Vec<(i64, i64)> {
+    let mut out: Vec<(i64, i64)> = points
+        .chunks(2)
+        .map(|p| ((p[0] * 10000.0).round() as i64, (p[1] * 10000.0).round() as i64))
+        .collect();
+    out.sort_unstable();
+    out
+}
+
+#[test]
+fn layout_pack_together_matches_combined_objects() {
+    let call = json!({
+        "shellSpacing": 0.05, "tileMargin": 0.05, "rotateStep": 0.0, "preScaleMode": 0,
+        "resolution": 128, "mutations": 1, "layoutScaleMode": 1,
+    });
+    // Two selected objects pack together as one set, no overlap, as if united first.
+    let mut s = Session::new();
+    run(&mut s, "polyPlane", json!({"name": "a", "subdivisionsX": 1, "subdivisionsY": 1}));
+    run(&mut s, "polyPlane", json!({"name": "b", "subdivisionsX": 1, "subdivisionsY": 1}));
+    let mut together = call.clone();
+    together["args"] = json!(["a", "b"]);
+    run(&mut s, "u3dLayout", together);
+    let a = bbox(&uvs(&mut s, "a"));
+    let b = bbox(&uvs(&mut s, "b"));
+    assert!(boxes_disjoint(a, b), "objects overlap when packed together: {a:?} {b:?}");
+    assert!(in_unit(&uvs(&mut s, "a")) && in_unit(&uvs(&mut s, "b")));
+    let mut all = sorted_uvs(&uvs(&mut s, "a"));
+    all.extend(sorted_uvs(&uvs(&mut s, "b")));
+    all.sort_unstable();
+
+    let mut u = Session::new();
+    run(&mut u, "polyPlane", json!({"name": "a", "subdivisionsX": 1, "subdivisionsY": 1}));
+    run(&mut u, "polyPlane", json!({"name": "b", "subdivisionsX": 1, "subdivisionsY": 1}));
+    run(&mut u, "polyUnite", json!({"args": ["a", "b"], "ch": false, "name": "both"}));
+    let mut combined = call.clone();
+    combined["args"] = json!(["both"]);
+    run(&mut u, "u3dLayout", combined);
+    let mut united = sorted_uvs(&uvs(&mut u, "both"));
+    united.sort_unstable();
+    assert_eq!(all, united, "packing together differs from packing the united mesh");
+}
+
+#[test]
+fn layout_pack_separately_overlaps_objects() {
+    let mut s = Session::new();
+    run(&mut s, "polyPlane", json!({"name": "a", "subdivisionsX": 1, "subdivisionsY": 1}));
+    run(&mut s, "polyPlane", json!({"name": "b", "subdivisionsX": 1, "subdivisionsY": 1}));
+    run(&mut s, "u3dLayout", json!({
+        "args": ["a", "b"], "multiObject": true, "rotateStep": 0.0, "preScaleMode": 0,
+        "shellSpacing": 0.0, "tileMargin": 0.0, "layoutScaleMode": 1,
+    }));
+    let (a, b) = (uvs(&mut s, "a"), uvs(&mut s, "b"));
+    uv_close(&a, &b, "separately packed identical objects overlap");
+    let (ba, bb) = (bbox(&a), bbox(&b));
+    close(ba.0, 0.0, "separate left");
+    close(ba.1, 1.0, "separate right");
+    close(bb.0, 0.0, "separate second left");
+    close(bb.3, 1.0, "separate second top");
+}
+
+#[test]
+fn layout_stack_similar_stacks_duplicate_shells() {
+    let mut s = Session::new();
+    run(&mut s, "polyPlane", json!({"name": "a", "subdivisionsX": 1, "subdivisionsY": 1}));
+    run(&mut s, "polyPlane", json!({"name": "b", "subdivisionsX": 1, "subdivisionsY": 1}));
+    run(&mut s, "u3dLayout", json!({
+        "args": ["a", "b"], "stackSimilar": true, "rotateStep": 0.0, "preScaleMode": 0,
+        "shellSpacing": 0.0, "tileMargin": 0.0, "layoutScaleMode": 1,
+    }));
+    let (a, b) = (uvs(&mut s, "a"), uvs(&mut s, "b"));
+    uv_close(&a, &b, "similar shells stack");
+    let bb = bbox(&a);
+    close(bb.0, 0.0, "stacked square left");
+    close(bb.1, 1.0, "stacked square right");
+    close(bb.2, 0.0, "stacked square bottom");
+    close(bb.3, 1.0, "stacked square top");
+}
+
+#[test]
+fn layout_stack_similar_stacks_rotated_duplicate_shells() {
+    let mut s = Session::new();
+    run(&mut s, "polyPlane", json!({"name": "a", "subdivisionsX": 1, "subdivisionsY": 1}));
+    run(&mut s, "polyPlane", json!({"name": "b", "subdivisionsX": 1, "subdivisionsY": 1}));
+    run(&mut s, "polyEditUV", json!({"args": ["b"], "angle": 30.0, "pivotU": 0.5, "pivotV": 0.5}));
+    run(&mut s, "u3dLayout", json!({
+        "args": ["a", "b"], "stackSimilar": true, "rotateStep": 0.0, "preScaleMode": 0,
+        "shellSpacing": 0.0, "tileMargin": 0.0, "layoutScaleMode": 1,
+    }));
+    let (a, b) = (uvs(&mut s, "a"), uvs(&mut s, "b"));
+    assert_eq!(sorted_uvs(&a), sorted_uvs(&b), "a rotated copy stacks with its original");
+    let bb = bbox(&a);
+    close(bb.0, 0.0, "stacked rotated square left");
+    close(bb.1, 1.0, "stacked rotated square right");
+    close(bb.2, 0.0, "stacked rotated square bottom");
+    close(bb.3, 1.0, "stacked rotated square top");
+}
+
+#[test]
+fn layout_stack_similar_does_not_stack_different_uv_shapes() {
+    let mut s = Session::new();
+    let call = json!({
+        "shellSpacing": 0.0, "tileMargin": 0.0, "rotateStep": 0.0, "preScaleMode": 0,
+        "layoutScaleMode": 1,
+    });
+    run(&mut s, "polyPlane", json!({"name": "a", "subdivisionsX": 1, "subdivisionsY": 1}));
+    run(&mut s, "polyPlane", json!({"name": "b", "subdivisionsX": 1, "subdivisionsY": 1}));
+    run(&mut s, "polyEditUV", json!({"args": ["b"], "scaleU": 2.0, "scaleV": 0.5, "pivotU": 0.0, "pivotV": 0.0}));
+    let mut together = call;
+    together["args"] = json!(["a", "b"]);
+    together["stackSimilar"] = json!(true);
+    run(&mut s, "u3dLayout", together);
+    let (a, b) = (uvs(&mut s, "a"), uvs(&mut s, "b"));
+    assert!(in_unit(&a), "first shell outside the unit tile: {a:?}");
+    assert!(in_unit(&b), "different UV shape must pack independently: {b:?}");
+    let (ba, bb) = (bbox(&a), bbox(&b));
+    assert!(boxes_disjoint(ba, bb), "different UV shapes overlap: {ba:?} {bb:?}");
+    let (b0, b1, b2, b3) = bb;
+    close((b1 - b0) / (b3 - b2), 4.0, "the rectangle keeps its 4:1 UV aspect ratio");
+}
+
+#[test]
+fn layout_pre_scale_modes_set_shell_ratios() {
+    let ratio = |mode: i64| -> f64 {
+        let mut s = Session::new();
+        run(&mut s, "polyPlane", json!({"name": "small", "width": 1.0, "height": 1.0, "subdivisionsX": 1, "subdivisionsY": 1}));
+        run(&mut s, "polyPlane", json!({"name": "big", "width": 2.0, "height": 2.0, "subdivisionsX": 1, "subdivisionsY": 1}));
+        run(&mut s, "u3dLayout", json!({
+            "args": ["small", "big"], "preScaleMode": mode, "rotateStep": 0.0,
+            "shellSpacing": 0.05, "tileMargin": 0.05, "layoutScaleMode": 1,
+        }));
+        face_area(&mut s, "big", 0) / face_area(&mut s, "small", 0)
+    };
+    close(ratio(1), 4.0, "Preserve 3D Ratios keeps the 4:1 area ratio");
+    close(ratio(2), 1.0, "Preserve UV Ratios keeps the original 1:1 UV area ratio");
+    close(ratio(0), 1.0, "Off keeps the original 1:1 UV area ratio");
+}
+
+#[test]
+fn layout_pre_rotation_orients_shells() {
+    let aspect = |mode: i64| -> f64 {
+        let mut s = Session::new();
+        run(&mut s, "polyPlane", json!({"name": "long", "subdivisionsX": 1, "subdivisionsY": 1}));
+        run(&mut s, "polyEditUV", json!({"args": ["long"], "scaleU": 4.0, "pivotU": 0.0}));
+        run(&mut s, "u3dLayout", json!({
+            "args": ["long"], "preRotateMode": mode, "preScaleMode": 0, "rotateStep": 0.0,
+            "shellSpacing": 0.0, "tileMargin": 0.0, "layoutScaleMode": 1,
+        }));
+        let (u0, u1, v0, v1) = bbox(&uvs(&mut s, "long"));
+        (u1 - u0) / (v1 - v0)
+    };
+    assert!(aspect(1) > 2.0, "Horizontal leaves the long shell horizontal: {}", aspect(1));
+    assert!(aspect(2) < 0.5, "Vertical turns the long shell vertical: {}", aspect(2));
+}
+
+#[test]
+fn layout_rotate_range_translate_and_stack_settings_run() {
+    // Rotate Shells off leaves a vertical shell vertical; with steps it turns it to fit.
+    let aspect_with_rotate = |step: f64, min: f64, max: f64| -> f64 {
+        let mut s = Session::new();
+        run(&mut s, "polyPlane", json!({"name": "tall", "subdivisionsX": 1, "subdivisionsY": 1}));
+        run(&mut s, "polyEditUV", json!({"args": ["tall"], "scaleV": 4.0, "pivotV": 0.0}));
+        run(&mut s, "u3dLayout", json!({
+            "args": ["tall"], "preScaleMode": 0, "rotateStep": step, "rotateMin": min, "rotateMax": max,
+            "shellSpacing": 0.0, "tileMargin": 0.0, "layoutScaleMode": 1,
+        }));
+        let (u0, u1, v0, v1) = bbox(&uvs(&mut s, "tall"));
+        (u1 - u0) / (v1 - v0)
+    };
+    assert!(aspect_with_rotate(0.0, 0.0, 360.0) < 0.5, "rotation off keeps the tall shell");
+    assert!(aspect_with_rotate(90.0, 0.0, 360.0) > 0.5, "90 degree rotation search turns it");
+
+    // Translate off leaves every UV where it was.
+    let mut s = Session::new();
+    run(&mut s, "polyPlane", json!({"name": "p", "subdivisionsX": 2, "subdivisionsY": 1}));
+    run(&mut s, "polyMapCut", json!({"args": ["p.f[0]"]}));
+    let before = uvs(&mut s, "p");
+    run(&mut s, "u3dLayout", json!({"args": ["p"], "translate": false, "rotateStep": 0.0, "preScaleMode": 0}));
+    uv_close(&uvs(&mut s, "p"), &before, "Translate Shells off");
+
+    // The remaining accepted settings run.
+    for call in [
+        json!({"args": ["p"], "method": "legacy"}),
+        json!({"args": ["p"], "resolution": 512, "mutations": 2}),
+        json!({"args": ["p"], "tileU": 2, "tileV": 2, "tileAssignMode": 0}),
+        json!({"args": ["p"], "tileU": 2, "tileV": 1, "tileAssignMode": 1}),
+        json!({"args": ["p"], "packBox": [0.1, 0.9, 0.2, 0.8], "tileMargin": 0.0}),
+        json!({"args": ["p"], "layoutScaleMode": 2, "tileMargin": 0.0, "shellSpacing": 0.0}),
+        json!({"args": ["p"], "layoutScaleMode": 0}),
+        json!({"args": ["p"], "preScaleMode": 2}),
+        json!({"args": ["p"], "preRotateMode": 3}),
+        json!({"args": ["p"], "preRotateMode": 4}),
+        json!({"args": ["p"], "preRotateMode": 5}),
+    ] {
+        run(&mut s, "u3dLayout", call);
+    }
+}
+
+#[test]
+fn layout_fixes_non_manifold_geometry_when_asked() {
+    let mut s = Session::new();
+    run(&mut s, "createMesh", json!({
+        "points": [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+        "faces": [[0, 1, 2], [0, 2, 1], [0, 1, 3]],
+        "name": "bad",
+    }));
+    // Unfold3D layout refuses a non-manifold mesh until Fix non-manifold geometry is on.
+    let before = uvs(&mut s, "bad");
+    run(&mut s, "u3dLayout", json!({"args": ["bad"], "rotateStep": 0.0}));
+    assert_eq!(uvs(&mut s, "bad"), before, "non-manifold mesh was changed without Fix");
+    run(&mut s, "u3dLayout", json!({"args": ["bad"], "fixNonManifold": true, "rotateStep": 0.0}));
+    assert_eq!(run(&mut s, "polyEvaluate", json!({"args": ["bad"], "uvShell": true})).as_i64().unwrap() >= 1, true);
+    assert!(in_unit(&uvs(&mut s, "bad")));
+    assert_eq!(run(&mut s, "meshInfo", json!({"args": ["bad"]}))["nonManifoldEdges"].as_i64().unwrap(), 0);
+}

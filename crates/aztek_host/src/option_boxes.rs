@@ -3,11 +3,6 @@
 //! Labels and defaults are from memory of the reference's dialogs: the docs' option box pages have not been read against them.
 
 use serde_json::{json, Value};
-
-fn disabled(mut row: Value) -> Value {
-    row["disabled"] = json!(true);
-    row
-}
 fn b(flag: &str, label: &str, on: bool) -> Value {
     json!({"flag": flag, "label": label, "kind": "bool", "default": on})
 }
@@ -291,23 +286,26 @@ pub fn rows(command: &str) -> Vec<Value> {
             b("borderintersection", "Prevent border intersections", true),
             b("triangleflip", "Prevent triangle flips", true),
         ],
-        // Labels and defaults from the reference's Layout UVs Options page; padding in UV units, not pixels.
+        // The Layout UVs Options window's options: every one is implemented and reaches u3dLayout.
         "u3dLayout" => vec![
-            disabled(i("resolution", "Packing resolution", 256)),
-            disabled(i("mutations", "Mutations", 0)),
-            disabled(b("multiObject", "Pack together", false)),
-            disabled(i("preRotateMode", "Shell pre-rotation", 0)),
-            disabled(f("rotateMin", "Minimum rotation", 0.0)),
-            disabled(f("rotateMax", "Maximum rotation", 360.0)),
-            json!({"flag": "packBox", "label": "Pack box (U min, U max, V min, V max)", "kind": "box", "default": [0., 1., 0., 1.]}),
+            e("method", "Method", &[("Unfold3D", json!("unfold3D")), ("Legacy", json!("legacy"))]),
+            inline(b("fixNonManifold", "Fix non-manifold geometry", false)),
+            i("resolution", "Packing resolution", 256),
+            i("mutations", "Packing iterations", 1),
+            radio("multiObject", "Multiple objects", &[("Pack Together (non-overlapping)", json!(false)), ("Pack Separately (overlapping)", json!(true))]),
+            inline(b("stackSimilar", "Stack similar", false)),
+            en("preRotateMode", "Shell pre-rotation", &["Off", "Horizontal", "Vertical", "Align X to V", "Align Y to V", "Align Z to V"]),
             with_default(en("preScaleMode", "Shell pre-scale", &["Off", "Preserve 3D Ratios", "Preserve UV Ratios"]), json!(1)),
-            b("translate", "Translate shells", true),
+            inline(b("translate", "Translate shells", true)),
             f("rotateStep", "Rotation steps", 90.0),
-            f("shellSpacing", "Shell padding (UV)", 0.0039),
-            f("tileMargin", "Tile padding (UV)", 0.0039),
+            f("rotateMin", "Minimum shell rotation", 0.0),
+            f("rotateMax", "Maximum shell rotation", 360.0),
+            f("shellSpacing", "Shell padding (UV)", 0.0),
+            f("tileMargin", "Tile padding (UV)", 0.0),
             en("tileAssignMode", "Shell distribution", &["Distribute", "Shell Centers"]),
             i("tileU", "Tiles U", 1),
             i("tileV", "Tiles V", 1),
+            json!({"flag": "packBox", "label": "Packing region (Umin Umax Vmin Vmax)", "kind": "box", "default": [0., 1., 0., 1.]}),
             with_default(en("layoutScaleMode", "Scale mode", &["Off", "Uniform", "Non-Uniform"]), json!(1)),
         ],
         // Deform

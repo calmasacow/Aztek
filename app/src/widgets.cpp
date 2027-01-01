@@ -125,6 +125,7 @@ QString nice(const QString& name) {
 } // namespace
 
 QJsonObject OptionsDialog::saved(const QString& command) {
+    if (command == "u3dLayout") return uv_layout_saved_call();
     QSettings s;
     QJsonObject call;
     s.beginGroup("options/" + command);
@@ -133,10 +134,6 @@ QJsonObject OptionsDialog::saved(const QString& command) {
     for (const QJsonValue& fv : command_def(command)["flags"].toArray()) {
         known.insert(fv.toObject()["name"].toString());
         known.insert(fv.toObject()["short"].toString());
-    }
-    if (command == "u3dLayout") {
-        for (const auto& row : query("optionBox", command).toArray())
-            if (row.toObject()["disabled"].toBool()) s.remove(row.toObject()["flag"].toString());
     }
     for (const QString& k : s.childKeys()) {
         if (!known.isEmpty() && !known.contains(k)) {
@@ -150,7 +147,13 @@ QJsonObject OptionsDialog::saved(const QString& command) {
 }
 
 void OptionsDialog::open(const QString& command, const QString& title, const QJsonObject& fixed, const QPoint& at, std::function<void(const QJsonObject&)> apply) {
-    // The eight UV mapping tools have their own replica windows, whichever menu or marking menu opened the box.
+    // Layout has its own window and the eight UV mapping tools their replica windows, whichever menu or marking
+    // menu opened the box.
+    if (command == "u3dLayout") {
+        std::function<void(const QString&, const QJsonObject&)> runner;
+        if (apply) runner = [apply](const QString&, const QJsonObject& call) { apply(call); };
+        if (open_uv_layout_options(main_window_widget(), at, std::move(runner))) return;
+    }
     if (uv_open_mapping_options_for_command(main_window_widget(), command, title, fixed, at)) return;
     auto* d = new OptionsDialog(command, title);
     d->fixed_ = fixed;
@@ -450,10 +453,6 @@ void OptionsDialog::apply_rules() {
 QJsonObject OptionsDialog::collect() const {
     QJsonObject o;
     for (auto& r : readers_) r(o);
-    if (command_ == "u3dLayout") {
-        for (auto it = widget_of_.cbegin(); it != widget_of_.cend(); ++it)
-            if (!it.value()->isEnabled()) o.remove(it.key());
-    }
     return o;
 }
 

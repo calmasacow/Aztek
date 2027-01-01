@@ -6,16 +6,17 @@
 //! joined across edges that are not seams and whose UVs agree. A shell is the faces joined the same way.
 
 use std::any::Any;
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
 use aztek_geo::{Index, Mesh, INVALID};
 use aztek_ops::{fail, ArgType, Args, CmdResult, CommandDef, Commands, FlagDef};
 use aztek_uv::chart::{build_charts, mark_seams_from_uvs, write_charts, Chart, ChartOptions, IslandSource};
-use aztek_uv::layout::{fit_chart, orient_chart, OrientMode};
+use aztek_uv::layout::{fit_chart, min_area_rect_angle, orient_chart, transform_chart, OrientMode};
 use aztek_uv::project::{project, ProjectAxis, ProjectFrame, ProjectOptions, Projection};
 use aztek_uv::unwrap::{unwrap_charts, UnwrapOptions};
 use glam::{DVec2, DVec3};
+use std::f64::consts::FRAC_PI_2;
 use serde_json::{json, Value};
 
 use crate::attr_defs::mesh_attr;
@@ -498,10 +499,24 @@ pub struct Pack {
     pub assign: i64,
     /// After packing: 0 no scaling, 1 uniform to fill the region, 2 U and V each to fill it.
     pub scale: i64,
-    /// Before packing: 0 as they are, 1 to their 3D sizes, 2 keeping their UV sizes.
+    /// Before packing: 0 off, 1 to their 3D sizes, 2 preserving their UV ratios.
     pub pre_scale: i64,
     pub rotate: bool,
     pub translate: bool,
+    /// Legacy (the older row packer) or Unfold3D (the grid-guided search).
+    pub legacy: bool,
+    /// Packing grid resolution: how finely the packer searches widths and scale.
+    pub resolution: i64,
+    pub iterations: i64,
+    /// Before packing: 0 off, 1 horizontal, 2 vertical, 3/4/5 X/Y/Z to V.
+    pub pre_rotate: i64,
+    pub rotate_min: f64,
+    pub rotate_max: f64,
+    pub rotate_step: f64,
+    pub stack_similar: bool,
+    pub fix_non_manifold: bool,
+    /// Pack several selected objects one by one, overlapping, instead of as one set.
+    pub separate_objects: bool,
 }
 
 impl Default for Pack {
@@ -517,12 +532,22 @@ impl Default for Pack {
             pre_scale: 1,
             rotate: true,
             translate: true,
+            legacy: false,
+            resolution: 256,
+            iterations: 1,
+            pre_rotate: 0,
+            rotate_min: 0.0,
+            rotate_max: 360.0,
+            rotate_step: 90.0,
+            stack_similar: false,
+            fix_non_manifold: false,
+            separate_objects: false,
         }
     }
 }
 
 /// Packs a set of charts into a region: rows tried at several widths, the one that fills the region best kept.
-fn pack_charts(charts: &mut [&mut aztek_uv::chart::Chart], lo: DVec2, hi: DVec2, p: &Pack) {
+fn pack_charts_relative(charts: &mut [&mut aztek_uv::chart::Chart], lo: DVec2, hi: DVec2, p: &Pack) {
     if charts.is_empty() || !p.translate {
         return;
     }
@@ -618,9 +643,9 @@ fn pack_charts(charts: &mut [&mut aztek_uv::chart::Chart], lo: DVec2, hi: DVec2,
     }
 }
 
-/// Layout with u3dLayout's settings: shells pre-scaled and turned, shared out over the tiles, packed into each tile's
-/// region.
-pub fn layout_with(m: &mut Mesh, faces: &[Index], p: &Pack) {
+/// Layout with relative spacing: shells pre-scaled and turned, shared out over the tiles, packed into each tile's
+/// region. Used by the projection commands and the older layout helper.
+fn layout_with_relative(m: &mut Mesh, faces: &[Index], p: &Pack) {
     let saved_pins = pin_snapshot(m);
     let mut charts = charts_for(m, faces);
     if charts.is_empty() {
@@ -648,7 +673,6 @@ pub fn layout_with(m: &mut Mesh, faces: &[Index], p: &Pack) {
                 tile_of[i] = iv * tu + iu;
             }
         } else {
-            // Largest first, each into the tile with the least area so far.
             let areas: Vec<f64> = charts.iter().map(|c| (c.uv_max() - c.uv_min()).x * (c.uv_max() - c.uv_min()).y).collect();
             let mut order: Vec<usize> = (0..charts.len()).collect();
             order.sort_by(|&a, &b| areas[b].total_cmp(&areas[a]));
@@ -663,10 +687,669 @@ pub fn layout_with(m: &mut Mesh, faces: &[Index], p: &Pack) {
     for t in 0..n_tiles {
         let off = DVec2::new((t % tu) as f64, (t / tu) as f64);
         let mut group: Vec<&mut aztek_uv::chart::Chart> = charts.iter_mut().enumerate().filter(|(i, _)| tile_of[*i] == t).map(|(_, c)| c).collect();
-        pack_charts(&mut group, p.region.0 + off, p.region.1 + off, p);
+        pack_charts_relative(&mut group, p.region.0 + off, p.region.1 + off, p);
     }
     write_charts(m, &charts, UV);
     restore_pins(m, &saved_pins);
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Unit layout: pre-transform, stacking, tiles and a shelf packer with rotation steps
+
+#[derive(Clone, Copy, Debug)]
+struct Orient {
+    angle: f64,
+    min: DVec2,
+    width: f64,
+    height: f64,
+}
+
+#[derive(Clone, Debug)]
+struct Piece {
+    /// Chart indices sharing this shell's transform: the representative first, then stacked duplicates.
+    charts: Vec<usize>,
+    pivot: DVec2,
+    orients: Vec<Orient>,
+}
+
+#[derive(Clone, Debug)]
+struct Arrangement {
+    pos: Vec<DVec2>,
+    size: Vec<DVec2>,
+    orient: Vec<usize>,
+    col: Vec<usize>,
+    row: Vec<usize>,
+}
+
+fn rot2(v: DVec2, angle: f64) -> DVec2 {
+    let (c, s) = (angle.cos(), angle.sin());
+    DVec2::new(v.x * c - v.y * s, v.x * s + v.y * c)
+}
+
+/// Align a chart's world X, Y or Z direction to +V in UV space before packing.
+fn align_chart_axis_to_v(ch: &mut aztek_uv::chart::Chart, axis: usize) {
+    let want = match axis {
+        0 => DVec3::X,
+        1 => DVec3::Y,
+        _ => DVec3::Z,
+    };
+    let mut sum = DVec2::ZERO;
+    for t in &ch.tris {
+        let (p0, p1, p2) = (ch.pos[t[0] as usize], ch.pos[t[1] as usize], ch.pos[t[2] as usize]);
+        let (e1, e2) = (p1 - p0, p2 - p0);
+        let (a11, a12, a22) = (e1.dot(e1), e1.dot(e2), e2.dot(e2));
+        let det = a11 * a22 - a12 * a12;
+        if det.abs() < 1e-18 {
+            continue;
+        }
+        let (b1, b2) = (want.dot(e1), want.dot(e2));
+        let ca = (a22 * b1 - a12 * b2) / det;
+        let cb = (a11 * b2 - a12 * b1) / det;
+        let (u0, u1, u2) = (ch.uv[t[0] as usize], ch.uv[t[1] as usize], ch.uv[t[2] as usize]);
+        let mapped = (u1 - u0) * ca + (u2 - u0) * cb;
+        let area = 0.5 * (p1 - p0).cross(p2 - p0).length();
+        sum += mapped * area;
+    }
+    if sum.length_squared() < 1e-20 {
+        return;
+    }
+    let angle = FRAC_PI_2 - sum.y.atan2(sum.x);
+    let c = ch.uv_centroid();
+    transform_chart(ch, c, angle, DVec2::ONE, DVec2::ZERO);
+}
+
+fn pre_transform_absolute(charts: &mut [aztek_uv::chart::Chart], p: &Pack) {
+    for ch in charts.iter_mut() {
+        if p.pre_scale == 1 {
+            let c = ch.uv_centroid();
+            let a3 = ch.area_3d();
+            if a3 > 0.0 {
+                fit_chart(ch, c, a3);
+            }
+        }
+        match p.pre_rotate {
+            1 => orient_chart(ch, OrientMode::BoundingBox),
+            2 => {
+                let c = ch.uv_centroid();
+                let (a, _) = min_area_rect_angle(&ch.uv);
+                transform_chart(ch, c, a + FRAC_PI_2, DVec2::ONE, DVec2::ZERO);
+            }
+            3..=5 => align_chart_axis_to_v(ch, (p.pre_rotate - 3) as usize),
+            _ => {}
+        }
+    }
+}
+
+fn rotation_angles_degrees(p: &Pack) -> Vec<f64> {
+    let mut out: Vec<f64> = Vec::new();
+    if p.rotate && p.rotate_step > 0.0 {
+        let lo = p.rotate_min.min(p.rotate_max);
+        let hi = p.rotate_min.max(p.rotate_max);
+        let mut d = lo;
+        let mut guard = 0;
+        while d <= hi + 1e-9 && guard < 720 {
+            let n = d.rem_euclid(360.0);
+            if !out.iter().any(|&x| (x - n).abs() < 1e-6 || ((x - n).abs() - 360.0).abs() < 1e-6) {
+                out.push(n);
+            }
+            d += p.rotate_step;
+            guard += 1;
+        }
+    }
+    if out.is_empty() {
+        out.push(0.0);
+    }
+    out
+}
+
+fn chart_signature(ch: &aztek_uv::chart::Chart) -> Option<Vec<i64>> {
+    let area = ch.area_uv().abs();
+    if area <= 1e-12 || ch.tris.is_empty() {
+        return None;
+    }
+    let inv = 1.0 / area.sqrt();
+    let rounded = |l: &mut [f64; 3]| -> [i64; 3] {
+        l.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        [(l[0] * 1000.0).round() as i64, (l[1] * 1000.0).round() as i64, (l[2] * 1000.0).round() as i64]
+    };
+    let mut tris: Vec<[i64; 6]> = Vec::with_capacity(ch.tris.len());
+    for t in &ch.tris {
+        let (i0, i1, i2) = (t[0] as usize, t[1] as usize, t[2] as usize);
+        let (p0, p1, p2) = (ch.pos[i0], ch.pos[i1], ch.pos[i2]);
+        let mut world = [(p1 - p0).length() * inv, (p2 - p1).length() * inv, (p0 - p2).length() * inv];
+        let (u0, u1, u2) = (ch.uv[i0], ch.uv[i1], ch.uv[i2]);
+        let mut uv = [(u1 - u0).length() * inv, (u2 - u1).length() * inv, (u0 - u2).length() * inv];
+        let w = rounded(&mut world);
+        let u = rounded(&mut uv);
+        tris.push([w[0], w[1], w[2], u[0], u[1], u[2]]);
+    }
+    tris.sort_unstable();
+    let mut sig = Vec::with_capacity(tris.len() * 6 + 2);
+    sig.push(ch.tris.len() as i64);
+    sig.push(ch.boundary_loops().len() as i64);
+    for t in tris {
+        sig.extend_from_slice(&t);
+    }
+    Some(sig)
+}
+
+fn normalized_uv_points(ch: &aztek_uv::chart::Chart) -> Vec<DVec2> {
+    let area = ch.area_uv().abs();
+    if area <= 1e-12 {
+        return Vec::new();
+    }
+    let center = ch.uv_centroid();
+    let inv = 1.0 / area.sqrt();
+    ch.uv.iter().map(|p| (*p - center) * inv).collect()
+}
+
+fn aligned_uv_shapes_match(rep: &aztek_uv::chart::Chart, dup: &aztek_uv::chart::Chart) -> bool {
+    const TOL: f64 = 1e-3;
+    let a = normalized_uv_points(rep);
+    let b = normalized_uv_points(dup);
+    if a.is_empty() || a.len() != b.len() {
+        return false;
+    }
+    let cell = |p: DVec2| ((p.x / TOL).floor() as i64, (p.y / TOL).floor() as i64);
+    let mut buckets: HashMap<(i64, i64), Vec<usize>> = HashMap::new();
+    for (i, p) in b.iter().enumerate() {
+        buckets.entry(cell(*p)).or_default().push(i);
+    }
+    let mut used = vec![false; b.len()];
+    for p in &a {
+        let (cx, cy) = cell(*p);
+        let mut found = None;
+        'search: for dx in -1..=1 {
+            for dy in -1..=1 {
+                let Some(indices) = buckets.get(&(cx + dx, cy + dy)) else { continue };
+                for &i in indices {
+                    if !used[i] && (*p - b[i]).length() <= TOL {
+                        found = Some(i);
+                        break 'search;
+                    }
+                }
+            }
+        }
+        let Some(i) = found else { return false };
+        used[i] = true;
+    }
+    true
+}
+
+fn align_similar_chart(dup: &mut aztek_uv::chart::Chart, rep: &aztek_uv::chart::Chart) {
+    let dup_area = dup.area_uv().abs();
+    let rep_area = rep.area_uv().abs();
+    if dup_area <= 1e-12 || rep_area <= 1e-12 || dup.uv.is_empty() {
+        return;
+    }
+    let dup_c = dup.uv_centroid();
+    let rep_c = rep.uv_centroid();
+    let (dup_a, _) = min_area_rect_angle(&dup.uv);
+    let (rep_a, _) = min_area_rect_angle(&rep.uv);
+    let delta = dup_a - rep_a;
+    let scale = (rep_area / dup_area).sqrt();
+    for p in dup.uv.iter_mut() {
+        *p = rep_c + rot2(*p - dup_c, delta) * scale;
+    }
+}
+
+fn make_orients(ch: &aztek_uv::chart::Chart, pivot: DVec2, p: &Pack) -> Vec<Orient> {
+    let angles = if p.rotate { rotation_angles_degrees(p) } else { vec![0.0] };
+    let mut out = Vec::new();
+    for deg in angles {
+        let angle = deg.to_radians();
+        let (mut lo, mut hi) = (DVec2::splat(f64::MAX), DVec2::splat(f64::MIN));
+        for &u in &ch.uv {
+            let r = rot2(u - pivot, angle);
+            lo = lo.min(r);
+            hi = hi.max(r);
+        }
+        if lo.x > hi.x {
+            lo = DVec2::ZERO;
+            hi = DVec2::splat(1e-9);
+        }
+        out.push(Orient { angle, min: lo, width: (hi.x - lo.x).max(1e-9), height: (hi.y - lo.y).max(1e-9) });
+    }
+    out
+}
+
+fn build_pieces(charts: &mut [aztek_uv::chart::Chart], p: &Pack) -> Vec<Piece> {
+    let n = charts.len();
+    let sigs: Vec<Option<Vec<i64>>> = if p.stack_similar { charts.iter().map(chart_signature).collect() } else { no_signatures(n) };
+    let areas: Vec<f64> = charts.iter().map(|c| c.area_uv().abs()).collect();
+    let mut taken = vec![false; n];
+    let mut pieces = Vec::new();
+    for i in 0..n {
+        if taken[i] || charts[i].uv.is_empty() {
+            continue;
+        }
+        taken[i] = true;
+        let mut members = vec![i];
+        if p.stack_similar {
+            let rep = charts[i].clone();
+            let sig = &sigs[i];
+            let rep_area = areas[i];
+            for j in (i + 1)..n {
+                if taken[j] || charts[j].uv.is_empty() || sig.is_none() || sigs[j] != *sig {
+                    continue;
+                }
+                let a = areas[j];
+                if rep_area <= 1e-12 || a <= 1e-12 || (a - rep_area).abs() > rep_area * 0.01 {
+                    continue;
+                }
+                let mut aligned = charts[j].clone();
+                align_similar_chart(&mut aligned, &rep);
+                if !aligned_uv_shapes_match(&rep, &aligned) {
+                    continue;
+                }
+                charts[j] = aligned;
+                taken[j] = true;
+                members.push(j);
+            }
+        }
+        let pivot = charts[i].uv_centroid();
+        let orients = make_orients(&charts[i], pivot, p);
+        pieces.push(Piece { charts: members, pivot, orients });
+    }
+    pieces
+}
+
+fn no_signatures(n: usize) -> Vec<Option<Vec<i64>>> {
+    (0..n).map(|_| None).collect()
+}
+
+fn shelf_pack_active(pieces: &[Piece], active: &[usize], order: &[usize], width: f64, rot_strategy: usize) -> Arrangement {
+    let n = active.len();
+    let mut arr = Arrangement {
+        pos: vec![DVec2::ZERO; n],
+        size: vec![DVec2::ZERO; n],
+        orient: vec![0; n],
+        col: vec![0; n],
+        row: vec![0; n],
+    };
+    let (mut x, mut y, mut row_h) = (0.0f64, 0.0f64, 0.0f64);
+    let (mut col, mut row) = (0usize, 0usize);
+    for &li in order {
+        let piece = &pieces[active[li]];
+        let remaining = (width - x).max(0.0);
+        let mut fits: Vec<usize> = Vec::new();
+        if x > 0.0 {
+            for (oi, o) in piece.orients.iter().enumerate() {
+                if o.width <= remaining + 1e-9 {
+                    fits.push(oi);
+                }
+            }
+        }
+        let new_row = x > 0.0 && fits.is_empty();
+        if new_row {
+            y += row_h;
+            x = 0.0;
+            row_h = 0.0;
+            col = 0;
+            row += 1;
+        }
+        let candidate: Vec<usize> = if x == 0.0 || fits.is_empty() { (0..piece.orients.len()).collect() } else { fits };
+        let mut best_oi = candidate[0];
+        let mut best_key = (f64::INFINITY, f64::INFINITY, f64::INFINITY);
+        for &oi in &candidate {
+            let o = piece.orients[oi];
+            let key = match rot_strategy % 4 {
+                0 => (o.height, o.width, oi as f64),
+                1 => (o.width, o.height, oi as f64),
+                2 => ((o.width - remaining).abs(), o.height, oi as f64),
+                _ => (-o.width, o.height, oi as f64),
+            };
+            if key < best_key {
+                best_key = key;
+                best_oi = oi;
+            }
+        }
+        let o = piece.orients[best_oi];
+        if x > 0.0 && x + o.width > width + 1e-9 {
+            y += row_h;
+            x = 0.0;
+            row_h = 0.0;
+            col = 0;
+            row += 1;
+        }
+        arr.pos[li] = DVec2::new(x, y);
+        arr.size[li] = DVec2::new(o.width, o.height);
+        arr.orient[li] = best_oi;
+        arr.col[li] = col;
+        arr.row[li] = row;
+        x += o.width;
+        col += 1;
+        row_h = row_h.max(o.height);
+    }
+    arr
+}
+
+fn evaluate_arrangement(arr: &Arrangement, avail: DVec2, p: &Pack) -> Option<(DVec2, f64, f64)> {
+    let n = arr.pos.len();
+    if n == 0 {
+        return Some((DVec2::ONE, 1.0, p.spacing.max(0.0)));
+    }
+    let max_col = arr.col.iter().copied().max().unwrap_or(0) as f64;
+    let max_row = arr.row.iter().copied().max().unwrap_or(0) as f64;
+    let mut s = p.spacing.max(0.0);
+    if (max_col > 0.0 && avail.x <= max_col * s + 1e-12) || (max_row > 0.0 && avail.y <= max_row * s + 1e-12) {
+        let cap_x = if max_col > 0.0 { avail.x / (max_col + 1.0) } else { f64::INFINITY };
+        let cap_y = if max_row > 0.0 { avail.y / (max_row + 1.0) } else { f64::INFINITY };
+        s = (cap_x.min(cap_y) * 0.5).max(0.0).min(s);
+    }
+    let (mut fx, mut fy) = (f64::INFINITY, f64::INFINITY);
+    let mut extent_x = 0.0f64;
+    let mut extent_y = 0.0f64;
+    for i in 0..n {
+        let col = arr.col[i] as f64;
+        let row = arr.row[i] as f64;
+        let ex = arr.pos[i].x + arr.size[i].x;
+        let ey = arr.pos[i].y + arr.size[i].y;
+        extent_x = extent_x.max(ex + col * s);
+        extent_y = extent_y.max(ey + row * s);
+        if p.scale != 0 {
+            let rem_x = avail.x - col * s;
+            let rem_y = avail.y - row * s;
+            if ex > 1e-12 {
+                if rem_x <= 1e-12 {
+                    return None;
+                }
+                fx = fx.min(rem_x / ex);
+            }
+            if ey > 1e-12 {
+                if rem_y <= 1e-12 {
+                    return None;
+                }
+                fy = fy.min(rem_y / ey);
+            }
+        }
+    }
+    if p.scale == 0 {
+        let fill = (extent_x / avail.x.max(1e-12)).max(extent_y / avail.y.max(1e-12));
+        return Some((DVec2::ONE, -fill, s));
+    }
+    let fx = if fx.is_finite() && fx > 0.0 { fx } else { 1e-9 };
+    let fy = if fy.is_finite() && fy > 0.0 { fy } else { 1e-9 };
+    let (scale, score) = match p.scale {
+        2 => (DVec2::new(fx, fy), fx.min(fy)),
+        _ => {
+            let u = fx.min(fy);
+            (DVec2::splat(u), u)
+        }
+    };
+    Some((scale, score, s))
+}
+
+fn trial_widths(pieces: &[Piece], active: &[usize], avail: DVec2, p: &Pack) -> Vec<f64> {
+    let total: f64 = active
+        .iter()
+        .map(|&i| {
+            let o = pieces[i].orients[0];
+            o.width * o.height
+        })
+        .sum();
+    let widest = active
+        .iter()
+        .flat_map(|&i| pieces[i].orients.iter().map(|o| o.width))
+        .fold(0.0f64, f64::max);
+    let aspect = (avail.x / avail.y.max(1e-12)).max(1e-9);
+    let base = widest.max((total * aspect).sqrt());
+    let trials = if p.legacy {
+        60usize
+    } else {
+        ((p.resolution.clamp(1, 8192) as usize + 3) / 4).clamp(16, 512)
+    };
+    let mut out = Vec::with_capacity(trials);
+    for k in 0..trials {
+        let f = if trials <= 1 {
+            1.0
+        } else {
+            0.25 + (3.0 - 0.25) * k as f64 / (trials - 1) as f64
+        };
+        out.push(base * f);
+    }
+    out
+}
+
+fn sort_order(pieces: &[Piece], active: &[usize], kind: usize) -> Vec<usize> {
+    let n = active.len();
+    let metric = |li: usize| -> f64 {
+        let p = &pieces[active[li]];
+        match kind % 4 {
+            0 => p.orients.iter().map(|o| o.width.max(o.height)).fold(0.0, f64::max),
+            1 => p.orients[0].height,
+            2 => p.orients[0].width * p.orients[0].height,
+            _ => p.orients[0].width,
+        }
+    };
+    let mut order: Vec<usize> = (0..n).collect();
+    order.sort_by(|&a, &b| metric(b).total_cmp(&metric(a)).then(a.cmp(&b)));
+    order
+}
+
+/// Packs one tile's pieces into `lo..hi`, returning each piece's orientation, distance scale and final bbox minimum.
+fn pack_tile(pieces: &[Piece], active: &[usize], lo: DVec2, hi: DVec2, p: &Pack) -> Vec<(usize, usize, DVec2, DVec2)> {
+    if active.is_empty() {
+        return Vec::new();
+    }
+    let avail = ((hi - lo) - DVec2::splat(2.0 * p.margin)).max(DVec2::splat(1e-9));
+    let widths = trial_widths(pieces, active, avail, p);
+    let iters = if p.legacy { 1usize } else { p.iterations.clamp(1, 64) as usize };
+    let mut best: Option<(f64, Arrangement, DVec2, f64)> = None;
+    for it in 0..iters {
+        let kind = if p.legacy { 1 } else { it % 4 };
+        let rot_strategy = if p.legacy { 0 } else { it % 4 };
+        let order = sort_order(pieces, active, kind);
+        for &w in &widths {
+            let arr = shelf_pack_active(pieces, active, &order, w, rot_strategy);
+            if let Some((scale, score, s)) = evaluate_arrangement(&arr, avail, p) {
+                if best.as_ref().is_none_or(|b| score > b.0 + 1e-12) {
+                    best = Some((score, arr, scale, s));
+                }
+            }
+        }
+    }
+    let Some((_, arr, scale, s)) = best else {
+        return Vec::new();
+    };
+    let origin = lo + DVec2::splat(p.margin);
+    let mut out = Vec::with_capacity(active.len());
+    for li in 0..active.len() {
+        let gi = active[li];
+        let piece = &pieces[gi];
+        let oi = arr.orient[li].min(piece.orients.len().saturating_sub(1));
+        let target = origin
+            + DVec2::new(
+                arr.pos[li].x * scale.x + arr.col[li] as f64 * s,
+                arr.pos[li].y * scale.y + arr.row[li] as f64 * s,
+            );
+        out.push((gi, oi, target, scale));
+    }
+    out
+}
+
+fn apply_piece_transform(
+    charts: &mut [aztek_uv::chart::Chart],
+    piece: &Piece,
+    orient: Orient,
+    target_min: DVec2,
+    scale: DVec2,
+) {
+    for &ci in &piece.charts {
+        for p in charts[ci].uv.iter_mut() {
+            let rel = rot2(*p - piece.pivot, orient.angle) - orient.min;
+            *p = target_min + DVec2::new(rel.x * scale.x, rel.y * scale.y);
+        }
+    }
+}
+
+fn pack_charts_absolute(charts: &mut [aztek_uv::chart::Chart], p: &Pack) {
+    if charts.is_empty() {
+        return;
+    }
+    pre_transform_absolute(charts, p);
+    if !p.translate {
+        return;
+    }
+    let pieces = build_pieces(charts, p);
+    if pieces.is_empty() {
+        return;
+    }
+    let centres: Vec<DVec2> = pieces
+        .iter()
+        .map(|pc| {
+            let ch = &charts[pc.charts[0]];
+            (ch.uv_min() + ch.uv_max()) * 0.5
+        })
+        .collect();
+    let areas: Vec<f64> = pieces
+        .iter()
+        .map(|pc| {
+            let c = &charts[pc.charts[0]];
+            let d = c.uv_max() - c.uv_min();
+            d.x * d.y
+        })
+        .collect();
+    let (tu, tv) = (p.tiles.0.max(1) as usize, p.tiles.1.max(1) as usize);
+    let n_tiles = tu * tv;
+    let mut tile_of = vec![0usize; pieces.len()];
+    if n_tiles > 1 {
+        if p.assign == 1 {
+            for (i, c) in centres.iter().enumerate() {
+                let iu = ((c.x - p.region.0.x.floor()).floor().max(0.0) as usize).min(tu - 1);
+                let iv = ((c.y - p.region.0.y.floor()).floor().max(0.0) as usize).min(tv - 1);
+                tile_of[i] = iv * tu + iu;
+            }
+        } else {
+            let mut order: Vec<usize> = (0..pieces.len()).collect();
+            order.sort_by(|&a, &b| areas[b].total_cmp(&areas[a]));
+            let mut load = vec![0.0f64; n_tiles];
+            for i in order {
+                let t = (0..n_tiles).min_by(|&a, &b| load[a].total_cmp(&load[b])).unwrap_or(0);
+                tile_of[i] = t;
+                load[t] += areas[i];
+            }
+        }
+    }
+    for t in 0..n_tiles {
+        let active: Vec<usize> = (0..pieces.len()).filter(|&i| tile_of[i] == t).collect();
+        if active.is_empty() {
+            continue;
+        }
+        let off = DVec2::new((t % tu) as f64, (t / tu) as f64);
+        let placements = pack_tile(&pieces, &active, p.region.0 + off, p.region.1 + off, p);
+        for (gi, oi, target, scale) in placements {
+            let pc = &pieces[gi];
+            let orient = pc.orients[oi];
+            apply_piece_transform(charts, pc, orient, target, scale);
+        }
+    }
+}
+
+/// Layout with u3dLayout's settings: shells pre-scaled and turned, shared out over the tiles, packed into each tile's
+/// region.
+pub fn layout_with(m: &mut Mesh, faces: &[Index], p: &Pack) {
+    if p.relative {
+        layout_with_relative(m, faces, p);
+        return;
+    }
+    let saved_pins = pin_snapshot(m);
+    let mut charts = charts_for(m, faces);
+    if charts.is_empty() {
+        return;
+    }
+    pack_charts_absolute(&mut charts, p);
+    write_charts(m, &charts, UV);
+    restore_pins(m, &saved_pins);
+}
+
+fn mesh_has_non_manifold(m: &Mesh) -> bool {
+    !crate::mesh_edit::ref_poly::mesh_cmds::non_manifold_edges(m).is_empty()
+        || !crate::mesh_edit::ref_poly::mesh_cmds::non_manifold_points(m).is_empty()
+}
+
+/// u3dLayout on one or several objects: Pack Together collects every selected object's shells into one packing set,
+/// Pack Separately packs each object's shells on its own into the same region (so separate objects overlap).
+fn u3d_layout_run(s: &mut Session, a: &Args, p: &Pack) -> CmdResult<Value> {
+    if p.fix_non_manifold {
+        let names = target_object_names(s, a, "u3dLayout")?;
+        if !names.is_empty() {
+            let _ = s.run("polyCleanup", json!({"args": names, "nonManifold": true}));
+        }
+    }
+    let targets_map = targets(s, a, "u3dLayout")?;
+    if !p.legacy && !p.fix_non_manifold {
+        s.graph.evaluate();
+        let meshes: Vec<NodeId> = targets_map.keys().copied().collect();
+        for mesh in meshes {
+            let bad = match crate::modifiers::cage(&mut s.graph, mesh) {
+                Some(cage) => mesh_has_non_manifold(&cage),
+                None => false,
+            };
+            if bad {
+                log::warn!(
+                    "u3dLayout: {} has non-manifold geometry; turn on Fix non-manifold geometry to clean it first",
+                    s.graph.path(mesh)
+                );
+                return Ok(json!([]));
+            }
+        }
+    }
+    struct Entry {
+        mesh: NodeId,
+        charts: Vec<Chart>,
+    }
+    let mut entries = Vec::new();
+    {
+        let g = &mut s.graph;
+        g.evaluate();
+        for (&mesh, t) in &targets_map {
+            let Some(cage) = crate::modifiers::cage(g, mesh) else { fail!("u3dLayout: {} is not a mesh", g.path(mesh)) };
+            let tp = topo(&cage);
+            let faces = target_faces(&cage, t, &tp);
+            let shells: Vec<Index> = shells_of(&tp, &faces).concat();
+            let charts = charts_for(&cage, &shells);
+            entries.push(Entry { mesh, charts });
+        }
+    }
+    let g = &mut s.graph;
+    g.open_chunk("Layout");
+    let mut made: Vec<Value> = Vec::new();
+    let result = (|| -> CmdResult<()> {
+        let chart_sets: Vec<Vec<Chart>> = if p.separate_objects {
+            let mut sets = Vec::with_capacity(entries.len());
+            for e in entries.iter_mut() {
+                let mut charts = std::mem::take(&mut e.charts);
+                pack_charts_absolute(&mut charts, p);
+                sets.push(charts);
+            }
+            sets
+        } else {
+            let counts: Vec<usize> = entries.iter().map(|e| e.charts.len()).collect();
+            let mut combined: Vec<Chart> = Vec::new();
+            for e in entries.iter_mut() {
+                combined.append(&mut e.charts);
+            }
+            pack_charts_absolute(&mut combined, p);
+            let mut it = combined.into_iter();
+            let mut sets = Vec::with_capacity(counts.len());
+            for count in counts {
+                sets.push(it.by_ref().take(count).collect());
+            }
+            sets
+        };
+        for (entry, charts) in entries.iter().zip(chart_sets.iter()) {
+            let r = edit_mesh(g, entry.mesh, "polyLayoutUV", |m| write_charts(m, charts, UV))?;
+            if let Some(h) = r {
+                made.push(json!(g.path(h)));
+            }
+        }
+        Ok(())
+    })();
+    g.close_chunk();
+    result?;
+    Ok(Value::Array(made))
 }
 
 /// The corners of the faces, or of the maps.
@@ -2811,15 +3494,31 @@ pub fn register(c: &mut Commands<Session>) {
             "u3dLayout",
             "Layout: pack the UV shells of the selection into -packBox (0 to 1 by default), over -tileU by -tileV UDIM \
              tiles when asked, -shellSpacing between shells and -tileMargin from the tile's edges (UV units; the UV \
-             Toolkit turns pixels into them by the map size). -preScaleMode 1 sizes shells to 3D, -layoutScaleMode 1 \
-             fills the region evenly, 2 in U and V apart, 0 not at all. -tileAssignMode 0 shares shells out by area, \
-             1 keeps each in the tile its centre is in.",
+             Toolkit turns pixels into them by the map size). -method unfold3D uses the packing search, legacy the \
+             older row packer. -preScaleMode 1 sizes shells to 3D, 2 preserves their UV ratios, 0 leaves them. \
+             -preRotateMode 0 off, 1 horizontal, 2 vertical, 3/4/5 X/Y/Z to V. -rotateStep, -rotateMin and \
+             -rotateMax are the turn steps and range; 0 for the step or maximum keeps shells unturned. -translate \
+             off keeps shells in place. -multiObject packs each selected object separately, overlapping, instead of \
+             packing all selected objects together. -stackSimilar stacks similar shells; -fixNonManifold cleans \
+             non-manifold geometry first. -resolution is the packing grid resolution and -mutations the packing \
+             iterations. -layoutScaleMode 1 fills the region evenly, 2 in U and V apart, 0 not at all. \
+             -tileAssignMode 0 shares shells out by area, 1 keeps each in the tile its centre is in.",
             |s, a| {
                 let num = |n: &str| a.get(n).and_then(Value::as_f64);
                 let mut p = Pack::default();
                 p.spacing = num("shellSpacing").unwrap_or(0.0039).max(0.0);
                 p.margin = num("tileMargin").unwrap_or(p.spacing).max(0.0);
-                p.rotate = num("rotateStep").is_none_or(|x| x != 0.0) && num("rotateMax").is_none_or(|x| x != 0.0);
+                p.legacy = a.string("method", "unfold3D").eq_ignore_ascii_case("legacy");
+                p.fix_non_manifold = a.bool("fixNonManifold");
+                p.resolution = a.int("resolution", 256).clamp(1, 16384);
+                p.iterations = a.int("mutations", 1).clamp(1, 64);
+                p.separate_objects = a.bool("multiObject");
+                p.stack_similar = a.bool("stackSimilar");
+                p.pre_rotate = a.int("preRotateMode", 0).clamp(0, 5);
+                p.rotate_step = num("rotateStep").unwrap_or(90.0);
+                p.rotate_min = num("rotateMin").unwrap_or(0.0);
+                p.rotate_max = num("rotateMax").unwrap_or(360.0);
+                p.rotate = p.rotate_step != 0.0 && p.rotate_max != 0.0;
                 p.translate = a.get("translate").is_none_or(|v| v.as_bool().unwrap_or(true));
                 p.scale = a.int("layoutScaleMode", 1).clamp(0, 2);
                 p.pre_scale = a.int("preScaleMode", 1).clamp(0, 2);
@@ -2832,14 +3531,12 @@ pub fn register(c: &mut Commands<Session>) {
                         p.region = (DVec2::new(n[0].min(n[1]), n[2].min(n[3])), DVec2::new(n[0].max(n[1]), n[2].max(n[3])));
                     }
                 }
-                each(s, a, "u3dLayout", "Layout", "polyLayoutUV", |m, t, tp| {
-                    let faces = target_faces(m, t, tp);
-                    let shells: Vec<Index> = shells_of(tp, &faces).concat();
-                    layout_with(m, &shells, &p);
-                })
+                u3d_layout_run(s, a, &p)
             },
         )
         .positional("faces, UVs or meshes")
+        .flag(f("method", "mth", ArgType::String, Value::Null, "unfold3D (the packing search) or legacy (rows)."))
+        .flag(f("fixNonManifold", "fnm", ArgType::Bool, Value::Null, "Clean non-manifold geometry before layout."))
         .flag(f("shellSpacing", "spc", ArgType::Float, Value::Null, "Space between shells, in UV units."))
         .flag(f("tileMargin", "mar", ArgType::Float, Value::Null, "Space from the tile's edges, in UV units."))
         .flag(f("packBox", "box", ArgType::List, Value::Null, "The region in the first tile: Umin Umax Vmin Vmax."))
@@ -2847,15 +3544,16 @@ pub fn register(c: &mut Commands<Session>) {
         .flag(f("tileV", "v", ArgType::Int, Value::Null, "Tiles up."))
         .flag(f("tileAssignMode", "ta", ArgType::Int, Value::Null, "0 shared out by area, 1 by each shell's centre."))
         .flag(f("layoutScaleMode", "ls", ArgType::Int, Value::Null, "0 off, 1 uniform, 2 non-uniform."))
-        .flag(f("preScaleMode", "scl", ArgType::Int, Value::Null, "0 off, 1 to 3D sizes, 2 keeping UV sizes."))
-        .flag(f("preRotateMode", "rot", ArgType::Int, Value::Null, "Accepted; shells are turned to their bounding box when rotation is on."))
-        .flag(f("rotateStep", "rst", ArgType::Float, Value::Null, "0 keeps shells unturned."))
-        .flag(f("rotateMin", "rmn", ArgType::Float, Value::Null, "Accepted for existing scripts."))
-        .flag(f("rotateMax", "rmx", ArgType::Float, Value::Null, "0 keeps shells unturned."))
+        .flag(f("preScaleMode", "scl", ArgType::Int, Value::Null, "0 off, 1 to 3D sizes, 2 preserving UV ratios."))
+        .flag(f("preRotateMode", "rot", ArgType::Int, Value::Null, "0 off, 1 horizontal, 2 vertical, 3/4/5 X/Y/Z to V."))
+        .flag(f("rotateStep", "rst", ArgType::Float, Value::Null, "Turn step in degrees; 0 keeps shells unturned."))
+        .flag(f("rotateMin", "rmn", ArgType::Float, Value::Null, "Minimum shell rotation, degrees."))
+        .flag(f("rotateMax", "rmx", ArgType::Float, Value::Null, "Maximum shell rotation, degrees; 0 keeps shells unturned."))
         .flag(f("translate", "trs", ArgType::Bool, Value::Null, "Off: shells are not moved."))
-        .flag(f("multiObject", "m", ArgType::Bool, Value::Null, "Accepted; objects are packed one by one."))
-        .flag(f("mutations", "mut", ArgType::Int, Value::Null, "Accepted for existing scripts."))
-        .flag(f("resolution", "res", ArgType::Int, Value::Null, "The packing grid; accepted for existing scripts.")),
+        .flag(f("multiObject", "m", ArgType::Bool, Value::Null, "On: pack each selected object separately, overlapping."))
+        .flag(f("stackSimilar", "ss", ArgType::Bool, Value::Null, "Stack similar shells on top of each other."))
+        .flag(f("mutations", "mut", ArgType::Int, Value::Null, "Packing iterations: trials tried, best kept."))
+        .flag(f("resolution", "res", ArgType::Int, Value::Null, "Packing grid resolution.")),
     );
 
     c.register(

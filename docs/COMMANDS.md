@@ -31388,12 +31388,14 @@ Arguments: UVs, faces or meshes (the selection when none)
 
 ## u3dLayout
 
-Layout: pack the UV shells of the selection into -packBox (0 to 1 by default), over -tileU by -tileV UDIM tiles when asked, -shellSpacing between shells and -tileMargin from the tile's edges (UV units; the UV Toolkit turns pixels into them by the map size). -preScaleMode 1 sizes shells to 3D, -layoutScaleMode 1 fills the region evenly, 2 in U and V apart, 0 not at all. -tileAssignMode 0 shares shells out by area, 1 keeps each in the tile its centre is in.
+Layout: pack the UV shells of the selection into -packBox (0 to 1 by default), over -tileU by -tileV UDIM tiles when asked, -shellSpacing between shells and -tileMargin from the tile's edges (UV units; the UV Toolkit turns pixels into them by the map size). -method unfold3D uses the packing search, legacy the older row packer. -preScaleMode 1 sizes shells to 3D, 2 preserves their UV ratios, 0 leaves them. -preRotateMode 0 off, 1 horizontal, 2 vertical, 3/4/5 X/Y/Z to V. -rotateStep, -rotateMin and -rotateMax are the turn steps and range; 0 for the step or maximum keeps shells unturned. -translate off keeps shells in place. -multiObject packs each selected object separately, overlapping, instead of packing all selected objects together. -stackSimilar stacks similar shells; -fixNonManifold cleans non-manifold geometry first. -resolution is the packing grid resolution and -mutations the packing iterations. -layoutScaleMode 1 fills the region evenly, 2 in U and V apart, 0 not at all. -tileAssignMode 0 shares shells out by area, 1 keeps each in the tile its centre is in.
 
 Arguments: faces, UVs or meshes
 
 | Flag | Short | Description |
 | --- | --- | --- |
+| `method` | `mth` | unfold3D (the packing search) or legacy (rows). |
+| `fixNonManifold` | `fnm` | Clean non-manifold geometry before layout. |
 | `shellSpacing` | `spc` | Space between shells, in UV units. |
 | `tileMargin` | `mar` | Space from the tile's edges, in UV units. |
 | `packBox` | `box` | The region in the first tile: Umin Umax Vmin Vmax. |
@@ -31401,15 +31403,16 @@ Arguments: faces, UVs or meshes
 | `tileV` | `v` | Tiles up. |
 | `tileAssignMode` | `ta` | 0 shared out by area, 1 by each shell's centre. |
 | `layoutScaleMode` | `ls` | 0 off, 1 uniform, 2 non-uniform. |
-| `preScaleMode` | `scl` | 0 off, 1 to 3D sizes, 2 keeping UV sizes. |
-| `preRotateMode` | `rot` | Accepted; shells are turned to their bounding box when rotation is on. |
-| `rotateStep` | `rst` | 0 keeps shells unturned. |
-| `rotateMin` | `rmn` | Accepted for existing scripts. |
-| `rotateMax` | `rmx` | 0 keeps shells unturned. |
+| `preScaleMode` | `scl` | 0 off, 1 to 3D sizes, 2 preserving UV ratios. |
+| `preRotateMode` | `rot` | 0 off, 1 horizontal, 2 vertical, 3/4/5 X/Y/Z to V. |
+| `rotateStep` | `rst` | Turn step in degrees; 0 keeps shells unturned. |
+| `rotateMin` | `rmn` | Minimum shell rotation, degrees. |
+| `rotateMax` | `rmx` | Maximum shell rotation, degrees; 0 keeps shells unturned. |
 | `translate` | `trs` | Off: shells are not moved. |
-| `multiObject` | `m` | Accepted; objects are packed one by one. |
-| `mutations` | `mut` | Accepted for existing scripts. |
-| `resolution` | `res` | The packing grid; accepted for existing scripts. |
+| `multiObject` | `m` | On: pack each selected object separately, overlapping. |
+| `stackSimilar` | `ss` | Stack similar shells on top of each other. |
+| `mutations` | `mut` | Packing iterations: trials tried, best kept. |
+| `resolution` | `res` | Packing grid resolution. |
 
 ## u3dOptimize
 
