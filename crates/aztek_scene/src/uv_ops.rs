@@ -1140,7 +1140,13 @@ fn pack_tile(pieces: &[Piece], active: &[usize], lo: DVec2, hi: DVec2, p: &Pack)
     for it in 0..iters {
         let kind = if p.legacy { 1 } else { it % 4 };
         let rot_strategy = if p.legacy { 0 } else { it % 4 };
-        let order = sort_order(pieces, active, kind);
+        let mut order = sort_order(pieces, active, kind);
+        // After the four sort criteria, try a different starting shell for each order.
+        let start = it / 4;
+        if start >= order.len() {
+            break;
+        }
+        order.rotate_left(start);
         for &w in &widths {
             let arr = shelf_pack_active(pieces, active, &order, w, rot_strategy);
             if let Some((scale, score, s)) = evaluate_arrangement(&arr, avail, p) {
