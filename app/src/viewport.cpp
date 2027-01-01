@@ -388,15 +388,41 @@ bool ViewportWidget::event(QEvent* e) {
     return QWidget::event(e);
 }
 
+namespace {
+// The host's cheap selection change counters: no scene query and no flattening of component selections.
+struct SelectionRevision {
+    quint64 objects = 0;
+    quint64 components = 0;
+    bool operator!=(const SelectionRevision& other) const {
+        return objects != other.objects || components != other.components;
+    }
+};
+
+SelectionRevision selection_revision() {
+    return {quint64(aztek_object_selection_serial()), quint64(aztek_component_selection_serial())};
+}
+} // namespace
+
 void ViewportWidget::mouse(int kind, QMouseEvent* e) {
     if (!id_) return;
+    // Only a left selection gesture with a Channel Box pick needs the revision. Alt, middle and right navigation
+    // skip it, as does any event with no picked channel.
+    const bool track = e->button() == Qt::LeftButton && !(e->modifiers() & Qt::AltModifier) && !selected_channels().isEmpty();
+    const SelectionRevision before = track ? selection_revision() : SelectionRevision{};
     double dpr = devicePixelRatioF();
     QPointF p = e->position() * dpr;
     QElapsedTimer t;
     t.start();
     int r = aztek_view_mouse(id_, kind, kind == 1 ? 0 : button_of(e->button()), p.x(), p.y(), mods_of(e->modifiers()), buttons_of(e->buttons()));
     profile_line(QString("mouse %1").arg(kind), t);
+    // A left press, release, double click or marquee that changes the selection lets the Channel Box pick go; one that
+    // leaves the selection alone keeps it so a middle drag still slides the picked channel.
+    if (track && selection_revision() != before) clear_channel_selection();
     if (r) update();
+}
+
+namespace {
+QList<bool> channel_plugs_slideable(const QStringList& plugs);
 }
 
 void ViewportWidget::mousePressEvent(QMouseEvent* e) {
@@ -415,23 +441,30 @@ void ViewportWidget::mousePressEvent(QMouseEvent* e) {
         return;
     }
     if (e->button() == Qt::MiddleButton && !(e->modifiers() & Qt::AltModifier) && !selected_channels().isEmpty()
-        && get("pivotMode") != "true") {
+        && get("pivotMode") != "true" && channel_box_manipulators() != 0) {
         QJsonArray sel = state()["selection"].toArray();
         slide_plugs_.clear();
-        QStringList inputs = selected_input_plugs();
-        for (const QString& plug : inputs) {
+        QList<QPair<QString, double>> candidates;
+        auto add_candidate = [&](const QString& plug) {
             QJsonValue v = ask("getAttr", QJsonObject{{"args", QJsonArray{plug}}});
-            if (v.isDouble()) slide_plugs_.append({plug, v.toDouble()});
-        }
+            if (v.isDouble()) candidates.append({plug, v.toDouble()});
+        };
+        QStringList inputs = selected_input_plugs();
+        for (const QString& plug : inputs) add_candidate(plug);
         for (const QJsonValue& o : sel)
             for (const QString& a : selected_channels()) {
                 bool taken = false;
                 for (const QString& plug : inputs) taken = taken || plug.endsWith("." + a);
                 if (taken) continue;
-                QString plug = o.toString().section('.', 0, 0) + "." + a;
-                QJsonValue v = ask("getAttr", QJsonObject{{"args", QJsonArray{plug}}});
-                if (v.isDouble()) slide_plugs_.append({plug, v.toDouble()});
+                add_candidate(o.toString().section('.', 0, 0) + "." + a);
             }
+        if (!candidates.isEmpty()) {
+            QStringList names;
+            for (const auto& candidate : candidates) names << candidate.first;
+            const QList<bool> slideable = channel_plugs_slideable(names);
+            for (int i = 0; i < candidates.size(); ++i)
+                if (slideable.value(i, true)) slide_plugs_.append(candidates[i]);
+        }
         if (!slide_plugs_.isEmpty()) {
             sliding_ = true;
             slide_start_ = e->position();
@@ -442,13 +475,38 @@ void ViewportWidget::mousePressEvent(QMouseEvent* e) {
     mouse(0, e);
 }
 
+namespace {
+// The core answers which plugs can slide: locked, plainly connected and layer-driven ones cannot; keyed channels and
+// animation layer or mute routing can, as setAttr holds or keys them at the current frame.
+QList<bool> channel_plugs_slideable(const QStringList& plugs) {
+    QJsonArray names;
+    for (const QString& p : plugs) names.append(p);
+    const QByteArray arg = QJsonDocument(names).toJson(QJsonDocument::Compact);
+    char* raw = aztek_query("uiChannelSlideable", arg.constData());
+    const QString text = raw ? QString::fromUtf8(raw) : QString();
+    if (raw) aztek_free(raw);
+    const QJsonArray out = QJsonDocument::fromJson(text.toUtf8()).array();
+    QList<bool> flags;
+    for (const QJsonValue& v : out) flags << v.toBool();
+    while (flags.size() < plugs.size()) flags << true; // a missing plug or a failed query is left to fail in setAttr
+    return flags;
+}
+} // namespace
+
 int apply_channel_slide(const QList<QPair<QString, double>>& plugs, double delta, bool final) {
+    QStringList names;
+    for (const auto& p : plugs) names << p.first;
+    const QList<bool> slideable = channel_plugs_slideable(names);
+    QList<QPair<QString, double>> live;
+    for (int i = 0; i < plugs.size(); ++i)
+        if (slideable.value(i, true)) live.append(plugs[i]);
+    if (live.isEmpty()) return 0;
     // A preview owns at most one undo entry, even for more plugs than the preview history holds.
     const auto before = aztek_newest_undo_id();
-    const bool group = plugs.size() > 1;
+    const bool group = live.size() > 1;
     auto run = final ? exec : exec_quiet;
     if (group) run("undoInfo", QJsonObject{{"openChunk", true}, {"chunkName", "Channel Box Slider"}});
-    for (const auto& [plug, start] : plugs)
+    for (const auto& [plug, start] : live)
         run("setAttr", QJsonObject{{"args", QJsonArray{plug, start + delta}}});
     if (group) run("undoInfo", QJsonObject{{"closeChunk", true}});
     return !final && aztek_newest_undo_id() != before ? 1 : 0;
@@ -459,12 +517,11 @@ void ViewportWidget::slide_to(double dx, bool final) {
     slide_applied_ = 0;
     // A tenth per pixel; Ctrl for fine steps, Shift for coarse, as the reference's slider.
     double step = (QGuiApplication::keyboardModifiers() & Qt::ControlModifier) ? 0.01 : (QGuiApplication::keyboardModifiers() & Qt::ShiftModifier) ? 1.0 : 0.1;
-    // The Channel Box's Settings: Slowest, Slow, Medium (the default) or Fast, and Hyperbolic, which speeds up the
+    // The Channel Box's live Settings: Slowest, Slow, Medium (the default) or Fast, and Hyperbolic, which speeds up the
     // further the drag goes (#137).
-    QSettings cb;
     static const double speeds[] = {0.1, 0.5, 1.0, 2.0};
-    step *= speeds[std::clamp(cb.value("channelBox/speed", 2).toInt(), 0, 3)];
-    if (cb.value("channelBox/hyperbolic", false).toBool()) dx = dx * (1.0 + std::abs(dx) / 50.0);
+    step *= speeds[std::clamp(channel_box_speed(), 0, 3)];
+    if (channel_box_hyperbolic()) dx = dx * (1.0 + std::abs(dx) / 50.0);
     if (dx == 0) {
         Host::get()->poke();
         return;
@@ -495,10 +552,13 @@ void ViewportWidget::flush_move() {
     if (!move_queued_) return;
     move_queued_ = false;
     if (!id_) return;
+    const bool track = (move_buttons_ & 1) != 0 && (move_mods_ & 4) == 0 && !selected_channels().isEmpty();
+    const SelectionRevision before = track ? selection_revision() : SelectionRevision{};
     QElapsedTimer t;
     t.start();
     int r = aztek_view_mouse(id_, 1, 0, move_at_.x(), move_at_.y(), move_mods_, move_buttons_);
     profile_line("mouse 1", t);
+    if (track && selection_revision() != before) clear_channel_selection();
     if (r) update();
 }
 void ViewportWidget::mouseReleaseEvent(QMouseEvent* e) {

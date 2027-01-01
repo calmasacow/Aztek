@@ -45,6 +45,7 @@ quick_tests=(
   aztek_host:shading_mel
   aztek_host:scene_import
   aztek_host:mel
+  aztek_host:channel_box_slide
   aztek_host:what_is_script_path
   aztek_usd:export
   aztek_uv:uv

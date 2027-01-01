@@ -291,6 +291,92 @@ pub(crate) fn selected_curve_names(s: &mut Session) -> Vec<String> {
     r.as_array().map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect()).unwrap_or_default()
 }
 
+/// The application's Channel Box manipulators setting: none, invisible or standard.
+fn manipulators_mode() -> String {
+    box_path(MAIN).and_then(|p| control_prop(&p, "useManips")).map(|v| text(&v)).filter(|s| !s.is_empty()).unwrap_or_else(|| "standard".to_string())
+}
+
+/// Whether the application's Channel Box uses Standard Manipulators: only then does a picked channel take a temporary
+/// manipulator or a highlighted side handle. Invisible keeps the middle-drag slider without the manipulator.
+pub(crate) fn standard_manipulators() -> bool {
+    manipulators_mode() == "standard"
+}
+
+fn matching_side_plug<'a>(plugs: &'a [String], last: &'a str) -> impl Iterator<Item = (String, String)> + 'a {
+    plugs.iter().filter_map(move |plug| {
+        let (node, attr) = plug.rsplit_once('.')?;
+        (attr == last).then(|| (node.to_string(), attr.to_string()))
+    })
+}
+
+fn selected_side_plug(s: &Session) -> Option<(String, String)> {
+    let (last, plugs) = PICKS.with(|p| {
+        let p = p.borrow();
+        Some((p.attrs.last()?.clone(), p.plugs.clone()))
+    })?;
+    // In a multi-object selection the plugs list the matching INPUTS or OUTPUTS of every selected object. Prefer the
+    // lead selected object's side node; otherwise the first matching plug (the shell lists the lead first).
+    if let Some(&id) = s.graph.selection().last() {
+        let lead: Vec<NodeId> = inputs_of(s, id).into_iter().chain(outputs_of(s, id)).collect();
+        let names: Vec<String> = lead.iter().map(|&i| s.graph.path(i)).collect();
+        if let Some(found) = matching_side_plug(&plugs, &last).find(|(node, _)| names.contains(node)) {
+            return Some(found);
+        }
+    }
+    let found = matching_side_plug(&plugs, &last).next();
+    found
+}
+
+/// The attribute of the last picked side-node channel (INPUTS or OUTPUTS), when it is one: its Show Manipulator handle
+/// is the active one.
+pub(crate) fn selected_side_attr(s: &Session) -> Option<String> {
+    selected_side_plug(s).map(|(_, attr)| attr)
+}
+
+/// The node of the last picked side-node channel (INPUTS or OUTPUTS), when it is one.
+pub(crate) fn selected_side_node(s: &Session) -> Option<String> {
+    selected_side_plug(s).map(|(node, _)| node)
+}
+
+/// The attribute of the last picked channel, main or side, for the temporary transform tool it supplies.
+pub(crate) fn picked_channel_attr() -> Option<String> {
+    PICKS.with(|p| p.borrow().attrs.last().cloned())
+}
+
+fn main_edit_call(s: &Session, call: &Value) -> Option<Map<String, Value>> {
+    let o = long_keys(s, call);
+    if o.contains_key("query") || !truth(o.get("edit").unwrap_or(&Value::Null)) {
+        return None;
+    }
+    let target = o.get("args").and_then(Value::as_array).and_then(|a| a.first()).and_then(Value::as_str).unwrap_or(MAIN);
+    let (path, main) = (box_path(target)?, box_path(MAIN)?);
+    (path == main).then_some(o)
+}
+
+/// Whether a channelBox call edits the picked channels or the live manipulators setting of the main Channel Box.
+/// Queries, including the shell asking for -useManips, and edits to another box never change the scene state here.
+pub(crate) fn edits_picks_or_manips(s: &Session, call: &Value) -> bool {
+    main_edit_call(s, call).is_some_and(|o| o.contains_key("select") || o.contains_key("useManips"))
+}
+
+/// Whether a channelBox edit of the main Channel Box changes its live manipulators setting.
+pub(crate) fn edits_use_manips(s: &Session, call: &Value) -> bool {
+    main_edit_call(s, call).is_some_and(|o| o.contains_key("useManips"))
+}
+
+/// Whether a channelBox edit of the main Channel Box picks channels by script.
+pub(crate) fn edits_select(s: &Session, call: &Value) -> bool {
+    main_edit_call(s, call).is_some_and(|o| o.contains_key("select"))
+}
+
+/// Whether the main Channel Box has any picked channels: the shell only tracks selection changes for those picks.
+pub(crate) fn has_picks() -> bool {
+    PICKS.with(|p| {
+        let p = p.borrow();
+        !p.attrs.is_empty() || !p.plugs.is_empty()
+    })
+}
+
 // A deselection and reselection can both happen before the shell next refreshes.
 pub(crate) fn clear_picks() {
     crate::viewport::set_channel_tool("");
@@ -300,6 +386,7 @@ pub(crate) fn clear_picks() {
             p.attrs.clear();
             p.plugs.clear();
             p.serial += 1;
+            crate::viewport::channel_picks_changed();
         }
     });
 }
@@ -308,10 +395,15 @@ pub(crate) fn clear_picks() {
 pub fn shell_picks(arg: &str) {
     let v: Value = serde_json::from_str(arg).unwrap_or(Value::Null);
     let list = |k: &str| v[k].as_array().map(|a| a.iter().map(text).collect::<Vec<_>>()).unwrap_or_default();
+    let (attrs, plugs) = (list("attrs"), list("plugs"));
     PICKS.with(|p| {
         let mut p = p.borrow_mut();
-        p.attrs = list("attrs");
-        p.plugs = list("plugs");
+        let changed = p.attrs != attrs || p.plugs != plugs;
+        p.attrs = attrs;
+        p.plugs = plugs;
+        if changed {
+            crate::viewport::channel_picks_changed();
+        }
     });
 }
 
@@ -341,6 +433,7 @@ fn select(s: &mut Session, path: &str, items: &[String]) {
         p.attrs = attrs;
         p.plugs = plugs;
         p.serial += 1;
+        crate::viewport::channel_picks_changed();
     });
 }
 

@@ -244,6 +244,39 @@ pub(crate) fn channel_state(g: &Graph, p: &PlugRef) -> &'static str {
     ""
 }
 
+/// Whether a Channel Box channel can take the virtual slider: an input channel that is not locked, not driven by a
+/// plain connection or a display layer, and driven only by the animation sources `setAttr` holds at the current frame
+/// (curves, layer/mute routing, clip channels). PairBlend, choice, constraint and IK drivers do not hold the channel's
+/// value and stay out. Unknown plugs stay out, as setAttr rejects them, and so does a whole Vec3 with any driven or
+/// locked component even when the whole plug itself has no source or lock.
+pub fn channel_slideable(g: &Graph, plug: &str) -> bool {
+    let Ok(p) = g.plug(plug) else { return false };
+    if !g.attr(&p).has(flags::INPUT) || g.any_locked(&p) || aztek_scene::draw_style::driven_by_layer(g, &p) {
+        return false;
+    }
+    if let Some(src) = g.source(&p) {
+        // A whole vector takes setAttr's vector driven hook, which holds only through layer/mute routing.
+        if p.component < 0 && g.attr(&p).ty == PlugType::Vec3 {
+            return aztek_scene::anim_layers::is_routing(g, src.node);
+        }
+        return aztek_scene::anim::holds(g, &src);
+    }
+    if p.component >= 0 {
+        if let Some(src) = g.source(&p.whole()) {
+            return aztek_scene::anim_layers::is_routing(g, src.node);
+        }
+        return true;
+    }
+    if g.attr(&p).ty == PlugType::Vec3 {
+        for c in 0..3 {
+            if g.source(&PlugRef { component: c, ..p }).is_some() {
+                return false;
+            }
+        }
+    }
+    true
+}
+
 /// The selected clips in the Trax Editor, as the Graph Editor sees them: scheduled clips only.
 pub fn trax_selection(core: &Core) -> Value {
     let g = &core.s.graph;
@@ -1026,6 +1059,18 @@ pub fn layers(core: &Core) -> Value {
     }
     out.sort_by_key(|l| -l["order"].as_i64().unwrap_or(0));
     Value::Array(out)
+}
+
+/// Cheap selection change counters: object selection and component selection (including component mode). Equal pairs mean
+/// the selection list did not change, without listing it.
+pub fn selection_revision(core: &Core) -> (u64, u64) {
+    let g = &core.s.graph;
+    let components = if aztek_scene::components::mode(g) == aztek_scene::components::ComponentMode::Object {
+        0
+    } else {
+        aztek_scene::components::selection_serial(g)
+    };
+    (g.selection_serial(), components)
 }
 
 pub fn state(core: &Core) -> Value {

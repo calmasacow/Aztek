@@ -1395,7 +1395,7 @@ pub fn install(g: &mut Graph) {
 
 /// What drives a plug but lets a set on it hold until the time changes: curves, and the mute, blend and clip nodes
 /// they feed through.
-fn holds(g: &Graph, src: &PlugRef) -> bool {
+pub fn holds(g: &Graph, src: &PlugRef) -> bool {
     is_curve(g, src.node) || crate::anim_layers::is_routing(g, src.node) || crate::characters::is_clip_channel(g, src.node)
 }
 

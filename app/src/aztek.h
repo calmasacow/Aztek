@@ -30,6 +30,9 @@ char* aztek_ask(const char* name, const char* call_json);
 char* aztek_take_log(void);
 void aztek_log(const char* text, int kind);
 uint64_t aztek_version(void);
+// Cheap selection change counters: equal pairs mean the selection list did not change, without listing it.
+uint64_t aztek_object_selection_serial(void);
+uint64_t aztek_component_selection_serial(void);
 char* aztek_query(const char* what, const char* arg);
 // The Script Editor's completion index: commands, MEL procedures and built-ins, and the Python modules. A class's
 // members are loaded on first use: its module and name, as the module object carries it.

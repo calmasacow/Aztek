@@ -109,10 +109,10 @@ fn channel_manipulator_ends_on_tool_activation_or_deselection() {
     let mut vp = Viewport::new(CamKind::Persp);
     vp.axis_mode = "world".into();
     let picks = "channelBox -q -selectedMainAttributes mainChannelBox;";
-    for (attr, tool, name, short) in [
-        (c"translateX", Tool::Move, c"move", "tx"),
-        (c"rotateY", Tool::Rotate, c"rotate", "ry"),
-        (c"scaleZ", Tool::Scale, c"scale", "sz"),
+    for (attr, tool, name) in [
+        (c"translateX", Tool::Move, c"move"),
+        (c"rotateY", Tool::Rotate, c"rotate"),
+        (c"scaleZ", Tool::Scale, c"scale"),
     ] {
         vp.tool = Tool::Select;
         aztek_host::channel_box::shell_picks(&json!({"attrs": [attr.to_str().unwrap()]}).to_string());
@@ -124,7 +124,8 @@ fn channel_manipulator_ends_on_tool_activation_or_deselection() {
         query(c"uiToolChanged", name);
         vp.update_frame(&mut c.s);
         assert_eq!(vp.frame.x_axis, DVec3::X);
-        assert_eq!(ok(&mut c, picks), json!([short]));
+        assert_eq!(ok(&mut c, picks), json!([]), "tool activation deselects the pick");
+        assert_eq!(c.node_manip.active_attr, None);
     }
     vp.tool = Tool::Select;
     query(c"uiChannelSpace", c"tx");

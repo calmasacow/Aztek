@@ -102,6 +102,11 @@ QStringList selected_channels();
 QStringList selected_channel_plugs();
 // The picked channels that are a history node's, as whole plugs: they don't follow the selected object.
 QStringList selected_input_plugs();
+// The main Channel Box's live manipulators setting: 0 none, 1 invisible, 2 standard.
+int channel_box_manipulators();
+// The main Channel Box's live slider speed setting: 0 slowest, 1 slow, 2 medium, 3 fast; and its hyperbolic switch.
+int channel_box_speed();
+bool channel_box_hyperbolic();
 void clear_channel_selection();
 
 class ChannelBox : public Panel {
@@ -125,6 +130,12 @@ private:
     QToolButton *manip_button_ = nullptr, *speed_button_ = nullptr, *hyperbolic_button_ = nullptr;
     // The settings channelBox gave this box (labelWidth, fieldWidth...).
     QJsonObject options_;
+    // The live useManips value last seen, so a change alone resyncs the channel space.
+    int last_manipulators_ = -1;
+    // The Show menu's filters: each script-created box keeps its own; the main box also keeps them in QSettings.
+    QString show_type_ = "all";
+    QString filter_ = "all";
+    bool invert_filter_ = false;
 };
 
 class LayerEditor : public Panel {

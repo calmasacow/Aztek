@@ -195,4 +195,4 @@ Requests waiting or in progress, newest detail kept. Move to Done with the date 
 - 07/11/2026 Symmetry on polygon actions, B fixed, hold B falloff circle, Global, Object and Surface falloff, many menu items and option boxes.
 - 07/11/2026 Every build of main is a numbered release, 1.N with N the commits so far, titled with the commit; the app shows the same.
 - 24/11/2026 Anim layer weight keys: the Anim tab's K button records the layer weight, but no key appears in the Graph Editor or the Time Slider.
-- 25/11/2026 Channel Box manipulators: the reference draws the selected channel's own manipulator; Aztek has none, so the switch above the channels and its Settings entries are greyed (#310).
+- 25/11/2026 Channel Box manipulators: the switch above the channels and its Settings entries now have No, Invisible and Standard modes (#310, #2236). Standard uses the picked transform channel's temporary manipulator and shows a picked side node's Show Manipulator handle, Invisible keeps the middle-drag slider without the manipulator, and No Manipulators disables the slider speed and hyperbolic controls too.

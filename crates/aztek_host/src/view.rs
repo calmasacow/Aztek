@@ -1793,6 +1793,25 @@ impl View {
     /// kind: 0 press, 1 move, 2 release. button: 1 left, 2 middle, 3 right (0 on moves). buttons: held, bit per button.
     /// Returns whether the view should redraw.
     pub fn mouse(&mut self, core: &mut Core, kind: i32, button: i32, px: DVec2, mods: i32, buttons: i32) -> bool {
+        // Only a left-button selection gesture with Channel Box picks needs the selection check; navigation, middle
+        // and right drags and unpicked channels skip it entirely. The revision pair is O(1), never flattening components.
+        let track = crate::channel_box::has_picks()
+            && mods & ALT == 0
+            && match kind {
+                1 => buttons & 1 != 0,
+                _ => button == 1,
+            };
+        let before = track.then(|| crate::query::selection_revision(core));
+        let redraw = self.mouse_inner(core, kind, button, px, mods, buttons);
+        // A viewport selection change lets the Channel Box pick go; a click that leaves the selection alone keeps it so
+        // a middle drag can still slide the picked channel.
+        if let Some(before) = before {
+            clear_channel_picks_if_selection_changed(core, before);
+        }
+        redraw
+    }
+
+    fn mouse_inner(&mut self, core: &mut Core, kind: i32, button: i32, px: DVec2, mods: i32, buttons: i32) -> bool {
         if let Some(r) = self.region_mouse(kind, button, px, mods) {
             return r;
         }
@@ -3306,7 +3325,7 @@ impl View {
         self.needs_redraw = true;
     }
 
-    pub fn get(&self, key: &str) -> Value {
+    pub fn get(&self, _core: &crate::core::Core, key: &str) -> Value {
         match key {
             "camera" => json!(self.cam_node),
             "tool" => json!(format!("{:?}", self.vp.tool).to_lowercase()),
@@ -3486,8 +3505,26 @@ fn with_mirror_images(core: &mut Core, picked: Vec<String>) -> Vec<String> {
     out
 }
 
+fn clear_channel_picks_if_selection_changed(core: &mut Core, before: (u64, u64)) {
+    if crate::query::selection_revision(core) != before {
+        if crate::channel_box::has_picks() {
+            crate::channel_box::clear_picks();
+        }
+        core.node_manip.active_attr = None;
+    }
+}
+
 /// The reference's click modifiers: Shift toggles, Ctrl deselects, Ctrl+Shift adds.
 pub fn select_picked(core: &mut Core, picked: Vec<String>, mods: i32) {
+    let before = crate::channel_box::has_picks().then(|| crate::query::selection_revision(core));
+    select_picked_inner(core, picked, mods);
+    // A viewport selection change lets the Channel Box pick go; a click that leaves the selection alone keeps it.
+    if let Some(before) = before {
+        clear_channel_picks_if_selection_changed(core, before);
+    }
+}
+
+fn select_picked_inner(core: &mut Core, picked: Vec<String>, mods: i32) {
     let (shift, ctrl) = (mods & SHIFT != 0, mods & CTRL != 0);
     let comps = components::mode(&core.s.graph) != ComponentMode::Object;
     let picked = if comps { with_mirror_images(core, picked) } else { picked };

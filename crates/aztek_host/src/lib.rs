@@ -530,6 +530,18 @@ pub extern "C" fn aztek_version() -> u64 {
     with(|h| h.core.version)
 }
 
+/// The object selection's change counter: pair with `aztek_component_selection_serial` for a cheap selection check.
+#[no_mangle]
+pub extern "C" fn aztek_object_selection_serial() -> u64 {
+    with(|h| query::selection_revision(&h.core).0)
+}
+
+/// The component selection's change counter: pair with `aztek_object_selection_serial`.
+#[no_mangle]
+pub extern "C" fn aztek_component_selection_serial() -> u64 {
+    with(|h| query::selection_revision(&h.core).1)
+}
+
 /// Scene snapshots: "outliner" (arg "shapes" to include shapes), "channelBox", "attributeEditor" (arg: node path or
 /// empty for the lead selection), "layers", "state", "commands".
 #[no_mangle]
@@ -537,7 +549,10 @@ pub extern "C" fn aztek_query(what: *const c_char, arg: *const c_char) -> *mut c
     let (what, arg) = (cstr(what), cstr(arg));
     with(|h| {
         let c = &mut h.core;
-        c.s.graph.evaluate();
+        // Choosing which channels may slide reads connections and locks only; a drag asks on every move.
+        if what != "uiChannelSlideable" {
+            c.s.graph.evaluate();
+        }
         out_json(match what.as_str() {
             "outliner" => query::outliner(c, &arg),
             "channelBox" => {
@@ -594,17 +609,34 @@ pub extern "C" fn aztek_query(what: *const c_char, arg: *const c_char) -> *mut c
                 crate::user_folder::set_current_workspace(&arg);
                 Value::Null
             }
+            // Whether each listed plug can take the Channel Box middle-drag slider.
+            "uiChannelSlideable" => {
+                let plugs: Vec<String> = serde_json::from_str(&arg).unwrap_or_default();
+                json!(plugs.iter().map(|p| crate::query::channel_slideable(&c.s.graph, p)).collect::<Vec<_>>())
+            }
             // No version bump: that rebuilds the Channel Box, which asks this on every restyle, so a field being typed
             // in lost the keyboard and a drag down the names lost its label. The shell redraws the views on a change.
             "uiChannelSpace" => json!(crate::viewport::set_channel_tool(&arg)),
+            // No version bump here either: the shell calls this on every restyle and redraws the views itself when
+            // the highlighted handle changes, so a Channel Box rebuild never interrupts a press, drag or focused field.
             "uiShowManipAttr" => {
-                c.node_manip.active_attr = if arg.is_empty() { None } else { Some(arg.clone()) };
-                c.version += 1;
+                let want = if arg.is_empty() { None } else { Some(arg.clone()) };
+                let changed = c.node_manip.active_attr != want;
+                if changed {
+                    c.node_manip.active_attr = want;
+                }
+                json!(changed)
+            }
+            "uiChannelFreshPick" => {
+                crate::viewport::channel_picks_changed();
                 Value::Null
             }
             "uiToolChanged" => {
-                crate::viewport::set_channel_tool("");
+                crate::channel_box::clear_picks();
+                c.node_manip.active_attr = None;
+                crate::viewport::cancel_channel_tool();
                 ctx_cmds::shell_tool_changed(&arg);
+                c.active_tool_context = ctx_cmds::current();
                 // The shell drains the queued axis orientation when the version changes.
                 if matches!(arg.as_str(), "move" | "rotate" | "scale") {
                     c.version += 1;
@@ -1058,7 +1090,7 @@ pub extern "C" fn aztek_view_set(id: i32, key: *const c_char, value: *const c_ch
             let keep = if on.contains(&id) { Some(id) } else { on.iter().copied().min() };
             for i in on.into_iter().filter(|&i| Some(i) != keep) {
                 use_view(h, i, |core, view| {
-                    let before = view.get("haroldState")["before"].clone();
+                    let before = view.get(core, "haroldState")["before"].clone();
                     view.set(core, "renderer", &before);
                 });
             }
@@ -1070,7 +1102,7 @@ pub extern "C" fn aztek_view_set(id: i32, key: *const c_char, value: *const c_ch
 #[no_mangle]
 pub extern "C" fn aztek_view_get(id: i32, key: *const c_char) -> *mut c_char {
     let key = cstr(key);
-    with(|h| out_json(use_view(h, id, |_, v| v.get(&key)).unwrap_or(Value::Null)))
+    with(|h| out_json(use_view(h, id, |core, v| v.get(core, &key)).unwrap_or(Value::Null)))
 }
 
 /// Whether a view drawn by Harold has more to show: 1 to draw it again, 0 not yet, -1 when another renderer draws it.

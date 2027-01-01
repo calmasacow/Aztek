@@ -66,10 +66,14 @@ QVariant cb_setting(const QString& key, const QVariant& fallback) {
     return QSettings().value("channelBox/" + key, fallback);
 }
 
-// A Channel Box setting changed in its menus: kept between sessions, and told to mainChannelBox so channelBox -q says it.
-void cb_store(const QString& key, const QVariant& v) {
-    QSettings().setValue("channelBox/" + key, v);
-    QJsonObject call{{"edit", true}, {"args", QJsonArray{"mainChannelBox"}}};
+static const double kCbSpeeds[] = {0.01, 0.1, 1.0, 10.0};
+static const char* kCbManipulators[] = {"none", "invisible", "standard"};
+
+bool is_main_channel_box(const QString& box) { return box == "mainChannelBox"; }
+
+// The live channelBox edit for one stored Channel Box setting, on the box that owns it.
+QJsonObject cb_edit_call(const QString& box, const QString& key, const QVariant& v) {
+    QJsonObject call{{"edit", true}, {"args", QJsonArray{box}}};
     if (key == "names") {
         call["niceNames"] = v.toInt() == 0;
         call["longNames"] = v.toInt() == 1;
@@ -80,14 +84,59 @@ void cb_store(const QString& key, const QVariant& v) {
     } else if (key == "hyperbolic") {
         call["hyperbolic"] = v.toBool();
     } else if (key == "speed") {
-        static const double speeds[] = {0.01, 0.1, 1.0, 10.0};
-        call["speed"] = speeds[qBound(0, v.toInt(), 3)];
+        call["speed"] = kCbSpeeds[qBound(0, v.toInt(), 3)];
     } else if (key == "manipulators") {
-        static const char* kinds[] = {"none", "invisible", "standard"};
-        call["useManips"] = kinds[qBound(0, v.toInt(), 2)];
+        call["useManips"] = kCbManipulators[qBound(0, v.toInt(), 2)];
     } else {
-        return;
+        return {};
     }
+    return call;
+}
+
+// Seed the host's built-in Channel Box from the saved Qt settings at startup, before any script can query it.
+void seed_channel_box_settings() {
+    QSettings s;
+    QJsonObject call{{"edit", true}, {"args", QJsonArray{"mainChannelBox"}}};
+    bool any = false;
+    auto add = [&](const char* flag, const QJsonValue& v) {
+        call[flag] = v;
+        any = true;
+    };
+    if (s.contains("channelBox/names")) {
+        const int i = s.value("channelBox/names").toInt();
+        add("niceNames", i == 0);
+        call["longNames"] = i == 1;
+        any = true;
+    }
+    if (s.contains("channelBox/namespace")) add("showNamespace", s.value("channelBox/namespace").toBool());
+    if (s.contains("channelBox/precision")) add("precision", s.value("channelBox/precision").toInt());
+    if (s.contains("channelBox/hyperbolic")) add("hyperbolic", s.value("channelBox/hyperbolic").toBool());
+    if (s.contains("channelBox/speed")) add("speed", kCbSpeeds[qBound(0, s.value("channelBox/speed").toInt(), 3)]);
+    if (s.contains("channelBox/manipulators")) add("useManips", kCbManipulators[qBound(0, s.value("channelBox/manipulators").toInt(), 2)]);
+    if (any) exec_quiet("channelBox", call);
+}
+
+// Keep the saved settings in step with the host's live Channel Box values, including script edits.
+void cb_sync_saved(const QJsonObject& options) {
+    QSettings s;
+    auto save = [&](const char* key, const QVariant& v) {
+        const QString full = QString("channelBox/") + key;
+        if (!s.contains(full) || s.value(full) != v) s.setValue(full, v);
+    };
+    if (options.contains("names")) save("names", options["names"].toInt());
+    if (options.contains("namespace")) save("namespace", options["namespace"].toBool());
+    if (options.contains("precision")) save("precision", options["precision"].toInt());
+    if (options.contains("hyperbolic")) save("hyperbolic", options["hyperbolic"].toBool());
+    if (options.contains("speed")) save("speed", options["speed"].toInt());
+    if (options.contains("manipulators")) save("manipulators", options["manipulators"].toInt());
+}
+
+// A Channel Box setting changed in its menus or buttons: kept between sessions for the main box, and told to the box
+// it belongs to so channelBox -q says it.
+void cb_store(const QString& box, const QString& key, const QVariant& v) {
+    const QJsonObject call = cb_edit_call(box, key, v);
+    if (call.isEmpty()) return;
+    if (is_main_channel_box(box)) QSettings().setValue("channelBox/" + key, v);
     exec_quiet("channelBox", call);
 }
 
@@ -217,8 +266,11 @@ static QList<QLabel*> g_channel_labels;
 static QList<QLineEdit*> g_channel_fields;
 // Where a Shift+click or a drag over the names starts its range.
 static QString g_channel_anchor;
-// attr to whole plug for the picked channels under INPUTS.
+// attr to whole plug for the picked channels under INPUTS or OUTPUTS, rebuilt from the rows of the current selection.
 static QHash<QString, QString> g_input_plugs;
+// Side-node plugs a script picked or a rename produced, kept only while their node is in the current selection's side
+// nodes so a collapsed INPUTS or OUTPUTS row never falls back to another object's node.
+static QHash<QString, QString> g_script_plugs;
 // A lead input channel's plug to the same channel on the matching input nodes of the other selected objects. The
 // match is by input stack index, node type and attribute name, as the reference does.
 static QHash<QString, QStringList> g_input_nodes;
@@ -272,23 +324,158 @@ QStringList selected_input_plugs() {
     return out;
 }
 
-void tell_channel_space() {
-    // The core answers channelBox -q -selectedMainAttributes and the rest from these.
+static bool cb_json_on(const QJsonValue& v, bool fallback = false) {
+    if (v.isBool()) return v.toBool();
+    if (v.isDouble()) return v.toDouble() != 0.0;
+    if (v.isString()) return v.toString() == "true" || v.toString() == "on" || v.toString() == "1";
+    return fallback;
+}
+
+QJsonValue cb_box_flag(const QString& box, const char* flag) {
+    return ask("channelBox", QJsonObject{{"query", true}, {"args", QJsonArray{box}}, {flag, true}});
+}
+
+int box_manipulators(const QString& box) {
+    const QString s = cb_box_flag(box, "useManips").toString("standard");
+    return s == "none" ? 0 : s == "invisible" ? 1 : 2;
+}
+
+int box_speed(const QString& box) {
+    const double v = cb_box_flag(box, "speed").toDouble(1.0);
+    return v < 0.05 ? 0 : v < 0.5 ? 1 : v < 5.0 ? 2 : 3;
+}
+
+bool box_hyperbolic(const QString& box) {
+    return cb_box_flag(box, "hyperbolic").toBool();
+}
+
+int box_precision(const QString& box) {
+    return cb_box_flag(box, "precision").toInt(3);
+}
+
+bool box_namespace(const QString& box) {
+    return cb_json_on(cb_box_flag(box, "showNamespace"), true);
+}
+
+int box_names(const QString& box) {
+    if (cb_json_on(cb_box_flag(box, "niceNames"), true)) return 0;
+    return cb_json_on(cb_box_flag(box, "longNames")) ? 1 : 2;
+}
+
+// The live settings of one Channel Box, also when it has no selection so its snapshot is null.
+QJsonObject live_box_options(const QString& box) {
+    QJsonObject o;
+    o["names"] = box_names(box);
+    o["namespace"] = box_namespace(box);
+    o["precision"] = box_precision(box);
+    o["hyperbolic"] = box_hyperbolic(box);
+    o["speed"] = box_speed(box);
+    o["manipulators"] = box_manipulators(box);
+    return o;
+}
+
+int channel_box_manipulators() { return box_manipulators("mainChannelBox"); }
+int channel_box_speed() { return box_speed("mainChannelBox"); }
+bool channel_box_hyperbolic() { return box_hyperbolic("mainChannelBox"); }
+int channel_box_precision() { return box_precision("mainChannelBox"); }
+bool channel_box_namespace() { return box_namespace("mainChannelBox"); }
+int channel_box_names() { return box_names("mainChannelBox"); }
+
+// The INPUTS or OUTPUTS node a picked side channel belongs to, or empty for a main object channel.
+QString channel_side_node(const QString& attr) {
+    for (QLabel* l : g_channel_labels)
+        if (l->property("attr").toString() == attr && l->property("inputPlug").isValid()) return l->property("node").toString();
+    const QString plug = g_input_plugs.value(attr);
+    return plug.isEmpty() ? QString() : plug.section('.', 0, -2);
+}
+
+QString side_node_of_plug(const QString& plug) {
+    return plug.section('.', 0, -2);
+}
+
+// Keep the side-plug map on this selection: a shown INPUTS or OUTPUTS row wins, a script pick or rename survives only
+// while its node is one of this selection's side nodes, and an ordinary row pick is let go when its row is collapsed or
+// another object is selected.
+void refresh_channel_side_plugs(const QJsonObject& cb) {
+    QSet<QString> current;
+    auto add_nodes = [&](const QJsonValue& nodes) {
+        for (const QJsonValue& n : nodes.toArray()) {
+            const QString p = n.toObject()["path"].toString();
+            if (!p.isEmpty()) current.insert(p);
+        }
+    };
+    add_nodes(cb["inputs"]);
+    add_nodes(cb["outputs"]);
+    for (auto it = g_script_plugs.begin(); it != g_script_plugs.end();) {
+        if (!g_channel_sel.contains(it.key()) || !current.contains(side_node_of_plug(it.value()))) it = g_script_plugs.erase(it);
+        else ++it;
+    }
+    QHash<QString, QString> updated;
+    for (const QString& a : g_channel_sel) {
+        bool found = false;
+        for (QLabel* l : g_channel_labels)
+            if (l->property("attr").toString() == a && l->property("inputPlug").isValid()) {
+                updated.insert(a, l->property("inputPlug").toString());
+                found = true;
+                break;
+            }
+        if (found) continue;
+        const QString scripted = g_script_plugs.value(a);
+        if (!scripted.isEmpty()) updated.insert(a, scripted);
+    }
+    g_input_plugs = updated;
+}
+
+// Send the picked channels, their side-node plugs and the highlighted side channel's Show Manipulator handle. Safe to
+// call on every refresh: it never changes the temporary tool override.
+void sync_channel_picks(int manips) {
     QJsonArray attrs, plugs;
     for (const QString& a : g_channel_sel) attrs.append(a);
     for (const QString& p : selected_input_plugs()) plugs.append(p);
     query("uiChannelPicks", QString::fromUtf8(QJsonDocument(QJsonObject{{"attrs", attrs}, {"plugs", plugs}}).toJson(QJsonDocument::Compact)));
-    // The last picked transform channel supplies a temporary manipulator.
-    if (query("uiChannelSpace", g_channel_sel.isEmpty() ? QString() : g_channel_sel.last()).toBool())
+    QString active;
+    if (manips == 2 && !g_channel_sel.isEmpty()) {
+        const QString last = g_channel_sel.last();
+        bool side = g_input_plugs.contains(last);
+        if (!side)
+            for (QLabel* l : g_channel_labels)
+                if (l->property("attr").toString() == last && l->property("inputPlug").isValid()) {
+                    side = true;
+                    break;
+                }
+        if (side) active = last;
+    }
+    if (query("uiShowManipAttr", active).toBool())
         for (QWidget* w : QApplication::allWidgets())
             if (auto* v = qobject_cast<ViewportWidget*>(w)) v->update();
+}
+
+// The last picked transform channel supplies a temporary manipulator only under Standard Manipulators. Only pick
+// changes and a change of the setting call this: activating a tool cancels the override until the next pick.
+void sync_channel_tool(int manips) {
+    // Only Standard Manipulators takes the temporary channel manipulator; Invisible allows the slider alone.
+    const QString attr = manips != 2 || g_channel_sel.isEmpty() ? QString() : g_channel_sel.last();
+    if (query("uiChannelSpace", attr).toBool())
+        for (QWidget* w : QApplication::allWidgets())
+            if (auto* v = qobject_cast<ViewportWidget*>(w)) v->update();
+}
+
+void tell_channel_space() {
+    const int manips = channel_box_manipulators();
+    sync_channel_picks(manips);
+    sync_channel_tool(manips);
+}
+
+namespace {
+void restyle_channel_labels();
 }
 
 void clear_channel_selection() {
     g_channel_sel.clear();
     g_input_plugs.clear();
+    g_script_plugs.clear();
     g_channel_anchor.clear();
-    tell_channel_space();
+    restyle_channel_labels();
 }
 
 namespace {
@@ -307,6 +494,23 @@ void restyle_channel_labels() {
         f->style()->unpolish(f);
         f->style()->polish(f);
     }
+}
+
+// The widget under a global position, also on platforms where widgetAt has no windowing backend (offscreen checks).
+QWidget* channel_widget_at(const QPoint& pos) {
+    if (QWidget* at = QApplication::widgetAt(pos)) return at;
+    QWidget* found = nullptr;
+    for (QWidget* top : QApplication::topLevelWidgets()) {
+        if (!top->isVisible() || !top->geometry().contains(pos)) continue;
+        QWidget* w = top;
+        while (w->isVisible()) {
+            QWidget* child = w->childAt(w->mapFromGlobal(pos));
+            if (!child || !child->isVisible()) break;
+            w = child;
+        }
+        found = w;
+    }
+    return found;
 }
 
 // The channel names from the anchor's row to this one, in the order the box shows them.
@@ -329,6 +533,8 @@ QStringList channel_range(const QString& to) {
 // The reference's picking, on a name or a value: click picks one, Ctrl+click toggles, Shift+click picks the run from the
 // last click. A click on a value that is already picked keeps the others, so the value typed there goes to all of them.
 void pick_channel(const QString& a, Qt::KeyboardModifiers mods, bool on_value) {
+    g_script_plugs.clear();
+    query("uiChannelFreshPick", QString());
     if (mods & Qt::ControlModifier) {
         if (g_channel_sel.contains(a)) g_channel_sel.removeAll(a);
         else g_channel_sel << a;
@@ -367,7 +573,7 @@ protected:
             dragged_ = false;
             if (!(static_cast<QMouseEvent*>(e)->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier))) g_channel_anchor = o->property("attr").toString();
         } else if (e->type() == QEvent::MouseMove && (static_cast<QMouseEvent*>(e)->buttons() & Qt::LeftButton) && !g_channel_anchor.isEmpty()) {
-            QWidget* over = QApplication::widgetAt(static_cast<QMouseEvent*>(e)->globalPosition().toPoint());
+            QWidget* over = channel_widget_at(static_cast<QMouseEvent*>(e)->globalPosition().toPoint());
             auto* field = qobject_cast<QLineEdit*>(over);
             auto* name = qobject_cast<QLabel*>(over);
             QString attr;
@@ -409,7 +615,7 @@ public:
 protected:
     void mouseMoveEvent(QMouseEvent* e) override {
         if (!(e->buttons() & Qt::LeftButton) || g_channel_anchor.isEmpty()) return QLabel::mouseMoveEvent(e);
-        auto* over = qobject_cast<QLabel*>(QApplication::widgetAt(e->globalPosition().toPoint()));
+        auto* over = qobject_cast<QLabel*>(channel_widget_at(e->globalPosition().toPoint()));
         if (!over || !g_channel_labels.contains(over)) return;
         QStringList run = channel_range(over->property("attr").toString());
         if (run == g_channel_sel) return;
@@ -429,12 +635,13 @@ protected:
     void mouseReleaseEvent(QMouseEvent* e) override {
         QLabel::mouseReleaseEvent(e);
         if (e->button() != Qt::LeftButton || !property("inputPlug").isValid()) return;
-        // Showing the handle is deferred to the release. Doing it on the press changed the tool under the mouse and
-        // stopped a drag down the input names after the first label, the same reason the attribute is lit here.
+        // Showing the node's handles is deferred to the release. Doing it on the press changed the tool under the mouse
+        // and stopped a drag down the input names after the first label.
         QString plug = property("inputPlug").toString();
-        if (cb_setting("manipulators", 2).toInt() == 2)
-            query("uiShowManip", plug.section('.', 0, -2));
-        query("uiShowManipAttr", plug.section('.', -1));
+        const int manips = channel_box_manipulators();
+        if (manips == 2) query("uiShowManip", plug.section('.', 0, -2));
+        // show_node lets the highlighted handle go; the pick sync lights this one again.
+        sync_channel_picks(manips);
     }
 };
 
@@ -505,10 +712,10 @@ void set_channel_value(QLineEdit* edit, const QString& plug, const QJsonObject& 
     if (nodes.size() > 1) exec_quiet("undoInfo", QJsonObject{{"closeChunk", true}});
 }
 
-void fill_channels_menu(QMenu* m, bool titled);
+void fill_channels_menu(QMenu* m, bool titled, const QString& box = "mainChannelBox");
 
 // A channel row: right-aligned name, value field. Enter commits a setAttr.
-QWidget* channel_row(const QJsonObject& ch, QWidget* parent, int label_width) {
+QWidget* channel_row(const QJsonObject& ch, QWidget* parent, int label_width, const QString& box) {
     auto* row = new QWidget(parent);
     auto* h = new QHBoxLayout(row);
     h->setContentsMargins(0, 0, 0, 0);
@@ -562,10 +769,10 @@ QWidget* channel_row(const QJsonObject& ch, QWidget* parent, int label_width) {
     edit->setFixedHeight(18);
     if (g_cb_options.contains("fieldWidth")) edit->setFixedWidth(qMax(20, g_cb_options["fieldWidth"].toInt()));
     // Keep the picked channels when opening the menu on one of them.
-    auto row_menu = [attr = ch["attr"].toString()](QWidget* w, const QPoint& at) {
+    auto row_menu = [attr = ch["attr"].toString(), box](QWidget* w, const QPoint& at) {
         pick_channel(attr, Qt::NoModifier, true);
         QMenu m;
-        fill_channels_menu(&m, true);
+        fill_channels_menu(&m, true, box);
         m.exec(w->mapToGlobal(at));
     };
     label->setContextMenuPolicy(Qt::CustomContextMenu);
@@ -626,6 +833,8 @@ QWidget* channel_row(const QJsonObject& ch, QWidget* parent, int label_width) {
     }
     h->addWidget(label);
     h->addWidget(edit, 1);
+    // A script-created box reads and edits its own stored settings; its channel rows do not drive the main box's picks.
+    if (!is_main_channel_box(box)) row->setEnabled(false);
     return row;
 }
 
@@ -651,7 +860,7 @@ void menu_title(QMenu* m, const QString& text) {
 
 // The reference's Channels menu, also the channel box's right-click menu (#137): keys, mutes, the key clipboard, values,
 // freezing, connections, locks and animation layers, on the picked channels of the selected objects.
-void fill_channels_menu(QMenu* m, bool titled) {
+void fill_channels_menu(QMenu* m, bool titled, const QString& box) {
     QJsonArray picked;
     for (const QString& a : g_channel_sel) picked.append(a);
     bool any = !picked.isEmpty();
@@ -691,7 +900,9 @@ void fill_channels_menu(QMenu* m, bool titled) {
         QAction* a = m->addAction(label);
         a->setCheckable(true);
         a->setChecked(cb_setting(key, fallback).toBool());
-        QObject::connect(a, &QAction::toggled, [key = QString(key)](bool on) { QSettings().setValue("channelBox/" + key, on); });
+        QObject::connect(a, &QAction::toggled, [key = QString(key), box](bool on) {
+            if (is_main_channel_box(box)) QSettings().setValue("channelBox/" + key, on);
+        });
     }
     m->addSeparator();
     // The key clipboard, on the picked channels.
@@ -804,7 +1015,7 @@ void fill_channels_menu(QMenu* m, bool titled) {
 
 // Ctrl+right-click: the reference's Edit menu for the node the click was on (the object, a shape or an input): editors,
 // attributes, the node itself and the Channel Box's settings (#137).
-void fill_edit_menu(QMenu* m, const QString& node, std::function<void()> refresh, bool title = true) {
+void fill_edit_menu(QMenu* m, const QString& node, std::function<void()> refresh, bool title = true, const QString& box = "mainChannelBox") {
     const bool any = !g_channel_sel.isEmpty();
     const bool have = !node.isEmpty();
     if (title) menu_title(m, "Edit");
@@ -835,20 +1046,46 @@ void fill_edit_menu(QMenu* m, const QString& node, std::function<void()> refresh
         const QString a = g_channel_sel.first();
         bool ok = false;
         const QString to = QInputDialog::getText(main_window_widget(), "Edit Attribute", "Name:", QLineEdit::Normal, a, &ok).trimmed();
-        if (ok && !to.isEmpty() && to != a) {
-            exec("renameAttr", QJsonObject{{"args", QJsonArray{node + "." + a, to}}});
-            g_channel_sel = {to};
-            refresh();
+        if (!ok || to.isEmpty() || to == a) return;
+        const QString side = channel_side_node(a);
+        const QString owner = side.isEmpty() ? node : side;
+        // A side node's channel keeps its plug new name across the restyle and the rebuild below.
+        QString old_plug = g_input_plugs.value(a);
+        if (old_plug.isEmpty()) {
+            for (QLabel* l : g_channel_labels)
+                if (l->property("attr").toString() == a && l->property("inputPlug").isValid()) {
+                    old_plug = l->property("inputPlug").toString();
+                    break;
+                }
         }
+        const QJsonValue renamed = exec("renameAttr", QJsonObject{{"args", QJsonArray{owner + "." + a, to}}});
+        if (renamed.isUndefined()) return;
+        g_channel_sel = {to};
+        g_channel_anchor = to;
+        g_input_plugs.clear();
+        g_script_plugs.clear();
+        if (!old_plug.isEmpty()) {
+            const QString side_node = side_node_of_plug(old_plug);
+            const QString plug = side_node.isEmpty() ? to : side_node + "." + to;
+            g_input_plugs.insert(to, plug);
+            g_script_plugs.insert(to, plug);
+        }
+        restyle_channel_labels();
+        refresh();
     })->setEnabled(g_channel_sel.size() == 1 && have);
     QAction* dup = m->addAction("Duplicate Attribute");
     dup->setEnabled(false);
     dup->setToolTip("Not in Aztek yet.");
-    m->addAction("Delete Attributes", [node] {
+    m->addAction("Delete Attributes", [node, refresh] {
         exec_quiet("undoInfo", QJsonObject{{"openChunk", true}});
-        for (const QString& a : g_channel_sel) exec("deleteAttr", QJsonObject{{"args", QJsonArray{node + "." + a}}});
+        for (const QString& a : g_channel_sel) {
+            const QString side = channel_side_node(a);
+            const QString owner = side.isEmpty() ? node : side;
+            exec("deleteAttr", QJsonObject{{"args", QJsonArray{owner + "." + a}}});
+        }
         exec_quiet("undoInfo", QJsonObject{{"closeChunk", true}});
-        g_channel_sel.clear();
+        clear_channel_selection();
+        refresh();
     })->setEnabled(any);
     // Assets (containers) are not in Aztek: these stay off.
     for (const char* label : {"Publish to Asset", "Unpublish from Asset", "Lock Unpublished Attributes", "Unlock Unpublished Attributes"}) {
@@ -861,58 +1098,66 @@ void fill_edit_menu(QMenu* m, const QString& node, std::function<void()> refresh
     m->addAction("Delete Node", [node] { exec("delete", QJsonObject{{"args", QJsonArray{node}}}); })->setEnabled(have);
     m->addAction("Delete History", [node] { exec("delete", QJsonObject{{"args", QJsonArray{node}}, {"constructionHistory", true}}); })->setEnabled(have);
     QMenu* settings = m->addMenu("Settings");
-    auto radio = [settings, refresh](const QString& key, int fallback, const QStringList& labels, bool enabled = true) {
+    const int manips = box_manipulators(box);
+    auto radio = [settings, refresh, box](const QString& key, int current, const QStringList& labels, bool enabled = true) {
         auto* group = new QActionGroup(settings);
         for (int i = 0; i < labels.size(); ++i) {
             QAction* a = settings->addAction(labels[i]);
             a->setCheckable(true);
-            a->setChecked(cb_setting(key, fallback).toInt() == i);
+            a->setChecked(current == i);
             a->setEnabled(enabled);
             group->addAction(a);
-            QObject::connect(a, &QAction::triggered, [key, i, refresh] {
-                cb_store(key, i);
+            QObject::connect(a, &QAction::triggered, [key, i, refresh, box] {
+                cb_store(box, key, i);
                 refresh();
             });
         }
     };
-    radio("speed", 2, {"Slowest", "Slow", "Medium", "Fast"});
+    radio("speed", box_speed(box), {"Slowest", "Slow", "Medium", "Fast"}, manips != 0);
     settings->addSeparator();
-    for (auto [label, key, fallback] : {std::tuple{"Hyperbolic", "hyperbolic", false}, std::tuple{"Show Namespace", "namespace", true}}) {
+    for (auto [label, key, current, enabled] : {std::tuple{"Hyperbolic", "hyperbolic", box_hyperbolic(box), manips != 0},
+                                                   std::tuple{"Show Namespace", "namespace", box_namespace(box), true}}) {
         QAction* a = settings->addAction(label);
         a->setCheckable(true);
-        a->setChecked(cb_setting(key, fallback).toBool());
-        QObject::connect(a, &QAction::toggled, [key = QString(key), refresh](bool on) {
-            cb_store(key, on);
+        a->setChecked(current);
+        a->setEnabled(enabled);
+        QObject::connect(a, &QAction::toggled, [key = QString(key), refresh, box](bool on) {
+            cb_store(box, key, on);
             refresh();
         });
     }
     settings->addSeparator();
-    // The reference shows the manipulator of the channel selected in the Channel Box. Aztek has no per-attribute
-    // manipulators yet, so the switch is greyed until they exist (#310).
-    radio("manipulators", 2, {"No Manipulators", "Invisible Manipulators", "Standard Manipulators"}, false);
+    // No Manipulators disables the middle-drag slider and the temporary channel manipulator; Invisible keeps the
+    // slider and hides the manipulator; Standard shows and uses it (#310, #2236).
+    radio("manipulators", manips, {"No Manipulators", "Invisible Manipulators", "Standard Manipulators"}, true);
     settings->addSeparator();
-    settings->addAction("Change Precision...", [refresh] {
+    settings->addAction("Change Precision...", [refresh, box] {
         bool ok = false;
-        const int p = QInputDialog::getInt(main_window_widget(), "Change Precision", "Decimal places:", cb_setting("precision", 3).toInt(), 0, 15, 1, &ok);
+        const int p = QInputDialog::getInt(main_window_widget(), "Change Precision", "Decimal places:", box_precision(box), 0, 15, 1, &ok);
         if (!ok) return;
-        cb_store("precision", p);
+        cb_store(box, "precision", p);
         refresh();
     });
-    settings->addAction("Reset to Default", [refresh] {
-        QSettings s;
-        for (const char* k : {"speed", "hyperbolic", "namespace", "manipulators", "precision"}) s.remove(QString("channelBox/") + k);
+    settings->addAction("Reset to Default", [refresh, box] {
+        if (is_main_channel_box(box)) {
+            QSettings s;
+            for (const char* k : {"speed", "hyperbolic", "namespace", "manipulators", "precision"}) s.remove(QString("channelBox/") + k);
+        }
+        QJsonObject call{{"edit", true}, {"args", QJsonArray{box}}, {"speed", 1.0}, {"hyperbolic", false}, {"showNamespace", true}, {"useManips", "standard"}, {"precision", 3}};
+        exec_quiet("channelBox", call);
         refresh();
     });
     QMenu* names = m->addMenu("Channel Names");
     auto* group = new QActionGroup(names);
     const QStringList kinds{"Nice", "Long", "Short"};
+    const int names_mode = box_names(box);
     for (int i = 0; i < kinds.size(); ++i) {
         QAction* a = names->addAction(kinds[i]);
         a->setCheckable(true);
-        a->setChecked(cb_setting("names", 0).toInt() == i);
+        a->setChecked(names_mode == i);
         group->addAction(a);
-        QObject::connect(a, &QAction::triggered, [i, refresh] {
-            cb_store("names", i);
+        QObject::connect(a, &QAction::triggered, [i, refresh, box] {
+            cb_store(box, "names", i);
             refresh();
         });
     }
@@ -921,6 +1166,12 @@ void fill_edit_menu(QMenu* m, const QString& node, std::function<void()> refresh
 } // namespace
 
 ChannelBox::ChannelBox(QWidget* parent, const QString& name) : Panel(parent), name_(name) {
+    const bool is_main = is_main_channel_box(name);
+    if (is_main) {
+        show_type_ = QSettings().value("channelBox/showType", "all").toString();
+        filter_ = QSettings().value("channelBox/filter", "all").toString();
+        invert_filter_ = QSettings().value("channelBox/invertFilter", false).toBool();
+    }
     auto* lay = new QVBoxLayout(this);
     lay->setContentsMargins(0, 0, 0, 0);
     lay->setSpacing(0);
@@ -941,21 +1192,21 @@ ChannelBox::ChannelBox(QWidget* parent, const QString& name) : Panel(parent), na
         return b;
     };
     manip_button_ = top_button("cbManipsButton", "Switch between using standard manipulators, no manipulators, or invisible manipulators when attributes are selected in the Channel Box");
-    // Nothing yet answers this switch: the reference draws the selected channel's own manipulator, and Aztek has none.
-    manip_button_->setEnabled(false);
+    // Standard shows and uses the temporary channel manipulator, Invisible keeps only the middle-drag slider, and
+    // No Manipulators disables both (#310, #2236).
     speed_button_ = top_button("cbSpeedButton", "Switch between slowest / slow / medium / fast channel slider setting\nHold Ctrl, Ctrl+Shift or Shift while dragging to further slow down or speed up the current drag speed setting");
     hyperbolic_button_ = top_button("cbHyperbolicButton", "Switch between linear and hyperbolic channel slider setting");
     hyperbolic_button_->setCheckable(true);
     connect(manip_button_, &QToolButton::clicked, this, [this] {
-        cb_store("manipulators", (cb_setting("manipulators", 2).toInt() + 1) % 3);
+        cb_store(name_, "manipulators", (box_manipulators(name_) + 1) % 3);
         refresh();
     });
     connect(speed_button_, &QToolButton::clicked, this, [this] {
-        cb_store("speed", (cb_setting("speed", 2).toInt() + 1) % 4);
+        cb_store(name_, "speed", (box_speed(name_) + 1) % 4);
         refresh();
     });
     connect(hyperbolic_button_, &QToolButton::toggled, this, [this](bool on) {
-        cb_store("hyperbolic", on);
+        cb_store(name_, "hyperbolic", on);
         refresh();
     });
     lay->addWidget(top);
@@ -964,16 +1215,22 @@ ChannelBox::ChannelBox(QWidget* parent, const QString& name) : Panel(parent), na
     bar->setNativeMenuBar(false);
     bar->setObjectName("panelMenus");
     QMenu* channels = bar->addMenu("Channels");
-    connect(channels, &QMenu::aboutToShow, channels, [channels] {
+    channels->setEnabled(is_main);
+    connect(channels, &QMenu::aboutToShow, channels, [this, channels] {
         channels->clear();
-        fill_channels_menu(channels, false);
+        fill_channels_menu(channels, false, name_);
     });
     QMenu* edit = bar->addMenu("Edit");
     connect(edit, &QMenu::aboutToShow, edit, [this, edit] {
         edit->clear();
         const QJsonArray sel = state()["selection"].toArray();
-        const QString lead = sel.isEmpty() ? QString() : sel.last().toString().section('.', 0, 0);
-        fill_edit_menu(edit, lead, [this] { refresh(); }, false);
+        QString lead = sel.isEmpty() ? QString() : sel.last().toString().section('.', 0, 0);
+        // A picked INPUTS or OUTPUTS channel belongs to its side node for Edit Attribute and Delete Attributes.
+        if (g_channel_sel.size() == 1) {
+            const QString side = channel_side_node(g_channel_sel.first());
+            if (!side.isEmpty()) lead = side;
+        }
+        fill_edit_menu(edit, lead, [this] { refresh(); }, false, name_);
     });
     // Object: the selected objects; picking one shows it here.
     QMenu* object = bar->addMenu("Object");
@@ -1007,24 +1264,24 @@ ChannelBox::ChannelBox(QWidget* parent, const QString& name) : Panel(parent), na
         QAction* a = assets->addAction(label);
         a->setCheckable(true);
         a->setData(value);
-        a->setChecked(QSettings().value("channelBox/showType", "all").toString() == value);
+        a->setChecked(show_type_ == value);
         asset_group->addAction(a);
-        connect(a, &QAction::triggered, this, [this, a] {
-            QSettings().setValue("channelBox/showType", a->data().toString());
+        connect(a, &QAction::triggered, this, [this, a, is_main] {
+            show_type_ = a->data().toString();
+            if (is_main) QSettings().setValue("channelBox/showType", show_type_);
             refresh();
         });
     }
     connect(assets, &QMenu::aboutToShow, this, [this, assets] {
-        const QString kind = QSettings().value("channelBox/showType", "all").toString();
-        for (QAction* a : assets->actions()) if (a->isCheckable()) a->setChecked(a->data().toString() == kind);
+        for (QAction* a : assets->actions()) if (a->isCheckable()) a->setChecked(a->data().toString() == show_type_);
     });
     assets->addSeparator();
     QAction* at_top = assets->addAction("Show at top");
     at_top->setCheckable(true);
-    at_top->setChecked(QSettings().value("channelBox/containerAtTop", false).toBool());
+    at_top->setChecked(is_main && QSettings().value("channelBox/containerAtTop", false).toBool());
     at_top->setToolTip("Show the asset at the top of the channel box when an asset member is selected.");
-    connect(at_top, &QAction::toggled, this, [this](bool on) {
-        QSettings().setValue("channelBox/containerAtTop", on);
+    connect(at_top, &QAction::toggled, this, [this, is_main](bool on) {
+        if (is_main) QSettings().setValue("channelBox/containerAtTop", on);
         exec_quiet("channelBox", QJsonObject{{"edit", true}, {"args", QJsonArray{name_}}, {"containerAtTop", on}});
     });
     QMenu* attrs = show->addMenu("Attributes");
@@ -1033,30 +1290,35 @@ ChannelBox::ChannelBox(QWidget* parent, const QString& name) : Panel(parent), na
         QAction* a = attrs->addAction(label);
         a->setCheckable(true);
         a->setData(value);
-        a->setChecked(QSettings().value("channelBox/filter", "all").toString() == value);
+        a->setChecked(filter_ == value);
         filter_group->addAction(a);
-        connect(a, &QAction::triggered, this, [this, a] {
-            QSettings().setValue("channelBox/filter", a->data().toString());
+        connect(a, &QAction::triggered, this, [this, a, is_main] {
+            filter_ = a->data().toString();
+            if (is_main) QSettings().setValue("channelBox/filter", filter_);
             refresh();
         });
     }
     show->addSeparator();
     QAction* invert = show->addAction("Invert Shown");
     invert->setCheckable(true);
-    invert->setChecked(QSettings().value("channelBox/invertFilter", false).toBool());
-    connect(invert, &QAction::toggled, this, [this](bool on) {
-        QSettings().setValue("channelBox/invertFilter", on);
+    invert->setChecked(invert_filter_);
+    connect(invert, &QAction::toggled, this, [this, is_main](bool on) {
+        invert_filter_ = on;
+        if (is_main) QSettings().setValue("channelBox/invertFilter", on);
         refresh();
     });
-    show->addAction("Show All", this, [this] {
-        QSettings().setValue("channelBox/filter", "all");
-        QSettings().setValue("channelBox/invertFilter", false);
+    show->addAction("Show All", this, [this, is_main] {
+        filter_ = "all";
+        invert_filter_ = false;
+        if (is_main) {
+            QSettings().setValue("channelBox/filter", filter_);
+            QSettings().setValue("channelBox/invertFilter", invert_filter_);
+        }
         refresh();
     });
     connect(show, &QMenu::aboutToShow, this, [this, attrs, invert] {
-        const QString kind = QSettings().value("channelBox/filter", "all").toString();
-        for (QAction* a : attrs->actions()) if (a->isCheckable()) a->setChecked(a->data().toString() == kind);
-        invert->setChecked(QSettings().value("channelBox/invertFilter", false).toBool());
+        for (QAction* a : attrs->actions()) if (a->isCheckable()) a->setChecked(a->data().toString() == filter_);
+        invert->setChecked(invert_filter_);
     });
     show->addSeparator();
     QAction* create_entry = show->addAction("Create Entry...");
@@ -1086,12 +1348,13 @@ ChannelBox::ChannelBox(QWidget* parent, const QString& name) : Panel(parent), na
             }
             if (node.isEmpty() && body_) node = body_->property("mainNode").toString();
             if (node.isEmpty()) return;
-            fill_edit_menu(&m, node, [this] { refresh(); });
+            fill_edit_menu(&m, node, [this] { refresh(); }, true, name_);
         } else {
-            fill_channels_menu(&m, true);
+            fill_channels_menu(&m, true, name_);
         }
         m.exec(mapToGlobal(p));
     });
+    if (is_main) seed_channel_box_settings();
 }
 
 void ChannelBox::add_channels(QVBoxLayout* lay, const QJsonArray& channels, int label_width) {
@@ -1102,13 +1365,11 @@ void ChannelBox::add_channels(QVBoxLayout* lay, const QJsonArray& channels, int 
         for (const QJsonValue& c : channels) w = qMax(w, fm.horizontalAdvance(c.toObject()["nice"].toString()) + 8);
         if (options_.contains("labelWidth")) w = qMax(10, options_["labelWidth"].toInt());
     }
-    const QString kind = QSettings().value("channelBox/filter", "all").toString();
-    const bool invert = QSettings().value("channelBox/invertFilter", false).toBool();
     for (const QJsonValue& v : channels) {
         const QJsonObject c = v.toObject();
         const bool keyable = c["keyable"].toBool(true);
-        const bool on = kind == "keyable" ? keyable : kind == "nonkeyable" ? !keyable : kind == "connected" ? c["connected"].toBool() : true;
-        if (invert ? !on : on) lay->addWidget(channel_row(c, body_, w));
+        const bool on = filter_ == "keyable" ? keyable : filter_ == "nonkeyable" ? !keyable : filter_ == "connected" ? c["connected"].toBool() : true;
+        if (invert_filter_ ? !on : on) lay->addWidget(channel_row(c, body_, w, name_));
     }
 }
 
@@ -1124,6 +1385,7 @@ void ChannelBox::add_nodes(QVBoxLayout* lay, const QString& heading, const QJson
         b->setProperty("node", p);
         b->setObjectName("channelNodeButton");
         b->setFlat(true);
+        if (!is_main_channel_box(name_)) b->setEnabled(false);
         connect(b, &QPushButton::clicked, this, [this, p] {
             // The Show Manipulator tool shows the node picked here.
             query("uiShowManip", p);
@@ -1150,34 +1412,66 @@ void ChannelBox::apply_flags(const QJsonObject& props) {
 }
 
 void ChannelBox::refresh() {
-    if (manip_button_) {
-        const int m = cb_setting("manipulators", 2).toInt();
-        manip_button_->setIcon(icon(m == 0 ? "channelBoxNoManips" : m == 1 ? "channelBoxInvisibleManips" : "channelBoxManips"));
-        static const char* speed_icons[] = {"channelBoxSlowest", "channelBoxSlow", "channelBoxMedium", "channelBoxFast"};
-        speed_button_->setIcon(icon(speed_icons[qBound(0, cb_setting("speed", 2).toInt(), 3)]));
-        hyperbolic_button_->setIcon(icon("channelBoxHyperbolic"));
-        const QSignalBlocker block(hyperbolic_button_);
-        hyperbolic_button_->setChecked(cb_setting("hyperbolic", false).toBool());
-    }
+    const bool is_main = is_main_channel_box(name_);
     QJsonObject cb = query("channelBox", name_).toObject();
+    const bool no_selection = cb.isEmpty();
+    options_ = cb.value("options").toObject();
+    // A box with no selection has a null snapshot, but its own settings still decide its buttons and what is saved.
+    if (no_selection) options_ = live_box_options(name_);
+    const int live_manipulators = no_selection ? options_.value("manipulators").toInt(2) : box_manipulators(name_);
+    const int own_speed = box_speed(name_);
+    const bool own_hyper = box_hyperbolic(name_);
+    bool sync_channel_space = is_main && last_manipulators_ != -1 && last_manipulators_ != live_manipulators;
+    last_manipulators_ = live_manipulators;
+    if (manip_button_) {
+        const int m = live_manipulators;
+        manip_button_->setIcon(icon(m == 0 ? "channelBoxNoManips" : m == 1 ? "channelBoxInvisibleManips" : "channelBoxManips"));
+        manip_button_->setProperty("manipulators", m);
+        static const char* speed_icons[] = {"channelBoxSlowest", "channelBoxSlow", "channelBoxMedium", "channelBoxFast"};
+        speed_button_->setIcon(icon(speed_icons[qBound(0, own_speed, 3)]));
+        speed_button_->setProperty("speed", own_speed);
+        speed_button_->setEnabled(m != 0);
+        hyperbolic_button_->setIcon(icon("channelBoxHyperbolic"));
+        hyperbolic_button_->setEnabled(m != 0);
+        const QSignalBlocker block(hyperbolic_button_);
+        hyperbolic_button_->setChecked(own_hyper);
+    }
     // A script's picks (channelBox -select) replace the ones made here.
     static quint64 seen_serial = 0;
-    if (cb.contains("picks")) {
+    if (is_main && cb.contains("picks")) {
         QJsonObject pk = cb["picks"].toObject();
         const quint64 serial = quint64(pk["serial"].toDouble());
         if (serial != seen_serial) {
             seen_serial = serial;
             g_channel_sel.clear();
             g_input_plugs.clear();
+            g_script_plugs.clear();
             for (const QJsonValue& a : pk["attrs"].toArray()) g_channel_sel << a.toString();
-            for (const QJsonValue& p : pk["plugs"].toArray()) g_input_plugs.insert(p.toString().section('.', -1), p.toString());
+            for (const QJsonValue& p : pk["plugs"].toArray()) {
+                const QString plug = p.toString();
+                g_input_plugs.insert(plug.section('.', -1), plug);
+                g_script_plugs.insert(plug.section('.', -1), plug);
+            }
+            sync_channel_space = true;
         }
     }
-    options_ = cb["options"].toObject();
+    if (is_main) cb_sync_saved(options_);
     g_cb_options = options_;
     struct Reset {
         ~Reset() { g_cb_options = QJsonObject(); }
     } reset;
+    // A script-created box keeps its rows to itself: main's pick lists and tool override stay main's.
+    struct KeepLists {
+        bool main;
+        QList<QLabel*> labels;
+        QList<QLineEdit*> fields;
+        ~KeepLists() {
+            if (!main) {
+                g_channel_labels = labels;
+                g_channel_fields = fields;
+            }
+        }
+    } keep_lists{is_main, g_channel_labels, g_channel_fields};
     g_channel_labels.clear();
     g_channel_fields.clear();
     int scroll = scroll_->verticalScrollBar()->value();
@@ -1185,9 +1479,18 @@ void ChannelBox::refresh() {
     auto* lay = new QVBoxLayout(body_);
     lay->setContentsMargins(4, 4, 4, 4);
     lay->setSpacing(1);
-    if (cb.isEmpty()) {
+    if (no_selection) {
         // Nothing selected: the reference's message, and the picked channels go too, as in the reference (#136).
-        if (!g_channel_sel.isEmpty()) clear_channel_selection();
+        if (is_main) {
+            if (!g_channel_sel.isEmpty()) {
+                clear_channel_selection();
+            } else {
+                g_input_plugs.clear();
+                g_script_plugs.clear();
+                sync_channel_picks(live_manipulators);
+                if (sync_channel_space) sync_channel_tool(live_manipulators);
+            }
+        }
         lay->addStretch(1);
         auto* msg = new QLabel("Select objects in the scene to view, edit and set keyframes on channels (attributes)", body_);
         msg->setObjectName("channelEmpty");
@@ -1201,8 +1504,8 @@ void ChannelBox::refresh() {
     const QJsonArray objects = cb["objects"].toArray();
     // Under INPUTS, the reference edits the same input channel on every selected object whose input at the same stack
     // index has the same node type and the same attribute. Build that list once for the lead's rows.
-    g_input_nodes.clear();
-    if (!objects.isEmpty()) {
+    if (is_main) g_input_nodes.clear();
+    if (is_main && !objects.isEmpty()) {
         const QJsonObject lead = objects.last().toObject();
         const QJsonArray lead_inputs = lead["inputs"].toArray();
         for (int i = 0; i < lead_inputs.size(); ++i) {
@@ -1298,6 +1601,13 @@ void ChannelBox::refresh() {
     lay->addStretch(1);
     scroll_->setWidget(body_);
     scroll_->verticalScrollBar()->setValue(scroll);
+    if (is_main) {
+        refresh_channel_side_plugs(cb);
+        // Picks and plugs follow the rebuilt rows safely every time; only script picks or a change of manipulators
+        // resync the temporary tool override, so activating a tool cancels it until a new pick.
+        sync_channel_picks(live_manipulators);
+        if (sync_channel_space) sync_channel_tool(live_manipulators);
+    }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

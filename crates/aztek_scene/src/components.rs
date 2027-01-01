@@ -98,6 +98,8 @@ pub struct ComponentState {
     /// Objects selected when the running top-level command began.
     selected_before: Vec<NodeId>,
     serial: u64,
+    /// Bumped only when the selection list changes (components, whole objects or mode), not on every redraw notification.
+    selection_serial: u64,
     picked_wedge: BTreeMap<NodeId, i32>,
     /// Selected objects that are in the selection list as whole objects in a component mode, beside the components,
     /// rather than hilited for component work: the reference's object picked while another is hilited. Each with
@@ -120,18 +122,23 @@ impl ComponentState {
             any |= s.remove(&id).is_some();
         }
         if any {
+            self.selection_serial += 1;
             self.notify();
         }
     }
 
     /// A new scene drops every component.
     pub(crate) fn cleared(&mut self) {
+        let had = !self.whole.is_empty() || self.sets.iter().any(|s| !s.is_empty());
         self.whole.clear();
         for s in &mut self.sets {
             s.clear();
         }
         for p in &mut self.picks {
             p.clear();
+        }
+        if had {
+            self.selection_serial += 1;
         }
         self.notify();
     }
@@ -173,7 +180,11 @@ fn snapshot_bytes(s: &Snapshot) -> usize {
 }
 
 fn restore(g: &mut Graph, s: &Snapshot) {
+    let changed = &g.components.sets != s;
     g.components.sets = s.clone();
+    if changed {
+        g.components.selection_serial += 1;
+    }
     g.components.notify();
 }
 
@@ -256,6 +267,7 @@ pub fn set_mode_exact(g: &mut Graph, m: ComponentMode) {
     if cleared {
         record_state(g, before, after);
     }
+    g.components.selection_serial += 1;
     g.components.notify();
 }
 
@@ -294,6 +306,7 @@ pub fn set_curve_kind(g: &mut Graph, k: CurveKind) {
     if cleared {
         record_state(g, before, after);
     }
+    g.components.selection_serial += 1;
     g.components.notify();
 }
 
@@ -332,6 +345,7 @@ pub fn set_surface_kind(g: &mut Graph, k: SurfaceKind) {
     if cleared {
         record_state(g, before, after);
     }
+    g.components.selection_serial += 1;
     g.components.notify();
 }
 
@@ -385,6 +399,13 @@ fn state_snapshot(g: &Graph) -> CurveKindState {
 
 fn restore_state(g: &mut Graph, state: &CurveKindState) {
     let c = &mut g.components;
+    let changed = c.mode != state.mode
+        || c.multi != state.multi
+        || c.uv_shell != state.uv_shell
+        || c.curve_kind != state.curve_kind
+        || c.surface_kind != state.surface_kind
+        || c.sets != state.sets
+        || c.whole != state.whole;
     c.mode = state.mode;
     c.multi = state.multi;
     c.uv_shell = state.uv_shell;
@@ -393,6 +414,9 @@ fn restore_state(g: &mut Graph, state: &CurveKindState) {
     c.sets = state.sets.clone();
     c.picks = state.picks.clone();
     c.whole = state.whole.clone();
+    if changed {
+        c.selection_serial += 1;
+    }
     c.notify();
 }
 
@@ -410,6 +434,7 @@ pub fn set_multi(g: &mut Graph) {
     g.components.multi = true;
     g.components.uv_shell = false;
     g.components.surface_kind = SurfaceKind::ControlVertex;
+    g.components.selection_serial += 1;
     g.components.notify();
 }
 
@@ -422,6 +447,7 @@ pub fn set_uv_shell(g: &mut Graph) {
     g.components.multi = false;
     g.components.uv_shell = true;
     g.components.surface_kind = SurfaceKind::ControlVertex;
+    g.components.selection_serial += 1;
     g.components.notify();
 }
 
@@ -499,6 +525,11 @@ pub fn selected(g: &Graph, node: NodeId, kind: ComponentMode) -> &[u32] {
 /// Changes whenever a component selection or the mode does, so drawings of it can be cached.
 pub fn serial(g: &Graph) -> u64 {
     g.components.serial
+}
+
+/// Changes only when the selection list changes, not on a mere redraw notification or a no-op selection call.
+pub fn selection_serial(g: &Graph) -> u64 {
+    g.components.selection_serial
 }
 
 fn sorted_unique(mut v: Ids) -> Ids {
@@ -597,6 +628,7 @@ pub fn select(g: &mut Graph, node: NodeId, kind: ComponentMode, ids: &[u32], op:
             st.picks[k].push((node, id));
         }
     }
+    let changed = st.sets[k] != before[k];
     if st.picks[k].len() > 4096 {
         let o = ordered(g, kind);
         if g.components.picks[k].len() > 4 * o.len() {
@@ -604,12 +636,16 @@ pub fn select(g: &mut Graph, node: NodeId, kind: ComponentMode, ids: &[u32], op:
         }
     }
     record(g, before);
+    if changed {
+        g.components.selection_serial += 1;
+    }
     g.components.notify();
 }
 
 pub fn clear(g: &mut Graph) {
     let before = snapshot(g);
     let st = &mut g.components;
+    let had = st.sets.iter().any(|s| !s.is_empty());
     for s in &mut st.sets {
         s.clear();
     }
@@ -617,6 +653,9 @@ pub fn clear(g: &mut Graph) {
         p.clear();
     }
     record(g, before);
+    if had {
+        g.components.selection_serial += 1;
+    }
     g.components.notify();
 }
 
@@ -624,11 +663,15 @@ pub fn clear(g: &mut Graph) {
 pub fn set_all_kinds(g: &mut Graph, sets: [BTreeMap<NodeId, Ids>; KINDS]) {
     let before = snapshot(g);
     let st = &mut g.components;
+    let changed = st.sets != sets;
     st.sets = sets;
     for p in &mut st.picks {
         p.clear();
     }
     record(g, before);
+    if changed {
+        g.components.selection_serial += 1;
+    }
     g.components.notify();
 }
 
@@ -636,6 +679,7 @@ pub fn set_all_kinds(g: &mut Graph, sets: [BTreeMap<NodeId, Ids>; KINDS]) {
 pub fn set_all(g: &mut Graph, points: BTreeMap<NodeId, Ids>, edges: BTreeMap<NodeId, Ids>, faces: BTreeMap<NodeId, Ids>) {
     let before = snapshot(g);
     let st = &mut g.components;
+    let changed = st.sets[0] != points || st.sets[1] != edges || st.sets[2] != faces;
     st.sets[0] = points;
     st.sets[1] = edges;
     st.sets[2] = faces;
@@ -643,6 +687,9 @@ pub fn set_all(g: &mut Graph, points: BTreeMap<NodeId, Ids>, edges: BTreeMap<Nod
         p.clear();
     }
     record(g, before);
+    if changed {
+        g.components.selection_serial += 1;
+    }
     g.components.notify();
 }
 
@@ -903,6 +950,7 @@ pub fn is_whole(g: &Graph, id: NodeId) -> bool {
 pub fn set_whole(g: &mut Graph, ids: Vec<(NodeId, bool)>) {
     if g.components.whole != ids {
         g.components.whole = ids;
+        g.components.selection_serial += 1;
         g.components.notify();
     }
 }

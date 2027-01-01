@@ -291,6 +291,41 @@ if(AZTEK_TEST_COLOR_PICKER)
   set_tests_properties(color_picker PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endif()
 
+# The Channel Box slide test drives the real host library, so it is an opt-in test for a built tree.
+option(AZTEK_TEST_CHANNEL_SLIDE "Build the Channel Box slide test" OFF)
+if(AZTEK_TEST_CHANNEL_SLIDE)
+  enable_testing()
+  add_executable(channel_slide_test app/tests/channel_slide.cpp app/src/viewport.cpp)
+  add_dependencies(channel_slide_test aztek_host_build)
+  target_include_directories(channel_slide_test PRIVATE app/src)
+  target_compile_options(channel_slide_test PRIVATE $<TARGET_PROPERTY:aztek,COMPILE_OPTIONS>)
+  target_compile_definitions(channel_slide_test PRIVATE $<TARGET_PROPERTY:aztek,COMPILE_DEFINITIONS>)
+  target_link_libraries(channel_slide_test PRIVATE Qt6::Widgets ${AZTEK_HOST_LIB})
+  if(AZTEK_PYTHON)
+    target_link_libraries(channel_slide_test PRIVATE Python3::Python)
+  endif()
+  if(WIN32)
+    target_link_libraries(channel_slide_test PRIVATE ws2_32 userenv bcrypt ntdll advapi32 user32 kernel32 ole32 oleaut32 shell32
+                          synchronization dbghelp psapi pdh powrprof iphlpapi netapi32 secur32 crypt32 ncrypt wbemuuid propsys uuid
+                          winmm gdi32 comdlg32 version runtimeobject)
+  elseif(APPLE)
+    target_link_libraries(channel_slide_test PRIVATE "-framework Foundation" "-framework CoreFoundation" "-framework AppKit"
+                          "-framework QuartzCore" "-framework Metal" "-framework CoreGraphics" "-framework IOKit"
+                          "-framework Security" "-framework SystemConfiguration" objc iconv dl pthread m)
+  else()
+    target_link_libraries(channel_slide_test PRIVATE dl pthread m)
+  endif()
+  if(MSVC)
+    target_compile_options(channel_slide_test PRIVATE /Gy /Gw)
+    target_link_options(channel_slide_test PRIVATE /OPT:REF /OPT:ICF)
+  elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    target_compile_options(channel_slide_test PRIVATE -ffunction-sections -fdata-sections)
+    target_link_options(channel_slide_test PRIVATE "LINKER:--gc-sections")
+  endif()
+  add_test(NAME channel_slide COMMAND channel_slide_test)
+  set_tests_properties(channel_slide PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endif()
+
 # Install: the binary, and on Linux its desktop entry and icon (cmake --install build --prefix ~/.local).
 install(TARGETS aztek RUNTIME DESTINATION bin BUNDLE DESTINATION .)
 if(NOT APPLE)

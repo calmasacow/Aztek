@@ -2488,6 +2488,7 @@ void MainWindow::set_tool(QString tool) {
         else v->unsetCursor();
     }
     query("uiToolChanged", tool);
+    if (!selected_channels().isEmpty()) clear_channel_selection();
     if (tool_settings_) tool_settings_->set_tool(tool);
     mtk_follow_tool(tool);
     // The tool brings the node's numbers with it; any other puts them away.
