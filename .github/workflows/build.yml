@@ -530,7 +530,7 @@ jobs:
           if-no-files-found: error
 
   arch:
-    needs: [gate, kit, app, linux, appimage-arm64]
+    needs: [gate, kit, app, build-jobs, linux, appimage-arm64]
     if: always() && needs.gate.outputs.go == 'true' && needs.kit.result == 'success' && needs.app.result == 'success' && (github.event_name != 'workflow_dispatch' || inputs.release_run_id == '')
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
@@ -963,7 +963,7 @@ jobs:
   # platforms or none. Daily builds keep their packages as artifacts. A manual run may name an earlier successful daily
   # run (release_run_id) to publish its artifacts without rebuilding.
   release:
-    needs: [gate, kit, app, linux, ubuntu-2604, rocky, verify-rpm, verify-deb, verify-appimage, appimage-arm64, verify-appimage-arm64, arch, windows, macos]
+    needs: [gate, kit, app, build-jobs, linux, ubuntu-2604, rocky, verify-rpm, verify-deb, verify-appimage, appimage-arm64, verify-appimage-arm64, arch, windows, macos]
     if: >-
       always() && needs.gate.result == 'success' && needs.gate.outputs.go == 'true'
       && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
