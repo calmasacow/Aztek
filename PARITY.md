@@ -1494,12 +1494,32 @@ others (docs/issues/126-screenshot-delay.png).
 
 ### Renderer menu: Default and Legacy (23/11/2026)
 
-The Renderer menu's Realtime is now Default and is what every view starts in; Viewport 2.0 is now Legacy. A device
-that can't draw Default falls back to Legacy with a warning, as before. `AZTEK_VIEW_RENDERER=legacy` starts test
-builds in Legacy.
+The Renderer menu's Realtime is now Default; Viewport 2.0 is now Legacy. A device that can't draw Default falls back to
+Legacy with a warning, as before. Views started in Default until 31/12/2026, and start in Legacy since;
+`AZTEK_VIEW_RENDERER=default` starts test builds in Default.
 
 On 24/11/2026 (#285), Bounce Light keeps the brightness of emissive surfaces above display white when sampling
 the visible scene. Brighter emitters can light nearby surfaces more strongly. The effect uses screen-space samples.
+
+### Show > Selection Highlighting (31/12/2026)
+
+The last item of a view's Show menu, `modelEditor -selectionHiliteDisplay`. Off, it now also covers joints, curves, NURBS
+surfaces, lights and the like, which kept their selection colour before.
+
+### Harold in the viewport (31/12/2026)
+
+The Renderer menu has Harold (Viewport) beside Default and Legacy: he renders the view as it is worked in, under its wireframes,
+manipulators and grid, one view at a time as in the reference; an option hides the grid and gizmos.
+What is selected shows by its outline there, and by its wireframe in Default and Legacy. Render Region drags the part he renders, Default drawing
+the rest, and Test Resolution renders fewer pixels. The picture refines bucket by bucket as in the Render View, and
+moving the view renders again without translating the scene. He waits while a Render View render already under way ends;
+a new one is refused while he has a view, which says so in red at its top. Default Light in the menu turns the default
+lighting off. The icon bar has
+Render Region, play, pause and stop, and a Harold button with the view's own options over the render settings: subdivision,
+displacement, camera samples, bucket size, resolution, region and a tick for each imager. Not yet: AOVs, Isolate Select,
+debug shading, and the reference's viewport render command and `modelEditor` override flags (docs/HAROLD.md).
+
+Fixed with it: closing a view destroyed a texture layout that all the views share, which could crash as the last closed.
 
 ### Mesh history in scene files (23/11/2026, #209)
 
@@ -8266,3 +8286,13 @@ them in physical units by default: the two match only with `physicalLights` off.
 Checked by `crates/aztek_scene/tests/light_parity.rs` (the viewport's formula against the renderer for each shape, with
 `aiNormalize` and `aiDecayType` on and off), `crates/aztek_scene/tests/harold.rs` (the mesh's material, a flat mesh
 light against the same area light, and mesh lights in mirrors and rough metal) and `crates/aztek_host/tests/lights_mel.rs` (what the shaders are given).
+
+## Lens effects wait for a whole pass (31/12/2026)
+
+An `aiImagerLensEffects` ran on every bucket of a render in progress, so a stray bright pixel flashed as a large glow. It
+now runs when a pass is over, in the Render View and in a viewport Harold renders: the first pass shows without it, and the
+picture is then renewed once a pass, from the image kept as the pass ended, whatever the next has added since. The glow's wide blurs kept a running sum along each line, which held the rounding of
+a very bright pixel to the end of the line and drew stripes; they take nothing off their sums now.
+In an atmosphere, a ray that leaves the scene now and then made such a pixel, billions of times too bright: the weight of a
+point of the fog came from a tangent past the right angle. It comes from where the point is now.
+Checked by `imager.rs`'s and `fog.rs`'s own tests and `lens_effects_wait_for_a_whole_pass` and `a_late_look_at_a_pass_shows_that_pass` in `crates/aztek_scene/tests/harold.rs`.

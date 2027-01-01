@@ -59,7 +59,7 @@ pub enum ImagedAt {
     Coarse(u64),
     /// Later, at this count of its image.
     Image(u64),
-    /// Later, at this pass: a denoiser is too slow to run for every bucket.
+    /// Later, at this pass: some imagers run on whole passes only (`Imager::whole_passes`).
     Pass(u32),
     Done,
 }
@@ -107,6 +107,8 @@ pub struct State {
     pub moved_cameras: Arc<std::sync::Mutex<std::collections::HashSet<crate::plug::NodeId>>>,
     /// The camera shape the render looks through.
     pub camera: Option<crate::plug::NodeId>,
+    /// The render's scene is lit by the default lights, which follow that camera.
+    pub camera_lights: bool,
     pub listener: Option<i32>,
     /// Counts imager chains run without a restart, so the render view knows to fetch the image again.
     pub imager_generation: u64,
@@ -144,9 +146,39 @@ fn only_a_camera(g: &crate::graph::Graph, id: crate::plug::NodeId) -> bool {
     cameras && !g.drives_outside(&all)
 }
 
-/// Sorts changes into those to cameras, those to imagers (an imager node, or the options' imagers list), those to the view
-/// transform and the others.
-/// Selection changes count as none.
+/// What a change to the graph is to a render.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Heard {
+    /// None: a selection.
+    Nothing,
+    /// The view transform: how the picture is shown.
+    Shown,
+    /// An imager node, or the options' list of them.
+    Imager,
+    /// A camera, or a transform that holds only cameras.
+    Camera,
+    Other,
+}
+
+pub(super) fn heard(g: &crate::graph::Graph, change: crate::graph::Change, id: crate::plug::NodeId) -> Heard {
+    if matches!(change, crate::graph::Change::Selection) {
+        return Heard::Nothing;
+    }
+    let Some(n) = g.node(id) else { return Heard::Other };
+    if crate::color_mgt::only_shown(g, n, change) {
+        return Heard::Shown;
+    }
+    let slot = n.name() == settings::OPTIONS && g.changed_plug().is_some_and(|p| n.ty().attr_index("imagers") == Some(p.attr as usize));
+    if n.ty().name.starts_with("aiImager") || slot {
+        Heard::Imager
+    } else if matches!(change, crate::graph::Change::Value) && only_a_camera(g, id) {
+        Heard::Camera
+    } else {
+        Heard::Other
+    }
+}
+
+/// Sorts changes into those to cameras, those to imagers, those to the view transform and the others.
 fn listen_for_other_changes(s: &mut Session) {
     if s.extras.harold.listener.is_some() {
         return;
@@ -156,27 +188,14 @@ fn listen_for_other_changes(s: &mut Session) {
     let imagers = s.extras.harold.imager_change.clone();
     let cameras = s.extras.harold.moved_cameras.clone();
     let id = s.graph.add_listener(
-        Arc::new(move |g: &crate::graph::Graph, change: crate::graph::Change, id: crate::plug::NodeId| {
-            if matches!(change, crate::graph::Change::Selection) {
-                return;
-            }
-            let Some(n) = g.node(id) else {
-                flag.store(true, std::sync::atomic::Ordering::Relaxed);
-                return;
-            };
-            if crate::color_mgt::only_shown(g, n, change) {
-                view.store(true, std::sync::atomic::Ordering::Relaxed);
-                return;
-            }
-            let imager = n.ty().name.starts_with("aiImager");
-            let slot = n.name() == settings::OPTIONS && g.changed_plug().is_some_and(|p| n.ty().attr_index("imagers") == Some(p.attr as usize));
-            if imager || slot {
-                imagers.store(true, std::sync::atomic::Ordering::Relaxed);
-            } else if matches!(change, crate::graph::Change::Value) && only_a_camera(g, id) {
+        Arc::new(move |g: &crate::graph::Graph, change: crate::graph::Change, id: crate::plug::NodeId| match heard(g, change, id) {
+            Heard::Nothing => {}
+            Heard::Shown => view.store(true, std::sync::atomic::Ordering::Relaxed),
+            Heard::Imager => imagers.store(true, std::sync::atomic::Ordering::Relaxed),
+            Heard::Camera => {
                 cameras.lock().unwrap().insert(id);
-            } else {
-                flag.store(true, std::sync::atomic::Ordering::Relaxed);
             }
+            Heard::Other => flag.store(true, std::sync::atomic::Ordering::Relaxed),
         }),
         true,
     );
@@ -238,6 +257,7 @@ pub fn start(s: &mut Session, req: Request, interactive: bool) -> Result<(), Str
     st.imager_change.store(false, std::sync::atomic::Ordering::Relaxed);
     st.moved_cameras.lock().unwrap().clear();
     st.camera = camera;
+    st.camera_lights = st.translator.camera_lights;
     Ok(())
 }
 
@@ -305,9 +325,15 @@ pub fn tick(s: &mut Session) -> bool {
     if now == s.extras.harold.made_from {
         return false;
     }
-    if now.1 == s.extras.harold.made_from.1 && (only_other_cameras_moved(s) || regrade(s)) {
-        s.extras.harold.made_from = now;
-        return false;
+    if now.1 == s.extras.harold.made_from.1 {
+        let moved = cameras_moved(s);
+        if moved == Moved::Rendered && s.extras.harold.ipr && look_again(s) {
+            return true;
+        }
+        if moved == Moved::Others || regrade(s) {
+            s.extras.harold.made_from = now;
+            return false;
+        }
     }
     if !s.extras.harold.ipr {
         return false;
@@ -321,16 +347,56 @@ pub fn tick(s: &mut Session) -> bool {
     true
 }
 
-/// Whether all that changed since the render started is cameras it doesn't look through. A move of the rendered camera or
-/// of what holds it, or another camera becoming the one to render through, counts with the other changes.
-fn only_other_cameras_moved(s: &mut Session) -> bool {
+/// What a change since the render started comes to, as far as cameras go.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Moved {
+    /// Only cameras it doesn't look through.
+    Others,
+    /// Only cameras, the one it looks through among them.
+    Rendered,
+    /// Something else as well, or another camera is the one to render through.
+    More,
+}
+
+/// Starts the render again through its camera as it is now, with the scene it has: only cameras changed. False, with the
+/// render ended, when the scene can't be had and has to be translated.
+fn look_again(s: &mut Session) -> bool {
+    use std::sync::atomic::Ordering;
+    let t = std::time::Instant::now();
+    let Some(camera) = s.extras.harold.camera else { return false };
+    s.graph.evaluate();
+    let lens = super::camera_at(&mut s.graph, camera);
+    let made_from = (s.graph.scene_version(), time_key(s));
+    let st = &mut s.extras.harold;
+    let Some(mut scene) = st.job.take().and_then(super::take_scene) else { return false };
+    super::look_through(&mut scene, lens, st.camera_lights);
+    // Imagers edited since it was translated ran on its film alone: they are the scene's from here.
+    if let Some(now) = st.live_imagers.take() {
+        scene.options.imagers = now;
+    }
+    let threads = scene.options.threads;
+    *st.imaged.lock().unwrap() = None;
+    st.stopped = false;
+    st.job = Some(Render::start(Arc::new(scene), JobOptions { preview: true, threads }));
+    st.made_from = made_from;
+    st.translate_seconds = t.elapsed().as_secs_f64();
+    for flag in [&*st.other_change, &*st.view_change, &*st.imager_change, &st.shown] {
+        flag.store(false, Ordering::Relaxed);
+    }
+    true
+}
+
+/// Which cameras moved since the render started, and whether anything else changed. A move of the rendered camera or of
+/// what holds it, or another camera becoming the one to render through, counts with the other changes from then on.
+fn cameras_moved(s: &mut Session) -> Moved {
     use std::sync::atomic::Ordering;
     let st = &s.extras.harold;
     let g = &s.graph;
     let moved = std::mem::take(&mut *st.moved_cameras.lock().unwrap());
     if moved.is_empty() || st.job.is_none() {
-        return false;
+        return Moved::More;
     }
+    let alone = !st.other_change.load(Ordering::Relaxed) && !st.imager_change.load(Ordering::Relaxed);
     let camera = super::find_camera(g, st.request.camera.as_deref());
     let mut at = camera.unwrap_or(crate::plug::NO_NODE);
     let mut seen = camera.is_none() || st.camera != camera;
@@ -340,13 +406,14 @@ fn only_other_cameras_moved(s: &mut Session) -> bool {
     }
     if seen {
         st.other_change.store(true, Ordering::Relaxed);
+        return if alone && camera.is_some() && st.camera == camera { Moved::Rendered } else { Moved::More };
     }
-    let only = !st.other_change.load(Ordering::Relaxed) && !st.imager_change.load(Ordering::Relaxed);
-    if only {
-        // The view transform may have changed with them: how the picture is shown, with nothing to run.
-        st.view_change.store(false, Ordering::Relaxed);
+    if !alone {
+        return Moved::More;
     }
-    only
+    // The view transform may have changed with them: how the picture is shown, with nothing to run.
+    st.view_change.store(false, Ordering::Relaxed);
+    Moved::Others
 }
 
 /// When only imagers changed since the render started, and the film has every AOV they need: the new chain is run on
@@ -410,6 +477,16 @@ pub fn status(s: &Session) -> Value {
     })
 }
 
+/// The beauty of a finished pass through the imagers, a denoiser's guides from the same pass.
+fn pass_beauty(job: &Render, pass: &aztek_render::render::FinishedPass, imagers: &[aztek_render::imager::Imager]) -> Option<(u32, u32, Vec<Vec4>)> {
+    let (w, h, mut px) = job.pass_image(pass, "RGBA")?;
+    let denoises = imagers.iter().any(|i| matches!(i.kind, aztek_render::imager::Kind::Denoise(_)));
+    let guide = |name: &str| if denoises { job.pass_image(pass, name).map(|x| x.2) } else { None };
+    let (albedo, normal) = (guide("albedo"), guide("N"));
+    aztek_render::imager::apply(imagers, w, h, &mut px, albedo.as_deref(), normal.as_deref());
+    Some((w, h, px))
+}
+
 /// The current image of an AOV, or of a snapshot by index.
 pub fn image(s: &Session, aov: &str, snapshot: Option<usize>) -> Option<(u32, u32, Vec<Vec4>)> {
     let st = &s.extras.harold;
@@ -437,14 +514,16 @@ pub fn image(s: &Session, aov: &str, snapshot: Option<usize>) -> Option<(u32, u3
     }
     let imagers = st.imagers().unwrap_or(&job.scene().options.imagers);
     if (aov == "RGBA" || aov == "beauty") && !imagers.is_empty() {
-        let is_denoiser = |i: &aztek_render::imager::Imager| matches!(i.kind, aztek_render::imager::Kind::Denoise(_));
+        let whole = aztek_render::imager::Imager::whole_passes;
+        // The pass and its pixels together: the film has buckets of the next one by now.
+        let finished = job.finished_pass().filter(|_| !coarse && imagers.iter().any(whole));
         // A finished render is imaged once; one in progress again when there is more of it.
         let key = if coarse {
             ImagedAt::Coarse(status.image)
         } else if status.done {
             ImagedAt::Done
-        } else if imagers.iter().any(is_denoiser) {
-            ImagedAt::Pass(status.pass)
+        } else if let Some(p) = &finished {
+            ImagedAt::Pass(p.pass)
         } else {
             ImagedAt::Image(status.image)
         };
@@ -455,16 +534,17 @@ pub fn image(s: &Session, aov: &str, snapshot: Option<usize>) -> Option<(u32, u3
                 return Some((o.width, o.height, px.clone()));
             }
         }
-        // The imagers grade the preview and the first buckets too, so the colours hold when the first pass is over.
-        let (w, h, mut px) = job.image("RGBA")?;
-        if coarse {
-            let quick: Vec<_> = imagers.iter().filter(|i| !is_denoiser(i)).cloned().collect();
-            aztek_render::imager::apply(&quick, w, h, &mut px, None, None);
-        } else {
-            let guide = |name: &str| job.image(name).map(|x| x.2);
-            let (albedo, normal) = if imagers.iter().any(is_denoiser) { (guide("albedo"), guide("N")) } else { (None, None) };
-            aztek_render::imager::apply(imagers, w, h, &mut px, albedo.as_deref(), normal.as_deref());
-        }
+        let (w, h, px) = match &finished {
+            Some(p) => pass_beauty(job, p, imagers)?,
+            None => {
+                // Those that grade each pixel by itself run on the preview and the first buckets too, so the colours hold
+                // when the first pass is over.
+                let (w, h, mut px) = job.image("RGBA")?;
+                let quick: Vec<_> = imagers.iter().filter(|i| !whole(i)).cloned().collect();
+                aztek_render::imager::apply(&quick, w, h, &mut px, None, None);
+                (w, h, px)
+            }
+        };
         *cache = Some((key, px.clone()));
         return Some((w, h, px));
     }
@@ -520,7 +600,18 @@ pub fn write_current(s: &mut Session, path: &str) -> Result<Vec<String>, String>
     if let Some(live) = &st.live_imagers {
         options.imagers = live.clone();
     }
-    let extra = written_extra(&film, &options);
+    let mut beauty = None;
+    if options.imagers.iter().any(|i| i.whole_passes()) {
+        match job.finished_pass() {
+            Some(p) => {
+                beauty = pass_beauty(job, &p, &options.imagers).map(|x| x.2);
+                options.imagers.clear();
+            }
+            None => options.imagers.retain(|i| !i.whole_passes()),
+        }
+    }
+    let mut extra = written_extra(&film, &options);
+    extra.extend(beauty.map(|px| ("RGBA".to_string(), px)));
     aztek_render::output::write_film(&without_imager_aovs(film, &options), p, fmt, false, &extra)
 }
 
@@ -650,11 +741,7 @@ fn request_from(a: &Args) -> Request {
         width: num("width"),
         height: num("height"),
         region,
-        interactive: false,
-        aovs: Vec::new(),
-        uv_sets: HashMap::new(),
-        uv_pairs: HashMap::new(),
-        uv_links: HashMap::new(),
+        ..Default::default()
     }
 }
 

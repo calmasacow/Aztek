@@ -26,7 +26,7 @@ impl FilmFit {
     }
 }
 
-#[derive(serde::Serialize, serde::Deserialize, Clone, Debug)]
+#[derive(serde::Serialize, serde::Deserialize, Clone, Debug, PartialEq)]
 pub struct Camera {
     pub name: String,
     /// Camera to world, per motion key. The camera looks down its -z.

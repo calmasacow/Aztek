@@ -299,6 +299,7 @@ void ViewportWidget::ensure() {
     if (id_) {
         for (auto it = pending_.begin(); it != pending_.end(); ++it) aztek_view_set(id_, it.key().section(':', 0, 0).toUtf8().constData(), it.value().toUtf8().constData());
         pending_.clear();
+        watch_harold();
         update();
     }
 }
@@ -539,7 +540,48 @@ void ViewportWidget::set(const QString& key, const QString& json) {
         return;
     }
     aztek_view_set(id_, key.toUtf8().constData(), json.toUtf8().constData());
+    if (key == "renderer") watch_harold();
     update();
+}
+
+void ViewportWidget::show_notice(const QString& text) {
+    set("notice", QString::fromUtf8(QJsonDocument(QJsonArray{text}).toJson(QJsonDocument::Compact)).mid(1).chopped(1));
+    if (!notice_timer_) {
+        notice_timer_ = new QTimer(this);
+        notice_timer_->setSingleShot(true);
+        connect(notice_timer_, &QTimer::timeout, this, [this] { set("notice", "\"\""); });
+    }
+    notice_timer_->start(6000);
+}
+
+bool viewport_render_blocks() {
+    ViewportWidget* rendering = nullptr;
+    for (ViewportWidget* v : all_views())
+        if (v->id() && aztek_view_harold(v->id()) >= 0) rendering = v;
+    if (!rendering) return false;
+    const QString text = "Viewport render needs to be stopped before rendering in RenderView";
+    log("// Error: " + text + " //", 2);
+    // Said in the view he renders, or in those there are to see when that one is hidden.
+    for (ViewportWidget* v : all_views())
+        if (v->id() && v->isVisible() && (v == rendering || !rendering->isVisible())) v->show_notice(text);
+    return true;
+}
+
+void ViewportWidget::watch_harold() {
+    if (!id_ || aztek_view_harold(id_) < 0) return;
+    if (!harold_timer_) {
+        harold_timer_ = new QTimer(this);
+        harold_timer_->setInterval(33);
+        connect(harold_timer_, &QTimer::timeout, this, [this] {
+            // A dialog's event loop on top of a suspended command: nothing is asked of the core until it returns.
+            if (aztek_ui_in_hook()) return;
+            const int more = id_ ? aztek_view_harold(id_) : -1;
+            // Another renderer draws it now, chosen here or because another view took Harold: once more, without him.
+            if (more < 0) harold_timer_->stop();
+            if (more != 0 && isVisible()) update();
+        });
+    }
+    harold_timer_->start();
 }
 
 QString ViewportWidget::get(const QString& key) const {

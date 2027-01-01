@@ -373,11 +373,24 @@ impl MeshData {
     }
 
     pub fn build(&mut self) {
+        self.build_from(None);
+    }
+
+    /// `build`, with the hierarchy of a mesh of the same triangles refit to the points in place of a new one.
+    pub fn build_from(&mut self, old: Option<&Bvh>) {
         let n = self.prim_count();
         if self.tri_shader.len() != n {
             self.tri_shader.resize(n, 0);
         }
-        self.bvh = if self.curves.is_some() { Bvh::build_curve(&self.tri_bounds()) } else { Bvh::build(&self.tri_bounds()) };
+        self.bvh = match old {
+            Some(o) => {
+                let mut b = o.clone();
+                b.refit(&self.tri_bounds());
+                b
+            }
+            None if self.curves.is_some() => Bvh::build_curve(&self.tri_bounds()),
+            None => Bvh::build(&self.tri_bounds()),
+        };
         self.tri_soa = if self.curves.is_none() && self.keys.len() == 1 { TriSoa::build(&self.keys[0], &self.tris, &self.bvh.order) } else { TriSoa::default() };
         self.tangents = self.vertex_tangents(&self.uvs);
         self.source_tangents = if self.source_uvs.is_empty() { Vec::new() } else { self.vertex_tangents(&self.source_uvs) };

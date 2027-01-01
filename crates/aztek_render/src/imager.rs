@@ -161,7 +161,7 @@ impl LensEffects {
                 .par_iter()
                 .map(|p| {
                     let c = p.truncate();
-                    if c.dot(LUMA) > self.threshold { c } else { Vec3::ZERO }
+                    if c.is_finite() && c.dot(LUMA) > self.threshold { c } else { Vec3::ZERO }
                 })
                 .collect();
             if bright.iter().any(|c| *c != Vec3::ZERO) {
@@ -256,11 +256,13 @@ fn box_radii(sigma: f32) -> [usize; 3] {
     out
 }
 
-/// Each row through the taps `k` (centred), a box of equal taps by a running sum.
+/// Each row through the taps `k` (centred). A box of equal taps adds two sums already made, one from the box's start to
+/// the end of a block as long as the box and one on from there. Nothing is ever taken off a sum: a running one keeps the
+/// rounding of a very bright pixel for the rest of its line.
 fn along_rows(src: &[Vec3], dst: &mut [Vec3], w: usize, k: &[f32], edge: bool) {
     let r = (k.len() / 2) as isize;
     let boxed = k.len() > 1 && k.iter().all(|x| *x == k[0]);
-    dst.par_chunks_mut(w).zip(src.par_chunks(w)).for_each(|(out, row)| {
+    dst.par_chunks_mut(w).zip(src.par_chunks(w)).for_each_init(|| (Vec::new(), Vec::new()), |(ahead, behind), (out, row)| {
         let at = |i: isize| -> Vec3 {
             if i >= 0 && (i as usize) < w {
                 row[i as usize]
@@ -271,10 +273,26 @@ fn along_rows(src: &[Vec3], dst: &mut [Vec3], w: usize, k: &[f32], edge: bool) {
             }
         };
         if boxed {
-            let mut acc: Vec3 = (-r..=r).map(at).sum();
-            for x in 0..w as isize {
-                out[x as usize] = acc * k[0];
-                acc += at(x + r + 1) - at(x - r);
+            let n = k.len();
+            // The line with what the boxes see past its ends, summed on from each block's start and back from its end.
+            ahead.clear();
+            ahead.extend((-r..w as isize + r).map(at));
+            behind.clone_from(ahead);
+            for i in 1..ahead.len() {
+                if i % n != 0 {
+                    let before: Vec3 = ahead[i - 1];
+                    ahead[i] += before;
+                }
+            }
+            for i in (0..behind.len() - 1).rev() {
+                if (i + 1) % n != 0 {
+                    let after: Vec3 = behind[i + 1];
+                    behind[i] += after;
+                }
+            }
+            for (x, o) in out.iter_mut().enumerate() {
+                let sum = if x % n == 0 { ahead[x + n - 1] } else { behind[x] + ahead[x + n - 1] };
+                *o = sum * k[0];
             }
         } else {
             for x in 0..w as isize {
@@ -307,6 +325,14 @@ pub enum Kind {
 pub struct Imager {
     pub name: String,
     pub kind: Kind,
+}
+
+impl Imager {
+    /// Whether it takes its pixels from those around them, so that it runs on whole passes and not on the preview and the
+    /// buckets of the first: a stray bright pixel or the edge of a bucket would show far from where it is.
+    pub fn whole_passes(&self) -> bool {
+        matches!(self.kind, Kind::LensEffects(_) | Kind::Denoise(_))
+    }
 }
 
 /// The AOVs the imagers need beside the beauty.
@@ -372,6 +398,38 @@ mod tests {
 
     fn flat(w: u32, h: u32, c: Vec3) -> Vec<Vec4> {
         vec![c.extend(1.0); (w * h) as usize]
+    }
+
+    #[test]
+    fn a_very_bright_pixel_leaves_nothing_past_its_glow() {
+        let (w, h) = (640usize, 480usize);
+        let le = LensEffects { threshold: 1.0, radius: 6, strength: 0.35, ..Default::default() };
+        let mut px = vec![Vec4::new(0.2, 0.2, 0.2, 1.0); w * h];
+        px[100 * w + 300] = Vec4::new(3e9, 1e9, 2e9, 1.0);
+        px[5] = Vec4::new(f32::INFINITY, f32::NAN, 1.0, 1.0);
+        le.apply(w as u32, h as u32, &mut px);
+        assert!(px[100 * w + 320].x > 1.0, "it glows");
+        // The widest level reaches some 160 pixels: beyond it, below, above and beside, the image is as it was.
+        for (x, y) in (0..w).map(|x| (x, 479)).chain((0..w).map(|x| (x, 300))).chain((0..h).map(|y| (620, y))).chain((0..h).map(|y| (20, y))) {
+            assert_eq!(px[y * w + x], Vec4::new(0.2, 0.2, 0.2, 1.0), "at {x}, {y}");
+        }
+    }
+
+    #[test]
+    fn a_box_sums_what_it_covers() {
+        let row: Vec<Vec3> = (0..23).map(|i| Vec3::splat((i * i % 7) as f32)).collect();
+        for n in [3usize, 9, 41] {
+            for edge in [true, false] {
+                let mut out = vec![Vec3::ZERO; row.len()];
+                along_rows(&row, &mut out, row.len(), &vec![1.0 / n as f32; n], edge);
+                for x in 0..row.len() as i32 {
+                    let r = n as i32 / 2;
+                    let at = |i: i32| if (0..row.len() as i32).contains(&i) || edge { row[i.clamp(0, row.len() as i32 - 1) as usize].x } else { 0.0 };
+                    let want = (x - r..=x + r).map(at).sum::<f32>() / n as f32;
+                    assert!((out[x as usize].x - want).abs() < 1e-4, "{n} {edge} {x}: {} {want}", out[x as usize].x);
+                }
+            }
+        }
     }
 
     #[test]

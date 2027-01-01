@@ -333,13 +333,8 @@ pub fn members(g: &Graph, set: NodeId) -> Vec<Member> {
 
 /// Distinct nodes the set touches: object members and the meshes its components belong to.
 pub fn nodes_of(g: &Graph, set: NodeId) -> Vec<NodeId> {
-    let mut out = Vec::new();
-    for m in resolve(g, set) {
-        if !out.contains(&m.node) {
-            out.push(m.node);
-        }
-    }
-    out
+    let mut seen = std::collections::HashSet::new();
+    resolve(g, set).into_iter().map(|m| m.node).filter(|&n| seen.insert(n)).collect()
 }
 
 /// Sets that have the node as a member, whole or by its components.

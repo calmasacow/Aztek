@@ -37,15 +37,27 @@ pub struct Status {
     pub warnings: Vec<String>,
 }
 
+/// A pass that is over, as it was before the next began: the film goes on changing under whoever reads it.
+pub struct FinishedPass {
+    /// How many passes were over.
+    pub pass: u32,
+    /// The beauty and a denoiser's guides, those the film has. None for the last pass: the film stays as it is.
+    layers: Option<Vec<(&'static str, Vec<Vec4>)>>,
+}
+
 struct Shared {
     constants: Vec<Option<Box<crate::shade::Constant>>>,
     scene: Arc<Scene>,
     film: Mutex<Film>,
     /// The coarse image shown under the buckets of the first full pass: beauty only.
     preview: Mutex<Option<Arc<Vec<Vec4>>>>,
+    finished: Mutex<Option<Arc<FinishedPass>>>,
     /// `Status::image`.
     image: AtomicU64,
     cancel: AtomicBool,
+    paused: AtomicBool,
+    /// When the pause under way began, and how long the ones before it took: no part of the render's time.
+    pauses: Mutex<(Option<Instant>, Duration)>,
     rays: AtomicU64,
     samples: AtomicU64,
     status: Mutex<Status>,
@@ -169,8 +181,18 @@ fn adaptive_done(film: &mut Film, threshold: f32, err: &mut Vec<f32>, horiz: &mu
 }
 
 impl Shared {
+    /// Whether to stop. A paused render waits here, between two samples, until it goes on or is cancelled.
     fn cancelled(&self) -> bool {
+        while self.paused.load(Ordering::Relaxed) && !self.cancel.load(Ordering::Relaxed) {
+            std::thread::sleep(Duration::from_millis(5));
+        }
         self.cancel.load(Ordering::Relaxed)
+    }
+
+    /// Time rendering since the start.
+    fn elapsed(&self) -> Duration {
+        let (since, before) = *self.pauses.lock().unwrap();
+        since.unwrap_or_else(Instant::now).saturating_duration_since(self.started).saturating_sub(before)
     }
 
     /// One camera sample of a pixel: what it saw, its filter weight, its distance from the centre and its offset.
@@ -266,20 +288,33 @@ impl Shared {
         self.image.fetch_add(1, Ordering::Release);
     }
 
+    /// Keeps the image of the pass just over. For between passes, with no bucket under way, and before the status counts
+    /// the pass, so that who sees it counted finds it here.
+    fn finish_pass(&self, pass: u32, last: bool) {
+        let layers = (!last).then(|| {
+            let film = self.film.lock().unwrap();
+            ["RGBA", "albedo", "N"].into_iter().filter_map(|n| Some((n, film.pixels(film.index_of(n)?)))).collect()
+        });
+        *self.finished.lock().unwrap() = Some(Arc::new(FinishedPass { pass, layers }));
+    }
+
     fn update_status(&self, pass: u32, passes: u32, done: bool, preview: bool) {
         let mut st = self.status.lock().unwrap();
         st.pass = pass;
         st.passes = passes;
         st.done = done;
         st.preview = preview;
-        st.cancelled = self.cancelled();
+        st.cancelled = self.cancel.load(Ordering::Relaxed);
         st.rays = self.rays.load(Ordering::Relaxed);
         st.samples = self.samples.load(Ordering::Relaxed);
-        st.elapsed = self.started.elapsed();
+        st.elapsed = self.elapsed();
         st.rays_per_second = st.rays as f64 / st.elapsed.as_secs_f64().max(1e-6);
         st.memory_bytes = self.scene.memory_bytes() + {
             let f = self.film.lock().unwrap();
             f.memory_bytes()
+        } + {
+            let kept = self.finished.lock().unwrap();
+            kept.iter().flat_map(|p| p.layers.iter().flatten()).map(|(_, px)| std::mem::size_of_val(px.as_slice())).sum::<usize>()
         };
         let mut w = self.scene.textures.take_warnings();
         st.warnings.append(&mut w);
@@ -319,6 +354,7 @@ impl Shared {
             render(0..base);
             pass = base;
             if !self.cancelled() {
+                self.finish_pass(pass, pass >= max);
                 self.update_status(pass, base, false, false);
             }
         }
@@ -337,10 +373,12 @@ impl Shared {
                 let remaining = adaptive_done(&mut film, o.adaptive_threshold, &mut err, &mut horiz);
                 drop(film);
                 if remaining == 0 {
+                    self.finish_pass(pass, true);
                     self.update_status(pass, pass, false, false);
                     break;
                 }
             }
+            self.finish_pass(pass, pass >= max);
             self.update_status(pass, if o.adaptive && pass >= base { max } else { base }, false, false);
         }
         let p = self.status.lock().unwrap().pass;
@@ -362,7 +400,7 @@ impl Render {
         let (w, h) = (scene.options.width, scene.options.height);
         let film = Film::new(w, h, &scene.options.aovs, &scene.options.light_groups).with_filters(scene.options.filter, scene.options.filter_width, &scene.options.aov_filters);
         let constants = scene.materials.iter().map(|m| crate::shade::constant(&scene, m)).collect();
-        let shared = Arc::new(Shared { constants, scene, film: Mutex::new(film), preview: Mutex::new(None), image: AtomicU64::new(0), cancel: AtomicBool::new(false), rays: AtomicU64::new(0), samples: AtomicU64::new(0), status: Mutex::new(Status::default()), started: Instant::now() });
+        let shared = Arc::new(Shared { constants, scene, film: Mutex::new(film), preview: Mutex::new(None), finished: Mutex::new(None), image: AtomicU64::new(0), cancel: AtomicBool::new(false), paused: AtomicBool::new(false), pauses: Mutex::default(), rays: AtomicU64::new(0), samples: AtomicU64::new(0), status: Mutex::new(Status::default()), started: Instant::now() });
         let threads = if job.threads > 0 { job.threads } else { std::thread::available_parallelism().map_or(2, |n| n.get()).saturating_sub(1).max(1) };
         let sh = shared.clone();
         let thread = std::thread::Builder::new()
@@ -405,9 +443,20 @@ impl Render {
         st
     }
 
-    /// Time since the render started, running or not.
+    /// Holds the render where it is, or lets it go on. The image stays as far as it got.
+    pub fn pause(&self, on: bool) {
+        let mut p = self.shared.pauses.lock().unwrap();
+        match (on, p.0) {
+            (true, None) => p.0 = Some(Instant::now()),
+            (false, Some(t)) => *p = (None, p.1 + t.elapsed()),
+            _ => return,
+        }
+        self.shared.paused.store(on, Ordering::Relaxed);
+    }
+
+    /// Time since the render started, running or not, but for its pauses.
     pub fn age(&self) -> Duration {
-        self.shared.started.elapsed()
+        self.shared.elapsed()
     }
 
     pub fn is_done(&self) -> bool {
@@ -445,6 +494,19 @@ impl Render {
         Some((w, h, out))
     }
 
+    /// The last pass that is over, None before the first is. It has at least the passes a status read before it counts.
+    pub fn finished_pass(&self) -> Option<Arc<FinishedPass>> {
+        self.shared.finished.lock().unwrap().clone()
+    }
+
+    /// The beauty, `albedo` or `N` as a pass left it, with nothing of the passes after it.
+    pub fn pass_image(&self, of: &FinishedPass, aov: &str) -> Option<(u32, u32, Vec<Vec4>)> {
+        let Some(layers) = &of.layers else { return self.image(aov) };
+        let name = if aov == "beauty" { "RGBA" } else { aov };
+        let o = &self.shared.scene.options;
+        layers.iter().find(|(n, _)| *n == name).map(|(_, px)| (o.width, o.height, px.clone()))
+    }
+
     pub fn aov_names(&self) -> Vec<String> {
         self.shared.film.lock().unwrap().aovs.iter().map(|a| a.0.clone()).collect()
     }
@@ -479,6 +541,65 @@ mod tests {
             o.bucket_size = set;
             assert_eq!(tile_size(&o), want, "bucket {set}");
         }
+    }
+
+    /// Paused, no more is rendered and no time passes; going on, it ends as it would have. A paused render can be stopped.
+    #[test]
+    fn a_paused_render_waits_and_goes_on() {
+        let scene = |aa| {
+            Arc::new(Scene::new(crate::scene::Options { width: 160, height: 120, aa_samples: aa, ..Default::default() }))
+        };
+        let job = JobOptions { preview: false, threads: 2 };
+        let mut r = Render::start_progressive(scene(12), job);
+        r.pause(true);
+        std::thread::sleep(Duration::from_millis(60));
+        let (image, age) = (r.status().image, r.age());
+        std::thread::sleep(Duration::from_millis(120));
+        assert_eq!((r.status().image, r.age()), (image, age));
+        assert!(!r.is_done());
+        r.pause(false);
+        r.wait();
+        assert!(r.is_done() && !r.status().cancelled && r.status().image > image);
+        let mut r = Render::start_progressive(scene(40), job);
+        r.pause(true);
+        r.cancel();
+        assert!(r.status().cancelled);
+    }
+
+    /// A pass reads the same however late it is read, with buckets of the next one already in the film: as a render of so
+    /// many passes ends.
+    #[test]
+    fn a_finished_pass_holds_nothing_of_the_next() {
+        // A lit square with its corner in the middle, where the buckets begin: its edges change with every pass.
+        let scene = |aa| {
+            let mut s = Scene::new(crate::scene::Options { width: 320, height: 240, aa_samples: aa, bucket_size: 16, ..Default::default() });
+            s.lights.push(crate::lights::Light::new("l", crate::lights::Shape::Quad { corner: glam::Vec3::new(0.0, 0.0, -5.0), u: glam::Vec3::X * 2.0, v: glam::Vec3::Y * 2.0, n: glam::Vec3::Z, two_sided: true, spread: 1.0 }, glam::Vec3::ONE));
+            s.lights[0].camera = 1.0;
+            s.prepare();
+            Arc::new(s)
+        };
+        let job = JobOptions { preview: false, threads: 2 };
+        let mut one = Render::start_progressive(scene(1), job);
+        one.wait();
+        let want = one.image("RGBA").unwrap().2;
+        assert_eq!(one.finished_pass().unwrap().pass, 1);
+        let buckets = one.status().image;
+        // Tried again when the pass was over before the pause took.
+        let ok = (0..20).any(|_| {
+            let r = Render::start_progressive(scene(8), job);
+            while r.status().image < buckets + 10 {
+                std::hint::spin_loop();
+            }
+            r.pause(true);
+            std::thread::sleep(Duration::from_millis(20));
+            let p = r.finished_pass().unwrap();
+            if p.pass != 1 || r.image("RGBA").unwrap().2 == want {
+                return false;
+            }
+            assert!(r.pass_image(&p, "beauty").unwrap().2 == want);
+            true
+        });
+        assert!(ok, "a pass was read with the next under way");
     }
 
     #[test]

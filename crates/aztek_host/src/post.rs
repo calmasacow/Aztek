@@ -58,6 +58,8 @@ layout(set = 0, binding = 13) uniform sampler s_refl;
 layout(set = 0, binding = 14) uniform texture2D t_backface;
 // The scene's view transform (colour management) as a table over log2-shaped linear values.
 layout(set = 0, binding = 15) uniform texture3D t_view;
+// Harold's picture of the view, ready for the display.
+layout(set = 0, binding = 16) uniform texture2D t_harold;
 // The view's sky dome, which reflections fall back on where the view shows nothing to reflect.
 layout(set = 1, binding = 0) uniform texture2D t_env;
 layout(set = 1, binding = 1) uniform sampler s_env;
@@ -100,6 +102,9 @@ layout(set = 0, binding = 4, std140) uniform Params {
     // Colour management: x 1 when the picture goes through the view transform's table, y the table's size, z and w
     // the log2 range its shaper covers.
     vec4 color;
+    // Harold's picture, ready for the display, stands for the drawn scene in this part of the view: x0, y0, x1, y1
+    // as fractions of it; empty without him.
+    vec4 harold;
 } pp;
 
 float depth_at(vec2 px) {
@@ -711,8 +716,22 @@ vec3 lit(vec3 color, vec4 got, ivec2 at, float d) {
     return shaded;
 }
 
+// Whether Harold's picture covers a pixel centre.
+bool by_harold(vec2 c) {
+    vec2 f = c * pc.size.zw;
+    return f.x >= pp.harold.x && f.y >= pp.harold.y && f.x < pp.harold.z && f.y < pp.harold.w;
+}
+// At the view's size a pixel is a pixel; at another (Test Resolution, or a view just resized) it is stretched, without
+// reaching past the part rendered.
+vec3 harold_at(vec2 c) {
+    vec2 half_texel = 0.5 / vec2(textureSize(sampler2D(t_harold, s_refl), 0));
+    vec2 f = clamp(c * pc.size.zw, pp.harold.xy + half_texel, pp.harold.zw - half_texel);
+    return textureLod(sampler2D(t_harold, s_refl), f, 0.0).rgb;
+}
+
 // The picture at a pixel centre.
 vec3 picture(vec2 c) {
+    if (by_harold(c)) return harold_at(c);
     vec3 color = display_color(ivec2(c));
     float d = depth_at(c);
     // Nothing drawn here: the scene's own sky dome, which is what the final render shows; else the display gradient,
@@ -756,8 +775,8 @@ float blur_at(float z) {
 // stay as sharp and as bright as they were drawn, whatever the depth of field and the lighting did underneath (#300).
 // The picture as the scene's colour management shows it: its linear values through the view transform (ACES 1.0
 // SDR-video on an sRGB display by default), as the reference's viewport shows the rendering space. Off, as it is.
-vec3 viewed(vec3 picture) {
-    if (pp.color.x < 0.5) return picture;
+vec3 viewed(vec3 picture, ivec2 at) {
+    if (pp.color.x < 0.5 || by_harold(vec2(at) + 0.5)) return picture;
     vec3 lin = to_linear(picture);
     vec3 s = clamp((log2(max(lin, vec3(exp2(pp.color.z)))) - pp.color.z) / (pp.color.w - pp.color.z), 0.0, 1.0);
     float n = pp.color.y;
@@ -766,7 +785,7 @@ vec3 viewed(vec3 picture) {
 
 vec4 with_guides(vec3 picture, ivec2 at) {
     vec4 g = texelFetch(sampler2D(t_overlay, s_point), at, 0);
-    return vec4(clamp(g.rgb + viewed(picture) * (1.0 - clamp(g.a, 0.0, 1.0)), 0.0, 1.0), 1.0);
+    return vec4(clamp(g.rgb + viewed(picture, at) * (1.0 - clamp(g.a, 0.0, 1.0)), 0.0, 1.0), 1.0);
 }
 
 void main() {
@@ -775,7 +794,7 @@ void main() {
     ivec2 at = ivec2(c);
     vec3 color = display_color(at);
     float d = depth_at(c);
-    if (pp.dof.z < 1.0 || !blurs(at, color, d)) {
+    if (by_harold(c) || pp.dof.z < 1.0 || !blurs(at, color, d)) {
         o = with_guides(here, at);
         return;
     }
@@ -910,6 +929,8 @@ struct PostParams {
     bg_env: [f32; 4],
     /// Colour management: on, the table's size and the shaper's log2 range.
     color: [f32; 4],
+    /// The part of the view Harold's picture stands for the drawn scene in, as fractions.
+    harold: [f32; 4],
 }
 
 /// The view transform's table on the device, and the colour management it was baked for.
@@ -930,7 +951,7 @@ pub struct Post {
     bounce_blur_pipeline: vk::Pipeline,
     layout: vk::PipelineLayout,
     set_layout: vk::DescriptorSetLayout,
-    env_layout: vk::DescriptorSetLayout,
+    /// The texture cache's, which every view shares: not this pass's to destroy.
     pool: vk::DescriptorPool,
     set: vk::DescriptorSet,
     ao_set: vk::DescriptorSet,
@@ -944,6 +965,7 @@ pub struct Post {
     refl_sampler: vk::Sampler,
     params: crate::gpu::Buffer,
     table: Option<ViewTable>,
+    harold: [f32; 4],
 }
 
 /// The depth of field's values for the shader: the lens's radius in pixels at unit distance, one over the distance in
@@ -994,9 +1016,11 @@ impl Post {
                 vk::DescriptorSetLayoutBinding::default().binding(13).descriptor_type(vk::DescriptorType::SAMPLER).descriptor_count(1).stage_flags(vk::ShaderStageFlags::FRAGMENT),
                 vk::DescriptorSetLayoutBinding::default().binding(14).descriptor_type(vk::DescriptorType::SAMPLED_IMAGE).descriptor_count(1).stage_flags(vk::ShaderStageFlags::FRAGMENT),
                 vk::DescriptorSetLayoutBinding::default().binding(15).descriptor_type(vk::DescriptorType::SAMPLED_IMAGE).descriptor_count(1).stage_flags(vk::ShaderStageFlags::FRAGMENT),
+                vk::DescriptorSetLayoutBinding::default().binding(16).descriptor_type(vk::DescriptorType::SAMPLED_IMAGE).descriptor_count(1).stage_flags(vk::ShaderStageFlags::FRAGMENT),
             ];
             let set_layout = d.create_descriptor_set_layout(&vk::DescriptorSetLayoutCreateInfo::default().bindings(&bindings), None).unwrap();
-            // The sky dome is a texture set of its own, bound at set 1, as the material pipelines bind it.
+            // The sky dome is a texture set of its own, bound at set 1, as the material pipelines bind it. The layout is
+            // the texture cache's, which every view shares: it isn't kept here, nor destroyed with this pass.
             let env_layout = crate::textures::set_layout(gpu);
             let sizes = [
                 vk::DescriptorPoolSize::default().ty(vk::DescriptorType::SAMPLED_IMAGE).descriptor_count(80),
@@ -1045,6 +1069,7 @@ impl Post {
                     extra: [0.0; 4],
                     bg_env: [0.0; 4],
                     color: [0.0; 4],
+                    harold: [0.0; 4],
                 }],
             );
             let push = [vk::PushConstantRange::default().stage_flags(vk::ShaderStageFlags::FRAGMENT).offset(0).size(std::mem::size_of::<PostPush>() as u32)];
@@ -1117,7 +1142,7 @@ impl Post {
             d.destroy_shader_module(reflect_fs, None);
             d.destroy_shader_module(blur_fs, None);
             d.destroy_shader_module(bounce_blur_fs, None);
-            let mut post = Post { pipeline, ao_pipeline, reflection_pipeline, reflection_blur_pipeline, bounce_blur_pipeline, layout, set_layout, env_layout, pool, set, ao_set, bounce_set, bounced_set, reflection_set, env_set, sampler, refl_sampler, params, table: None };
+            let mut post = Post { pipeline, ao_pipeline, reflection_pipeline, reflection_blur_pipeline, bounce_blur_pipeline, layout, set_layout, pool, set, ao_set, bounce_set, bounced_set, reflection_set, env_set, sampler, refl_sampler, params, table: None, harold: [0.0; 4] };
             post.set_color(gpu, &aztek_render::color::current());
             post
         }
@@ -1142,7 +1167,8 @@ impl Post {
 
     /// Points the sets at the scene's images, and at the sky dome the reflections fall back on. Call with no frame in
     /// flight (before the frame draws).
-    pub fn bind_images(&mut self, gpu: &Gpu, env: Option<vk::DescriptorSet>) {
+    /// With `harold`, his picture stands for the scene in the part of the view given, as fractions.
+    pub fn bind_images(&mut self, gpu: &Gpu, env: Option<vk::DescriptorSet>, harold: Option<(vk::ImageView, [f32; 4])>) {
         if gpu.scene_view == vk::ImageView::null() || gpu.overlay_view == vk::ImageView::null() {
             return;
         }
@@ -1166,6 +1192,8 @@ impl Post {
         let params = [vk::DescriptorBufferInfo::default().buffer(self.params.buffer).offset(0).range(std::mem::size_of::<PostParams>() as u64)];
         let Some(table) = self.table.as_ref() else { return };
         let view_table = [vk::DescriptorImageInfo::default().image_view(table.view).image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)];
+        self.harold = harold.map_or([0.0; 4], |h| h.1);
+        let harold = [vk::DescriptorImageInfo::default().image_view(harold.map_or(gpu.backface_view, |h| h.0)).image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)];
         let mut writes = Vec::new();
         for (set, last, refl) in [
             (self.set, &open, &reflection),
@@ -1191,6 +1219,7 @@ impl Post {
             writes.push(vk::WriteDescriptorSet::default().dst_set(set).dst_binding(13).descriptor_type(vk::DescriptorType::SAMPLER).image_info(&refl_sampler));
             writes.push(vk::WriteDescriptorSet::default().dst_set(set).dst_binding(14).descriptor_type(vk::DescriptorType::SAMPLED_IMAGE).image_info(&backface));
             writes.push(vk::WriteDescriptorSet::default().dst_set(set).dst_binding(15).descriptor_type(vk::DescriptorType::SAMPLED_IMAGE).image_info(&view_table));
+            writes.push(vk::WriteDescriptorSet::default().dst_set(set).dst_binding(16).descriptor_type(vk::DescriptorType::SAMPLED_IMAGE).image_info(&harold));
         }
         unsafe { gpu.device.update_descriptor_sets(&writes, &[]) };
     }
@@ -1236,6 +1265,7 @@ impl Post {
                 Some(t) if t.on => [1.0, t.size as f32, aztek_render::color::SHAPER_LO, aztek_render::color::SHAPER_HI],
                 _ => [0.0; 4],
             },
+            harold: self.harold,
         };
         let bytes: &[u8] = bytemuck::bytes_of(&data);
         if let Some(p) = self.params.alloc.as_ref().and_then(|a| a.mapped_ptr()) {
@@ -1314,7 +1344,6 @@ impl Post {
             d.destroy_pipeline_layout(self.layout, None);
             d.destroy_descriptor_pool(self.pool, None);
             d.destroy_descriptor_set_layout(self.set_layout, None);
-            d.destroy_descriptor_set_layout(self.env_layout, None);
             d.destroy_sampler(self.sampler, None);
             d.destroy_sampler(self.refl_sampler, None);
             d.destroy_buffer(self.params.buffer, None);
@@ -1485,7 +1514,7 @@ mod tests {
         assert_eq!(std::mem::size_of::<PostPush>(), 128);
         // The reflection pass reads the material, the planar image and the behind-glass image: they are what the shader
         // declares, and what the post sets bind.
-        for b in [7, 8, 9, 10, 11, 12, 13, 14, 15] {
+        for b in [7, 8, 9, 10, 11, 12, 13, 14, 15, 16] {
             assert!(POST_HEAD.contains(&format!("binding = {b}")), "binding {b}");
         }
         assert!(REFLECT_MAIN.contains("t_mat_aux"));

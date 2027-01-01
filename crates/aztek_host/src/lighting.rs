@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use ash::vk;
 use aztek_scene::graph::Graph;
-use aztek_scene::light_cmds::LinkTable;
+use aztek_scene::light_cmds::{LightLinks, LinkTable};
 use aztek_scene::lights::{self, Kind, SceneLight};
 use aztek_scene::plug::NodeId;
 use aztek_scene::shading::{DrawMaterial, SpecularModel};
@@ -204,10 +204,10 @@ pub fn specular_entry(m: &DrawMaterial) -> Option<[[f32; 4]; 2]> {
 }
 
 /// Which of the drawn lights light a shape: a bit for each, in the block's order.
-pub fn mask_for(g: &Graph, links: &LinkTable, used: &[NodeId], shape: NodeId) -> u32 {
+pub fn mask_for(g: &Graph, links: &[LightLinks], shape: NodeId) -> u32 {
     let mut mask = 0;
-    for (i, &light) in used.iter().enumerate().take(MAX_LIGHTS) {
-        if links.lights(g, light, shape) {
+    for (i, light) in links.iter().enumerate().take(MAX_LIGHTS) {
+        if light.lights(g, shape) {
             mask |= 1 << i;
         }
     }
@@ -652,8 +652,9 @@ impl ViewLights {
         if links.is_empty() && used.iter().all(|&l| lights::illuminates_by_default(g, l)) {
             return;
         }
+        let links = links.of_lights(g, used);
         for sh in shapes {
-            let m = mask_for(g, &links, used, sh);
+            let m = mask_for(g, &links, sh);
             if m != low_bits(used.len()) {
                 self.masks.insert(sh, m);
             }

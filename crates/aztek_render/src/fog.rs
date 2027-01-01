@@ -99,6 +99,17 @@ fn reach(light: &Light, geo: &crate::geom::Geometry, ray: &Ray, t: f32) -> Optio
     (hi > lo).then_some((centre, lo, hi))
 }
 
+/// A point between `lo` and `hi` of a ray, spread by the angle it is seen at from a point `dist` off the ray at `delta`,
+/// and one over its density.
+fn by_angle(delta: f32, dist: f32, lo: f32, hi: f32, u: f32) -> (f32, f32) {
+    let (ta, tb) = (((lo - delta) / dist).atan(), ((hi - delta) / dist).atan());
+    let d = (delta + dist * (ta + (tb - ta) * u).tan()).clamp(lo, hi);
+    // From where the point is, not from the tangent: a right angle rounds to more than one, where the tangent is millions
+    // the other way and the point is held at `lo`.
+    let x = d - delta;
+    (d, (tb - ta) * (dist * dist + x * x) / dist)
+}
+
 impl<const GROUPS: bool> Tracer<'_, GROUPS> {
     /// What fog does over the first `t` of a ray: the light it scatters back along the ray, and what it lets through.
     /// `cat` is the bounce the ray left a surface by, None for a camera ray. None where there is no fog for the ray.
@@ -133,7 +144,6 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
             // Points spread by the angle they are seen at from the light, which evens out its falloff.
             let delta = (centre - ray.o).dot(ray.d);
             let dist = (centre - ray.at(delta)).length().max(1e-4);
-            let (ta, tb) = (((lo - delta) / dist).atan(), ((hi - delta) / dist).atan());
             let n = match cat {
                 None => a.samples.max(1) * if light.is_delta() { 1 } else { light.volume_samples },
                 Some(_) => 1,
@@ -142,8 +152,7 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
             for k in 0..n {
                 let u = (k as f32 + sampler.rng().next_f32()) / n as f32;
                 let (d, inv_pdf) = if falls {
-                    let x = dist * (ta + (tb - ta) * u).tan();
-                    ((delta + x).clamp(lo, hi), (tb - ta) * (dist * dist + x * x) / dist)
+                    by_angle(delta, dist, lo, hi, u)
                 } else {
                     (lo + (hi - lo) * u, hi - lo)
                 };
@@ -199,6 +208,21 @@ impl<const GROUPS: bool> Tracer<'_, GROUPS> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_point_of_endless_fog_is_never_lit_without_limit() {
+        // The last numbers below 1, the largest a sampler gives among them.
+        for k in 1..200u32 {
+            let u = 1.0 - k as f32 * f32::EPSILON / 2.0;
+            for (delta, dist) in [(5.0, 1.0), (40.0, 7.0), (-3.0, 0.2), (12.0, 1e-3)] {
+                let (d, inv_pdf) = by_angle(delta, dist, 0.0, f32::INFINITY, u);
+                assert!(d >= 0.0 && d.is_finite());
+                // What a light at that point gives there, over the density: the angle over the distance, wherever it falls.
+                let lit = inv_pdf / (dist * dist + (d - delta) * (d - delta));
+                assert!(lit <= std::f32::consts::PI / dist * 1.001, "{lit} at u {u}, delta {delta}, dist {dist}");
+            }
+        }
+    }
 
     #[test]
     fn a_ray_across_a_cone_is_inside_between_its_sides() {

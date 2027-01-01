@@ -251,6 +251,26 @@ bool draw_render_icon(const QString& name_in, QPainter& p) {
         p.drawRect(QRectF(10, 14.5, 12, 3));
         return true;
     }
+    if (name == "haroldPlay" || name == "haroldPause" || name == "haroldStop") {
+        // A viewport's render: a triangle in a circle, two bars, a square.
+        if (name == "haroldPlay") {
+            line_pen(p, kGreen, 2.0);
+            p.drawEllipse(QPointF(16, 16), 12, 12);
+        }
+        p.setPen(Qt::NoPen);
+        if (name == "haroldPlay") {
+            p.setBrush(kGreen);
+            p.drawPolygon(QPolygonF({QPointF(12.5, 9.5), QPointF(23, 16), QPointF(12.5, 22.5)}));
+        } else if (name == "haroldPause") {
+            p.setBrush(kInk);
+            p.drawRoundedRect(QRectF(8.5, 7, 5, 18), 1, 1);
+            p.drawRoundedRect(QRectF(18.5, 7, 5, 18), 1, 1);
+        } else {
+            p.setBrush(kRed);
+            p.drawRoundedRect(QRectF(8, 8, 16, 16), 1.5, 1.5);
+        }
+        return true;
+    }
     if (name == "renderRefresh") {
         circular_arrows(p, QPointF(16, 16), 10, kGreen);
         return true;

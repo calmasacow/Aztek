@@ -7,6 +7,7 @@
 #include <QWidget>
 
 class QStackedLayout;
+class QTimer;
 class QOpenGLContext;
 class QWindow;
 class QMenuBar;
@@ -17,6 +18,9 @@ namespace az {
 
 // Returns the number of preview edits to retract before the next slider update.
 int apply_channel_slide(const QList<QPair<QString, double>>& plugs, double delta, bool final);
+
+// Whether Harold renders a viewport, so the Render View may not render: the view says so in red.
+bool viewport_render_blocks();
 
 class ViewportWidget : public QWidget {
     Q_OBJECT
@@ -33,6 +37,8 @@ public:
     QString camera() const { return camera_; }
     bool capture(const QString& path);
     void menu_overlay_changed();
+    // A red line at the top of the view for a few seconds.
+    void show_notice(const QString& text);
 signals:
     void rightClick(QPoint global, int mods);
     void activated(ViewportWidget* self);
@@ -62,6 +68,10 @@ private:
     QSize gl_size_;
     QString error_;
     void render_frame();
+    // Looks for more of Harold's picture while he draws this view.
+    QTimer* harold_timer_ = nullptr;
+    void watch_harold();
+    QTimer* notice_timer_ = nullptr;
     bool menu_overlay_dirty_ = true;
 #ifdef Q_OS_MACOS
     bool render_queued_ = false;

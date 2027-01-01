@@ -654,7 +654,9 @@ public:
         return c;
     }
 
+    // None of these start while Harold renders a viewport: the view says why.
     void render_now() {
+        if (viewport_render_blocks()) return;
         if (ipr_->isChecked()) {
             QSignalBlocker b(ipr_);
             ipr_->setChecked(false);
@@ -666,6 +668,11 @@ public:
         fetch_now();
     }
     void set_ipr(bool on) {
+        if (on && viewport_render_blocks()) {
+            QSignalBlocker b(ipr_);
+            ipr_->setChecked(false);
+            return;
+        }
         QJsonObject c = on ? call() : QJsonObject();
         if (on) last_render() = LastRender{c, true, true};
         c["ipr"] = on ? "start" : "stop";
@@ -681,6 +688,7 @@ public:
             render_now();
             return;
         }
+        if (viewport_render_blocks()) return;
         QJsonObject c = call();
         last_render() = LastRender{c, true, true};
         c["ipr"] = "refresh";
@@ -692,6 +700,7 @@ public:
         if (last_render().any) last_render().call = call();
     }
     void redo(const LastRender& l) {
+        if (viewport_render_blocks()) return;
         if (l.ipr) {
             if (!ipr_->isChecked()) {
                 QSignalBlocker b(ipr_);
@@ -1277,15 +1286,19 @@ void show_render_view(QWidget* parent) {
     view(parent);
 }
 
+// Refused before the window opens, which would cover the view that says why.
 void render_current_frame(QWidget* parent) {
+    if (viewport_render_blocks()) return;
     view(parent)->render_now();
 }
 
 void render_ipr(QWidget* parent) {
+    if (viewport_render_blocks()) return;
     view(parent)->start_ipr();
 }
 
 void redo_previous_render(QWidget* parent) {
+    if (viewport_render_blocks()) return;
     LastRender l = last_render();
     RenderView* v = view(parent);
     if (!l.any) v->render_now();

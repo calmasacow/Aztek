@@ -387,7 +387,8 @@ fn selection_wire(d: &ProxyDraw, name: &str, selected: &[String], whole: bool) -
 }
 
 /// Draws every visible proxy shape.
-pub fn draw(gpu: &mut Gpu, r: &Renderer, s: &mut Session, view_proj: DMat4, view: DMat4) {
+/// Without `surfaces`, only the box round what's selected.
+pub fn draw(gpu: &mut Gpu, r: &Renderer, s: &mut Session, view_proj: DMat4, view: DMat4, surfaces: bool, guides: bool) {
     let shapes = stages::all_proxies(&s.graph);
     if shapes.is_empty() {
         return;
@@ -431,7 +432,7 @@ pub fn draw(gpu: &mut Gpu, r: &Renderer, s: &mut Session, view_proj: DMat4, view
             unsafe {
                 gpu.device.cmd_push_constants(gpu.cmd, layout, vk::ShaderStageFlags::VERTEX, 0, bytemuck::bytes_of(&pc));
             }
-            for phase_blend in [false, true] {
+            for phase_blend in [false, true].into_iter().filter(|_| surfaces) {
                 let mut bound_look = usize::MAX;
                 unsafe { gpu.device.cmd_bind_pipeline(gpu.cmd, vk::PipelineBindPoint::GRAPHICS, if phase_blend { blend } else { solid }) };
                 for b in d.batches.iter().filter(|b| b.blend == phase_blend) {
@@ -467,7 +468,7 @@ pub fn draw(gpu: &mut Gpu, r: &Renderer, s: &mut Session, view_proj: DMat4, view
                 }
                 d.wire_key = key;
             }
-            if let Some((b, n)) = &d.wire {
+            if let Some((b, n)) = d.wire.as_ref().filter(|_| guides) {
                 r.bind(gpu, Kind::LinesOnTop);
                 r.set_line_width(gpu, 1.5);
                 let mvp = (view_proj * d.world).as_mat4().to_cols_array();

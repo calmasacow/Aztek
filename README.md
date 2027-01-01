@@ -421,8 +421,8 @@ Every extra copy makes the project harder to lose.
 
   ![Materials and a file texture in Textured mode](docs/materials.png)
 - **Lights:** ambient, directional, point, spot, area and volume lights with their icons, attributes and `.ma` layout; Use All Lights (7), Use Selected Lights, flat and no lights in the viewport, with decay, spot cones, blinn and phong highlights and light linking. A matte surface lights the same in the viewport and in Harold.
-- **Two viewport renderers:** the Renderer menu of a view chooses Default, which every view starts in, or Legacy, the
-  reference's Viewport 2.0 material shader. Default is OpenPBR shading from the scene's `openPBRSurface` and standard surface materials (base, metalness,
+- **Two viewport renderers:** the Renderer menu of a view chooses Legacy,
+  the reference's Viewport 2.0 material shader, which every view starts in, or Default (Harold renders in a view too). Default is OpenPBR shading from the scene's `openPBRSurface` and standard surface materials (base, metalness,
   diffuse and specular roughness, specular IOR, coat, transmission, emission) with a shadow map for a directional or
   spot light, six-face cube shadows for a point, area or volume light, screen-space contact shadows, ambient occlusion,
   and image-based lighting from an `aiSkyDomeLight`'s latlong image or colour. Default reads the same six standard

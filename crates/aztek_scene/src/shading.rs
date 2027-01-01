@@ -1864,6 +1864,20 @@ pub fn membership_of(g: &Graph, shape: NodeId) -> Vec<(NodeId, Option<Vec<u32>>)
     out
 }
 
+/// Shading groups, each with the faces it holds or None for the whole shape.
+pub type Groups = Vec<(NodeId, Option<Vec<u32>>)>;
+
+/// `membership_of` for every shape at once: the groups are read one time, not one time per shape.
+pub fn memberships(g: &Graph) -> std::collections::HashMap<NodeId, Groups> {
+    let mut out: std::collections::HashMap<NodeId, Groups> = std::collections::HashMap::new();
+    for sg in all_groups(g) {
+        for m in os::members(g, sg) {
+            out.entry(m.node).or_default().push((sg, (m.kind == ComponentMode::Face).then_some(m.ids)));
+        }
+    }
+    out
+}
+
 /// For every face of a mesh, the index into `groups` that draws it; usize::MAX where there are no groups at all. A face
 /// no group names, as an edit's new face is, takes the group of a neighbour.
 pub fn face_groups(mesh: &Mesh, groups: &[(NodeId, Option<Vec<u32>>)]) -> Vec<usize> {

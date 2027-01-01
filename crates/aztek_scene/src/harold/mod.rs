@@ -13,6 +13,7 @@ pub mod network;
 pub mod settings;
 pub mod strands;
 pub mod swatch;
+pub mod viewport;
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -23,8 +24,10 @@ use aztek_render::scene::{Atmosphere, Scene};
 use aztek_render::shader::{Input, Material};
 use aztek_render::texture::TextureCache;
 use glam::{Mat4, Vec2, Vec3};
+use rayon::prelude::*;
 
 use crate::graph::Graph;
+use crate::shading::Groups;
 use crate::mesh_nodes::MeshNode;
 use crate::plug::{NodeId, NO_NODE};
 use crate::session::Session;
@@ -44,6 +47,11 @@ pub struct Request {
     pub region: Option<[u32; 4]>,
     /// Interactive: motion blur off unless asked, preview passes on.
     pub interactive: bool,
+    /// Without subdivision or displacement, whatever the render settings say.
+    pub no_subdivision: bool,
+    pub no_displacement: bool,
+    /// Without the default lights a scene with none is lit by.
+    pub no_default_light: bool,
     /// AOVs to add to the scene's.
     pub aovs: Vec<String>,
     /// Per object path, the UV set its render mesh carries. An object not named here keeps its current set.
@@ -63,7 +71,35 @@ struct Cached {
     uv_key: (String, String, Vec<(String, String)>),
     data: Arc<MeshData>,
     /// Per triangle, the cage face it came from.
-    tri_faces: Vec<u32>,
+    tri_faces: Arc<Vec<u32>>,
+    /// The shading groups the triangles' shader indices were made from.
+    groups: Groups,
+}
+
+/// One shape's mesh to translate.
+struct MeshJob<'a> {
+    shape: NodeId,
+    name: String,
+    mesh: Arc<Mesh>,
+    levels: u32,
+    source: Option<String>,
+    target: Option<String>,
+    groups: &'a Groups,
+}
+
+/// How a mesh was come by.
+enum Made {
+    Reused,
+    /// The same mesh with other shading groups.
+    Shaded(Cached),
+    Refit(Cached),
+    Built(Cached),
+}
+
+/// Per triangle, which of the shape's shading groups draws it: through the cage face.
+fn tri_shaders(mesh: &Mesh, groups: &Groups, tri_faces: &[u32]) -> Vec<u16> {
+    let face_group = crate::shading::face_groups(mesh, groups);
+    tri_faces.iter().map(|&f| face_group.get(f as usize).copied().filter(|&x| x != usize::MAX).unwrap_or(0) as u16).collect()
 }
 
 /// What survives between translations: meshes and the texture cache.
@@ -77,6 +113,8 @@ pub struct Translator {
     pub reused: usize,
     pub refit: usize,
     pub built: usize,
+    /// The last translation lit the scene with the default lights, which follow the camera.
+    pub camera_lights: bool,
 }
 
 pub(crate) fn visible(g: &Graph, id: NodeId) -> bool {
@@ -149,6 +187,12 @@ fn uv_layer(mesh: &Mesh, uv_set: Option<&str>) -> usize {
 }
 
 fn build_mesh(name: &str, mesh: &Mesh, levels: u32, source: Option<&str>, target: Option<&str>, uv_slots: &HashMap<String, u32>) -> (MeshData, Vec<u32>) {
+    let (data, tri_faces, _) = build_mesh_from(name, mesh, levels, source, target, uv_slots, None);
+    (data, tri_faces)
+}
+
+/// The mesh, its triangles' cage faces, and whether `old`'s hierarchy, a mesh with the same triangles, was refit for it.
+fn build_mesh_from(name: &str, mesh: &Mesh, levels: u32, source: Option<&str>, target: Option<&str>, uv_slots: &HashMap<String, u32>, old: Option<&Arc<MeshData>>) -> (MeshData, Vec<u32>, bool) {
     let target_layer = uv_layer(mesh, target);
     let source_layer = source.filter(|s| !s.is_empty()).map_or(target_layer, |s| uv_layer(mesh, Some(s)));
     let max_uv_sets = target_layer.max(source_layer).max(uv_slots.values().copied().max().unwrap_or(0) as usize) as i32 + 1;
@@ -198,8 +242,9 @@ fn build_mesh(name: &str, mesh: &Mesh, levels: u32, source: Option<&str>, target
         tri_soa: Default::default(),
         curves: None,
     };
-    data.build();
-    (data, tri_faces)
+    let old = old.filter(|o| o.tris == data.tris && o.curves.is_none());
+    data.build_from(old.map(|o| &o.bvh));
+    (data, tri_faces, old.is_some())
 }
 
 fn uv_key(source: Option<&str>, target: Option<&str>, uv_slots: &HashMap<String, u32>) -> (String, String, Vec<(String, String)>) {
@@ -209,40 +254,53 @@ fn uv_key(source: Option<&str>, target: Option<&str>, uv_slots: &HashMap<String,
 }
 
 impl Translator {
-    /// Keeps a mesh whose shading groups were filled in, so the next translation reuses it as it is.
-    fn store_shading(&mut self, shape: NodeId, data: Arc<MeshData>) {
-        if let Some(c) = self.meshes.get_mut(&shape) {
-            c.data = data;
+    /// The renderer's mesh for a shape: the one kept when its evaluated mesh, UV sets and shading groups are the same,
+    /// refit when only points moved.
+    fn make(&self, job: &MeshJob, uv_slots: &HashMap<String, u32>) -> Made {
+        let MeshJob { shape, name, mesh, levels, .. } = job;
+        let (levels, source, target) = (*levels, job.source.as_deref(), job.target.as_deref());
+        let wanted = uv_key(source, target, uv_slots);
+        let kept = self.meshes.get(shape).filter(|c| c.levels == levels && c.uv_key == wanted);
+        if let Some(c) = kept.filter(|c| Arc::ptr_eq(&c.source, mesh)) {
+            if c.groups == *job.groups {
+                return Made::Reused;
+            }
+            let tri_shader = tri_shaders(mesh, job.groups, &c.tri_faces);
+            let data = if c.data.tri_shader == tri_shader { c.data.clone() } else { Arc::new(MeshData { tri_shader, ..(*c.data).clone() }) };
+            return Made::Shaded(Cached { source: mesh.clone(), levels, uv_key: wanted, data, tri_faces: c.tri_faces.clone(), groups: job.groups.clone() });
         }
+        // Same topology, points moved: a cheaper path when no subdivision is involved.
+        let refit = kept.filter(|c| levels == 0 && c.source.only_points_differ(mesh)).map(|c| &c.data);
+        let (mut data, tri_faces, fitted) = build_mesh_from(name, mesh, levels, source, target, uv_slots, refit);
+        data.tri_shader = tri_shaders(mesh, job.groups, &tri_faces);
+        let c = Cached { source: mesh.clone(), levels, uv_key: wanted, data: Arc::new(data), tri_faces: Arc::new(tri_faces), groups: job.groups.clone() };
+        if fitted { Made::Refit(c) } else { Made::Built(c) }
     }
 
-    /// The renderer's mesh for a shape, from the cache when its evaluated mesh and UV sets are the same, refit when
-    /// only points moved.
-    fn mesh_for(&mut self, shape: NodeId, name: &str, mesh: &Arc<Mesh>, levels: u32, source: Option<&str>, target: Option<&str>, uv_slots: &HashMap<String, u32>) -> (Arc<MeshData>, Vec<u32>) {
-        let wanted = uv_key(source, target, uv_slots);
-        if let Some(c) = self.meshes.get(&shape) {
-            if Arc::ptr_eq(&c.source, mesh) && c.levels == levels && c.uv_key == wanted {
-                self.reused += 1;
-                return (c.data.clone(), c.tri_faces.clone());
-            }
-            // Same topology, points moved: a cheaper path when no subdivision is involved.
-            if levels == 0 && c.levels == 0 && c.uv_key == wanted && c.source.only_points_differ(mesh) {
-                let (fresh, tri_faces) = build_mesh(name, mesh, 0, source, target, uv_slots);
-                if fresh.tris == c.data.tris {
-                    let mut d = MeshData { bvh: c.data.bvh.clone(), ..fresh };
-                    d.refit();
-                    let data = Arc::new(d);
-                    self.refit += 1;
-                    self.meshes.insert(shape, Cached { source: mesh.clone(), levels, uv_key: wanted, data: data.clone(), tri_faces: tri_faces.clone() });
-                    return (data, tri_faces);
+    /// Makes every mesh the jobs ask for, on all cores.
+    fn make_all(&mut self, jobs: &[MeshJob], uv_slots: &HashMap<String, u32>) {
+        let made: Vec<Made> = jobs.par_iter().map(|j| self.make(j, uv_slots)).collect();
+        for (j, m) in jobs.iter().zip(made) {
+            let c = match m {
+                Made::Reused => {
+                    self.reused += 1;
+                    continue;
                 }
-            }
+                Made::Shaded(c) => {
+                    self.reused += 1;
+                    c
+                }
+                Made::Refit(c) => {
+                    self.refit += 1;
+                    c
+                }
+                Made::Built(c) => {
+                    self.built += 1;
+                    c
+                }
+            };
+            self.meshes.insert(j.shape, c);
         }
-        let (d, tri_faces) = build_mesh(name, mesh, levels, source, target, uv_slots);
-        let data = Arc::new(d);
-        self.built += 1;
-        self.meshes.insert(shape, Cached { source: mesh.clone(), levels, uv_key: wanted, data: data.clone(), tri_faces: tri_faces.clone() });
-        (data, tri_faces)
     }
 }
 
@@ -339,18 +397,17 @@ fn motion_times(frame: f64, m: &settings::Motion) -> Vec<f64> {
     (0..m.steps).map(|k| frame + m.start + (m.end - m.start) * k as f64 / (m.steps - 1) as f64).collect()
 }
 
-/// Shading groups of a shape and their materials' ids.
-fn shader_table(mb: &mut materials::MatBuilder, shape: NodeId) -> (Vec<u32>, Vec<(NodeId, Option<Vec<u32>>)>) {
-    let groups = crate::shading::membership_of(mb.nb.g, shape);
+/// The materials' ids of a shape's shading groups.
+fn shader_table(mb: &mut materials::MatBuilder, groups: &Groups) -> Vec<u32> {
     let mut ids = Vec::new();
-    for (sg, _) in &groups {
+    for (sg, _) in groups {
         let mat = crate::shading::material_of_group(mb.nb.g, *sg);
         ids.push(match mat {
             Some(m) => mb.material(m),
             None => 0,
         });
     }
-    (ids, groups)
+    ids
 }
 
 /// Builds the renderer's scene from the session at its current frame.
@@ -457,10 +514,14 @@ fn translate_scene(s: &mut Session, tr: &mut Translator, req: &Request) -> Resul
         let mut mb = materials::MatBuilder { nb: &mut nb, materials: &mut mats, names: &mut names, attributes: &mut attrs, built: HashMap::new() };
         let mid = times.len() / 2;
         let mut instance_shapes: Vec<NodeId> = Vec::new();
-        let ignore_subdiv = mb.nb.g.find(settings::OPTIONS).ok().flatten().is_some_and(|o| get_b(mb.nb.g, o, "ignoreSubdivision", false));
-        let ignore_disp = mb.nb.g.find(settings::OPTIONS).ok().flatten().is_some_and(|o| get_b(mb.nb.g, o, "ignoreDisplacement", false));
-        for (k, &shape) in shapes.iter().enumerate() {
-            let Some((mesh, world, smooth)) = states[mid].get(&shape).cloned() else { continue };
+        let ignore_subdiv = req.no_subdivision || mb.nb.g.find(settings::OPTIONS).ok().flatten().is_some_and(|o| get_b(mb.nb.g, o, "ignoreSubdivision", false));
+        let ignore_disp = req.no_displacement || mb.nb.g.find(settings::OPTIONS).ok().flatten().is_some_and(|o| get_b(mb.nb.g, o, "ignoreDisplacement", false));
+        // What each shape is drawn by, read once, then every mesh, on all cores.
+        let members = crate::shading::memberships(mb.nb.g);
+        let none = Groups::new();
+        let mut jobs: Vec<MeshJob> = Vec::new();
+        for &shape in &shapes {
+            let Some((mesh, _, smooth)) = states[mid].get(&shape).cloned() else { continue };
             if mesh.num_faces() == 0 {
                 continue;
             }
@@ -480,11 +541,14 @@ fn translate_scene(s: &mut Session, tr: &mut Translator, req: &Request) -> Resul
                     warnings.push(format!("{name}: no UV set {set}"));
                 }
             }
-            let (data, tri_faces) = tr.mesh_for(shape, &name, &mesh, levels, source.as_deref(), target.as_deref(), &uv_slots);
-            let (shader_ids, groups) = shader_table(&mut mb, shape);
-            // Per triangle, which of the shape's shading groups: through the cage face.
-            let face_group = crate::shading::face_groups(&mesh, &groups);
-            let tri_shader: Vec<u16> = tri_faces.iter().map(|&f| face_group.get(f as usize).copied().filter(|&x| x != usize::MAX).unwrap_or(0) as u16).collect();
+            jobs.push(MeshJob { shape, name, mesh, levels, source, target, groups: members.get(&shape).unwrap_or(&none) });
+        }
+        tr.make_all(&jobs, &uv_slots);
+        let mut group_disps: HashMap<NodeId, Option<displace::Disp>> = HashMap::new();
+        for MeshJob { shape, name, mesh, levels, source, target, groups } in jobs {
+            let world = states[mid][&shape].1;
+            let data = tr.meshes[&shape].data.clone();
+            let shader_ids = shader_table(&mut mb, groups);
             // Deformation blur: the points at each time, when the topology holds.
             let mut keys = Vec::new();
             if times.len() > 1 && motion.deform {
@@ -502,13 +566,12 @@ fn translate_scene(s: &mut Session, tr: &mut Translator, req: &Request) -> Resul
             }
             let moving = keys.len() == times.len() && keys.windows(2).any(|w| w[0] != w[1]);
             // Displacement, by shading group, unless switched off.
-            let disps: Vec<Option<displace::Disp>> = if ignore_disp { Vec::new() } else { groups.iter().map(|(sg, _)| displace::of_group(mb.nb, *sg)).collect() };
+            let disps: Vec<Option<displace::Disp>> = if ignore_disp { Vec::new() } else { groups.iter().map(|(sg, _)| *group_disps.entry(*sg).or_insert_with(|| displace::of_group(mb.nb, *sg))).collect() };
             let displaced = disps.iter().any(Option::is_some);
-            let data = if data.tri_shader == tri_shader && !moving && !displaced {
+            let data = if !moving && !displaced {
                 data
             } else {
                 let mut d = (*data).clone();
-                d.tri_shader = tri_shader;
                 if moving {
                     d.keys = keys;
                     d.normals.clear();
@@ -518,11 +581,7 @@ fn translate_scene(s: &mut Session, tr: &mut Translator, req: &Request) -> Resul
                     let h = get_f(mb.nb.g, shape, "aiDispHeight", 1.0) as f32;
                     displace::displace(&mut d, &disps, h, mb.nb.net, &mb.nb.textures);
                 }
-                let d = Arc::new(d);
-                if !moving && !displaced {
-                    tr.store_shading(shape, d.clone());
-                }
-                d
+                Arc::new(d)
             };
             let mesh_index = scene.geo.meshes.len() as u32;
             scene.geo.meshes.push(data);
@@ -540,7 +599,6 @@ fn translate_scene(s: &mut Session, tr: &mut Translator, req: &Request) -> Resul
             inst.self_shadows = get_b(g, shape, "aiSelfShadows", true);
             inst.id = crate::harold::object_id(&name);
             inst.opaque = inst.shaders.iter().all(|&m| material_opaque(mats_view(&mb), m));
-            let _ = k;
             scene.geo.instances.push(inst);
             instance_shapes.push(shape);
         }
@@ -553,7 +611,7 @@ fn translate_scene(s: &mut Session, tr: &mut Translator, req: &Request) -> Resul
             let shaders = match st.shader {
                 Some(m) => vec![mb.material(m)],
                 None => {
-                    let (ids, _) = shader_table(&mut mb, st.shape);
+                    let ids = shader_table(&mut mb, members.get(&st.shape).unwrap_or(&none));
                     if ids.is_empty() { vec![0] } else { ids }
                 }
             };
@@ -623,9 +681,10 @@ fn translate_scene(s: &mut Session, tr: &mut Translator, req: &Request) -> Resul
         // Light linking: a light breaks off from the shapes the link table says it doesn't light.
         let table = crate::light_cmds::LinkTable::read(mb.nb.g);
         if !table.is_empty() {
-            for (k, (_, light_shape)) in light_list.iter().enumerate().take(64) {
+            let lights: Vec<NodeId> = light_list.iter().take(64).map(|(_, shape)| *shape).collect();
+            for (k, links) in table.of_lights(mb.nb.g, &lights).iter().enumerate() {
                 for (inst, &shape) in scene.geo.instances.iter_mut().zip(&instance_shapes) {
-                    if !table.lights(mb.nb.g, *light_shape, shape) {
+                    if !links.lights(mb.nb.g, shape) {
                         inst.light_mask &= !(1u64 << k);
                     }
                 }
@@ -643,7 +702,8 @@ fn translate_scene(s: &mut Session, tr: &mut Translator, req: &Request) -> Resul
     // don't count: they are lights only to the renderer.
     let no_lights = scene.lights.is_empty();
     lights::emissive(&mut scene);
-    if no_lights && default_light_on(&mut s.graph) {
+    tr.camera_lights = no_lights && !req.no_default_light && default_light_on(&mut s.graph);
+    if tr.camera_lights {
         let cam = scene.camera.xforms[0];
         scene.lights.extend(default_lights(&cam));
         warnings.push("no lights: rendered with the viewport's default lighting".into());
@@ -651,6 +711,25 @@ fn translate_scene(s: &mut Session, tr: &mut Translator, req: &Request) -> Resul
     scene.prepare();
     scene.warnings = warnings;
     Ok((scene, common))
+}
+
+/// Looks at a scene already translated through another camera. `camera_lights`: it is lit by the default lights, which
+/// follow the camera and are the last of its lights.
+pub(crate) fn look_through(scene: &mut Scene, camera: aztek_render::camera::Camera, camera_lights: bool) {
+    if camera_lights {
+        let lights = default_lights(&camera.xforms[0]);
+        scene.lights.truncate(scene.lights.len().saturating_sub(lights.len()));
+        scene.lights.extend(lights);
+    }
+    scene.camera = camera;
+}
+
+/// The scene of a render, which is ended; None while something else holds it.
+pub(crate) fn take_scene(mut job: aztek_render::render::Render) -> Option<Scene> {
+    let scene = job.scene().clone();
+    job.cancel();
+    drop(job);
+    Arc::try_unwrap(scene).ok()
 }
 
 /// The viewport's default lighting, which follows the camera: a key and a fill each lighting both ways (the viewport

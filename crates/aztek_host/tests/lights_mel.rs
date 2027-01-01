@@ -182,8 +182,9 @@ fn links_become_a_shapes_mask() {
     let id = |n: &str| lights::shape_of(g, g.find(n).unwrap().unwrap()).unwrap();
     let used = [id("one"), id("two"), id("three")];
     let shape = |n: &str| aztek_scene::dag::shapes(g, g.find(n).unwrap().unwrap(), false)[0];
-    assert_eq!(aztek_host::lighting::mask_for(g, &links, &used, shape("box")), 0b010);
-    assert_eq!(aztek_host::lighting::mask_for(g, &links, &used, shape("ball")), 0b111);
+    let links = links.of_lights(g, &used);
+    assert_eq!(aztek_host::lighting::mask_for(g, &links, shape("box")), 0b010);
+    assert_eq!(aztek_host::lighting::mask_for(g, &links, shape("ball")), 0b111);
 }
 
 #[test]

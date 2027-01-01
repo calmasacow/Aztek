@@ -17,6 +17,7 @@ pub mod feedback;
 mod gpu;
 mod voxel_gpu;
 mod gl;
+mod harold_frame;
 mod harold_view;
 pub mod mel;
 pub mod node_manip;
@@ -1030,6 +1031,18 @@ pub extern "C" fn aztek_view_set(id: i32, key: *const c_char, value: *const c_ch
         for i in ids {
             use_view(h, i, |core, view| view.set(core, &key, &v));
         }
+        // Harold draws one view at a time: the one that was goes back to the renderer it had.
+        if key == "renderer" {
+            let mut on: Vec<i32> = h.views.keys().copied().collect();
+            on.retain(|&i| use_view(h, i, |_, w| w.renderer == view::RendererKind::Harold).unwrap_or(false));
+            let keep = if on.contains(&id) { Some(id) } else { on.iter().copied().min() };
+            for i in on.into_iter().filter(|&i| Some(i) != keep) {
+                use_view(h, i, |core, view| {
+                    let before = view.get("haroldState")["before"].clone();
+                    view.set(core, "renderer", &before);
+                });
+            }
+        }
     })
     })
 }
@@ -1038,6 +1051,12 @@ pub extern "C" fn aztek_view_set(id: i32, key: *const c_char, value: *const c_ch
 pub extern "C" fn aztek_view_get(id: i32, key: *const c_char) -> *mut c_char {
     let key = cstr(key);
     with(|h| out_json(use_view(h, id, |_, v| v.get(&key)).unwrap_or(Value::Null)))
+}
+
+/// Whether a view drawn by Harold has more to show: 1 to draw it again, 0 not yet, -1 when another renderer draws it.
+#[no_mangle]
+pub extern "C" fn aztek_view_harold(id: i32) -> i32 {
+    with(|h| use_view(h, id, |core, v| v.harold_wants(core)).unwrap_or(-1))
 }
 
 /// Updates a menu in the native view. The borrowed image is tightly packed RGBA.

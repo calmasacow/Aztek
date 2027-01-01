@@ -65,7 +65,7 @@ def measure():
 capture()
 """)
     result = work / "brightness.json"
-    env = dict(os.environ, XDG_CONFIG_HOME=str(work / "config"), AZTEK_PREFS=str(work / "prefs"),
+    env = dict(os.environ, AZTEK_VIEW_RENDERER="default", XDG_CONFIG_HOME=str(work / "config"), AZTEK_PREFS=str(work / "prefs"),
                AZTEK_APP_DIR=str(work / "aztek"), AZTEK_EMISSION_RESULT=str(result))
     try:
         subprocess.run([str(app), "--script", str(probe), str(scene)], env=env, check=True, timeout=45)

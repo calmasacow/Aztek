@@ -2795,3 +2795,522 @@ fn a_surface_lit_by_a_mesh_light_looks_the_same_in_a_mirror() {
     let mirrored = centre(&render(&mut s, &cam).0).x;
     assert!(direct > 0.1 && (mirrored / direct - 1.0).abs() < 0.05, "in the mirror {mirrored}, directly {direct}");
 }
+
+/// A view's framing: a perspective or orthographic projection, y down as on the screen, looking from `eye` at the origin.
+fn framing(eye: glam::DVec3, proj: glam::DMat4) -> harold::viewport::Framing {
+    let mut proj = proj;
+    proj.y_axis.y = -proj.y_axis.y;
+    harold::viewport::Framing { camera: "persp".into(), view: glam::DMat4::look_at_rh(eye, glam::DVec3::ZERO, glam::DVec3::Y), proj, width: 64, height: 32, region: None, scale: 1.0 }
+}
+
+/// Harold's camera sees each point at the pixel the view draws it at, panned, zoomed and orthographic too, so the view's
+/// guides lie on the picture.
+#[test]
+fn a_viewport_render_is_framed_as_the_view() {
+    use glam::{DMat4, DVec3, DVec4};
+    let eye = DVec3::new(6.0, 4.0, 8.0);
+    let film = |m: DMat4| DMat4::from_cols(DVec4::new(1.25, 0.0, 0.0, 0.0), DVec4::new(0.0, 1.25, 0.0, 0.0), DVec4::Z, DVec4::new(-0.3, 0.2, 0.0, 1.0)) * m;
+    let persp = DMat4::perspective_infinite_reverse_rh(0.7, 2.0, 0.1);
+    let ortho = DMat4::orthographic_rh(-8.0, 8.0, -4.0, 4.0, 1000.0, 0.0);
+    for (proj, name) in [(persp, "perspective"), (film(persp), "panned"), (ortho, "orthographic"), (film(ortho), "orthographic, panned")] {
+        let f = framing(eye, proj);
+        let cam = f.frame(aztek_render::camera::Camera { focal_mm: 50.0, dof: true, ..Default::default() });
+        assert!(cam.dof && cam.focal_mm == 50.0, "{name}: the lens is the camera's");
+        let (half, centre) = cam.frame(2.0);
+        for p in [DVec3::ZERO, DVec3::new(1.0, 0.5, -1.0), DVec3::new(-1.5, 1.0, 0.7)] {
+            let clip = f.proj * f.view * p.extend(1.0);
+            let screen = clip.truncate().truncate() / clip.w;
+            let local = cam.xforms[0].inverse().transform_point3(p.as_vec3());
+            let at = if cam.orthographic { local.truncate() } else { local.truncate() / -local.z };
+            let s = (at - centre) / half;
+            assert!((s.x as f64 - screen.x).abs() < 1e-4 && (s.y as f64 + screen.y).abs() < 1e-4, "{name}: {s:?} against {screen:?}");
+        }
+    }
+}
+
+/// The view's render: moving the view renders the same scene through the new camera, an edit translates it again, a
+/// selection does neither, and it gives way to the render view.
+#[test]
+fn a_viewport_render_follows_the_view_and_the_scene() {
+    use glam::{DMat4, DVec3};
+    let mut s = scene();
+    run(&mut s, "polySphere", json!({"name": "ball"}));
+    run(&mut s, "pointLight", json!({"position": [4.0, 6.0, 8.0], "intensity": 100.0}));
+    set(&mut s, "defaultHaroldRenderOptions.AASamples", json!(1));
+    let persp = DMat4::perspective_infinite_reverse_rh(0.7, 2.0, 0.1);
+    let from = |x: f64| framing(DVec3::new(x, 2.0, 6.0), persp);
+    let mut v = harold::viewport::ViewRender::new(&mut s);
+    let lit = |px: &[glam::Vec4]| px.iter().filter(|p| p.x > 1e-4).count();
+
+    v.update(&mut s, &from(0.0)).unwrap();
+    v.wait();
+    let (w, h, first) = v.take_image().expect("an image");
+    assert_eq!((w, h, v.translations, v.renders), (64, 32, 1, 1));
+    assert!(lit(&first) > 20, "the ball shows");
+    assert!(v.take_image().is_none(), "the same image is not taken twice");
+    v.update(&mut s, &from(0.0)).unwrap();
+    assert_eq!(v.renders, 1, "nothing changed");
+    run(&mut s, "select", json!({"args": ["ball"]}));
+    v.update(&mut s, &from(0.0)).unwrap();
+    assert_eq!(v.renders, 1, "a selection renders nothing again");
+
+    // The view moved: the scene as translated, through the new camera.
+    std::thread::sleep(Duration::from_millis(160));
+    v.update(&mut s, &from(5.0)).unwrap();
+    assert_eq!((v.translations, v.renders), (1, 2));
+    v.wait();
+    let (_, _, moved) = v.take_image().expect("an image");
+    assert!(moved != first && lit(&moved) > 20);
+
+    // An edit is translated.
+    std::thread::sleep(Duration::from_millis(160));
+    set(&mut s, "ball.visibility", json!(0));
+    v.update(&mut s, &from(5.0)).unwrap();
+    assert_eq!((v.translations, v.renders), (2, 3));
+    v.wait();
+    assert_eq!(lit(&v.take_image().expect("an image").2), 0, "the ball is hidden");
+
+    // The render view comes first.
+    std::thread::sleep(Duration::from_millis(160));
+    set(&mut s, "ball.visibility", json!(1));
+    set(&mut s, "defaultHaroldRenderOptions.AASamples", json!(20));
+    run(&mut s, "hrender", json!({"async": true, "camera": "persp", "width": 1000, "height": 800}));
+    v.update(&mut s, &from(5.0)).unwrap();
+    assert_eq!(v.renders, 3, "it waits");
+    run(&mut s, "hrender", json!({"ipr": "stop"}));
+    assert!(v.wants_frame(&s), "and goes on after");
+    set(&mut s, "defaultHaroldRenderOptions.AASamples", json!(1));
+    v.update(&mut s, &from(5.0)).unwrap();
+    assert_eq!(v.renders, 4);
+    v.wait();
+    assert!(lit(&v.take_image().expect("an image").2) > 20);
+    v.stop(&mut s);
+}
+
+/// The picture comes as its buckets finish, a region renders alone, and at a lower resolution the image is smaller; none
+/// of it translates the scene again.
+#[test]
+fn a_viewport_render_shows_buckets_and_keeps_to_its_region() {
+    use glam::{DMat4, DVec3};
+    let mut s = scene();
+    run(&mut s, "polySphere", json!({"radius": 50.0}));
+    run(&mut s, "pointLight", json!({"position": [60.0, 90.0, 120.0], "intensity": 100000.0}));
+    set(&mut s, "defaultHaroldRenderOptions.AASamples", json!(2));
+    let persp = DMat4::perspective_infinite_reverse_rh(0.7, 1.6, 0.1);
+    let mut f = framing(DVec3::new(0.0, 0.0, 80.0), persp);
+    (f.width, f.height) = (480, 300);
+    let mut v = harold::viewport::ViewRender::new(&mut s);
+    v.update(&mut s, &f).unwrap();
+    let mut images = 0;
+    let end = std::time::Instant::now() + Duration::from_secs(60);
+    while !v.status().contains("done") {
+        assert!(std::time::Instant::now() < end);
+        images += v.take_image().is_some() as u32;
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    assert!(images > 5, "{images} images while it rendered: the preview, then buckets");
+    v.wait();
+    while v.take_image().is_some() {}
+
+    std::thread::sleep(Duration::from_millis(160));
+    f.region = Some([0.25, 0.5, 0.5, 1.0]);
+    v.update(&mut s, &f).unwrap();
+    v.wait();
+    let (w, _, px) = v.take_image().expect("an image");
+    assert_eq!(v.region(), Some([0.25, 0.5, 0.5, 1.0]));
+    for (k, p) in px.iter().enumerate() {
+        let (x, y) = (k as u32 % w, k as u32 / w);
+        assert_eq!((120..240).contains(&x) && y >= 150, p.w > 0.0, "{x}, {y}");
+    }
+
+    std::thread::sleep(Duration::from_millis(160));
+    f.scale = 0.25;
+    v.update(&mut s, &f).unwrap();
+    v.wait();
+    let (w, h, px) = v.take_image().expect("an image");
+    assert_eq!((w, h, px.iter().filter(|p| p.w > 0.0).count()), (120, 75, 30 * 38));
+    assert_eq!((v.translations, v.renders), (1, 3));
+    v.stop(&mut s);
+}
+
+/// The view's options: subdivision and displacement translate again, samples and bucket size only render, imagers do
+/// neither, and pausing holds everything.
+#[test]
+fn a_viewport_render_takes_the_views_options() {
+    use aztek_scene::harold::viewport::{ViewOptions, ViewRender};
+    use glam::{DMat4, DVec3};
+    let mut s = scene();
+    run(&mut s, "polyCube", json!({"name": "box", "width": 3, "height": 3, "depth": 3}));
+    set(&mut s, "boxShape.aiSubdivType", json!(1));
+    set(&mut s, "boxShape.aiSubdivIterations", json!(3));
+    run(&mut s, "pointLight", json!({"position": [6.0, 9.0, 12.0], "intensity": 1000.0}));
+    set(&mut s, "defaultHaroldRenderOptions.AASamples", json!(2));
+    run(&mut s, "createNode", json!({"args": ["aiImagerColorCorrect"], "name": "grade"}));
+    set(&mut s, "grade.mainGain", json!([0.0, 0.0, 0.0]));
+    run(&mut s, "connectAttr", json!({"args": ["grade.message", "defaultHaroldRenderOptions.imagers[0]"]}));
+    let f = framing(DVec3::new(0.0, 0.0, 10.0), DMat4::perspective_infinite_reverse_rh(0.7, 2.0, 0.1));
+    let mut v = ViewRender::new(&mut s);
+    let covered = |px: &[glam::Vec4]| px.iter().filter(|p| p.w > 0.5).count();
+    let next = |v: &mut ViewRender, s: &mut Session, o: &ViewOptions| {
+        std::thread::sleep(Duration::from_millis(160));
+        v.set_options(o);
+        v.update(s, &f).unwrap();
+        v.wait();
+        // Images come at most every half second, however long the last took to fetch.
+        let end = std::time::Instant::now() + Duration::from_millis(700);
+        loop {
+            let image = v.take_image();
+            if image.is_some() || std::time::Instant::now() > end {
+                return image.map(|i| i.2);
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    };
+    let mut o = ViewOptions::default();
+    let round = next(&mut v, &mut s, &o).unwrap();
+    assert!(round.iter().all(|p| p.x == 0.0), "the imager runs");
+    assert_eq!(v.imagers(), vec![("grade".to_string(), true)]);
+
+    o.imagers_off.insert("grade".into());
+    let plain = next(&mut v, &mut s, &o).expect("the image without the imager");
+    assert!(plain.iter().any(|p| p.x > 0.01));
+    assert_eq!((v.translations, v.renders, v.imagers()[0].1), (1, 1, false));
+
+    o.samples = Some(1);
+    o.bucket = Some(16);
+    assert!(next(&mut v, &mut s, &o).is_some());
+    assert_eq!((v.translations, v.renders), (1, 2));
+
+    o.subdivision = false;
+    let cube = next(&mut v, &mut s, &o).unwrap();
+    assert_eq!((v.translations, v.renders), (2, 3));
+    assert!(covered(&cube) > covered(&round) * 11 / 10, "a cube unsmoothed: {} against {}", covered(&cube), covered(&round));
+
+    // Paused: nothing starts; going on takes the edit up.
+    v.set_paused(true);
+    set(&mut s, "box.visibility", json!(0));
+    assert!(next(&mut v, &mut s, &o).is_none() && !v.wants_frame(&s));
+    v.set_paused(false);
+    assert_eq!(covered(&next(&mut v, &mut s, &o).unwrap()), 0);
+
+    // The samples go back to the scene's, which never changed.
+    assert_eq!(run(&mut s, "getAttr", json!({"args": ["defaultHaroldRenderOptions.AASamples"]})), json!(2));
+    v.stop(&mut s);
+}
+
+/// With no lights the scene has the default ones, which follow the camera: a move takes them along, the scene kept.
+#[test]
+fn a_viewport_render_moves_the_default_lights_with_the_view() {
+    use glam::{DMat4, DVec3};
+    let mut s = scene();
+    run(&mut s, "polySphere", json!({}));
+    let persp = DMat4::perspective_infinite_reverse_rh(0.7, 2.0, 0.1);
+    let mut v = harold::viewport::ViewRender::new(&mut s);
+    v.update(&mut s, &framing(DVec3::new(0.0, 2.0, 6.0), persp)).unwrap();
+    v.wait();
+    std::thread::sleep(Duration::from_millis(160));
+    v.update(&mut s, &framing(DVec3::new(0.0, 2.0, -6.0), persp)).unwrap();
+    assert_eq!((v.translations, v.renders), (1, 2));
+    v.wait();
+    let lit = |v: &mut harold::viewport::ViewRender| v.take_image().unwrap().2.iter().any(|p| p.w > 0.5 && p.x > 0.01);
+    assert!(lit(&mut v));
+
+    // The view's own Default Light off: the scene stays dark, and a move only renders.
+    v.set_options(&harold::viewport::ViewOptions { default_light: false, ..Default::default() });
+    std::thread::sleep(Duration::from_millis(160));
+    v.update(&mut s, &framing(DVec3::new(0.0, 2.0, -6.0), persp)).unwrap();
+    v.wait();
+    assert!(!lit(&mut v));
+    std::thread::sleep(Duration::from_millis(160));
+    v.update(&mut s, &framing(DVec3::new(0.0, 2.0, 6.0), persp)).unwrap();
+    assert_eq!((v.translations, v.renders), (2, 4));
+    v.stop(&mut s);
+}
+
+/// The groups and the light links read once for a whole scene say what asking for each shape does: faces in groups of
+/// their own, shapes in none, links by set, group and shape, ignores, and a light out of the default set.
+#[test]
+fn memberships_and_links_at_once_as_one_by_one() {
+    use aztek_scene::{light_cmds::LinkTable, lights, shading};
+    let mut s = scene();
+    for n in ["a", "b", "c", "d"] {
+        run(&mut s, "polyCube", json!({"name": n}));
+    }
+    run(&mut s, "group", json!({"args": ["b", "c"], "name": "both"}));
+    for (m, to) in [("blinn", json!(["a.f[0:2]", "b"])), ("phong", json!(["a.f[4]", "c.f[1]"]))] {
+        let mat = run(&mut s, "shadingNode", json!({"args": [m], "asShader": true})).as_str().unwrap().to_string();
+        let sg = run(&mut s, "sets", json!({"renderable": true, "noSurfaceShader": true, "empty": true, "name": format!("{m}Group")})).as_str().unwrap().to_string();
+        run(&mut s, "connectAttr", json!({"args": [format!("{mat}.outColor"), format!("{sg}.surfaceShader")]}));
+        run(&mut s, "sets", json!({"args": to, "edit": true, "forceElement": sg}));
+    }
+    for n in ["key", "fill", "rim"] {
+        run(&mut s, "pointLight", json!({"name": n}));
+    }
+    run(&mut s, "sets", json!({"args": ["key", "rim"], "name": "some"}));
+    run(&mut s, "sets", json!({"args": ["both", "d"], "name": "things"}));
+    run(&mut s, "sets", json!({"args": ["fill"], "edit": true, "remove": "defaultLightSet"}));
+    run(&mut s, "lightlink", json!({"make": true, "light": "fill", "object": "blinnGroup"}));
+    run(&mut s, "lightlink", json!({"b": true, "light": "some", "object": "things"}));
+    run(&mut s, "lightlink", json!({"b": true, "light": "key", "object": "a"}));
+    let g = &s.graph;
+    let all = shading::memberships(g);
+    let shapes: Vec<_> = g.nodes().into_iter().filter(|&id| g.node(id).unwrap().ty().is_a("mesh")).collect();
+    assert_eq!(shapes.len(), 4);
+    let table = LinkTable::read(g);
+    let lamps = lights::all_shapes(g);
+    let links = table.of_lights(g, &lamps);
+    let mut answers = Vec::new();
+    for &sh in &shapes {
+        assert_eq!(all.get(&sh).cloned().unwrap_or_default(), shading::membership_of(g, sh));
+        for (&l, k) in lamps.iter().zip(&links) {
+            assert_eq!(k.lights(g, sh), table.lights(g, l, sh), "{} on {}", g.path(l), g.path(sh));
+            answers.push(k.lights(g, sh));
+        }
+    }
+    assert!(answers.contains(&true) && answers.contains(&false), "{answers:?}");
+}
+
+/// A scene translated again after an edit, its meshes kept, is what a translation from nothing gives: after points moved,
+/// faces given another material, a transform, a material edit and subdivision.
+#[test]
+fn a_translation_after_an_edit_is_as_a_fresh_one() {
+    let mut s = scene();
+    run(&mut s, "polySphere", json!({"name": "ball"}));
+    run(&mut s, "polyCube", json!({"name": "box"}));
+    run(&mut s, "pointLight", json!({"position": [3.0, 4.0, 5.0]}));
+    small(&mut s, 1);
+    let mat = run(&mut s, "shadingNode", json!({"args": ["blinn"], "asShader": true})).as_str().unwrap().to_string();
+    let sg = run(&mut s, "sets", json!({"renderable": true, "noSurfaceShader": true, "empty": true, "name": "other"})).as_str().unwrap().to_string();
+    run(&mut s, "connectAttr", json!({"args": [format!("{mat}.outColor"), format!("{sg}.surfaceShader")]}));
+    let mut tr = Translator::default();
+    let req = Request { camera: Some("persp".into()), ..Default::default() };
+    let edits: Vec<(&str, Value, [usize; 3])> = vec![
+        ("select", json!({"clear": true}), [0, 0, 2]),
+        ("select", json!({"clear": true}), [2, 0, 0]),
+        ("move", json!({"args": [0.0, 0.7, 0.0, "ball.vtx[100:180]"], "relative": true}), [1, 0, 1]),
+        ("move", json!({"args": [0.0, 0.1, 0.0, "ball.vtx[100:180]"], "relative": true}), [1, 1, 0]),
+        ("sets", json!({"args": ["ball.f[0:150]"], "edit": true, "forceElement": sg}), [2, 0, 0]),
+        ("move", json!({"args": [1.0, 0.0, 0.0, "box"], "relative": true}), [2, 0, 0]),
+        ("setAttr", json!({"args": [format!("{mat}.diffuse"), 0.3]}), [2, 0, 0]),
+        ("setAttr", json!({"args": ["boxShape.aiSubdivType", 1]}), [1, 0, 1]),
+    ];
+    for (cmd, call, counts) in edits {
+        run(&mut s, cmd, call.clone());
+        let (kept, _) = harold::translate(&mut s, &mut tr, &req).unwrap();
+        assert_eq!([tr.reused, tr.refit, tr.built], counts, "{cmd} {call}");
+        let (fresh, _) = harold::translate(&mut s, &mut Translator::default(), &req).unwrap();
+        for (a, b) in kept.geo.meshes.iter().zip(&fresh.geo.meshes) {
+            assert!(a.keys == b.keys && a.tris == b.tris && a.tri_shader == b.tri_shader && a.normals == b.normals && a.uvs == b.uvs, "{cmd} {call}");
+        }
+        let film = |x: aztek_render::scene::Scene| aztek_render::render::render(Arc::new(x), 2).0.pixels(0);
+        let (a, b) = (film(kept), film(fresh));
+        assert!(a.iter().zip(&b).all(|(x, y)| (*x - *y).abs().max_element() < 1e-4), "the pictures differ after {cmd} {call}");
+    }
+}
+
+/// Moving the camera of an interactive render keeps its scene and gives the picture a new translation does, with the
+/// default lights following it. Anything else changed with it translates again.
+#[test]
+fn moving_the_rendered_camera_keeps_the_scene() {
+    use aztek_scene::harold::commands;
+    let mut s = scene();
+    run(&mut s, "polySphere", json!({"name": "ball"}));
+    small(&mut s, 2);
+    run(&mut s, "hrender", json!({"ipr": "start", "camera": "persp"}));
+    // Held, not its address: a freed mesh's address can be the next one's.
+    let mesh = |s: &Session| s.extras.harold.job.as_ref().unwrap().scene().geo.meshes[0].clone();
+    let name = |s: &Session| s.extras.harold.job.as_ref().unwrap().scene().camera.xforms[0];
+    let (kept, was) = (mesh(&s), name(&s));
+    // Marks the scene, so a new translation shows.
+    s.extras.harold.translator = Translator::default();
+    set(&mut s, "persp.translate", json!([2.0, 5.0, 14.0]));
+    assert!(commands::tick(&mut s));
+    assert!(name(&s) != was, "seen from the new place");
+    assert!(Arc::ptr_eq(&mesh(&s), &kept), "the scene is kept");
+    assert!(!commands::tick(&mut s), "nothing changed since");
+    s.extras.harold.job.as_mut().unwrap().wait();
+    let film = |s: &Session| s.extras.harold.job.as_ref().unwrap().image("RGBA").unwrap().2;
+    let looked = film(&s);
+    run(&mut s, "hrender", json!({"ipr": "start", "camera": "persp"}));
+    s.extras.harold.job.as_mut().unwrap().wait();
+    assert!(looked.iter().zip(&film(&s)).all(|(a, b)| (*a - *b).abs().max_element() < 1e-4), "as a new translation");
+    let kept = mesh(&s);
+    s.extras.harold.translator = Translator::default();
+    set(&mut s, "persp.translateX", json!(3.0));
+    set(&mut s, "ball.translateX", json!(1.0));
+    assert!(commands::tick(&mut s));
+    assert!(!Arc::ptr_eq(&mesh(&s), &kept), "the ball moved too: translated again");
+    run(&mut s, "hrender", json!({"ipr": "stop"}));
+}
+
+/// An imager edited while an interactive render runs, then the camera moved: the render started again on the kept scene
+/// goes through the imagers as edited.
+#[test]
+fn an_imager_edit_outlives_a_camera_move() {
+    use aztek_scene::harold::commands;
+    let mut s = scene();
+    run(&mut s, "polySphere", json!({}));
+    small(&mut s, 1);
+    run(&mut s, "createNode", json!({"args": ["aiImagerColorCorrect"], "name": "grade"}));
+    run(&mut s, "connectAttr", json!({"args": ["grade.message", "defaultHaroldRenderOptions.imagers[0]"]}));
+    set(&mut s, "grade.mainGain", json!([2.0, 2.0, 2.0]));
+    run(&mut s, "hrender", json!({"ipr": "start", "camera": "persp"}));
+    let first = s.extras.harold.imagers().cloned().unwrap();
+    assert_eq!(first.len(), 1);
+    set(&mut s, "grade.mainGain", json!([3.0, 3.0, 3.0]));
+    assert!(!commands::tick(&mut s), "the render is graded again, not restarted");
+    let edited = s.extras.harold.imagers().cloned().unwrap();
+    assert!(edited != first);
+    let mesh = s.extras.harold.job.as_ref().unwrap().scene().geo.meshes[0].clone();
+    for x in [3.0, 5.0] {
+        set(&mut s, "persp.translateX", json!(x));
+        assert!(commands::tick(&mut s));
+        assert!(Arc::ptr_eq(&s.extras.harold.job.as_ref().unwrap().scene().geo.meshes[0], &mesh), "the scene is kept");
+        assert!(s.extras.harold.imagers() == Some(&edited), "with the imagers as edited");
+    }
+    // Back to the first grade: an edit again.
+    set(&mut s, "grade.mainGain", json!([2.0, 2.0, 2.0]));
+    assert!(!commands::tick(&mut s));
+    assert!(s.extras.harold.imagers() == Some(&first));
+    run(&mut s, "hrender", json!({"ipr": "stop"}));
+}
+
+/// Lens effects take a pixel's light far from where it is, so they wait for a whole pass: the preview and the first
+/// pass's buckets go without, and the picture then stays until the next pass is over. In a view and in the render view.
+#[test]
+fn lens_effects_wait_for_a_whole_pass() {
+    use aztek_scene::harold::commands;
+    use aztek_scene::harold::viewport::ViewRender;
+    use glam::{DMat4, DVec3, Vec4};
+    let mut s = scene();
+    run(&mut s, "polySphere", json!({"radius": 3}));
+    run(&mut s, "pointLight", json!({"position": [6.0, 9.0, 12.0], "intensity": 1000.0}));
+    set(&mut s, "defaultResolution.width", json!(320));
+    set(&mut s, "defaultResolution.height", json!(240));
+    set(&mut s, "defaultHaroldRenderOptions.AASamples", json!(4));
+    run(&mut s, "createNode", json!({"args": ["aiImagerLensEffects"], "name": "lens"}));
+    // Vignetting so strong that nothing is left in the corner.
+    set(&mut s, "lens.vignetting", json!(5));
+    run(&mut s, "connectAttr", json!({"args": ["lens.message", "defaultHaroldRenderOptions.imagers[0]"]}));
+    let lit = |px: &[Vec4], raw: &[Vec4]| px.iter().zip(raw).all(|(a, b)| a == b);
+
+    run(&mut s, "hrender", json!({"ipr": "start", "camera": "persp"}));
+    let end = std::time::Instant::now() + Duration::from_secs(60);
+    let (mut coarse, mut shown): (u32, Vec<(u32, Vec<Vec4>)>) = (0, Vec::new());
+    loop {
+        assert!(std::time::Instant::now() < end);
+        let before = s.extras.harold.job.as_ref().unwrap().status();
+        let raw = s.extras.harold.job.as_ref().unwrap().image("RGBA").unwrap().2;
+        let got = commands::image(&s, "RGBA", None).unwrap().2;
+        let after = s.extras.harold.job.as_ref().unwrap().status();
+        if before.image > 0 && after.pass == 0 && after.image == before.image {
+            assert!(lit(&got, &raw), "the first pass goes without");
+            coarse += 1;
+        }
+        if before.pass > 0 && after.pass == before.pass && !after.done {
+            if let Some((p, px)) = shown.last() {
+                assert!(*p != before.pass || *px == got, "the picture stays while the next pass's buckets come in");
+            }
+            shown.push((before.pass, got.clone()));
+        }
+        if before.done {
+            assert!(!lit(&got, &raw), "and is there at the end");
+            break;
+        }
+    }
+    assert!(coarse > 0, "the first pass was seen");
+    run(&mut s, "hrender", json!({"ipr": "stop"}));
+
+    let f = framing(DVec3::new(0.0, 0.0, 10.0), DMat4::perspective_infinite_reverse_rh(0.7, 2.0, 0.1));
+    let mut v = ViewRender::new(&mut s);
+    v.update(&mut s, &f).unwrap();
+    let mut pictures = 0;
+    while !v.done() || v.wants_frame(&s) {
+        assert!(std::time::Instant::now() < end);
+        pictures += v.take_image().is_some() as u32;
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    assert!(pictures > 0);
+    v.stop(&mut s);
+}
+
+/// The picture of a pass is that pass's, however late it is first asked for: with buckets of the next pass in the film
+/// already it was made from a mix of both, and stayed so. In the render view, a file written of it, and a view.
+#[test]
+fn a_late_look_at_a_pass_shows_that_pass() {
+    use aztek_scene::harold::commands;
+    use aztek_scene::harold::viewport::ViewRender;
+    use glam::{DMat4, DVec3};
+    let mut s = scene();
+    run(&mut s, "polySphere", json!({"radius": 3}));
+    run(&mut s, "pointLight", json!({"position": [6.0, 9.0, 12.0], "intensity": 1000.0}));
+    set(&mut s, "defaultResolution.width", json!(640));
+    set(&mut s, "defaultResolution.height", json!(480));
+    set(&mut s, "defaultHaroldRenderOptions.AASamples", json!(6));
+    run(&mut s, "createNode", json!({"args": ["aiImagerLensEffects"], "name": "lens"}));
+    set(&mut s, "lens.vignetting", json!(1));
+    run(&mut s, "connectAttr", json!({"args": ["lens.message", "defaultHaroldRenderOptions.imagers[0]"]}));
+    let end = std::time::Instant::now() + Duration::from_secs(100);
+
+    fn job(s: &Session) -> &aztek_render::render::Render {
+        s.extras.harold.job.as_ref().unwrap()
+    }
+    // Held in the second pass, `late` once its buckets show in the film; tried again when it was over by then. The first
+    // to finish are empty ones, so counting them wouldn't do.
+    let look = |s: &mut Session, late: bool| loop {
+        assert!(std::time::Instant::now() < end, "never held in the second pass");
+        run(s, "hrender", json!({"ipr": "start", "camera": "persp"}));
+        while job(s).status().pass == 0 {}
+        let live = |s: &Session| job(s).image("RGBA").unwrap().2;
+        if late {
+            let whole = job(s).pass_image(&job(s).finished_pass().unwrap(), "RGBA").unwrap().2;
+            while live(s) == whole && !job(s).is_done() {}
+        }
+        job(s).pause(true);
+        std::thread::sleep(Duration::from_millis(30));
+        if job(s).status().pass != 1 {
+            continue;
+        }
+        let px = commands::image(s, "RGBA", None).unwrap().2;
+        let file = std::env::temp_dir().join(format!("late_look_{}_{late}.png", std::process::id()));
+        let files = commands::write_current(s, file.to_str().unwrap()).unwrap();
+        // The beauty's; the other layers go through no imager.
+        let written = std::fs::read(&file).unwrap();
+        for f in files {
+            std::fs::remove_file(f).unwrap();
+        }
+        return (px, written, live(s));
+    };
+    let (early, early_file, _) = look(&mut s, false);
+    let (late, late_file, film) = look(&mut s, true);
+    let kept = job(&s);
+    assert!(film != kept.pass_image(&kept.finished_pass().unwrap(), "RGBA").unwrap().2, "the film has buckets of the second pass");
+    assert!(early == late, "{} pixels differ", early.iter().zip(&late).filter(|(a, b)| a != b).count());
+    assert!(early_file == late_file, "and a file written then");
+    run(&mut s, "hrender", json!({"ipr": "stop"}));
+
+    // Of many buckets, as a view on the screen is.
+    let mut f = framing(DVec3::new(0.0, 0.0, 10.0), DMat4::perspective_infinite_reverse_rh(0.7, 2.0, 0.1));
+    (f.width, f.height) = (640, 320);
+    // Looked at from the second pass's start to its end, by how long one takes: some of the looks come between its buckets.
+    let look = |s: &mut Session, wait: Duration| {
+        let mut v = ViewRender::new(s);
+        v.update(s, &f).unwrap();
+        while v.status().contains("pass 1 ") {}
+        let began = std::time::Instant::now();
+        while v.status().contains("pass 2 ") && began.elapsed() < wait {}
+        let took = began.elapsed();
+        v.set_paused(true);
+        std::thread::sleep(Duration::from_millis(30));
+        let held = v.status().contains("pass 2 ");
+        let px = v.take_image();
+        v.stop(s);
+        (took, held.then(|| px.unwrap().2))
+    };
+    let whole = look(&mut s, Duration::from_secs(60)).0;
+    let looks: Vec<_> = (0..8).filter_map(|k| Some((k, look(&mut s, whole * k / 8).1?))).collect();
+    assert!(looks.len() > 2, "held {} times in the second pass", looks.len());
+    for (k, px) in &looks {
+        assert!(*px == looks[0].1, "{} pixels differ in the view {k} eighths into the pass", px.iter().zip(&looks[0].1).filter(|(a, b)| a != b).count());
+    }
+}

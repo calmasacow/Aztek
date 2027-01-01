@@ -995,6 +995,17 @@ void main() {
 }
 "#;
 
+/// One colour as it is given, unlit: what is under it is replaced.
+const FILL_FS: &str = r#"#version 450
+layout(location = 0) in vec3 v_nrm;
+layout(location = 1) in vec3 v_rot;
+layout(push_constant) uniform PC { mat4 mvp; vec4 n0; vec4 n1; vec4 n2; vec4 color; } pc;
+layout(location = 0) out vec4 out_color;
+void main() {
+    out_color = pc.color;
+}
+"#;
+
 pub(crate) fn compile(src: &str, stage: naga::ShaderStage) -> Vec<u32> {
     let mut front = naga::front::glsl::Frontend::default();
     let module = front.parse(&naga::front::glsl::Options::from(stage), src).unwrap_or_else(|e| panic!("shader parse: {e:?}"));
@@ -1015,6 +1026,8 @@ pub enum Kind {
     Shaded,
     /// Shaded, alpha blended, no depth write: selected-face tint.
     Tint,
+    /// Shaded's vertices in one colour over everything, in place of what was there; transparent, it erases.
+    Fill,
     Lines,
     /// Lines over everything: manipulators.
     LinesOnTop,
@@ -1209,11 +1222,12 @@ impl VkRenderer {
             let sfs = module(SHADED_FS, naga::ShaderStage::Fragment);
             let lvs = module(LINE_VS, naga::ShaderStage::Vertex);
             let lfs = module(LINE_FS, naga::ShaderStage::Fragment);
+            let ffs = module(FILL_FS, naga::ShaderStage::Fragment);
             let feats = gpu.shared.features;
             let mut pipelines = Vec::new();
-            for kind in [Kind::Shaded, Kind::Tint, Kind::Lines, Kind::LinesOnTop, Kind::Points, Kind::PointsOnTop, Kind::ShadedCull, Kind::ColorTris, Kind::ColorTrisOnTop] {
-                let shaded = matches!(kind, Kind::Shaded | Kind::Tint | Kind::ShadedCull);
-                let (vs, fs) = if shaded { (svs, sfs) } else { (lvs, lfs) };
+            for kind in [Kind::Shaded, Kind::Tint, Kind::Lines, Kind::LinesOnTop, Kind::Points, Kind::PointsOnTop, Kind::ShadedCull, Kind::ColorTris, Kind::ColorTrisOnTop, Kind::Fill] {
+                let shaded = matches!(kind, Kind::Shaded | Kind::Tint | Kind::ShadedCull | Kind::Fill);
+                let (vs, fs) = if kind == Kind::Fill { (svs, ffs) } else if shaded { (svs, sfs) } else { (lvs, lfs) };
                 let stages = [
                     vk::PipelineShaderStageCreateInfo::default().stage(vk::ShaderStageFlags::VERTEX).module(vs).name(c"main"),
                     vk::PipelineShaderStageCreateInfo::default().stage(vk::ShaderStageFlags::FRAGMENT).module(fs).name(c"main"),
@@ -1238,7 +1252,7 @@ impl VkRenderer {
                 let binding = [vk::VertexInputBindingDescription::default().stride(stride).input_rate(vk::VertexInputRate::VERTEX)];
                 let vin = vk::PipelineVertexInputStateCreateInfo::default().vertex_binding_descriptions(&binding).vertex_attribute_descriptions(&attrs);
                 let topo = match kind {
-                    Kind::Shaded | Kind::Tint | Kind::ShadedCull | Kind::ColorTris | Kind::ColorTrisOnTop => vk::PrimitiveTopology::TRIANGLE_LIST,
+                    Kind::Shaded | Kind::Tint | Kind::ShadedCull | Kind::ColorTris | Kind::ColorTrisOnTop | Kind::Fill => vk::PrimitiveTopology::TRIANGLE_LIST,
                     Kind::Lines | Kind::LinesOnTop => vk::PrimitiveTopology::LINE_LIST,
                     Kind::Points | Kind::PointsOnTop => vk::PrimitiveTopology::POINT_LIST,
                     _ => unreachable!("made below"),
@@ -1258,12 +1272,13 @@ impl VkRenderer {
                 });
                 let rs = if matches!(kind, Kind::Lines | Kind::LinesOnTop) && gpu.samples != vk::SampleCountFlags::TYPE_1 && (rect || smooth) { rs.push_next(&mut line_state) } else { rs };
                 let ms = vk::PipelineMultisampleStateCreateInfo::default().rasterization_samples(gpu.samples);
-                let on_top = matches!(kind, Kind::LinesOnTop | Kind::PointsOnTop | Kind::ColorTrisOnTop);
+                let on_top = matches!(kind, Kind::LinesOnTop | Kind::PointsOnTop | Kind::ColorTrisOnTop | Kind::Fill);
                 let ds = vk::PipelineDepthStencilStateCreateInfo::default()
                     .depth_test_enable(!on_top)
                     .depth_write_enable(matches!(kind, Kind::Shaded | Kind::ShadedCull | Kind::Lines | Kind::ColorTris))
                     .depth_compare_op(vk::CompareOp::GREATER_OR_EQUAL);
-                let blend = scene_blend(false, false);
+                let mut blend = scene_blend(false, false);
+                blend[0].blend_enable = (kind != Kind::Fill) as u32;
                 let cb = vk::PipelineColorBlendStateCreateInfo::default().attachments(&blend);
                 let mut dyns = vec![vk::DynamicState::VIEWPORT, vk::DynamicState::SCISSOR];
                 if feats.wide_lines != 0 && !shaded {
@@ -1286,7 +1301,7 @@ impl VkRenderer {
                 let p = d.create_graphics_pipelines(vk::PipelineCache::null(), &[info], None).map_err(|e| e.1).unwrap()[0];
                 pipelines.push((kind, p));
             }
-            for m in [svs, sfs, lvs, lfs] {
+            for m in [svs, sfs, lvs, lfs, ffs] {
                 d.destroy_shader_module(m, None);
             }
             let limits = gpu.shared.instance.get_physical_device_properties(gpu.shared.phys).limits;

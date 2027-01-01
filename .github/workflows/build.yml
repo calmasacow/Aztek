@@ -193,6 +193,10 @@ jobs:
       - name: Test
         run: tools/ci/retry-tests.sh 2 tools/ci/test-workspace.sh
 
+      # A view needs a window and a Vulkan device, which the step above has not: Xvfb and Mesa's software device here.
+      - name: Harold in the viewport under Xvfb
+        run: AZTEK_NEED_VIEW=1 tools/ci/retry-tests.sh 2 xvfb-run -a -s "-screen 0 1280x800x24" cargo test -p aztek_host --test harold_viewport
+
       - name: Build
         run: tools/ci/retry.sh 3 ./build.sh
 

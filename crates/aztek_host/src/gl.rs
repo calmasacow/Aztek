@@ -425,6 +425,8 @@ fn state(kind: Kind) -> State {
         Kind::Shaded => s(0, Layout::Shaded, glow::TRIANGLES, true, true, false),
         Kind::ShadedCull => s(0, Layout::Shaded, glow::TRIANGLES, true, true, true),
         Kind::Tint => s(0, Layout::Shaded, glow::TRIANGLES, true, false, false),
+        // Harold's outlines, which this viewport never draws.
+        Kind::Fill => s(0, Layout::Shaded, glow::TRIANGLES, false, false, false),
         Kind::Lines => s(1, Layout::Line, glow::LINES, true, true, false),
         Kind::LinesOnTop => s(1, Layout::Line, glow::LINES, false, false, false),
         Kind::Points => s(1, Layout::Line, glow::POINTS, true, false, false),

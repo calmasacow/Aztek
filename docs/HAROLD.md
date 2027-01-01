@@ -217,7 +217,10 @@ scene holds is rendered by it; there is no choice of renderer.
   within a few percent near it), so a flat field gains 1 + radius / 2 times the strength; an image takes as many levels
   as it can halve its smaller side. Past the image's edges the base blur repeats them and the levels see black, so a
   border gains about half of what the levels give. Vignetting multiplies by (1 + r^2 / 3)^(-vignetting / 2), r reaching
-  1 at the middle of each edge and taken from pixel corners, as the reference's is to 1e-4. A file's imagers are read as nodes
+  1 at the middle of each edge and taken from pixel corners, as the reference's is to 1e-4. Lens effects run on whole
+  passes only: the preview and the first pass's buckets show without them, and the picture then stays until the next
+  pass is over, in the Render View and in a viewport. They take the pass's own image, kept as it ended
+  (`Render::finished_pass`): the film has buckets of the next pass by the time anyone reads it. A file's imagers are read as nodes
   with their slots and saved back the reference's way (`.msg` added to `imagers` with `-na`, in slot order, short
   attribute names). Other imager types are kept in the file and left out of the render with a warning. The imager stack (`app/src/imagers.cpp`) lists them in Render
   Settings (Harold tab, Imagers) and beside the Render View's image (the Imagers button): Add (Denoiser (OIDN), Color
@@ -303,7 +306,7 @@ Texture ([RENDER_TO_TEXTURE.md](RENDER_TO_TEXTURE.md)). The render
 view: render, IPR, refresh, stop, region of interest, snapshots with an A/B wipe, the AOV list, exposure and gamma, zoom
 and pan, Save Image, and a status line with passes, time, rays per second, memory, camera and the interactive restart
 time. Interactive rendering restarts on any change to the scene or the frame, reusing every mesh that didn't change;
-selecting (in the outliner, the view or by script) is no change to it (`Graph::scene_version`), nor is moving a camera
+moving the camera rendered through keeps the whole scene. Selecting (in the outliner, the view or by script) is no change to it (`Graph::scene_version`), nor is moving a camera
 other than the rendered one, or a group that holds nothing Harold draws but such cameras, unless something in it drives
 the rest of the scene. An imager that is turned off or not connected changes nothing either. Choosing another camera in the
 toolbar renders through it again, whether the render is under way or finished, but not after Stop.
@@ -319,6 +322,36 @@ The view transform in its toolbar is the scene's, the same as Display and View i
 changing either changes both. One chosen in the render view (`renderWindowEditor -viewTransformName`) leaves the
 viewports with the one they had (#2178) and an interactive render running; one chosen in the preferences
 (`colorManagementPrefs`) goes to the viewports too.
+
+Harold also draws a viewport: Renderer > Harold (Viewport) in the panel's menu. He has one view at a time: choosing
+him in another gives the first back to the renderer it had. Default Light in that menu, off, leaves a scene with no lights
+dark, and has the drawn renderers use the scene's lights alone. It is an interactive render of its own (`harold/viewport.rs`), framed by the view's own
+projection, so wireframes, manipulators, the grid and the heads up display lie on the picture where they belong. A selected mesh or
+NURBS surface shows by its outline alone, not the wireframe the other renderers draw; one whose components are being
+picked keeps its wire. Until
+the first picture arrives the view is drawn as Default draws it. Pictures come as in the render view: the coarse preview,
+then each bucket as it finishes, looked for every 33 ms. An edit or a new frame translates the scene again; moving the
+view, resizing it, or changing the region or resolution renders the scene already translated, with the default
+lights, when it has no others, moved along with the camera. The icon bar has his controls: Render Region
+drags a box for him, starting him if need be, and gives the whole view back when pressed again; play (in a circle) starts him in the view, goes on after a pause or renders again; pause
+holds the render and its picture whatever changes, and the changes are taken up when it goes on; stop gives the view back
+to the renderer it had. The Harold button beside them, and Renderer > Harold Options, hold the view's own options, which
+leave the scene's render settings alone: Enable Subdivision and Enable Displacement, Hide Grid and
+Gizmos in Viewport render (the grid, manipulators, joints, handles, and the icons of lights, cameras and locators, neither
+drawn nor picked while he has the view), Camera (AA) Samples and Bucket Size
+in place of the render settings', Test Resolution, a tick for each imager of the scene, and the region. Samples and
+bucket size render the scene already translated, and an imager's tick runs the imagers on the picture there is.
+Denoiser imagers run once the render is done, on a thread of their own, and their picture then takes the noisy one's
+place. Render Region gives Harold a box dragged in the view, with Default's
+drawing round it; a click in place of the drag, or Clear Render Region, gives him the whole view again. Test Resolution
+renders 75, 50 or 25% of the view's pixels each way and stretches them. The colours are the render view's at exposure 0
+and gamma 1, through the viewports' view transform. While he has a view, paused or done too, the interface starts no render
+in the render view: "Viewport render needs to be stopped before rendering in RenderView" shows in red at the top of the
+view. While a render already under way there, a script's render or a texture bake runs, the viewport's render ends and
+starts again after, so the two never share the processor. A corner of the view says how far it is.
+Not there: other AOVs than the beauty, Isolate Select (the render shows everything),
+image planes, `modelEditor` flags for it, and OpenGL viewports, where the menu item is greyed out.
+
 Exposure applies before the view transform and gamma after it, as in the reference's render view. A scene that keeps
 that render view's settings (the render options' `ARV_options` string, `Color Management.Gamma` and `.Exposure`) opens
 with them.
@@ -367,6 +400,8 @@ On a Ryzen 9 5950X (16 cores, 32 threads), release build:
 - Interactive restart after an edit, at 960 x 540 on the same rig: 14 ms from the change to a coarse image (cancel 1 ms,
   translation 5 ms with all 14 meshes reused, first coarse pass 7 ms); the first full pass at 0.26 s.
 - Translation of the four test rigs: 0.03 to 0.09 s.
+- Translation of a village of 4,584 meshes and 3 million triangles on 12 threads (31/12/2026): 2.1 s the first time, meshes
+  built on every core, and 0.06 s after an edit. It was 22 s and 17 s while each mesh looked its shading groups up for itself.
 
 The baseline, the cost model and the plan to render at least twice as fast, with the measurements behind them, are in
 [harold-performance.md](harold-performance.md) (issues #1229 to #1239).

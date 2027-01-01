@@ -5,6 +5,7 @@
 //! doesn't break them. A light lights an object if a link says so and no ignore says otherwise, or else if it is in
 //! defaultLightSet.
 
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use aztek_ops::{fail, ArgType, Args, CmdResult, CommandDef, Commands, FlagDef};
@@ -368,6 +369,61 @@ impl LinkTable {
         }
         says(&self.links) || li::illuminates_by_default(g, tr)
     }
+    /// The table for each of these lights with every set expanded, for asking about many shapes: each set is read once.
+    pub fn of_lights(&self, g: &Graph, light_shapes: &[NodeId]) -> Vec<LightLinks> {
+        let mut sets: HashMap<NodeId, Vec<NodeId>> = HashMap::new();
+        for &(l, o) in self.links.iter().chain(&self.ignores) {
+            for end in [l, o] {
+                sets.entry(end).or_insert_with(|| if g.node(end).is_some_and(crate::object_sets::is_set) { crate::object_sets::nodes_of(g, end) } else { Vec::new() });
+            }
+        }
+        let default: HashSet<NodeId> = li::default_set(g).map(|s| crate::object_sets::nodes_of(g, s).into_iter().collect()).unwrap_or_default();
+        light_shapes
+            .iter()
+            .map(|&sh| {
+                let tr = crate::dag::transform_of(g, sh);
+                let objects = |list: &[(NodeId, NodeId)]| {
+                    let mut out = HashSet::new();
+                    let mut done = HashSet::new();
+                    for (l, o) in list {
+                        if (*l == tr || *l == sh || sets[l].iter().any(|m| *m == tr || *m == sh)) && done.insert(*o) {
+                            out.insert(*o);
+                            out.extend(sets[o].iter().copied());
+                        }
+                    }
+                    out
+                };
+                LightLinks { links: objects(&self.links), ignores: objects(&self.ignores), by_default: default.contains(&tr) }
+            })
+            .collect()
+    }
+}
+
+/// What the links say of one light: the objects named, on their own or in a set.
+pub struct LightLinks {
+    links: HashSet<NodeId>,
+    ignores: HashSet<NodeId>,
+    by_default: bool,
+}
+
+impl LightLinks {
+    /// Whether the light lights a shape: what `LinkTable::lights` answers.
+    pub fn lights(&self, g: &Graph, shape: NodeId) -> bool {
+        let names = |held: &HashSet<NodeId>| {
+            let mut at = shape;
+            while at != NO_NODE {
+                if held.contains(&at) {
+                    return true;
+                }
+                at = g.parent(at);
+            }
+            false
+        };
+        if !self.ignores.is_empty() && names(&self.ignores) {
+            return false;
+        }
+        self.by_default || names(&self.links)
+    }
 }
 
 fn shaded_shapes(g: &Graph) -> Vec<NodeId> {
@@ -442,8 +498,9 @@ fn lightlink(s: &mut Session, a: &Args) -> CmdResult {
                         }
                     }
                 }
+                let links = t.of_lights(g, &[sh]);
                 for shape in shaded_shapes(g) {
-                    if t.lights(g, sh, shape) {
+                    if links[0].lights(g, shape) {
                         if want("transforms") {
                             push(g.path(crate::dag::transform_of(g, shape)));
                         }

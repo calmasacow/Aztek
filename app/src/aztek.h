@@ -104,6 +104,8 @@ void aztek_view_render(int id);
 void aztek_view_menu_overlay(int id, int x, int y, int width, const unsigned char* rgba, size_t len);
 int aztek_view_mouse(int id, int kind, int button, double x, double y, int mods, int buttons);
 int aztek_view_leave(int id);
+// Whether a view drawn by Harold has more to show: 1 to draw it again, 0 not yet, -1 when another renderer draws it.
+int aztek_view_harold(int id);
 int aztek_view_on_cube(int id, double x, double y);
 void aztek_view_wheel(int id, double delta);
 void aztek_view_set(int id, const char* key, const char* value_json);
