@@ -359,3 +359,68 @@ fn legacy_binary_keeps_short_parents_and_corner_normals_on_open_and_import() {
     ma_file::open_scene(&mut reopened, &mb_path).unwrap();
     check_legacy_scene(&mut reopened);
 }
+
+fn reals(out: &mut Vec<u8>, v: &[f64]) {
+    v.iter().for_each(|x| out.extend(x.to_be_bytes()));
+}
+
+fn words(out: &mut Vec<u8>, v: &[u32]) {
+    v.iter().for_each(|x| out.extend(x.to_be_bytes()));
+}
+
+/// A surface's stored value: 3 spans round by 1 along, closed the way a mouth's surface is (#2117).
+fn surface_value() -> (Vec<u8>, Vec<[f64; 3]>) {
+    let cvs: Vec<[f64; 3]> = (0..2).flat_map(|u| (0..4).map(move |v| [u as f64, v as f64, (u * v) as f64 * 0.5])).collect();
+    let mut d = Vec::new();
+    words(&mut d, &[1, 1, 1, 3, 0, 0]);
+    d.push(0);
+    words(&mut d, &[3, 2]);
+    reals(&mut d, &[0.0, 1.0]);
+    words(&mut d, &[4]);
+    reals(&mut d, &[0.0, 1.0, 2.0, 3.0]);
+    words(&mut d, &[8]);
+    cvs.iter().for_each(|p| reals(&mut d, p));
+    d.push(b'N');
+    (d, cvs)
+}
+
+fn one_surface(value: &[u8]) -> Vec<u8> {
+    let head = legacy_group(b"HEAD", &[legacy_leaf(b"VERS", b"8.0\0")]);
+    let lips = legacy_node(b"XFRM", 0x0c, "lips", None, Vec::new());
+    let shape = legacy_node(b"NSRF", 0x04, "lipsShape", Some("lips"), vec![legacy_value(b"NRBS", "cc", value)]);
+    legacy_group(&reference_root_form(), &[head, lips, shape])
+}
+
+#[test]
+fn a_surfaces_stored_value_is_read() {
+    let (value, cvs) = surface_value();
+    let path = temp("surface.mb");
+    std::fs::write(&path, one_surface(&value)).unwrap();
+    let mut s = Session::new();
+    let w = ma_file::open_scene(&mut s, &path).unwrap();
+    assert!(w.is_empty(), "{w:?}");
+    for (i, want) in cvs.iter().enumerate() {
+        let at = format!("lips.cv[{}][{}]", i / 4, i % 4);
+        assert_eq!(run(&mut s, "xform", json!({"args": [at], "query": true, "translation": true})), json!(want));
+    }
+    // Cut short anywhere, or with more after it than a surface with no trims has: left out, and said so.
+    for bad in [value[..value.len() - 9].to_vec(), value[..40].to_vec(), [value.clone(), vec![0; 8]].concat()] {
+        std::fs::write(&path, one_surface(&bad)).unwrap();
+        let w = ma_file::open_scene(&mut Session::new(), &path).unwrap();
+        assert!(w.iter().any(|x| x.contains("NRBS")), "{w:?}");
+    }
+}
+
+/// A surface and a lattice's moved points, saved as binary, read as they do from the text (#2117).
+#[test]
+fn surfaces_and_lattices_go_through_a_binary_file() {
+    let mut s = Session::new();
+    run(&mut s, "sphere", json!({"name": "eye"}));
+    run(&mut s, "polySphere", json!({"name": "ball"}));
+    run(&mut s, "lattice", json!({"args": ["ball"], "divisions": [2, 3, 4], "objectCentered": true, "name": "ffd"}));
+    run(&mut s, "delete", json!({"args": ["eye"], "constructionHistory": true}));
+    let (ma, mb) = saved_both_ways(&mut s, "surfaces");
+    assert!(ma.contains("-type \"nurbsSurface\"") && ma.contains("-type \"lattice\" 2 3 4 24"), "{ma}");
+    let d = first_difference(&ma, &mb);
+    assert!(d.is_empty(), "{d}");
+}

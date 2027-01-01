@@ -134,6 +134,9 @@ impl<'a> Cursor<'a> {
     fn u8(&mut self) -> u8 {
         self.take(1).first().copied().unwrap_or(0)
     }
+    fn u16(&mut self) -> u16 {
+        self.take(2).try_into().map(u16::from_be_bytes).unwrap_or(0)
+    }
     fn u32(&mut self) -> u32 {
         self.take(4).try_into().map(u32::from_be_bytes).unwrap_or(0)
     }
@@ -702,6 +705,33 @@ impl Writer {
                     }
                 }
             }
+            b"NRBS" => {
+                match nurbs_surface(c.take(c.left())) {
+                    Some(text) => {
+                        ty = Some("nurbsSurface");
+                        vals = text;
+                    }
+                    None => {
+                        *self.unknown_values.entry("NRBS (layout not recognised)".into()).or_default() += 1;
+                        return;
+                    }
+                }
+            }
+            b"LATT" => {
+                // The divisions as 16-bit words, then x, y, z, w for each point with no count ahead of them.
+                ty = Some("lattice");
+                let [s, t, u] = [0; 3].map(|_| c.u16() as usize);
+                let n = s * t * u;
+                if !c.ok || n == 0 || c.left() / 32 != n {
+                    *self.unknown_values.entry("LATT (layout not recognised)".into()).or_default() += 1;
+                    return;
+                }
+                let _ = write!(vals, " {s} {t} {u} {n}");
+                for _ in 0..n {
+                    let _ = write!(vals, " {} {} {}", num(c.f64()), num(c.f64()), num(c.f64()));
+                    c.f64();
+                }
+            }
             b"MESH" => {
                 if attr != "o" && attr != "ci" {
                     *self.unknown_values.entry(format!("MESH on .{attr}")).or_default() += 1;
@@ -744,7 +774,8 @@ impl Writer {
             "aFLT" => Some("float"),
             "aLI1" | "aLNG" => Some("long"),
             "aSHT" => Some("short"),
-            "aBYT" => Some("byte"),
+            // A byte held as a one-byte integer: an inflType on a skinned mesh's shape (#2117).
+            "aBYT" | "aSI1" => Some("byte"),
             "aCHR" => Some("char"),
             "aENM" => Some("enum"),
             "aMSG" => Some("message"),
@@ -961,6 +992,54 @@ fn nurbs_curve(b: &[u8]) -> Option<String> {
         return Some(out);
     }
     None
+}
+
+/// A surface's stored value as the text has it. The data: degree, spans and form as U V pairs, the rational flag (a byte),
+/// the dimension, each direction's knots behind their count, the CVs behind theirs with V the inner loop, and an N
+/// on a surface with no trims (#2117). None for a trimmed or rational one, or a layout that isn't this.
+fn nurbs_surface(b: &[u8]) -> Option<String> {
+    let mut c = Cursor::new(b);
+    let degree = [c.u32() as usize, c.u32() as usize];
+    let spans = [c.u32() as usize, c.u32() as usize];
+    let form = [c.u32(), c.u32()];
+    let rational = c.u8();
+    let dim = c.u32();
+    if !c.ok || rational != 0 || dim != 3 {
+        return None;
+    }
+    let mut out = format!(" {} {} {} {} no", degree[0], degree[1], form[0], form[1]);
+    for k in 0..2 {
+        if !(1..=7).contains(&degree[k]) || spans[k] == 0 || spans[k] > 1 << 20 || form[k] > 2 {
+            return None;
+        }
+        let n = c.count(8);
+        if !c.ok || n != spans[k] + 2 * degree[k] - 1 {
+            return None;
+        }
+        let _ = write!(out, " {n}");
+        let mut last = f64::NEG_INFINITY;
+        for _ in 0..n {
+            let knot = c.f64();
+            if !knot.is_finite() || knot < last {
+                return None;
+            }
+            last = knot;
+            let _ = write!(out, " {}", num(knot));
+        }
+    }
+    let n = c.count(24);
+    if !c.ok || n != (spans[0] + degree[0]) * (spans[1] + degree[1]) {
+        return None;
+    }
+    let _ = write!(out, " {n}");
+    for _ in 0..n * 3 {
+        let x = c.f64();
+        if !x.is_finite() {
+            return None;
+        }
+        let _ = write!(out, " {}", num(x));
+    }
+    (c.left() == 1 && c.u8() == b'N').then_some(out)
 }
 
 fn mesh(c: &mut Cursor) -> Option<String> {

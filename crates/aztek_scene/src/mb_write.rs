@@ -4,7 +4,7 @@
 //! nodes the file didn't make and a `CONS` list of connections.
 //!
 //! What the text holds that the binary layout here has no chunk for is left out, with a warning: added compound
-//! attributes, some data types (nurbsSurface, lattice, vectorArray and plug-in data), node locks and nested
+//! attributes, some data types (vectorArray and plug-in data), node locks and nested
 //! references.
 
 use std::collections::{BTreeMap, HashSet};
@@ -807,6 +807,50 @@ impl Writer {
                     d.f64(*x);
                 });
                 Ok(Some(*b"NRBC"))
+            }
+            Some("nurbsSurface") => {
+                // Degree and form, the rational word, then each direction's knots and the CVs, each behind its count.
+                let t: Vec<f64> = v.iter().map(|t| t.num().unwrap_or(0.0)).collect();
+                let n = |i: usize| t.get(i).map(|x| *x as usize).ok_or("a surface cut short");
+                let run = |at: usize, count: usize| t.get(at..at + count).ok_or("a surface cut short");
+                let (degree, form) = ([n(0)?, n(1)?], [n(2)?, n(3)?]);
+                if n(4)? != 0 {
+                    return Err("a rational surface".into());
+                }
+                let knots_u = run(6, n(5)?)?;
+                let at = 6 + knots_u.len();
+                let knots_v = run(at + 1, n(at)?)?;
+                let at = at + 1 + knots_v.len();
+                let ncv = n(at)?;
+                let cvs = run(at + 1, ncv * 3)?;
+                let spans = |knots: &[f64], degree: usize| (knots.len() + 1).checked_sub(2 * degree).ok_or("a surface with too few knots");
+                d.u32(degree[0] as u32).u32(degree[1] as u32).u32(spans(knots_u, degree[0])? as u32).u32(spans(knots_v, degree[1])? as u32);
+                d.u32(form[0] as u32).u32(form[1] as u32).u8(0).u32(3);
+                for knots in [knots_u, knots_v] {
+                    d.u32(knots.len() as u32);
+                    knots.iter().for_each(|k| {
+                        d.f64(*k);
+                    });
+                }
+                d.u32(ncv as u32);
+                cvs.iter().for_each(|x| {
+                    d.f64(*x);
+                });
+                // No trims.
+                d.u8(b'N');
+                Ok(Some(*b"NRBS"))
+            }
+            Some("lattice") => {
+                // Divisions as 16-bit words, then x, y, z, w for each point.
+                let t: Vec<f64> = v.iter().filter_map(Tok::num).collect();
+                let points = t.get(4..).filter(|p| p.len() as f64 == t[3] * 3.0).ok_or("a lattice cut short")?;
+                for n in &t[..3] {
+                    d.raw(&(*n as u16).to_be_bytes());
+                }
+                for p in points.chunks_exact(3) {
+                    d.f64(p[0]).f64(p[1]).f64(p[2]).f64(1.0);
+                }
+                Ok(Some(*b"LATT"))
             }
             Some("characterMapping") => {
                 // Count, then each member's plug, kind (a byte) and index, as the reference's files hold it.
