@@ -87,7 +87,8 @@ To package an existing Linux build locally on Arch, run `packaging/arch/build-ar
 
 Both Rocky 8 and 9 install the same self-contained build. The RPM carries Python 3.13, Qt and PySide6/shiboken6 6.8.3 in
 `/opt/aztek`, and
-`/usr/bin/aztek` starts it. Nothing else has to be installed.
+`/usr/bin/aztek` starts it. Its `alsa-lib` dependency supplies the system sound library; nothing else has to be
+installed by hand.
 
     dnf install ./aztek-*.rpm
 
@@ -118,6 +119,17 @@ Where Vulkan can't start, the viewport draws with OpenGL 3.3 core through Qt's c
 itself does, so nothing more is declared (#315). That view has the Legacy renderer alone: materials in their colours
 under the default lighting, no textures, scene lights, USD stages or post effects, and its anti-aliasing is set when the
 view is made. `AZTEK_VIEWPORT=opengl` makes the views draw with OpenGL on a machine that has Vulkan, to check it.
+
+## Audio at run time
+
+Sound playback loads `libasound.so.2` with dlopen, so it is declared by hand and left out of the bundle like Vulkan:
+`libasound2t64` in the debs, `alsa-lib` in the RPM and Arch packages. The tar.gz and AppImage take ALSA from the
+system, which every desktop Linux installation has; without it the application runs and plays sound silently with
+the engine reporting `device: unavailable`. On Windows the sound goes through WinMM (`winmm`, linked into the program)
+and on macOS through AudioToolbox (a system framework). `packaging/linux/smoke-test.sh` checks `libvulkan.so.1` and,
+for installed packages, `libasound.so.2` in the clean container. The AppImage clean-container check skips the ALSA
+probe because its minimal container has no desktop ALSA library; unpacked AppImages use the system's `libasound.so.2`
+like the tar.gz.
 
 Aztek runs through X11 only (`QT_QPA_PLATFORM=xcb`, XWayland on a Wayland session).
 
@@ -157,7 +169,7 @@ not start in the clean containers, which have no `libOpenGL.so.0`. `CMakeLists.t
     sudo apt install ./aztek_*.deb
 
 Depends come from `dpkg-shlibdeps` on the bundled binary, plus what it cannot see from `packaging/deb/control.in`:
-`libvulkan1` and `hicolor-icon-theme`. The package installs the bundle in `/opt/aztek`, with `/usr/bin/aztek`,
+`libvulkan1`, `libasound2t64` and `hicolor-icon-theme`. The package installs the bundle in `/opt/aztek`, with `/usr/bin/aztek`,
 `/usr/bin/aztekpy` and `/usr/bin/harold` starting it. It needs no Qt, Python or PySide6 from Ubuntu; only the desktop
 libraries the bundle still takes (X11, fontconfig, glib, freetype) come from the system.
 

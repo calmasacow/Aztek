@@ -46,6 +46,8 @@ QColor trax_blend(const QColor& a, const QColor& b, double t) {
                   int(a.blue() + (b.blue() - a.blue()) * t));
 }
 QColor trax_ink(const QColor& bg) { return bg.lightness() > 128 ? QColor(24, 24, 24) : QColor(244, 244, 244); }
+// The highest Soundtrack track the engine and scene allow; keeps rows bounded.
+constexpr int kMaxSoundTrack = 255;
 
 // What the Trax Editor's clip browser asks: the file, its format and, for an export, the two ways to write the clip.
 struct ClipFile {
@@ -387,6 +389,17 @@ int TraxCanvas::soundtrack_top() const {
     return y;
 }
 
+int TraxCanvas::max_sound_track() const {
+    int max = -1;
+    for (int i = 0; i < sounds_.size(); ++i) max = qMax(max, preview_sound(i).track);
+    return max;
+}
+
+int TraxCanvas::soundtrack_tracks() const {
+    // Every used track, plus one empty row to drop a clip onto as a new track. No sounds: one Soundtrack row.
+    return qMax(1, qMax(0, max_sound_track() + 2));
+}
+
 double TraxCanvas::x_of(double frame) const { return left_w_ + (frame - t0_) * tpp_; }
 
 double TraxCanvas::frame_at(double x) const { return t0_ + (x - left_w_) / qMax(1e-9, tpp_); }
@@ -395,6 +408,104 @@ QRectF TraxCanvas::clip_rect(int ci, const TraxClip& k) const {
     double x0 = x_of(k.start), x1 = x_of(k.end);
     int top = k.groupName.isEmpty() ? track_top(ci, k.track) : group_track_top(ci, k.groupName, k.track);
     return QRectF(x0, top + 1, qMax(2.0, x1 - x0), row_h_ - 3);
+}
+
+QRectF TraxCanvas::sound_rect(int index, const TraxSound& s) const {
+    Q_UNUSED(index);
+    double x0 = x_of(s.start), x1 = x_of(s.end);
+    int top = soundtrack_top() + qMax(0, s.track) * row_h_;
+    return QRectF(x0, top + 1, qMax(2.0, x1 - x0), row_h_ - 3);
+}
+
+TraxSound TraxCanvas::preview_sound(int index) const {
+    if (index < 0 || index >= sounds_.size()) return {};
+    const TraxSound& o = sounds_[index];
+    TraxSound k = o;
+    if (mode_ == Mode::Move && grabbed_sound_ == index) {
+        k.offset = o.offset + drag_frames_;
+        k.start = o.start + drag_frames_;
+        k.end = o.end + drag_frames_;
+        k.track = qBound(0, o.track + drag_tracks_, kMaxSoundTrack);
+        return k;
+    }
+    if (grabbed_sound_ != index || mode_ == Mode::None) return k;
+    if (mode_ == Mode::SourceStart || mode_ == Mode::TimelineStart) {
+        const double end_src = o.sourceStart + (o.end - o.start);
+        const double new_ss = qBound(0.0, o.sourceStart + drag_frames_, qMax(0.0, end_src - 1.0));
+        const double move = new_ss - o.sourceStart;
+        k.sourceStart = new_ss;
+        k.offset = o.offset + move;
+        k.start = o.start + move;
+        k.end = o.end;
+    } else if (mode_ == Mode::SourceEnd || mode_ == Mode::TimelineEnd) {
+        const double end_src = o.sourceStart + (o.end - o.start);
+        double new_se = qMax(o.sourceStart + 1.0, end_src + drag_frames_);
+        if (o.total > 0.0) new_se = qMin(new_se, o.total);
+        k.sourceEnd = new_se;
+        k.start = o.offset;
+        k.end = o.offset + (new_se - o.sourceStart);
+    }
+    return k;
+}
+
+int TraxCanvas::sound_at(QPointF p) const {
+    if (p.x() < left_w_) return -1;
+    for (int i = sounds_.size() - 1; i >= 0; --i)
+        if (sound_rect(i, preview_sound(i)).contains(p)) return i;
+    return -1;
+}
+
+int TraxCanvas::sound_corner_at(int index, QPointF p) const {
+    QRectF r = sound_rect(index, preview_sound(index));
+    double w = qMin(24.0, r.width() / 2.0);
+    if (p.x() >= r.left() && p.x() <= r.left() + w) {
+        if (p.y() <= r.top() + 11) return 1;
+        if (p.y() >= r.bottom() - 11) return 3;
+    }
+    if (p.x() >= r.right() - w && p.x() <= r.right()) {
+        if (p.y() <= r.top() + 11) return 2;
+        if (p.y() >= r.bottom() - 11) return 4;
+    }
+    return 0;
+}
+
+QString TraxCanvas::selected_sound_name() const {
+    return sel_sound_ >= 0 && sel_sound_ < sounds_.size() ? sounds_[sel_sound_].name : QString();
+}
+
+bool TraxCanvas::selected_sound_muted() const {
+    return sel_sound_ >= 0 && sel_sound_ < sounds_.size() && sounds_[sel_sound_].mute;
+}
+
+void TraxCanvas::toggle_sound_mute() {
+    if (sel_sound_ < 0 || sel_sound_ >= sounds_.size()) return;
+    const TraxSound s = sounds_[sel_sound_];
+    exec("sound", QJsonObject{{"args", QJsonArray{s.name}}, {"edit", true}, {"mute", !s.mute}});
+    emit edited();
+}
+
+void TraxCanvas::apply_sound_edit() {
+    if (grabbed_sound_ < 0 || grabbed_sound_ >= sounds_.size()) return;
+    const TraxSound o = sounds_[grabbed_sound_];
+    const TraxSound k = preview_sound(grabbed_sound_);
+    QJsonObject call{{"args", QJsonArray{o.name}}, {"edit", true}};
+    bool changed = false;
+    auto set_double = [&](const char* key, double now, double was) {
+        if (qAbs(now - was) > 1e-9) {
+            call[key] = now;
+            changed = true;
+        }
+    };
+    if (k.track != o.track) {
+        call["track"] = k.track;
+        changed = true;
+    }
+    set_double("offset", k.offset, o.offset);
+    set_double("sourceStart", k.sourceStart, o.sourceStart);
+    set_double("sourceEnd", k.sourceEnd, o.sourceEnd);
+    if (!changed) return;
+    exec("sound", call);
+    emit edited();
 }
 
 QPair<int, int> TraxCanvas::clip_at(QPointF p) const {
@@ -497,6 +608,10 @@ void TraxCanvas::frame_all() {
             lo = qMin(lo, qMin(k.start, k.sourceStart));
             hi = qMax(hi, qMax(k.end, k.sourceEnd));
         }
+    for (const TraxSound& s : sounds_) {
+        lo = qMin(lo, s.start);
+        hi = qMax(hi, s.end);
+    }
     if (lo > hi) {
         lo = 1;
         hi = 100;
@@ -530,6 +645,7 @@ void TraxCanvas::select_clip(const QString& name) {
         for (int ki = 0; ki < chars_[ci].clips.size(); ++ki)
             if (chars_[ci].clips[ki].name == name) {
                 sel_.clear();
+                sel_sound_ = -1;
                 sel_.insert({ci, ki});
                 sync_selection();
                 update();
@@ -541,6 +657,7 @@ void TraxCanvas::highlight_clip(const QString& name) { select_clip(name); }
 
 void TraxCanvas::deselect_all() {
     sel_.clear();
+    sel_sound_ = -1;
     sync_selection();
     update();
 }
@@ -616,6 +733,7 @@ const TraxClip* TraxCanvas::clip_at_index(int ci, int ki) const {
 
 void TraxCanvas::select_all() {
     sel_.clear();
+    sel_sound_ = -1;
     for (int ci = 0; ci < chars_.size(); ++ci)
         for (int ki = 0; ki < chars_[ci].clips.size(); ++ki) sel_.insert({ci, ki});
     sync_selection();
@@ -703,6 +821,8 @@ int TraxCanvas::selection_handle(QPointF p, QRectF& box) const {
 
 void TraxCanvas::select_in_rect(QRectF r, bool add) {
     r = r.normalized();
+    // A marquee selects character clips, so a Soundtrack selection no longer owns Delete.
+    sel_sound_ = -1;
     // A click in empty space, not a drag: it only replaces the selection, as before.
     if (!add) sel_.clear();
     if (r.width() >= 2 || r.height() >= 2) {
@@ -719,6 +839,14 @@ void TraxCanvas::select_in_rect(QRectF r, bool add) {
 }
 
 void TraxCanvas::delete_selected() {
+    if (sel_sound_ >= 0 && sel_sound_ < sounds_.size()) {
+        const QString name = sounds_[sel_sound_].name;
+        sel_sound_ = -1;
+        sync_selection();
+        exec("delete", QJsonObject{{"args", QJsonArray{name}}});
+        emit edited();
+        return;
+    }
     QVector<QPair<QString, int>> picks;
     for (const auto& s : sel_)
         if (s.first >= 0 && s.first < chars_.size() && s.second >= 0 && s.second < chars_[s.first].clips.size())
@@ -733,6 +861,22 @@ void TraxCanvas::delete_selected() {
 }
 
 void TraxCanvas::trim_selected(bool before) {
+    if (sel_sound_ >= 0 && sel_sound_ < sounds_.size()) {
+        const TraxSound s = sounds_[sel_sound_];
+        const double end_src = s.sourceStart + (s.end - s.start);
+        if (before) {
+            const double new_ss = qBound(0.0, s.sourceStart + (time_ - s.offset), qMax(0.0, end_src - 1.0));
+            if (qAbs(new_ss - s.sourceStart) > 1e-9)
+                exec("sound", QJsonObject{{"args", QJsonArray{s.name}}, {"edit", true}, {"offset", s.offset + (new_ss - s.sourceStart)}, {"sourceStart", new_ss}});
+        } else {
+            double new_se = qMax(s.sourceStart + 1.0, s.sourceStart + (time_ - s.offset));
+            if (s.total > 0.0) new_se = qMin(new_se, s.total);
+            if (qAbs(new_se - end_src) > 1e-9)
+                exec("sound", QJsonObject{{"args", QJsonArray{s.name}}, {"edit", true}, {"sourceEnd", new_se}});
+        }
+        emit edited();
+        return;
+    }
     TraxPick p = pick();
     if (!p.ok) return;
     double t = time_;
@@ -830,12 +974,13 @@ void TraxCanvas::move_track(int ci, int track, const QString& group, int dir) {
 }
 
 QSize TraxCanvas::sizeHint() const {
-    int h = row_h_;
-    for (int i = 0; i < chars_.size(); ++i) h += character_height(i);
+    // Character rows plus the Soundtrack rows; there is no header after the Soundtrack.
+    int h = soundtrack_top() + soundtrack_tracks() * row_h_;
     return QSize(900, qMax(h + 8, 240));
 }
 
 void TraxCanvas::set_data(const QVector<TraxCharacter>& chars, const QVector<TraxSound>& sounds, double time, double fps) {
+    const QString keep_sound = selected_sound_name();
     chars_ = chars;
     sounds_ = sounds;
     time_ = time;
@@ -844,6 +989,13 @@ void TraxCanvas::set_data(const QVector<TraxCharacter>& chars, const QVector<Tra
     for (const auto& s : sel_)
         if (s.first < chars_.size() && s.second < chars_[s.first].clips.size()) keep.insert(s);
     sel_ = keep;
+    sel_sound_ = -1;
+    if (!keep_sound.isEmpty())
+        for (int i = 0; i < sounds_.size(); ++i)
+            if (sounds_[i].name == keep_sound) {
+                sel_sound_ = i;
+                break;
+            }
     sync_selection();
     if (!framed_) frame_all();
     updateGeometry();
@@ -972,23 +1124,37 @@ void TraxCanvas::paintEvent(QPaintEvent*) {
         }
     }
 
-    // The Soundtrack, a single track under every character.
-    int sy = soundtrack_top();
+    // The Soundtrack, one row per track under every character. Each track holds its own clips; all tracks play.
+    const int sy = soundtrack_top();
+    const int sound_rows = soundtrack_tracks();
     const QColor soundBg = classic ? QColor(44, 92, 44) : trax_blend(theme_color("base"), QColor(44, 120, 52), 0.55);
-    p.fillRect(QRectF(0, sy, width(), row_h_), soundBg);
-    p.fillRect(QRectF(0, sy, left_w_, row_h_), soundBg.darker(115));
-    p.setPen(trax_ink(soundBg));
-    p.drawText(QRectF(6, sy, left_w_ - 10, row_h_), Qt::AlignVCenter | Qt::AlignLeft, "Soundtrack");
-    for (const TraxSound& s : sounds_) {
-        double x0 = x_of(s.start), x1 = x_of(s.end);
-        QRectF r(x0, sy + 1, qMax(2.0, x1 - x0), row_h_ - 3);
+    for (int t = 0; t < sound_rows; ++t) {
+        const int y = sy + t * row_h_;
+        const QColor row_bg = t == 0 ? soundBg : soundBg.lighter(106);
+        p.fillRect(QRectF(0, y, width(), row_h_), row_bg);
+        p.fillRect(QRectF(0, y, left_w_, row_h_), row_bg.darker(115));
+        p.setPen(trax_ink(row_bg));
+        p.drawText(QRectF(6, y, left_w_ - 10, row_h_), Qt::AlignVCenter | Qt::AlignLeft,
+                   t == 0 ? QString("Soundtrack") : QString("Soundtrack %1").arg(t + 1));
+        p.setPen(rowLine);
+        p.drawLine(0, y + row_h_ - 1, width(), y + row_h_ - 1);
+    }
+    p.save();
+    p.setClipRect(QRectF(left_w_, sy, width() - left_w_, sound_rows * row_h_));
+    for (int i = 0; i < sounds_.size(); ++i) {
+        const TraxSound s = preview_sound(i);
+        if (s.track < 0 || s.track >= sound_rows) continue;
+        QRectF r = sound_rect(i, s);
+        const bool selected = i == sel_sound_;
         const QColor soundClip = s.mute ? QColor(90, 115, 90) : QColor(96, 172, 96);
-        p.fillRect(r, soundClip);
-        p.setPen(QColor(30, 55, 30));
+        const QColor fill = selected ? QColor(190, 220, 120) : soundClip;
+        p.fillRect(r, fill);
+        p.setPen(selected ? QColor(245, 245, 245) : QColor(30, 55, 30));
         p.drawRect(r);
-        p.setPen(trax_ink(soundClip));
+        p.setPen(trax_ink(fill));
         p.drawText(r.adjusted(3, 0, -3, 0), Qt::AlignVCenter | Qt::AlignLeft, s.name);
     }
+    p.restore();
 
     // The blend links are drawn over the tracks after the clips, so their arrowheads are visible.
 
@@ -1140,13 +1306,27 @@ void TraxCanvas::mousePressEvent(QMouseEvent* e) {
     press_ = last_ = e->position();
     drag_frames_ = 0;
     drag_tracks_ = 0;
+    // A new press always starts with no grabbed clip/sound; every branch that drags something sets its own, so a
+    // stale clip index or scale can never affect a Soundtrack trim or a character drag.
+    grabbed_ = {-1, -1};
+    grabbed_sound_ = -1;
     if (e->button() == Qt::MiddleButton || (e->button() == Qt::LeftButton && (e->modifiers() & Qt::AltModifier))) {
         mode_ = Mode::Pan;
         return;
     }
     if (e->button() == Qt::RightButton) {
+        const int sh = sound_at(e->position());
+        if (sh >= 0) {
+            sel_.clear();
+            sel_sound_ = sh;
+            sync_selection();
+            update();
+            emit contextMenuRequested(e->globalPosition().toPoint());
+            return;
+        }
         QPair<int, int> hit = clip_at(e->position());
         if (hit.first >= 0) {
+            sel_sound_ = -1;
             sel_.clear();
             sel_.insert(hit);
             sync_selection();
@@ -1224,6 +1404,7 @@ void TraxCanvas::mousePressEvent(QMouseEvent* e) {
     }
     QPair<int, int> hit = clip_at(e->position());
     if (hit.first >= 0 && e->button() == Qt::LeftButton) {
+        sel_sound_ = -1;
         int corner = sel_.size() > 1 ? 0 : corner_at(hit.first, hit.second, e->position());
         if (corner) {
             sel_.clear();
@@ -1253,10 +1434,32 @@ void TraxCanvas::mousePressEvent(QMouseEvent* e) {
         return;
     }
     if (e->button() == Qt::LeftButton) {
+        const int sh = sound_at(e->position());
+        if (sh >= 0) {
+            sel_.clear();
+            sync_selection();
+            sel_sound_ = sh;
+            grabbed_sound_ = sh;
+            const int corner = sound_corner_at(sh, e->position());
+            mode_ = corner ? (corner == 1 || corner == 3 ? Mode::SourceStart : Mode::SourceEnd) : Mode::Move;
+            update();
+            return;
+        }
+        if (e->position().y() >= soundtrack_top()) {
+            sel_.clear();
+            sel_sound_ = -1;
+            sync_selection();
+            mode_ = Mode::None;
+            update();
+            return;
+        }
         // A marquee from empty space: dragging draws a faint rectangle and selects the clips it touches;
         // Shift or Control adds to the selection instead of replacing it.
         marquee_add_ = (e->modifiers() & (Qt::ShiftModifier | Qt::ControlModifier)) != 0;
-        if (!marquee_add_) sel_.clear();
+        if (!marquee_add_) {
+            sel_.clear();
+            sel_sound_ = -1;
+        }
         sync_selection();
         marquee_ = QRectF(press_, press_);
         mode_ = Mode::Marquee;
@@ -1280,6 +1483,12 @@ void TraxCanvas::mouseMoveEvent(QMouseEvent* e) {
         double raw = (e->position().x() - press_.x()) / qMax(1e-9, tpp_);
         double want_f = snap_time_ ? std::round(raw) : raw;
         int want_t = int(std::round((e->position().y() - press_.y()) / row_h_));
+        if (grabbed_sound_ >= 0) {
+            drag_frames_ = want_f;
+            drag_tracks_ = want_t;
+            update();
+            break;
+        }
         if (sel_.size() > 1) {
             // A multiple selection stops at the last valid frame: it may not collide with a clip outside it
             // unless the two are blended.
@@ -1331,8 +1540,12 @@ void TraxCanvas::mouseMoveEvent(QMouseEvent* e) {
         } else if (h == 2 || h == 3) {
             setCursor(Qt::SizeHorCursor);
         } else {
+            const int sh = sound_at(e->position());
             QPair<int, int> hit = clip_at(e->position());
-            if (hit.first >= 0) {
+            if (sh >= 0) {
+                int corner = sound_corner_at(sh, e->position());
+                setCursor(corner ? Qt::SizeHorCursor : Qt::SizeAllCursor);
+            } else if (hit.first >= 0) {
                 int corner = sel_.size() > 1 ? 0 : corner_at(hit.first, hit.second, e->position());
                 setCursor(corner ? Qt::SizeHorCursor : Qt::SizeAllCursor);
             } else {
@@ -1356,9 +1569,12 @@ void TraxCanvas::mouseReleaseEvent(QMouseEvent*) {
     }
     bool corner = mode_ == Mode::SourceStart || mode_ == Mode::SourceEnd || mode_ == Mode::TimelineStart || mode_ == Mode::TimelineEnd;
     bool scaled = mode_ == Mode::GroupScale && qAbs(scale_factor_ - 1.0) > 1e-9;
-    if ((mode_ == Mode::Move && (drag_frames_ != 0 || drag_tracks_ != 0)) || (corner && drag_frames_ != 0) || scaled) apply_edit();
+    const bool sound_moved = grabbed_sound_ >= 0 && ((mode_ == Mode::Move && (drag_frames_ != 0 || drag_tracks_ != 0)) || (corner && drag_frames_ != 0));
+    if (sound_moved) apply_sound_edit();
+    else if ((mode_ == Mode::Move && (drag_frames_ != 0 || drag_tracks_ != 0)) || (corner && drag_frames_ != 0) || scaled) apply_edit();
     mode_ = Mode::None;
     grabbed_ = {-1, -1};
+    grabbed_sound_ = -1;
     drag_frames_ = 0;
     drag_tracks_ = 0;
     scale_factor_ = 1;
@@ -1407,11 +1623,9 @@ void TraxCanvas::keyPressEvent(QKeyEvent* e) {
     if (e->key() == Qt::Key_F) {
         frame_all();
     } else if (e->key() == Qt::Key_A) {
-        sel_.clear();
-        for (int ci = 0; ci < chars_.size(); ++ci)
-            for (int ki = 0; ki < chars_[ci].clips.size(); ++ki) sel_.insert({ci, ki});
-        sync_selection();
-        update();
+        select_all();
+    } else if (e->key() == Qt::Key_M && sel_sound_ >= 0) {
+        toggle_sound_mute();
     } else if (e->key() == Qt::Key_Delete || e->key() == Qt::Key_Backspace) {
         delete_selected();
     } else {
@@ -1711,11 +1925,27 @@ void TraxEditor::build_menus(QMenuBar* mb) {
     help->addAction("Help on Trax", [this] {
         QMessageBox::information(this, "Trax Editor",
             "Drag a clip to move it; the top corner numbers trim the source range, the bottom numbers time-scale.\n"
-            "Shift or Ctrl click to select more than one clip, then drag them together.");
+            "Shift or Ctrl click to select more than one clip, then drag them together.\n"
+            "On the Soundtrack, drag a sound to move it in time or to another track, drag its edges to trim it, and press M to mute it.");
     });
 }
 
 void TraxEditor::add_clip_actions(QMenu* m) {
+    // Sound actions live in one submenu so the top Edit menu has them from startup (when nothing is selected yet)
+    // and the context menu does not grow three extra entries every time a Soundtrack clip is picked.
+    auto* sound = m->addMenu("Sound");
+    QObject::connect(sound, &QMenu::aboutToShow, this, [this, sound] {
+        sound->clear();
+        const QString sound_name = canvas_->selected_sound_name();
+        if (sound_name.isEmpty()) {
+            sound->addAction("Select a Soundtrack clip")->setEnabled(false);
+            return;
+        }
+        const bool muted = canvas_->selected_sound_muted();
+        sound->addAction(muted ? "Unmute Sound" : "Mute Sound", [this] { canvas_->toggle_sound_mute(); });
+        sound->addAction("Delete Sound", [this] { canvas_->delete_selected(); });
+        sound->addAction("Select Sound Node", [this, sound_name] { exec("select", QJsonObject{{"args", QJsonArray{sound_name}}, {"replace", true}}); });
+    });
     auto* channels = m->addMenu("Clip Channels");
     connect(channels, &QMenu::aboutToShow, this, [this, channels] {
         qDeleteAll(channels->findChildren<QMenu*>(QString(), Qt::FindDirectChildrenOnly));
@@ -2051,6 +2281,9 @@ void TraxEditor::refresh() {
         s.file = so["file"].toString();
         s.start = so["start"].toDouble();
         s.end = so["end"].toDouble();
+        s.offset = so.contains("offset") ? so["offset"].toDouble() : s.start;
+        s.total = so["total"].toDouble();
+        s.track = qBound(0, so["track"].toInt(), kMaxSoundTrack);
         s.sourceStart = so["sourceStart"].toDouble();
         s.sourceEnd = so["sourceEnd"].toDouble();
         s.mute = so["mute"].toBool();

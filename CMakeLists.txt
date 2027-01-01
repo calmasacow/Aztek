@@ -254,7 +254,7 @@ elseif(APPLE)
   # What the Rust standard library, ash-window's Metal layer and the other crates link on macOS.
   target_link_libraries(aztek PRIVATE "-framework Foundation" "-framework CoreFoundation" "-framework AppKit"
                         "-framework QuartzCore" "-framework Metal" "-framework CoreGraphics" "-framework IOKit"
-                        "-framework Security" "-framework SystemConfiguration" objc iconv dl pthread m)
+                        "-framework Security" "-framework SystemConfiguration" "-framework AudioToolbox" objc iconv dl pthread m)
 else()
   target_link_libraries(aztek PRIVATE dl pthread m)
   # Only the libraries the program calls go into it.

@@ -4078,9 +4078,16 @@ fn build(s: &mut Session, doc: &Doc, import: bool) -> Vec<String> {
     let prior: Vec<NodeId> = s.graph.selection().to_vec();
     let take_rate = import && IMPORT_FRAME_RATE.with(Cell::get);
     let fps = if import && !take_rate { anim::fps() } else { doc.fps.unwrap_or_else(anim::fps) };
+    let mut fps_changed = false;
     if !import || take_rate {
         if let Some(f) = doc.fps {
-            let _ = s.run("playbackOptions", json!({"framesPerSecond": f}));
+            // Adopting the file's frame rate changes the scene's rate only; like playbackOptions -framesPerSecond,
+            // it does not retime existing keys, ranges or sounds.
+            if (f - anim::fps()).abs() > 1e-12 {
+                anim::set_fps(f);
+                crate::sound::engine_configure();
+                fps_changed = true;
+            }
             anim::set_drop_frame(doc.drop_frame);
         }
     }
@@ -4345,6 +4352,14 @@ fn build(s: &mut Session, doc: &Doc, import: bool) -> Vec<String> {
         g.select(&prior, SelectMode::Replace);
     } else {
         g.select(&[], SelectMode::Replace);
+    }
+    if import && fps_changed {
+        // Refresh the live mixer's clips for the adopted frame rate (their cached fps would otherwise keep the
+        // old duration/resampling) and keep a playing transport at the scene's current time.
+        crate::sound::engine_refresh(&s.graph);
+        if crate::sound::engine_is_playing() {
+            crate::sound::engine_seek(anim::frame(&s.graph));
+        }
     }
     warnings
 }
@@ -7003,6 +7018,9 @@ pub fn open_scene(s: &mut Session, path: &str) -> Result<Vec<String>, String> {
     g.undo_stack_mut().clear();
     g.end_batch();
     let _ = s.run("flushUndo", json!({}));
+    // The document's time, range and frame rate were restored during the batch while the engine was still reset
+    // for the empty scene; align the shared transport with what was actually loaded.
+    crate::sound::scene_sync(&s.graph);
     s.scene_path = Some(path.to_string());
     s.scene_type = Some(if binary.is_some() { Format::Mb } else { Format::Ma });
     crate::shading::rewrite_texture_paths(s);

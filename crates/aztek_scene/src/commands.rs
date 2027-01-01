@@ -807,6 +807,7 @@ fn register_scene(c: &mut Commands<Session>) {
             s.extras.workspace = workspace;
             s.extras.more.paintable = paintable;
             crate::anim::set_frame(&mut s.graph, crate::anim::range().min);
+            crate::sound::scene_reset(&s.graph);
             s.saved_playback = None;
             s.mark_saved();
             Ok(Value::Null)

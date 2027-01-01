@@ -528,7 +528,9 @@ pub fn trax(core: &Core) -> Value {
     v["trackHeight"] = json!(h.max(16));
     v["clipStyle"] = core.s.option_vars.get("clipEditorClipStyle").cloned().unwrap_or(json!("absolute"));
     v["snapTime"] = core.s.option_vars.get("clipEditorSnapTime").cloned().unwrap_or(json!(true));
-    v["sounds"] = aztek_scene::sound::trax(&core.s.graph);
+    let sounds = aztek_scene::sound::trax(&core.s.graph);
+    v["soundTracks"] = aztek_scene::sound::tracks_from_trax(&sounds);
+    v["sounds"] = sounds;
     v["selectedClips"] = trax_selection(core);
     v
 }

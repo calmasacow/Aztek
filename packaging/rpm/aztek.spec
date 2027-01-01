@@ -32,8 +32,10 @@ BuildRequires:  libxkbcommon-devel libxkbcommon-x11
 BuildRequires:  fontconfig freetype dbus-libs glib2
 BuildRequires:  xcb-util-cursor xcb-util-image xcb-util-keysyms xcb-util-renderutil xcb-util-wm
 
-# The viewport loads libvulkan.so.1 with dlopen, so rpm's scan of the binary cannot see it.
+# The viewport loads libvulkan.so.1 and the audio engine libasound.so.2 with dlopen, so rpm's scan of the binary
+# cannot see them.
 Requires:       vulkan-loader
+Requires:       alsa-lib
 Requires:       hicolor-icon-theme
 # What the bundle's Qt and Python still take from the machine: its desktop, fonts and C++ runtime. The xcb-util
 # libraries the xcb plugin needs are inside the bundle.
@@ -44,7 +46,7 @@ Recommends:     mesa-vulkan-drivers
 %description
 Aztek is a modelling, UV, rigging and animation application, with MEL and Python scripting and .ma files. The Qt, Python
 and PySide6 it runs on are inside it, in /opt/aztek. The viewport needs a Vulkan driver: the NVIDIA driver's own, or
-Mesa's.
+Mesa's. Sound playback uses the system's ALSA library.
 
 %build
 cd %{aztek_src}

@@ -92,3 +92,46 @@ fn the_basics_run_end_to_end() {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/batch/basics.py");
     assert_eq!(status(&["--script", path]), 0);
 }
+
+#[test]
+fn play_wait_per_frame_free_is_fast_when_muted_or_unmuted() {
+    // Unmuted Play Every Frame output is intentionally silent, so play -wait must fast-forward instead of taking
+    // the real-time 5 ms/frame path; muted and playSound false behave the same and stop at the range end.
+    let wav = dir().join("pef_wait.wav");
+    let path = wav.to_string_lossy().replace('\\', "/");
+    let body = format!(
+        r#"import time, wave, struct
+import maya.cmds as cmds
+path = r'{path}'
+w = wave.open(path, 'wb')
+w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000)
+w.writeframes(b''.join(struct.pack('<h', int((1 if i % 20 < 10 else -1) * 8000)) for i in range(8000)))
+w.close()
+def run(play_sound, mute):
+    cmds.file(new=True, force=True)
+    cmds.currentUnit(time='film', updateAnimation=False)
+    cmds.sound(file=path, offset=1, name='tone')
+    if mute:
+        cmds.sound('tone', edit=True, mute=True)
+    cmds.play(playSound=play_sound)
+    cmds.playbackOptions(minTime=1, maxTime=2001, loop='continuous', playbackSpeed=0, maxPlaybackSpeed=0)
+    cmds.currentTime(1)
+    started = time.perf_counter()
+    cmds.play(forward=True, wait=True)
+    elapsed = time.perf_counter() - started
+    now = float(cmds.currentTime(query=True))
+    playing = cmds.play(query=True, state=True)
+    assert abs(now - 2001.0) < 1e-6, (play_sound, mute, now)
+    assert playing is False, (play_sound, mute, playing)
+    return elapsed
+unmuted = run(True, False)
+muted = run(True, True)
+silent = run(False, False)
+assert unmuted < 1.0 and muted < 1.0 and silent < 1.0, (unmuted, muted, silent)
+assert abs(unmuted - muted) < 0.5 and abs(unmuted - silent) < 0.5, (unmuted, muted, silent)
+print('PEFWAIT', round(unmuted, 3), round(muted, 3), round(silent, 3))
+"#,
+        path = path
+    );
+    assert_eq!(status(&["--script", &script("pef_wait.py", &body)]), 0);
+}

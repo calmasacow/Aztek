@@ -3,7 +3,7 @@
 Generated from the command registry by `cargo run -p aztek_host --example gen_commands`; do not edit by hand.
 Commands take the reference's flags, long or short, in MEL and in Python (`aztek.cmds` or `maya.cmds`).
 
-1592 commands.
+1595 commands.
 
 ## AL_usdmaya_LayerCreateLayer
 
@@ -3716,6 +3716,18 @@ Autosave settings, kept between sessions: -enable, -interval (seconds), -limitBa
 | `destinationFolder` | `df` | With -q: the folder autosaves go to. |
 | `query` | `q` | Read a setting. |
 
+## aztekAudioClock
+
+For the shell's playback timer: advances the shared audio transport, moves the scene to its frame and returns {frame, playing, forward, draining}.
+
+## aztekAudioSpeed
+
+For the shell: the playback speed multiplier (0 for Play Every Frame, one frame per clock step without dropping frames; 1 real time, 0.5 half, 2 twice).
+
+| Flag | Short | Description |
+| --- | --- | --- |
+| `value` | `v` | The speed multiplier. |
+
 ## aztekChangeLightType
 
 The Attribute Editor's Type menu: the light's shape becomes another type under the same transform, with the same name, keeping what the two types share.
@@ -3928,6 +3940,10 @@ Arguments: meshes (the selection when none)
 ## aztekSavedPlaybackRange
 
 The playback range saved with the scene: min, max, animation start and end; empty when the scene has none.
+
+## aztekSoundEngineStatus
+
+The shared audio engine's state: playing, forward, perFrame, draining, frame, device, sampleRate, speed, fps and error.
 
 ## aztekSoundPeaks
 
@@ -18562,10 +18578,10 @@ Start or stop playback: -st on or off, -f forward or back. -w plays the range th
 | `edit` | `e` | Change the flags named. |
 | `forward` | `f` | Play forwards (on by default). |
 | `state` | `st` | Playing or not. |
-| `wait` | `w` | Play through before returning. |
+| `wait` | `w` | Play through once before returning; real-time audible playback is bounded by a timeout, Play Every Frame/no sound steps synchronously; timeout leaves the last heard frame. |
 | `record` | `rec` | Accepted for existing scripts: there are no dynamics to record. |
-| `sound` | `s` | The sound (audio node) played along: the one the time slider shows. |
-| `playSound` | `ps` | Whether the sound plays along during playback (on). |
+| `sound` | `s` | The sound (audio node) the time slider shows and play -q -sound reports; display/selection only, all unmuted tracks mix when playSound is on. |
+| `playSound` | `ps` | Whether sound plays during playback: when off the engine is silent; when on every unmuted soundtrack track mixes (on). |
 
 ## playbackOptions
 
@@ -18580,9 +18596,9 @@ The playback range (min/max), the whole animation range (ast/aet), looping and s
 | `animationStartTime` | `ast` | First frame of the whole animation. |
 | `animationEndTime` | `aet` | Last frame of the whole animation. |
 | `loop` | `l` | continuous, once or oscillate. |
-| `playbackSpeed` | `ps` | 1 for real time, 0 for every frame. |
+| `playbackSpeed` | `ps` | 1 for real time, 0 for Play Every Frame (one frame per clock step, never skipped). |
 | `maxPlaybackSpeed` | `mps` | The most frames per second playback may reach, 0 for no limit. |
-| `framesPerSecond` | `fps` | Frames per second (24 by default, film). |
+| `framesPerSecond` | `fps` | Playback frame rate (24 by default, film); does not retime animation, use currentUnit -updateAnimation. |
 | `by` | `by` | Frames between played frames. |
 | `view` | `v` | Which views update during playback: all or active. |
 | `preroll` | `pp` | Stored for scripts that set it. |
@@ -28278,7 +28294,7 @@ Arguments: the strings
 
 ## sound
 
-Makes a sound (an audio node) from -file, starting at frame -offset, or with -edit or -query changes or reads one: -file, -offset, -sourceStart, -sourceEnd, -mute, -endTime and -length (frames, query). Only WAV files are read.
+Makes a sound (an audio node) from -file, starting at frame -offset, or with -edit or -query changes or reads one: -file, -offset, -sourceStart, -sourceEnd, -mute, -track, -endTime and -length (frames, query). Only WAV files are read.
 
 Arguments: sound
 
@@ -28289,6 +28305,7 @@ Arguments: sound
 | `sourceStart` | `ss` | Where in the file it starts, frames. |
 | `sourceEnd` | `se` | Where in the file it ends, frames. |
 | `mute` | `m` | Silent. |
+| `track` | `tr` | The Soundtrack track it sits on; 0 is the first. |
 | `name` | `n` | Its name. |
 | `length` | `l` | Query: its length in frames. |
 | `endTime` | `et` | Query: the frame it ends at. |

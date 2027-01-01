@@ -5,7 +5,7 @@ pkgdesc='Modelling, UV, rigging and animation application'
 arch=('x86_64' 'aarch64')
 url='https://github.com/srlegrand/Aztek'
 license=('MIT-0')
-depends=('glibc' 'gcc-libs' 'libglvnd' 'vulkan-icd-loader' 'fontconfig' 'freetype2'
+depends=('glibc' 'gcc-libs' 'libglvnd' 'vulkan-icd-loader' 'alsa-lib' 'fontconfig' 'freetype2'
          'glib2' 'dbus' 'libx11' 'libxcb' 'libxkbcommon-x11' 'libxi' 'libsm' 'libice'
          'libxcrypt' 'hicolor-icon-theme')
 options=('!strip' '!debug' '!lto')

@@ -34,5 +34,9 @@ roxmltree = "0.21"
 clipper2-rust = "1.2"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "tga", "bmp", "tiff"] }
 
+# Linux audio opens libasound at run time; only the small dynamic loader is used here.
+[target.'cfg(target_os = "linux")'.dependencies]
+libloading = "0.8"
+
 [dev-dependencies]
 rand_mt = "4"

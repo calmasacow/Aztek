@@ -247,6 +247,7 @@ impl Session {
         crate::instancing::install(&mut s.graph);
         crate::duplicate::install(&mut s.graph);
         crate::anim::install(&mut s.graph);
+        crate::sound::install(&mut s.graph);
         crate::deform_wire::install(&mut s.graph);
         crate::deform_extra::install(&mut s.graph);
         crate::rig::install(&mut s.graph);

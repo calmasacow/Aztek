@@ -39,6 +39,7 @@ quick_tests=(
   aztek_scene:shading
   aztek_scene:anim_more
   aztek_scene:commands
+  aztek_scene:sound
   aztek_host:basics
   aztek_host:basics_python
   aztek_host:shading_mel

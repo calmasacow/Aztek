@@ -46,6 +46,12 @@ echo "== aztek --help"
 QT_QPA_PLATFORM=offscreen "$BIN" --help
 
 ldconfig -p | grep -q 'libvulkan\.so\.1' || { echo "libvulkan.so.1 is missing"; exit 1; }
+# Installed packages declare ALSA; the AppImage takes it from the system, like a desktop, and its clean verify
+# container only installs what a desktop has.
+case "$BIN" in
+  *squashfs-root*) ;;
+  *) ldconfig -p | grep -q 'libasound\.so\.2' || { echo "libasound.so.2 is missing"; exit 1; } ;;
+esac
 
 cat >"$OUT/check.py" <<PY
 import sys, json, ctypes, ssl, sqlite3, zlib

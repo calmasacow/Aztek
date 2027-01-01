@@ -473,6 +473,8 @@ pub fn deserialize(g: &mut Graph, doc: &Value) -> Result<Vec<String>> {
     g.undo_stack_mut().set_enabled(true);
     g.undo_stack_mut().clear();
     g.end_batch();
+    // Align the shared playback transport with the document's restored current time and scene settings.
+    crate::sound::scene_sync(g);
     for w in &warnings {
         log::warn!("{w}");
     }

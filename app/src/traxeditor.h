@@ -32,7 +32,8 @@ struct TraxCharacter {
 
 struct TraxSound {
     QString name, file;
-    double start = 0, end = 0, sourceStart = 0, sourceEnd = 0;
+    double start = 0, end = 0, offset = 0, sourceStart = 0, sourceEnd = 0, total = 0;
+    int track = 0;
     bool mute = false;
 };
 
@@ -71,6 +72,9 @@ public:
     double view_tpp() const { return tpp_; }
     int left_margin() const { return left_w_; }
     double time_at(double x) const { return frame_at(x); }
+    QString selected_sound_name() const;
+    bool selected_sound_muted() const;
+    void toggle_sound_mute();
     QSize sizeHint() const override;
 signals:
     void edited();
@@ -103,10 +107,17 @@ private:
     int header_top(int ci) const;
     int track_top(int ci, int track) const;
     int soundtrack_top() const;
+    int max_sound_track() const;
+    int soundtrack_tracks() const;
     double x_of(double frame) const;
     double frame_at(double x) const;
     QRectF clip_rect(int ci, const TraxClip& k) const;
     QPair<int, int> clip_at(QPointF p) const;
+    QRectF sound_rect(int index, const TraxSound& s) const;
+    int sound_at(QPointF p) const;
+    TraxSound preview_sound(int index) const;
+    int sound_corner_at(int index, QPointF p) const;
+    void apply_sound_edit();
     // Which corner number a point grabs: 0 the body, 1 source start, 2 source end, 3 timeline start, 4 timeline end.
     int corner_at(int ci, int ki, QPointF p) const;
     TraxClip preview(int ci, int ki) const;
@@ -131,6 +142,7 @@ private:
     QVector<TraxCharacter> chars_;
     QVector<TraxSound> sounds_;
     QSet<QPair<int, int>> sel_;
+    int sel_sound_ = -1;
     QSet<int> collapsed_;
     QSet<QPair<int, QString>> collapsed_groups_;
     bool snap_time_ = true;
@@ -140,6 +152,7 @@ private:
     enum class Mode { None, Move, SourceStart, SourceEnd, TimelineStart, TimelineEnd, GroupScale, Marquee, Scrub, Pan };
     Mode mode_ = Mode::None;
     QPair<int, int> grabbed_{-1, -1};
+    int grabbed_sound_ = -1;
     QPointF press_, last_;
     double drag_frames_ = 0;
     int drag_tracks_ = 0;

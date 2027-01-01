@@ -480,6 +480,78 @@ impl NodeBehavior for PlainNode {
     }
 }
 
+/// Scale a scheduled clip's timeline/source frames and source-clip keys when the scene is retimed, keeping the
+/// character animation and every scheduled clip at the same seconds on the new timeline. Clip scale stays unchanged
+/// because both timeline and source frames scale by the same ratio.
+pub fn retime(g: &mut Graph, ratio: f64) {
+    if !ratio.is_finite() || ratio <= 0.0 || (ratio - 1.0).abs() < 1e-12 {
+        return;
+    }
+    let retime_keys = |value: &Value| -> Option<Value> {
+        let mut keys = source_keys_json(value);
+        for key in keys.keys.iter_mut() {
+            key.t *= ratio;
+            key.in_slope /= ratio;
+            key.out_slope /= ratio;
+        }
+        Some(source_curve_json(&keys))
+    };
+    let libraries: Vec<NodeId> = g.nodes().into_iter().filter(|&id| g.node(id).is_some_and(|n| n.ty().name == "clipLibrary")).collect();
+    for lib in libraries {
+        let mut sources = node_json(g, lib, LIB_SOURCES);
+        if let Some(object) = sources.as_object_mut() {
+            for info in object.values_mut() {
+                let Some(info) = info.as_object_mut() else { continue };
+                for key in ["start", "end"] {
+                    if let Some(v) = info.get(key).and_then(Value::as_f64) {
+                        info.insert(key.into(), json!(v * ratio));
+                    }
+                }
+                if let Some(curves) = info.get_mut("curves").and_then(Value::as_object_mut) {
+                    for keys in curves.values_mut() {
+                        if let Some(updated) = retime_keys(keys) {
+                            *keys = updated;
+                        }
+                    }
+                }
+            }
+        }
+        let _ = set_json(g, lib, LIB_SOURCES, sources.clone());
+        // Keep the hidden graph curve standing for each source-clip curve in step; key commands read and write the
+        // library JSON through these nodes.
+        if let Some(map) = sources.as_object() {
+            for (source, info) in map {
+                let Some(curves) = info.get("curves").and_then(Value::as_object) else { continue };
+                for (member_key, keys_json) in curves {
+                    let Ok(member) = member_key.parse::<i32>() else { continue };
+                    let Some(curve) = clip_curve_node(g, lib, source, member) else { continue };
+                    let mut keys = source_keys_json(keys_json);
+                    let weighted = keys.weighted || keys.keys.iter().any(|x| x.in_weight != 1.0 || x.out_weight != 1.0);
+                    keys.weighted = weighted;
+                    let data: Arc<dyn crate::plug::Data> = Arc::new(keys);
+                    let _ = g.set_value(PlugRef::new(curve, crate::anim::KEYS as i32), PlugValue::Data(Some(data)));
+                    let _ = g.set_value(PlugRef::new(curve, crate::anim::WEIGHTED as i32), PlugValue::Bool(weighted));
+                }
+            }
+        }
+    }
+    let schedulers: Vec<NodeId> = g.nodes().into_iter().filter(|&id| g.node(id).is_some_and(|n| n.ty().name == "clipScheduler")).collect();
+    for sched in schedulers {
+        let mut clips = node_json(g, sched, SCHED_CLIPS);
+        if let Some(list) = clips.as_array_mut() {
+            for clip in list {
+                let Some(clip) = clip.as_object_mut() else { continue };
+                for key in ["start", "sourceStart", "sourceEnd", "hold", "preHold", "postHold"] {
+                    if let Some(v) = clip.get(key).and_then(Value::as_f64) {
+                        clip.insert(key.into(), json!(v * ratio));
+                    }
+                }
+            }
+        }
+        let _ = set_json(g, sched, SCHED_CLIPS, clips);
+    }
+}
+
 pub fn is_character(g: &Graph, id: NodeId) -> bool {
     g.node(id).is_some_and(|n| n.ty().name == "character")
 }
