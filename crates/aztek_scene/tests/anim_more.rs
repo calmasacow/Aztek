@@ -1736,3 +1736,34 @@ fn quaternion_option_smooths_pivot_distances_as_scalars() {
         assert_eq!(values, floats(&q(&mut s, "keyframe", plugs[1], "valueChange")));
     }
 }
+
+fn filtered_rotation(filter: &str, order: i32, attr: &str) -> Vec<Vec<f64>> {
+    let mut s = Session::new();
+    cube(&mut s);
+    run(&mut s, "setAttr", json!({"args": ["pCube1.rotateOrder", order]}));
+    let plugs = ["X", "Y", "Z"].map(|axis| format!("pCube1.{attr}{axis}"));
+    for (plug, first, flipped) in [(&plugs[0], 10., 192.), (&plugs[1], 20., 158.), (&plugs[2], 30., 212.)] {
+        for (t, v) in [(1., first), (2., flipped), (3., first), (4., flipped)] {
+            key(&mut s, plug, t, v);
+        }
+    }
+    assert_eq!(run(&mut s, "filterCurve", json!({"args": plugs, "filter": filter, "useQuaternion": true})), json!(3));
+    plugs.iter().map(|plug| floats(&q(&mut s, "keyframe", plug, "valueChange"))).collect()
+}
+
+#[test]
+fn euler_uses_xyz_for_rotate_axis() {
+    let xyz = filtered_rotation("euler", 0, "rotate");
+    near(xyz[1][1], 22., 1e-9, "XYZ flip");
+    assert_ne!(xyz, filtered_rotation("euler", 1, "rotate"));
+    assert_eq!(xyz, filtered_rotation("euler", 1, "rotateAxis"));
+}
+
+#[test]
+fn quaternion_smoothing_uses_xyz_for_rotate_axis() {
+    for filter in ["butterworth", "gaussian"] {
+        let xyz = filtered_rotation(filter, 0, "rotate");
+        assert_ne!(xyz, filtered_rotation(filter, 1, "rotate"));
+        assert_eq!(xyz, filtered_rotation(filter, 1, "rotateAxis"), "{filter}");
+    }
+}

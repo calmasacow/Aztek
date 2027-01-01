@@ -224,9 +224,16 @@ pub fn euler_filter_values(values: &mut [DVec3], order: RotateOrder) {
     }
 }
 
+// The transform applies rotateAxis in XYZ before it applies the ordered rotation.
+fn filter_order(g: &Graph, node: NodeId, attr: i32) -> RotateOrder {
+    if attr == Transform::ROTATE_AXIS as i32 {
+        return RotateOrder::Xyz;
+    }
+    RotateOrder::from_index(g.node(node).map(|x| x.data().int(Transform::ROTATE_ORDER)).unwrap_or(0))
+}
+
 /// Only a complete keyed triple can switch Euler solutions. Partial frames can lose whole turns.
-fn euler_filter(g: &mut Graph, node: NodeId, axes: [Option<NodeId>; 3], window: Option<(f64, f64)>, selection: Option<&[(NodeId, f64)]>) -> CmdResult<usize> {
-    let order = RotateOrder::from_index(g.node(node).map(|x| x.data().int(Transform::ROTATE_ORDER)).unwrap_or(0));
+fn euler_filter(g: &mut Graph, order: RotateOrder, axes: [Option<NodeId>; 3], window: Option<(f64, f64)>, selection: Option<&[(NodeId, f64)]>) -> CmdResult<usize> {
     let mut curves = axes.map(|c| c.map(|c| (c, anim::keys_of(g, c))));
     let mut events = Vec::new();
     for (ax, curve) in curves.iter_mut().enumerate() {
@@ -498,9 +505,8 @@ fn set_filtered_keys(s: &mut Session, curve_id: NodeId, new: Keys) -> CmdResult<
 
 /// A rotate's three curves filtered as quaternions: sampled over lo..hi, each component filtered, then back to Euler
 /// angles kept continuous.
-fn quaternion_filter(s: &mut Session, node: NodeId, axes: [NodeId; 3], (lo, hi): (f64, f64), step: f64, filter: &dyn Fn(&[f64]) -> Vec<f64>, selection: Option<[Vec<f64>; 3]>) -> CmdResult<usize> {
+fn quaternion_filter(s: &mut Session, order: RotateOrder, axes: [NodeId; 3], (lo, hi): (f64, f64), step: f64, filter: &dyn Fn(&[f64]) -> Vec<f64>, selection: Option<[Vec<f64>; 3]>) -> CmdResult<usize> {
     let g = &s.graph;
-    let order = RotateOrder::from_index(g.node(node).map(|x| x.data().int(Transform::ROTATE_ORDER)).unwrap_or(0));
     let keys: Vec<Keys> = axes.iter().map(|&c| anim::keys_of(g, c)).collect();
     let times: Vec<f64> = sample(&keys[0], lo, hi, step).into_iter().map(|x| x.0).collect();
     let euler: Vec<DVec3> = times.iter().map(|&t| DVec3::new(keys[0].eval_inside(t, keys[0].weighted), keys[1].eval_inside(t, keys[1].weighted), keys[2].eval_inside(t, keys[2].weighted))).collect();
@@ -603,8 +609,9 @@ fn filter_curve(s: &mut Session, a: &Args) -> CmdResult {
         "euler" => {
             let groups = rotate_groups(&s.graph, &curves);
             let mut n = 0;
-            for (node, _, axes) in groups {
-                n += euler_filter(&mut s.graph, node, axes, window, selected.then_some(&s.key_selection))?;
+            for (node, attr, axes) in groups {
+                let order = filter_order(&s.graph, node, attr);
+                n += euler_filter(&mut s.graph, order, axes, window, selected.then_some(&s.key_selection))?;
             }
             return Ok(json!(n));
         }
@@ -612,7 +619,7 @@ fn filter_curve(s: &mut Session, a: &Args) -> CmdResult {
         "butterworth" | "gaussian" if use_quat => {
             let groups = rotate_groups(&s.graph, &curves);
             let mut n = 0;
-            for (node, _, axes) in &groups {
+            for (node, attr, axes) in &groups {
                 let [Some(x), Some(y), Some(z)] = *axes else { continue };
                 let ks: Vec<Keys> = [x, y, z].iter().map(|&c| anim::keys_of(&s.graph, c)).collect();
                 if ks.iter().any(|k| k.keys.is_empty()) {
@@ -633,7 +640,8 @@ fn filter_curve(s: &mut Session, a: &Args) -> CmdResult {
                 let (cof, width) = (a.float("cutoffFrequency", 7.0), a.float("width", 1.0));
                 let is_bw = kind == "butterworth";
                 let f = move |v: &[f64]| if is_bw { butterworth(v, cof, fps / step) } else { gaussian_taps(v, width, taps) };
-                n += quaternion_filter(s, *node, [x, y, z], (lo, hi), step, &f, selection)?;
+                let order = filter_order(&s.graph, *node, *attr);
+                n += quaternion_filter(s, order, [x, y, z], (lo, hi), step, &f, selection)?;
             }
             // Curves of other channels are filtered one by one.
             let done: Vec<NodeId> = groups.iter().flat_map(|g| g.2.iter().flatten().copied()).collect();
