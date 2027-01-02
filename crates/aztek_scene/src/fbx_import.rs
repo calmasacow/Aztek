@@ -481,7 +481,7 @@ fn texture_use(prop: &str, phong: bool, bump: f64) -> Option<(&'static str, TexU
         "TransparentColor" | "TransparencyFactor" => ("transparency", TexUse::Transparency),
         "AmbientColor" | "Ambient" => ("ambientColor", TexUse::Color),
         "EmissiveColor" | "Emissive" => ("incandescence", TexUse::Color),
-        "NormalMap" => ("normalCamera", TexUse::Normal),
+        "NormalMap" => ("normalCamera", TexUse::Normal(1.0)),
         "Bump" => ("normalCamera", TexUse::Bump(bump)),
         "SpecularColor" | "Specular" if phong => ("specularColor", TexUse::Color),
         "ShininessExponent" | "Shininess" if phong => ("cosinePower", TexUse::Alpha),
@@ -641,6 +641,8 @@ pub fn import(s: &mut Session, path: &str) -> CmdResult {
                 rotate: ro.z,
                 wrap: [tp.num(t, "WrapModeU").unwrap_or(0.0) == 0.0, tp.num(t, "WrapModeV").unwrap_or(0.0) == 0.0],
                 mirror: [false, false],
+                alpha_gain: 1.0,
+                uv_set: None,
             });
         }
         materials.push(im);

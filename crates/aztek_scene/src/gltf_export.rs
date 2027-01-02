@@ -4,11 +4,14 @@
 //! What goes out: the transform hierarchy of the objects asked for, their meshes as they stand (deformed, triangulated,
 //! split along hard edges, UV seams and tangent differences), normals, tangents (stored imported tangents when valid,
 //! otherwise MikkTSpace tangents computed from the first exported UV set), every UV set, vertex colours, and each
-//! shading group's material with its base colour, transparency, emission and colour texture, and skins: the joints as
-//! nodes, each bound mesh in its bind pose with every weight of every point (normalized, in sets of four, as painted),
-//! the joints' inverse bind matrices and the skin's skeleton root. A point with more than four influences is kept in
-//! `JOINTS_1`/`WEIGHTS_1` and later sets and noted, since many readers only read the first set. Lengths go from
-//! centimetres to metres.
+//! shading group's material as metallic-roughness: base colour factor and texture, packed metallic-roughness B/G
+//! texture and factors, tangent-space normal texture and scale, occlusion attribute texture and strength, emissive
+//! factor/texture and `KHR_materials_emissive_strength`, alpha OPAQUE/MASK/BLEND with cutoff, double-sidedness from
+//! the shape, `KHR_texture_transform` including rotation, `KHR_materials_unlit` and the clearcoat, transmission, IOR,
+//! specular, sheen and anisotropy extensions. Also skins: the joints as nodes, each bound mesh in its bind pose with
+//! every weight of every point (normalized, in sets of four, as painted), the joints' inverse bind matrices and the
+//! skin's skeleton root. A point with more than four influences is kept in `JOINTS_1`/`WEIGHTS_1` and later sets and
+//! noted, since many readers only read the first set. Lengths go from centimetres to metres.
 //!
 //! The format is Y up. A Z-up scene is written Y up by changing the basis of everything in it (each node's matrix,
 //! the points, the normals, the bind matrices), so no node carries a turn the scene did not have: a point at Z 2 goes
@@ -22,8 +25,8 @@
 //! are left out and noted for each target that has them. `-animation` samples every exported node's translate, rotate
 //! and scale and every morph weight once a frame over `-startTime` to `-endTime`, writing the channels that change.
 //! `-materials`, `-skins` and `-blendShapes` off leave those out. Not written: cameras, lights and non-mesh shapes, with
-//! empty transforms left out; omitted features and skipped material channels are reported once each in the result's
-//! `notes`.
+//! empty transforms left out; omitted features, unsupported material extensions and lossy material channel mappings
+//! are reported once each in the result's `notes`.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -34,7 +37,7 @@ use glam::{DMat4, DQuat, DVec3};
 use serde_json::{json, Map, Value};
 
 use crate::graph::Graph;
-use crate::plug::{NodeId, NO_NODE};
+use crate::plug::{NodeId, PlugRef, NO_NODE};
 use crate::session::Session;
 use crate::transform::Transform;
 
@@ -105,6 +108,8 @@ struct Doc {
     material_of: HashMap<NodeId, usize>,
     image_of: HashMap<String, Option<usize>>,
     texture_of: HashMap<(usize, usize), usize>,
+    /// Exported mesh UV set names to their TEXCOORD indices, for material file nodes naming a set.
+    uv_sets: HashMap<String, usize>,
     notes: Vec<String>,
 }
 
@@ -337,8 +342,412 @@ fn material_texture_attrs(ty: &str) -> (&'static str, &'static str) {
     }
 }
 
+const CH_R: u8 = 0;
+const CH_G: u8 = 1;
+const CH_B: u8 = 2;
+const CH_A: u8 = 3;
+const CH_RGB: u8 = 4;
+
+fn channel_name(ch: u8) -> &'static str {
+    match ch {
+        CH_R => "R",
+        CH_G => "G",
+        CH_B => "B",
+        CH_A => "A",
+        _ => "RGB",
+    }
+}
+
+#[derive(Clone, Debug)]
+enum ScalarTrace {
+    Const(f64),
+    Map { file: NodeId, channel: u8, factor: f64 },
+    Lossy { value: f64, note: Option<String> },
+}
+
+#[derive(Clone, Debug)]
+enum ColorTrace {
+    Const([f64; 3]),
+    Map { file: NodeId, factor: [f64; 3] },
+    Lossy { value: [f64; 3], note: Option<String> },
+}
+
+fn file_output(g: &Graph, src: PlugRef) -> Option<(NodeId, u8)> {
+    let n = g.node(src.node)?;
+    if !(n.ty().is_a("file") || n.ty().name == "aiImage") {
+        return None;
+    }
+    let attr = g.attr(&src);
+    if src.component >= 0 {
+        return match attr.name.as_str() {
+            "outColor" | "outTransparency" => Some((src.node, src.component.clamp(0, 2) as u8)),
+            _ => None,
+        };
+    }
+    match attr.name.as_str() {
+        "outColor" => Some((src.node, CH_RGB)),
+        "outAlpha" => Some((src.node, CH_A)),
+        "outTransparency" => Some((src.node, CH_A)),
+        _ => None,
+    }
+}
+
+fn source_plug(g: &Graph, id: NodeId, name: &str) -> Option<PlugRef> {
+    let i = g.node(id)?.ty().attr_index(name)? as i32;
+    g.source(&PlugRef::new(id, i))
+}
+
+fn trace_scalar_source(g: &mut Graph, src: PlugRef, depth: usize) -> ScalarTrace {
+    if depth > 8 {
+        return ScalarTrace::Lossy { value: 0.0, note: Some("texture network is nested too deeply".into()) };
+    }
+    if let Some((file, ch)) = file_output(g, src) {
+        if ch == CH_RGB {
+            return ScalarTrace::Lossy { value: 0.0, note: Some("whole colour feeds a scalar input".into()) };
+        }
+        return ScalarTrace::Map { file, channel: ch, factor: 1.0 };
+    }
+    let Some(n) = g.node(src.node) else { return ScalarTrace::Lossy { value: 0.0, note: None } };
+    let ty = n.ty().name.clone();
+    if ty == "multiplyDivide" {
+        let op = crate::shading::value_f(g, src.node, "operation").unwrap_or(1.0);
+        if (op - 1.0).abs() > 1e-9 {
+            return ScalarTrace::Lossy { value: 0.0, note: Some("multiplyDivide operation is not multiply".into()) };
+        }
+        let out_k = if src.component >= 0 { src.component.clamp(0, 2) as usize } else { 0 };
+        let factor_vec = crate::shading::value_v(g, src.node, "input2").map(|v| [v.x, v.y, v.z]).unwrap_or([1.0; 3]);
+        let Some(i1) = g.node(src.node).and_then(|n| n.ty().attr_index("input1")).map(|i| i as i32) else {
+            return ScalarTrace::Lossy { value: 0.0, note: None };
+        };
+        let whole = g.source(&PlugRef::new(src.node, i1));
+        if let Some(s) = whole {
+            let inner = if let Some((file, ch)) = file_output(g, s) {
+                if ch == CH_RGB {
+                    ScalarTrace::Map { file, channel: out_k as u8, factor: 1.0 }
+                } else {
+                    ScalarTrace::Map { file, channel: ch, factor: 1.0 }
+                }
+            } else {
+                trace_scalar_source(g, s, depth + 1)
+            };
+            return match inner {
+                ScalarTrace::Map { file, channel, factor } => ScalarTrace::Map { file, channel, factor: factor * factor_vec[out_k] },
+                ScalarTrace::Const(v) => ScalarTrace::Const(v * factor_vec[out_k]),
+                ScalarTrace::Lossy { value, note } => ScalarTrace::Lossy { value: value * factor_vec[out_k], note },
+            };
+        }
+        if let Some(s) = g.source(&PlugRef::component(src.node, i1, out_k as i32)) {
+            let inner = trace_scalar_source(g, s, depth + 1);
+            return match inner {
+                ScalarTrace::Map { file, channel, factor } => ScalarTrace::Map { file, channel, factor: factor * factor_vec[out_k] },
+                ScalarTrace::Const(v) => ScalarTrace::Const(v * factor_vec[out_k]),
+                ScalarTrace::Lossy { value, note } => ScalarTrace::Lossy { value: value * factor_vec[out_k], note },
+            };
+        }
+        return ScalarTrace::Lossy { value: 0.0, note: Some("multiplyDivide has no texture input".into()) };
+    }
+    ScalarTrace::Lossy { value: 0.0, note: Some(format!("{ty} is not a texture channel")) }
+}
+
+fn trace_scalar(g: &mut Graph, id: NodeId, attr: &str, default: f64) -> ScalarTrace {
+    let value = crate::shading::value_f(g, id, attr).unwrap_or(default);
+    let Some(src) = source_plug(g, id, attr) else { return ScalarTrace::Const(value) };
+    match trace_scalar_source(g, src, 0) {
+        ScalarTrace::Const(v) => ScalarTrace::Const(v),
+        ScalarTrace::Map { file, channel, factor } => ScalarTrace::Map { file, channel, factor },
+        ScalarTrace::Lossy { note, .. } => ScalarTrace::Lossy { value, note },
+    }
+}
+
+fn trace_color_source(g: &mut Graph, src: PlugRef, depth: usize) -> ColorTrace {
+    if depth > 8 {
+        return ColorTrace::Lossy { value: [0.0; 3], note: Some("texture network is nested too deeply".into()) };
+    }
+    if let Some((file, ch)) = file_output(g, src) {
+        return if ch == CH_RGB {
+            ColorTrace::Map { file, factor: [1.0, 1.0, 1.0] }
+        } else {
+            ColorTrace::Lossy { value: [0.0; 3], note: Some(format!("only the {} channel feeds a colour", channel_name(ch))) }
+        };
+    }
+    let Some(n) = g.node(src.node) else { return ColorTrace::Lossy { value: [0.0; 3], note: None } };
+    let ty = n.ty().name.clone();
+    if ty == "multiplyDivide" {
+        let op = crate::shading::value_f(g, src.node, "operation").unwrap_or(1.0);
+        if (op - 1.0).abs() > 1e-9 {
+            return ColorTrace::Lossy { value: [0.0; 3], note: Some("multiplyDivide operation is not multiply".into()) };
+        }
+        let factor = crate::shading::value_v(g, src.node, "input2").map(|v| [v.x, v.y, v.z]).unwrap_or([1.0; 3]);
+        let Some(i1) = g.node(src.node).and_then(|n| n.ty().attr_index("input1")).map(|i| i as i32) else {
+            return ColorTrace::Lossy { value: [0.0; 3], note: None };
+        };
+        if let Some(s) = g.source(&PlugRef::new(src.node, i1)) {
+            if let Some((file, ch)) = file_output(g, s) {
+                if ch == CH_RGB {
+                    return ColorTrace::Map { file, factor };
+                }
+            }
+            let inner = trace_color_source(g, s, depth + 1);
+            return match inner {
+                ColorTrace::Const(v) => ColorTrace::Const([v[0] * factor[0], v[1] * factor[1], v[2] * factor[2]]),
+                ColorTrace::Map { file, factor: f } => ColorTrace::Map { file, factor: [f[0] * factor[0], f[1] * factor[1], f[2] * factor[2]] },
+                ColorTrace::Lossy { value, note } => ColorTrace::Lossy { value, note },
+            };
+        }
+    }
+    ColorTrace::Lossy { value: [0.0; 3], note: Some(format!("{ty} is not a texture network")) }
+}
+
+fn trace_color(g: &mut Graph, id: NodeId, attr: &str, default: [f64; 3]) -> ColorTrace {
+    let value = crate::shading::value_v(g, id, attr).map(|v| [v.x, v.y, v.z]).unwrap_or(default);
+    if let Some(src) = source_plug(g, id, attr) {
+        return match trace_color_source(g, src, 0) {
+            ColorTrace::Const(v) => ColorTrace::Const(v),
+            ColorTrace::Map { file, factor } => ColorTrace::Map { file, factor },
+            ColorTrace::Lossy { note, .. } => ColorTrace::Lossy { value, note },
+        };
+    }
+    // A colour driven component by component.
+    let Some(i) = g.node(id).and_then(|n| n.ty().attr_index(attr)).map(|i| i as i32) else { return ColorTrace::Const(value) };
+    let comps = std::array::from_fn::<Option<PlugRef>, 3, _>(|c| g.source(&PlugRef::component(id, i, c as i32)));
+    if comps.iter().any(Option::is_some) {
+        let first = comps[0].and_then(|s| file_output(g, s));
+        if let Some((file, _)) = first {
+            let mut ok = true;
+            let mut seen = [false; 3];
+            for (c, comp) in comps.iter().enumerate() {
+                match comp.and_then(|s| file_output(g, s)) {
+                    Some((f, ch)) if f == file && ch == c as u8 => seen[c] = true,
+                    _ => ok = false,
+                }
+            }
+            if ok && seen.iter().all(|b| *b) {
+                return ColorTrace::Map { file, factor: [1.0, 1.0, 1.0] };
+            }
+        }
+        return ColorTrace::Lossy { value, note: Some("colour is driven by per-channel textures".into()) };
+    }
+    ColorTrace::Const(value)
+}
+
+fn alpha_of_source(g: &mut Graph, src: PlugRef, depth: usize) -> Option<(NodeId, f64)> {
+    if depth > 8 {
+        return None;
+    }
+    if let Some((file, ch)) = file_output(g, src) {
+        return (ch == CH_A && g.attr(&src).name == "outAlpha").then_some((file, 1.0));
+    }
+    let ty = g.node(src.node)?.ty().name.clone();
+    match ty.as_str() {
+        "reverse" => {
+            let input = source_plug(g, src.node, "input")?;
+            if let Some((file, ch)) = file_output(g, input) {
+                return (ch == CH_A && g.attr(&input).name == "outTransparency").then_some((file, 1.0));
+            }
+            alpha_of_source(g, input, depth + 1)
+        }
+        "multiplyDivide" => {
+            let op = crate::shading::value_f(g, src.node, "operation").unwrap_or(1.0);
+            if (op - 1.0).abs() > 1e-9 {
+                return None;
+            }
+            let out_k = if src.component >= 0 { src.component.clamp(0, 2) as usize } else { 0 };
+            let factor = crate::shading::value_v(g, src.node, "input2").map(|v| [v.x, v.y, v.z]).unwrap_or([1.0; 3])[out_k];
+            let i1 = g.node(src.node)?.ty().attr_index("input1")? as i32;
+            let s = g.source(&PlugRef::new(src.node, i1)).or_else(|| g.source(&PlugRef::component(src.node, i1, out_k as i32)))?;
+            alpha_of_source(g, s, depth + 1).map(|(file, f)| (file, f * factor))
+        }
+        _ => None,
+    }
+}
+
+fn transparency_to_alpha(g: &mut Graph, src: PlugRef, depth: usize) -> Option<(NodeId, f64)> {
+    if depth > 8 {
+        return None;
+    }
+    if let Some((file, ch)) = file_output(g, src) {
+        return (ch == CH_A && g.attr(&src).name == "outTransparency").then_some((file, 1.0));
+    }
+    let ty = g.node(src.node)?.ty().name.clone();
+    if ty == "reverse" {
+        let input = source_plug(g, src.node, "input")?;
+        if let Some((file, ch)) = file_output(g, input) {
+            if ch == CH_A && g.attr(&input).name == "outTransparency" {
+                return Some((file, 1.0));
+            }
+        }
+        return alpha_of_source(g, input, depth + 1);
+    }
+    None
+}
+
+fn attr_string(g: &mut Graph, id: NodeId, names: &[&str]) -> Option<String> {
+    for name in names {
+        let Some(i) = g.node(id).and_then(|n| n.ty().attr_index(name)).map(|i| i as i32) else { continue };
+        if let Ok(crate::plug::PlugValue::String(s)) = g.value(&PlugRef::new(id, i)) {
+            if !s.is_empty() {
+                return Some(s);
+            }
+        }
+    }
+    None
+}
+
+/// Converts Aztek place2dTexture repeat, offset and rotation (radians) to glTF's top-origin affine transform.
+fn aztek_to_gltf_transform(repeat: [f64; 2], offset: [f64; 2], rotation: f64) -> ([f64; 2], [f64; 2], f64) {
+    let (sx, sy) = (repeat[0], repeat[1]);
+    let (sin, cos) = rotation.sin_cos();
+    // Aztek rotates counter-clockwise in a bottom-origin frame by -rotation: R_az = [[cos, sin], [-sin, cos]].
+    let px = offset[0] - 0.5;
+    let py = offset[1] + sy - 0.5;
+    let ox = 0.5 + cos * px + sin * py;
+    let oy = 0.5 + sin * px - cos * py;
+    let tidy = |x: f64| if x.abs() < 1e-12 { 0.0 } else { x };
+    ([sx, sy], [tidy(ox), tidy(oy)], rotation)
+}
+
+fn file_tex_coord(doc: &Doc, g: &mut Graph, file: NodeId) -> usize {
+    if file == NO_NODE {
+        return 0;
+    }
+    let Some(i) = g.node(file).and_then(|n| n.ty().attr_index("uvSet")).map(|i| i as i32) else { return 0 };
+    let name = match g.value(&PlugRef::new(file, i)) {
+        Ok(crate::plug::PlugValue::String(s)) => s,
+        _ => return 0,
+    };
+    if name.is_empty() || name == "map1" {
+        return 0;
+    }
+    if let Some(&slot) = doc.uv_sets.get(&name) {
+        return slot;
+    }
+    if let Some(n) = name.strip_prefix("uvSet").and_then(|x| x.parse::<usize>().ok()) {
+        return n;
+    }
+    0
+}
+
+fn texture_info(doc: &mut Doc, g: &mut Graph, t: &crate::shading::TextureRef, out_dir: &Path, embed: bool) -> Option<Value> {
+    let index = texture(doc, t, out_dir, embed)?;
+    let mut info = json!({"index": index});
+    let tex_coord = file_tex_coord(doc, g, t.file);
+    if tex_coord > 0 {
+        info["texCoord"] = json!(tex_coord);
+    }
+    let scale = [t.repeat[0] as f64, t.repeat[1] as f64];
+    let offset = [t.offset[0] as f64, t.offset[1] as f64];
+    let rotation = t.rotate_uv as f64;
+    if scale != [1.0, 1.0] || offset != [0.0, 0.0] || rotation.abs() > 1e-12 {
+        let (scale, offset, rotation) = aztek_to_gltf_transform(scale, offset, rotation);
+        let mut transform = json!({"scale": scale, "offset": offset});
+        if rotation.abs() > 1e-12 {
+            transform["rotation"] = json!(rotation);
+        }
+        info["extensions"] = json!({"KHR_texture_transform": transform});
+        doc.uses("KHR_texture_transform");
+    }
+    Some(info)
+}
+
+fn scalar_channel(
+    g: &mut Graph,
+    mat: NodeId,
+    attr: &str,
+    default: f64,
+    expected: u8,
+    name: &str,
+    notes: &mut Vec<String>,
+) -> (f64, Option<(NodeId, f64)>) {
+    match trace_scalar(g, mat, attr, default) {
+        ScalarTrace::Const(v) => (v, None),
+        ScalarTrace::Map { file, channel, factor } => {
+            if channel == expected {
+                (factor, Some((file, factor)))
+            } else {
+                let value = crate::shading::value_f(g, mat, attr).unwrap_or(default);
+                notes.push(format!(
+                    "{name}: its {attr} texture reads the {} channel, not {}, so no texture was written for it",
+                    channel_name(channel),
+                    channel_name(expected)
+                ));
+                (value, None)
+            }
+        }
+        ScalarTrace::Lossy { value, note } => {
+            if let Some(n) = note {
+                notes.push(format!("{name}: {attr} texture not written ({n})"));
+            }
+            (value, None)
+        }
+    }
+}
+
+fn color_channel(
+    g: &mut Graph,
+    mat: NodeId,
+    attr: &str,
+    default: [f64; 3],
+    name: &str,
+    notes: &mut Vec<String>,
+) -> ([f64; 3], Option<(NodeId, [f64; 3])>) {
+    match trace_color(g, mat, attr, default) {
+        ColorTrace::Const(v) => (v, None),
+        ColorTrace::Map { file, factor } => (factor, Some((file, factor))),
+        ColorTrace::Lossy { value, note } => {
+            if let Some(n) = note {
+                notes.push(format!("{name}: {attr} texture not written ({n})"));
+            }
+            (value, None)
+        }
+    }
+}
+
+fn normal_map(g: &mut Graph, mat: NodeId, attr: &str, name: &str, notes: &mut Vec<String>) -> Option<(NodeId, f64)> {
+    let src = source_plug(g, mat, attr)?;
+    let ty = g.node(src.node)?.ty().name.clone();
+    match ty.as_str() {
+        "bump2d" => {
+            let interp = crate::shading::value_f(g, src.node, "bumpInterp").unwrap_or(0.0) as i64;
+            if interp != 1 {
+                notes.push(format!("{name}: its {attr} bump is not a tangent-space normal map, so no normal texture was written"));
+                return None;
+            }
+            let scale = crate::shading::value_f(g, src.node, "bumpDepth").unwrap_or(1.0);
+            let tr = trace_scalar(g, src.node, "bumpValue", 0.0);
+            if let ScalarTrace::Map { file, .. } = tr {
+                return Some((file, scale));
+            }
+            notes.push(format!("{name}: its {attr} normal map is not fed by an image texture, so no normal texture was written"));
+            None
+        }
+        "aiNormalMap" => {
+            let tangent = crate::shading::value_f(g, src.node, "tangentSpace").unwrap_or(1.0) != 0.0;
+            if !tangent {
+                notes.push(format!("{name}: its {attr} normal map is not tangent space, so no normal texture was written"));
+                return None;
+            }
+            let scale = crate::shading::value_f(g, src.node, "strength").unwrap_or(1.0);
+            match trace_color(g, src.node, "input", [0.5, 0.5, 1.0]) {
+                ColorTrace::Map { file, .. } => Some((file, scale)),
+                _ => {
+                    notes.push(format!("{name}: its {attr} normal map is not fed by an image texture, so no normal texture was written"));
+                    None
+                }
+            }
+        }
+        "bump3d" | "aiBump2d" => {
+            notes.push(format!("{name}: its {attr} bump is a height map, not a tangent-space normal map, so no normal texture was written"));
+            None
+        }
+        other => {
+            notes.push(format!("{name}: its {attr} comes from a {other} node, so no normal texture was written"));
+            None
+        }
+    }
+}
+
 /// Material inputs driven by a texture or a normal/bump utility that glTF export does not write.
-fn texture_channels(g: &Graph, material: NodeId, color_attr: &str, trans_attr: &str) -> Vec<String> {
+fn texture_channels(g: &Graph, material: NodeId, handled: &[&str]) -> Vec<String> {
     let mut out = BTreeSet::new();
     for (dst, src) in g.connections() {
         if dst.node != material {
@@ -346,7 +755,7 @@ fn texture_channels(g: &Graph, material: NodeId, color_attr: &str, trans_attr: &
         }
         let Some(node) = g.node(material) else { continue };
         let Some(attr) = node.ty().attrs.get(dst.attr as usize) else { continue };
-        if attr.name == color_attr || (!trans_attr.is_empty() && attr.name == trans_attr) {
+        if handled.contains(&attr.name.as_str()) {
             continue;
         }
         let driver = g.node(src.node).is_some_and(|n| {
@@ -360,7 +769,7 @@ fn texture_channels(g: &Graph, material: NodeId, color_attr: &str, trans_attr: &
     out.into_iter().collect()
 }
 
-fn material(doc: &mut Doc, s: &mut Session, sg: NodeId, out_dir: &Path, embed: bool) -> Option<usize> {
+fn material(doc: &mut Doc, s: &mut Session, sg: NodeId, double_sided: bool, out_dir: &Path, embed: bool) -> Option<usize> {
     if let Some(i) = doc.material_of.get(&sg) {
         return Some(*i);
     }
@@ -369,65 +778,493 @@ fn material(doc: &mut Doc, s: &mut Session, sg: NodeId, out_dir: &Path, embed: b
     let d = crate::shading::draw_material(g, sg, scene.as_deref(), project.as_deref())?;
     let ty = g.node(d.material)?.ty().name.clone();
     let name = g.path(d.material);
+    let mat = d.material;
+    let unlit = d.unlit;
     let (color_attr, trans_attr) = material_texture_attrs(&ty);
-    let num = |g: &mut Graph, attr: &str| crate::shading::value_f(g, d.material, attr);
-    // What the material types say of metal and roughness; the older ones say nothing, and a lambert is all rough.
-    let (metallic, roughness) = match ty.as_str() {
-        "standardSurface" => (num(g, "metalness").unwrap_or(0.0), num(g, "specularRoughness").unwrap_or(0.2)),
-        "aiStandardSurface" => (num(g, "metalness").unwrap_or(0.0), num(g, "specular_roughness").unwrap_or(0.2)),
-        "lambert" | "surfaceShader" => (0.0, 1.0),
-        _ => (0.0, 0.5),
+    let mut notes: Vec<String> = Vec::new();
+
+    // Base colour texture and factor from the material's base-colour input, kept separate from the renderer's
+    // transmission-tinted preview colour. A multiplyDivide with a constant input2 carries the texture factor.
+    let base_weight = match ty.as_str() {
+        "standardSurface" | "aiStandardSurface" => crate::shading::value_f(g, mat, "base").unwrap_or(1.0),
+        "openPBRSurface" => crate::shading::value_f(g, mat, "baseWeight").unwrap_or(1.0),
+        _ => 1.0,
     };
-    let alpha = (1.0 - d.transparency).clamp(0.0, 1.0);
-    let mut pbr = Map::new();
-    let mut base = [d.color[0], d.color[1], d.color[2], alpha];
-    match d.color_map.as_ref() {
-        Some(t) if t.baked.is_some() => doc.note(format!("{name}: its colour comes from a texture network, so no colour texture was written")),
-        Some(t) if t.resolved.is_none() => doc.note(format!("{name}: its colour texture could not be resolved, so it was left off")),
-        Some(t) => {
-            if let Some(index) = texture(doc, t, out_dir, embed) {
-                // The texture is the colour; the factor multiplies it.
-                base = [1.0, 1.0, 1.0, alpha];
-                let mut info = json!({"index": index});
-                if t.repeat != [1.0, 1.0] || t.offset != [0.0, 0.0] {
-                    // UVs here run up from the bottom and glTF's down from the top: the same repeat, with the offset turned over.
-                    info["extensions"] = json!({"KHR_texture_transform": {"scale": t.repeat, "offset": [t.offset[0], 1.0 - t.repeat[1] - t.offset[1]]}});
-                    doc.uses("KHR_texture_transform");
-                }
-                pbr.insert("baseColorTexture".into(), info);
+    let base_trace = trace_color(g, mat, color_attr, [0.5, 0.5, 0.5]);
+    let (base_rgb, base_file) = match base_trace {
+        ColorTrace::Const(c) => ([c[0] * base_weight, c[1] * base_weight, c[2] * base_weight], None),
+        ColorTrace::Map { file, factor } => {
+            ([factor[0] * base_weight, factor[1] * base_weight, factor[2] * base_weight], Some(file))
+        }
+        ColorTrace::Lossy { value, note } => {
+            let baked = d.color_map.as_ref().is_some_and(|t| t.baked.is_some());
+            if baked {
+                notes.push(format!("{name}: its colour comes from a texture network, so no colour texture was written"));
+            } else if let Some(n) = note {
+                notes.push(format!("{name}: its colour texture was not written ({n})"));
+            }
+            (value, None)
+        }
+    };
+    if let Some(map) = &d.color_map {
+        if map.resolved.is_none() {
+            notes.push(format!("{name}: its colour texture could not be resolved, so it was left off"));
+        }
+    }
+
+    // Alpha: imported graphs use a reverse node from outTransparency into opacity (or outTransparency for unlit).
+    let alpha_mode_attr = attr_string(g, mat, &["gltfAlphaMode", "alphaMode"]);
+    let mut alpha_map: Option<(NodeId, f64)> = None;
+    let const_alpha;
+    let mut alpha_note = false;
+    if matches!(ty.as_str(), "standardSurface" | "aiStandardSurface") {
+        const_alpha = crate::shading::value_v(g, mat, "opacity").map(|v| ((v.x + v.y + v.z) / 3.0).clamp(0.0, 1.0)).unwrap_or(1.0);
+        if let Some(src) = source_plug(g, mat, "opacity") {
+            if let Some((file, factor)) = alpha_of_source(g, src, 0) {
+                alpha_map = Some((file, factor));
+            } else if file_output(g, src).is_some() || g.node(src.node).is_some() {
+                alpha_note = true;
             }
         }
-        None => {}
+    } else if ty == "surfaceShader" {
+        let t = crate::shading::value_v(g, mat, "outTransparency").map(|v| (v.x + v.y + v.z) / 3.0).unwrap_or(0.0);
+        const_alpha = (1.0 - t).clamp(0.0, 1.0);
+        if let Some(src) = source_plug(g, mat, "outTransparency") {
+            if let Some((file, factor)) = transparency_to_alpha(g, src, 0) {
+                alpha_map = Some((file, factor));
+            } else if file_output(g, src).is_some() || g.node(src.node).is_some() {
+                alpha_note = true;
+            }
+        }
+    } else {
+        let t = crate::shading::value_v(g, mat, trans_attr).map(|v| (v.x + v.y + v.z) / 3.0).unwrap_or(0.0);
+        const_alpha = (1.0 - t).clamp(0.0, 1.0);
+        if let Some(src) = source_plug(g, mat, trans_attr) {
+            if file_output(g, src).is_some() {
+                alpha_note = true;
+            }
+        }
     }
-    if d.alpha_map.is_some() {
-        doc.note(format!("{name}: its transparency texture is not written"));
+    let alpha_on_base = match (base_file, alpha_map.as_ref().map(|x| x.0)) {
+        (Some(a), Some(b)) if a == b => alpha_map.as_ref().map(|x| x.1),
+        (None, _) => None,
+        (Some(_), Some(_)) => {
+            alpha_note = true;
+            None
+        }
+        _ => None,
+    };
+    if alpha_note {
+        notes.push(format!("{name}: its transparency texture is not written"));
     }
-    if d.pbr.emission_map {
-        doc.note(format!("{name}: its emission texture is not written"));
+    let inferred_blend = alpha_on_base.is_some() || alpha_map.is_some();
+    let alpha_mode = match alpha_mode_attr.as_deref() {
+        Some("MASK") => "MASK",
+        Some("BLEND") => "BLEND",
+        Some("OPAQUE") => "OPAQUE",
+        _ => {
+            if inferred_blend || const_alpha < 0.999 {
+                "BLEND"
+            } else {
+                "OPAQUE"
+            }
+        }
+    };
+    let alpha_cutoff = if alpha_mode == "MASK" {
+        crate::shading::value_f(g, mat, "gltfAlphaCutoff")
+            .or_else(|| crate::shading::value_f(g, mat, "alphaCutoff"))
+            .unwrap_or(0.5)
+            .clamp(0.0, 1.0)
+    } else {
+        0.5
+    };
+    let alpha = if alpha_mode == "OPAQUE" { 1.0 } else { alpha_on_base.unwrap_or(const_alpha) };
+    let base = [base_rgb[0], base_rgb[1], base_rgb[2], alpha];
+
+    let mut pbr = Map::new();
+    if let Some(file) = base_file {
+        if let Some(t) = crate::shading::file_texture_ref(g, file, scene.as_deref(), project.as_deref()) {
+            if let Some(info) = texture_info(doc, g, &t, out_dir, embed) {
+                pbr.insert("baseColorTexture".into(), info);
+            }
+        } else {
+            notes.push(format!("{name}: its colour texture could not be resolved, so it was left off"));
+        }
     }
-    if d.pbr.coat_weight > 0.0 {
-        doc.note(format!("{name}: its coat layer is not written"));
+
+    // Metallic/roughness factors and packed B/G texture channels.
+    let (metal_attr, rough_attr, default_metal, default_rough) = match ty.as_str() {
+        "standardSurface" => ("metalness", "specularRoughness", 0.0, 0.2),
+        "aiStandardSurface" => ("metalness", "specular_roughness", 0.0, 0.2),
+        "openPBRSurface" => ("baseMetalness", "specularRoughness", 0.0, 0.3),
+        "lambert" | "surfaceShader" => ("", "", 0.0, 1.0),
+        _ => ("", "", 0.0, 0.5),
+    };
+    let (metallic, metal_map, roughness, rough_map) = if metal_attr.is_empty() {
+        (0.0, None, 1.0, None)
+    } else {
+        let (m, mm) = scalar_channel(g, mat, metal_attr, default_metal, CH_B, &name, &mut notes);
+        let (r, rm) = scalar_channel(g, mat, rough_attr, default_rough, CH_G, &name, &mut notes);
+        (m, mm, r, rm)
+    };
+    let mut mr_file: Option<(NodeId, Option<(NodeId, f64)>, Option<(NodeId, f64)>)> = None;
+    match (&metal_map, &rough_map) {
+        (Some((mf, _)), Some((rf, _))) if mf == rf => mr_file = Some((*mf, metal_map.clone(), rough_map.clone())),
+        (Some((mf, _)), Some((rf, _))) => {
+            notes.push(format!("{name}: its metalness and roughness use different textures, so only the metalness texture was written"));
+            mr_file = Some((*mf, metal_map.clone(), None));
+            let _ = rf;
+        }
+        (Some((mf, _)), None) => {
+            notes.push(format!("{name}: only metalness has a texture; glTF's packed metallicRoughnessTexture also multiplies roughness"));
+            mr_file = Some((*mf, metal_map.clone(), None));
+        }
+        (None, Some((rf, _))) => {
+            notes.push(format!("{name}: only roughness has a texture; glTF's packed metallicRoughnessTexture also multiplies metalness"));
+            mr_file = Some((*rf, None, rough_map.clone()));
+        }
+        (None, None) => {}
     }
-    if d.pbr.transmission_weight > 0.0 {
-        doc.note(format!("{name}: its transmission is not written"));
-    }
-    let channels = texture_channels(g, d.material, color_attr, trans_attr);
-    if !channels.is_empty() {
-        doc.note(format!("{name}: texture channels not written: {}", channels.join(", ")));
+    let metallic = metallic.clamp(0.0, 1.0);
+    let roughness = roughness.clamp(0.0, 1.0);
+    if let Some((file, _, _)) = mr_file {
+        if let Some(t) = crate::shading::file_texture_ref(g, file, scene.as_deref(), project.as_deref()) {
+            if let Some(info) = texture_info(doc, g, &t, out_dir, embed) {
+                pbr.insert("metallicRoughnessTexture".into(), info);
+            }
+        }
     }
     pbr.insert("baseColorFactor".into(), json!(base));
-    pbr.insert("metallicFactor".into(), json!(metallic.clamp(0.0, 1.0)));
-    pbr.insert("roughnessFactor".into(), json!(roughness.clamp(0.0, 1.0)));
-    let mut m = json!({"name": name, "pbrMetallicRoughness": pbr, "doubleSided": true});
-    if d.incandescence != [0.0, 0.0, 0.0] {
-        m["emissiveFactor"] = json!(d.incandescence.map(|c| c.clamp(0.0, 1.0)));
-    }
-    if alpha < 1.0 {
+    pbr.insert("metallicFactor".into(), json!(metallic));
+    pbr.insert("roughnessFactor".into(), json!(roughness));
+
+    let mut m = json!({"name": name, "pbrMetallicRoughness": pbr, "doubleSided": double_sided});
+    if alpha_mode == "BLEND" {
         m["alphaMode"] = json!("BLEND");
+    } else if alpha_mode == "MASK" {
+        m["alphaMode"] = json!("MASK");
+        m["alphaCutoff"] = json!(alpha_cutoff);
     }
-    if d.unlit {
-        m["extensions"] = json!({"KHR_materials_unlit": {}});
+
+    let mut ext = Map::new();
+    if unlit {
+        ext.insert("KHR_materials_unlit".into(), json!({}));
         doc.uses("KHR_materials_unlit");
+    } else {
+        // Normal map with scale and transform.
+        if let Some((file, scale)) = normal_map(g, mat, "normalCamera", &name, &mut notes) {
+            if let Some(t) = crate::shading::file_texture_ref(g, file, scene.as_deref(), project.as_deref()) {
+                if let Some(mut info) = texture_info(doc, g, &t, out_dir, embed) {
+                    if (scale - 1.0).abs() > 1e-9 {
+                        info["scale"] = json!(scale);
+                    }
+                    m["normalTexture"] = info;
+                }
+            }
+        }
+        // Occlusion on the custom attribute.
+        if let Some(occ_attr) = ["occlusion", "occlusionColor", "gltfOcclusion", "ambientOcclusion"].iter().find(|a| g.node(mat).and_then(|n| n.ty().attr_index(a)).is_some()) {
+            match trace_color(g, mat, occ_attr, [1.0, 1.0, 1.0]) {
+                ColorTrace::Map { file, factor } => {
+                    if factor.iter().any(|x| (*x - 1.0).abs() > 1e-6) {
+                        notes.push(format!("{name}: its occlusion colour gain is not written"));
+                    }
+                    if let Some(t) = crate::shading::file_texture_ref(g, file, scene.as_deref(), project.as_deref()) {
+                        if let Some(mut info) = texture_info(doc, g, &t, out_dir, embed) {
+                            let strength = crate::shading::value_f(g, mat, "gltfOcclusionStrength")
+                                .or_else(|| crate::shading::value_f(g, mat, "occlusionStrength"))
+                                .unwrap_or(1.0)
+                                .clamp(0.0, 1.0);
+                            if (strength - 1.0).abs() > 1e-9 {
+                                info["strength"] = json!(strength);
+                            }
+                            m["occlusionTexture"] = info;
+                        }
+                    }
+                }
+                ColorTrace::Lossy { note, .. } => {
+                    if let Some(n) = note {
+                        notes.push(format!("{name}: its occlusion is not a file texture ({n})"));
+                    }
+                }
+                ColorTrace::Const(_) => {}
+            }
+        }
+
+        // Emission factor, texture and strength.
+        let meta_strength = crate::shading::value_f(g, mat, "gltfEmissiveStrength");
+        let (emission_weight, emission_color_trace) = match ty.as_str() {
+            "standardSurface" => (
+                crate::shading::value_f(g, mat, "emission").unwrap_or(0.0),
+                Some(trace_color(g, mat, "emissionColor", [1.0, 1.0, 1.0])),
+            ),
+            "aiStandardSurface" => (
+                crate::shading::value_f(g, mat, "emission").unwrap_or(0.0),
+                Some(trace_color(g, mat, "emission_color", [1.0, 1.0, 1.0])),
+            ),
+            "openPBRSurface" => (
+                crate::shading::value_f(g, mat, "emissionLuminance").unwrap_or(0.0),
+                Some(trace_color(g, mat, "emissionColor", [1.0, 1.0, 1.0])),
+            ),
+            _ => (
+                1.0,
+                if g.node(mat).and_then(|n| n.ty().attr_index("incandescence")).is_some() {
+                    Some(trace_color(g, mat, "incandescence", d.incandescence.map(|c| c as f64)))
+                } else {
+                    None
+                },
+            ),
+        };
+        let mut emit_file = None;
+        let mut emit_factor;
+        if let Some(tr) = emission_color_trace {
+            match tr {
+                ColorTrace::Const(c) => {
+                    let product = [c[0] * emission_weight, c[1] * emission_weight, c[2] * emission_weight];
+                    emit_factor = if meta_strength.is_some() && product.iter().any(|x| x.abs() > 1e-12) { c } else { product };
+                }
+                ColorTrace::Map { file, factor } => {
+                    emit_file = Some(file);
+                    emit_factor = if meta_strength.is_some() {
+                        factor
+                    } else {
+                        [factor[0] * emission_weight, factor[1] * emission_weight, factor[2] * emission_weight]
+                    };
+                }
+                ColorTrace::Lossy { value, note } => {
+                    if let Some(n) = note {
+                        notes.push(format!("{name}: its emission texture was not written ({n})"));
+                    }
+                    emit_factor = [value[0] * emission_weight, value[1] * emission_weight, value[2] * emission_weight];
+                }
+            }
+            let mut emit_strength = if let Some(st) = meta_strength {
+                st
+            } else {
+                let max = emit_factor.iter().fold(0.0f64, |a, x| a.max(*x));
+                if max > 1.0 {
+                    emit_factor = [emit_factor[0] / max, emit_factor[1] / max, emit_factor[2] / max];
+                    max
+                } else {
+                    1.0
+                }
+            };
+            if emit_file.is_none() && meta_strength.is_some() {
+                emit_strength = meta_strength.unwrap_or(1.0);
+            }
+            if let Some(file) = emit_file {
+                if let Some(t) = crate::shading::file_texture_ref(g, file, scene.as_deref(), project.as_deref()) {
+                    if let Some(info) = texture_info(doc, g, &t, out_dir, embed) {
+                        m["emissiveTexture"] = info;
+                    }
+                }
+            }
+            if emit_factor.iter().any(|x| x.abs() > 1e-12) || emit_file.is_some() {
+                m["emissiveFactor"] = json!(emit_factor.iter().map(|x| x.clamp(0.0, 1.0)).collect::<Vec<f64>>());
+                if (emit_strength - 1.0).abs() > 1e-9 {
+                    ext.insert("KHR_materials_emissive_strength".into(), json!({"emissiveStrength": emit_strength}));
+                    doc.uses("KHR_materials_emissive_strength");
+                }
+            }
+        }
+
+        // Standard surface extensions: clearcoat, transmission, IOR, specular, sheen, anisotropy.
+        if ty == "standardSurface" || ty == "aiStandardSurface" {
+            let snake = ty == "aiStandardSurface";
+            let a = |camel: &'static str, sn: &'static str| if snake { sn } else { camel };
+            // Clearcoat.
+            let coat_attr = a("coat", "coat");
+            let coat_r_attr = a("coatRoughness", "coat_roughness");
+            let (coat, coat_map) = scalar_channel(g, mat, coat_attr, 0.0, CH_R, &name, &mut notes);
+            let (coat_r, coat_r_map) = scalar_channel(g, mat, coat_r_attr, 0.1, CH_G, &name, &mut notes);
+            let coat_normal = normal_map(g, mat, a("coatNormal", "coat_normal"), &name, &mut notes);
+            {
+                // The default standardSurface coatRoughness is 0.1 while clearcoat's default is 0; an imported
+                // extension with roughness 0 is kept.
+                let active = coat.abs() > 1e-12 || coat_map.is_some() || coat_r_map.is_some() || coat_normal.is_some() || (coat_r - 0.1).abs() > 1e-6;
+                if active {
+                    let mut cc = Map::new();
+                    cc.insert("clearcoatFactor".into(), json!(coat.clamp(0.0, 1.0)));
+                    if let Some((file, _)) = coat_map {
+                        if let Some(t) = crate::shading::file_texture_ref(g, file, scene.as_deref(), project.as_deref()) {
+                            if let Some(info) = texture_info(doc, g, &t, out_dir, embed) {
+                                cc.insert("clearcoatTexture".into(), info);
+                            }
+                        }
+                    }
+                    cc.insert("clearcoatRoughnessFactor".into(), json!(coat_r.clamp(0.0, 1.0)));
+                    if let Some((file, _)) = coat_r_map {
+                        if let Some(t) = crate::shading::file_texture_ref(g, file, scene.as_deref(), project.as_deref()) {
+                            if let Some(info) = texture_info(doc, g, &t, out_dir, embed) {
+                                cc.insert("clearcoatRoughnessTexture".into(), info);
+                            }
+                        }
+                    }
+                    if let Some((file, scale)) = coat_normal {
+                        if let Some(t) = crate::shading::file_texture_ref(g, file, scene.as_deref(), project.as_deref()) {
+                            if let Some(mut info) = texture_info(doc, g, &t, out_dir, embed) {
+                                if (scale - 1.0).abs() > 1e-9 {
+                                    info["scale"] = json!(scale);
+                                }
+                                cc.insert("clearcoatNormalTexture".into(), info);
+                            }
+                        }
+                    }
+                    ext.insert("KHR_materials_clearcoat".into(), Value::Object(cc));
+                    doc.uses("KHR_materials_clearcoat");
+                }
+            }
+            // Transmission.
+            let trans_attr = a("transmission", "transmission");
+            let (trans, trans_map) = scalar_channel(g, mat, trans_attr, 0.0, CH_R, &name, &mut notes);
+            if trans.abs() > 1e-12 || trans_map.is_some() {
+                let mut tr = Map::new();
+                tr.insert("transmissionFactor".into(), json!(trans.clamp(0.0, 1.0)));
+                if let Some((file, _)) = trans_map {
+                    if let Some(t) = crate::shading::file_texture_ref(g, file, scene.as_deref(), project.as_deref()) {
+                        if let Some(info) = texture_info(doc, g, &t, out_dir, embed) {
+                            tr.insert("transmissionTexture".into(), info);
+                        }
+                    }
+                }
+                ext.insert("KHR_materials_transmission".into(), Value::Object(tr));
+                doc.uses("KHR_materials_transmission");
+            }
+            // IOR.
+            let ior = crate::shading::value_f(g, mat, a("specularIOR", "specular_IOR")).unwrap_or(1.5);
+            if (ior - 1.5).abs() > 1e-6 {
+                ext.insert("KHR_materials_ior".into(), json!({"ior": ior}));
+                doc.uses("KHR_materials_ior");
+            }
+            // Specular.
+            let (sf, sf_map) = scalar_channel(g, mat, a("specular", "specular"), 1.0, CH_A, &name, &mut notes);
+            let (sc, sc_map) = color_channel(g, mat, a("specularColor", "specular_color"), [1.0, 1.0, 1.0], &name, &mut notes);
+            if (sf - 1.0).abs() > 1e-9 || sf_map.is_some() || sc_map.is_some() || (0..3).any(|k| (sc[k] - 1.0).abs() > 1e-9) {
+                let mut sp = Map::new();
+                sp.insert("specularFactor".into(), json!(sf.clamp(0.0, 1.0)));
+                if let Some((file, _)) = sf_map {
+                    if let Some(t) = crate::shading::file_texture_ref(g, file, scene.as_deref(), project.as_deref()) {
+                        if let Some(info) = texture_info(doc, g, &t, out_dir, embed) {
+                            sp.insert("specularTexture".into(), info);
+                        }
+                    }
+                }
+                sp.insert("specularColorFactor".into(), json!(sc));
+                if let Some((file, _)) = sc_map {
+                    if let Some(t) = crate::shading::file_texture_ref(g, file, scene.as_deref(), project.as_deref()) {
+                        if let Some(info) = texture_info(doc, g, &t, out_dir, embed) {
+                            sp.insert("specularColorTexture".into(), info);
+                        }
+                    }
+                }
+                ext.insert("KHR_materials_specular".into(), Value::Object(sp));
+                doc.uses("KHR_materials_specular");
+            }
+            // Sheen.
+            let sheen = crate::shading::value_f(g, mat, a("sheen", "sheen")).unwrap_or(0.0);
+            let sheen_trace = trace_color(g, mat, a("sheenColor", "sheen_color"), [1.0, 1.0, 1.0]);
+            let sheen_r_trace = trace_scalar(g, mat, a("sheenRoughness", "sheen_roughness"), 0.3);
+            let (sheen_r, sheen_r_map) = match sheen_r_trace {
+                ScalarTrace::Const(v) => (v, None),
+                ScalarTrace::Map { file, channel, factor } if channel == CH_A => (factor, Some((file, factor))),
+                ScalarTrace::Map { channel, .. } => {
+                    notes.push(format!("{name}: its sheenRoughness texture reads the {} channel, not A, so no texture was written for it", channel_name(channel)));
+                    (0.3, None)
+                }
+                ScalarTrace::Lossy { value, note } => {
+                    if let Some(n) = note {
+                        notes.push(format!("{name}: sheenRoughness texture not written ({n})"));
+                    }
+                    (value, None)
+                }
+            };
+            let (sheen_factor, sheen_map) = match sheen_trace {
+                ColorTrace::Const(c) => (
+                    [c[0] * sheen, c[1] * sheen, c[2] * sheen],
+                    None,
+                ),
+                ColorTrace::Map { file, factor } => (
+                    [factor[0] * sheen, factor[1] * sheen, factor[2] * sheen],
+                    Some((file, factor)),
+                ),
+                ColorTrace::Lossy { value, note } => {
+                    if let Some(n) = note {
+                        notes.push(format!("{name}: sheen colour texture not written ({n})"));
+                    }
+                    ([value[0] * sheen, value[1] * sheen, value[2] * sheen], None)
+                }
+            };
+            let sheen_active = sheen.abs() > 1e-9 || sheen_map.is_some() || sheen_r_map.is_some() || (sheen_r - 0.3).abs() > 1e-6;
+            if sheen_active {
+                let mut sh = Map::new();
+                sh.insert("sheenColorFactor".into(), json!(sheen_factor));
+                if let Some((file, _)) = sheen_map {
+                    if let Some(t) = crate::shading::file_texture_ref(g, file, scene.as_deref(), project.as_deref()) {
+                        if let Some(info) = texture_info(doc, g, &t, out_dir, embed) {
+                            sh.insert("sheenColorTexture".into(), info);
+                        }
+                    }
+                }
+                sh.insert("sheenRoughnessFactor".into(), json!(sheen_r.clamp(0.0, 1.0)));
+                if let Some((file, _)) = sheen_r_map {
+                    if let Some(t) = crate::shading::file_texture_ref(g, file, scene.as_deref(), project.as_deref()) {
+                        if let Some(info) = texture_info(doc, g, &t, out_dir, embed) {
+                            sh.insert("sheenRoughnessTexture".into(), info);
+                        }
+                    }
+                }
+                ext.insert("KHR_materials_sheen".into(), Value::Object(sh));
+                doc.uses("KHR_materials_sheen");
+            }
+            // Anisotropy.
+            let (aniso, aniso_map) = scalar_channel(g, mat, a("specularAnisotropy", "specular_anisotropy"), 0.0, CH_B, &name, &mut notes);
+            let aniso_rot = crate::shading::value_f(g, mat, a("specularRotation", "specular_rotation")).unwrap_or(0.0);
+            if aniso.abs() > 1e-12 || aniso_map.is_some() || aniso_rot.abs() > 1e-12 {
+                let mut an = Map::new();
+                an.insert("anisotropyStrength".into(), json!(aniso.clamp(0.0, 1.0)));
+                if aniso_rot.abs() > 1e-12 {
+                    an.insert("anisotropyRotation".into(), json!(aniso_rot.to_radians()));
+                }
+                if let Some((file, _)) = aniso_map {
+                    if let Some(t) = crate::shading::file_texture_ref(g, file, scene.as_deref(), project.as_deref()) {
+                        if let Some(info) = texture_info(doc, g, &t, out_dir, embed) {
+                            an.insert("anisotropyTexture".into(), info);
+                        }
+                    }
+                }
+                ext.insert("KHR_materials_anisotropy".into(), Value::Object(an));
+                doc.uses("KHR_materials_anisotropy");
+            }
+        }
+    }
+
+    let handled: Vec<&str> = match ty.as_str() {
+        "standardSurface" => vec![
+            "baseColor", "opacity", "metalness", "specularRoughness", "normalCamera", "emission", "emissionColor",
+            "coat", "coatRoughness", "coatNormal", "transmission", "specularIOR", "specular", "specularColor", "sheen",
+            "sheenColor", "sheenRoughness", "specularAnisotropy", "specularRotation", "occlusion", "gltfAlphaMode",
+            "gltfAlphaCutoff", "gltfEmissiveStrength", "gltfOcclusionStrength",
+        ],
+        "aiStandardSurface" => vec![
+            "base_color", "opacity", "metalness", "specular_roughness", "normalCamera", "emission", "emission_color",
+            "coat", "coat_roughness", "coat_normal", "transmission", "specular_IOR", "specular", "specular_color",
+            "sheen", "sheen_color", "sheen_roughness", "specular_anisotropy", "specular_rotation", "occlusion",
+            "gltfAlphaMode", "gltfAlphaCutoff", "gltfEmissiveStrength", "gltfOcclusionStrength",
+        ],
+        "surfaceShader" => vec!["outColor", "outTransparency", "gltfAlphaMode", "gltfAlphaCutoff"],
+        _ => vec!["color", "transparency", "normalCamera", "incandescence", "occlusion", "gltfAlphaMode", "gltfAlphaCutoff", "gltfEmissiveStrength", "gltfOcclusionStrength"],
+    };
+    let leftover = texture_channels(g, mat, &handled);
+    if !leftover.is_empty() {
+        notes.push(format!("{name}: texture channels not written: {}", leftover.join(", ")));
+    }
+    if !notes.is_empty() {
+        for n in notes {
+            doc.note(n);
+        }
+    }
+    if !ext.is_empty() {
+        m["extensions"] = Value::Object(ext);
     }
     doc.materials.push(m);
     doc.material_of.insert(sg, doc.materials.len() - 1);
@@ -513,7 +1350,15 @@ fn mesh(doc: &mut Doc, s: &mut Session, shape: NodeId, out_dir: &Path, embed: bo
         }
     }
     // The sets in their own order: the first is TEXCOORD_0, whichever is current.
-    let layers: Vec<usize> = crate::uv_sets::all(&m).iter().filter_map(|n| crate::uv_sets::layer(&m, n)).filter_map(|l| l.strip_prefix("uv").and_then(|k| k.parse().ok())).collect();
+    let mut layers: Vec<usize> = Vec::new();
+    for name in crate::uv_sets::all(&m) {
+        if let Some(layer) = crate::uv_sets::layer(&m, &name).and_then(|l| l.strip_prefix("uv").and_then(|k| k.parse::<usize>().ok())) {
+            let slot = layers.len();
+            doc.uv_sets.entry(name).or_insert(slot);
+            layers.push(layer);
+        }
+    }
+    let double_sided = s.graph.node(shape).and_then(|n| n.ty().attr_index("doubleSided").map(|i| n.bool(i))).unwrap_or(true);
     let tangent_uv = layers.first().map(|&k| aztek_geo::names::uv(k as i32)).unwrap_or_default();
     let r = build_render_mesh(&m, &RenderMeshOptions { max_uv_sets: layers.len() as i32, wireframe: false, sections: true, colors: true, tangents: true, tangent_uv: tangent_uv.clone(), ..Default::default() });
     if r.positions.is_empty() || r.indices.is_empty() {
@@ -730,7 +1575,7 @@ fn mesh(doc: &mut Doc, s: &mut Session, shape: NodeId, out_dir: &Path, embed: bo
             p["targets"] = json!(targets);
         }
         let sg = usize::try_from(section.material).ok().and_then(|k| groups.get(k)).map(|g| g.0).filter(|_| opts.materials);
-        if let Some(i) = sg.and_then(|sg| material(doc, s, sg, out_dir, embed)) {
+        if let Some(i) = sg.and_then(|sg| material(doc, s, sg, double_sided, out_dir, embed)) {
             p["material"] = json!(i);
         }
         primitives.push(p);
@@ -1296,12 +2141,17 @@ pub fn register(c: &mut Commands<Session>) {
             "Export to glTF 2.0: a .glb file (binary, textures inside it) or a .gltf file (JSON, textures by relative path \
              and by default its buffer embedded). Images outside the output folder are copied beside the .gltf so its \
              URIs stay relative. The objects named, or the selection, with what is under them: hierarchy, meshes as they \
-             stand, normals, tangents, UV sets, vertex colours, materials, colour textures, skins (joints, weights, bind \
-             matrices) and blend shapes (morph targets), in metres. Stored tangents are kept when valid and generated from \
-             the first UV set otherwise. The file is Y up, as the format is: a Z-up scene is converted, with no node added \
-             to carry the turn. -upAxis z writes Z up instead. -separateBuffer writes a .gltf buffer as a sibling .bin. \
-             -animation samples transforms and morph weights once a frame over -startTime to -endTime. -materials, -skins \
-             and -blendShapes false leave those out. Cameras and lights are not written. -all exports every top-level object.",
+             stand, normals, tangents, UV sets, vertex colours, metallic-roughness materials (base colour, metalness and \
+             roughness factors and packed texture channels, tangent-space normal map and scale, occlusion attribute map \
+             and strength, emission factor/texture/strength, alpha OPAQUE/MASK/BLEND with cutoff, doubleSided from the \
+             shape, KHR_texture_transform rotation, KHR_materials_unlit and clearcoat, transmission, IOR, specular, \
+             sheen and anisotropy extensions), skins (joints, weights, bind matrices) and blend shapes (morph targets), \
+             in metres. Stored tangents are kept when valid and generated from the first UV set otherwise. The file is Y \
+             up, as the format is: a Z-up scene is converted, with no node added to carry the turn. -upAxis z writes Z up \
+             instead. -separateBuffer writes a .gltf buffer as a sibling .bin. -animation samples transforms and morph \
+             weights once a frame over -startTime to -endTime. -materials, -skins and -blendShapes false leave those out. \
+             Cameras and lights are not written. -all exports every top-level object. Lossy or unsupported material \
+             mappings are listed in the result notes.",
             |s, a| {
                 let Some(path) = a.pos_str(0).map(str::to_string) else { fail!("exportGltf: path required") };
                 let mut ids = Vec::new();

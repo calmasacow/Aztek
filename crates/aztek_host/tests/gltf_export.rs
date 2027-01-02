@@ -1251,3 +1251,76 @@ fn gltf_separate_buffer_option_writes_sibling_bin_without_changing_default_embed
     assert!(!dir.join("binary.bin").exists(), "glb ignores the separate buffer option");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn lossy_material_mappings_emit_deterministic_notes_and_double_sided_follows_the_shape() {
+    let dir = std::env::temp_dir().join(format!("aztek_gltf_lossy_export_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let a = dir.join("metal.png");
+    let b = dir.join("rough.png");
+    std::fs::write(&a, fixture_bytes("textures/checker.png")).unwrap();
+    std::fs::write(&b, PNG_ALT).unwrap();
+    let mut c = Core::new();
+    c.mel("polyCube -n box;");
+    c.mel_checked("setAttr boxShape.doubleSided 0;").unwrap();
+    c.mel("shadingNode -asShader standardSurface -n lossy;");
+    c.mel("shadingNode -asTexture file -n metalTex;");
+    c.mel_checked(&format!("setAttr -type \"string\" metalTex.fileTextureName {};", support::mel_path(&a))).unwrap();
+    c.mel("shadingNode -asTexture file -n roughTex;");
+    c.mel_checked(&format!("setAttr -type \"string\" roughTex.fileTextureName {};", support::mel_path(&b))).unwrap();
+    c.mel("shadingNode -asTexture checker -n gradient;");
+    c.mel_checked("connectAttr metalTex.outColorB lossy.metalness;").unwrap();
+    c.mel_checked("connectAttr roughTex.outColorG lossy.specularRoughness;").unwrap();
+    c.mel_checked("connectAttr gradient.outColor lossy.baseColor;").unwrap();
+    c.mel_checked("select -r box.f[0]; hyperShade -assign lossy;").unwrap();
+    let out = dir.join("lossy.gltf");
+    let r = c.mel_checked(&format!("exportGltf {} box;", support::mel_path(&out))).unwrap();
+    let notes = strings(&r["notes"]);
+    assert!(
+        notes.iter().any(|n| n == "lossy: its metalness and roughness use different textures, so only the metalness texture was written"),
+        "separate metal/rough textures are noted: {notes:?}"
+    );
+    assert!(
+        notes.iter().any(|n| n == "lossy: its colour comes from a texture network, so no colour texture was written"),
+        "gradient/checker network loss is noted: {notes:?}"
+    );
+    let doc: Value = serde_json::from_slice(&std::fs::read(&out).unwrap()).unwrap();
+    let m = &doc["materials"].as_array().unwrap().iter().find(|m| m["name"] == "lossy").expect("lossy material");
+    assert_eq!(m["doubleSided"], json!(false), "material doubleSided follows the shape's render setting");
+    assert!(m["pbrMetallicRoughness"].get("metallicRoughnessTexture").is_some(), "{m}");
+    assert!(m["pbrMetallicRoughness"].get("baseColorTexture").is_none(), "a texture network is not written as a colour texture: {m}");
+
+    // A hand-authored MASK material with custom glTF metadata exports its cutoff and mode.
+    c.mel("file -f -new; polyCube -n box2; shadingNode -asShader standardSurface -n cut;");
+    c.mel_checked("addAttr -ln gltfAlphaMode -dt string cut; setAttr -type \"string\" cut.gltfAlphaMode \"MASK\";").unwrap();
+    c.mel_checked("addAttr -ln gltfAlphaCutoff -at double cut; setAttr cut.gltfAlphaCutoff 0.25;").unwrap();
+    c.mel_checked("select -r box2.f[0]; hyperShade -assign cut;").unwrap();
+    let out2 = dir.join("cut.gltf");
+    c.mel_checked(&format!("exportGltf {} box2;", support::mel_path(&out2))).unwrap();
+    let doc2: Value = serde_json::from_slice(&std::fs::read(&out2).unwrap()).unwrap();
+    let cut = doc2["materials"].as_array().unwrap().iter().find(|m| m["name"] == "cut").expect("cut material");
+    assert_eq!(cut["alphaMode"], json!("MASK"));
+    assert_eq!(cut["alphaCutoff"], json!(0.25));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn ai_standard_surface_base_colour_is_exported_without_transmission_tint() {
+    let dir = std::env::temp_dir().join(format!("aztek_gltf_ai_base_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut c = Core::new();
+    c.mel("polyCube -n box; shadingNode -asShader aiStandardSurface -n aiMat;");
+    c.mel_checked("setAttr aiMat.base_color -type double3 0.2 0.4 0.6; setAttr aiMat.transmission 0.5;").unwrap();
+    c.mel_checked("select -r box.f[0]; hyperShade -assign aiMat;").unwrap();
+    let out = dir.join("ai.gltf");
+    c.mel_checked(&format!("exportGltf {} box;", support::mel_path(&out))).unwrap();
+    let doc: Value = serde_json::from_slice(&std::fs::read(&out).unwrap()).unwrap();
+    let m = doc["materials"].as_array().unwrap().iter().find(|m| m["name"] == "aiMat").expect("aiMat material");
+    let base = m["pbrMetallicRoughness"]["baseColorFactor"].as_array().unwrap();
+    let got: Vec<f64> = base.iter().map(|v| v.as_f64().unwrap()).collect();
+    assert!(close([got[0], got[1], got[2]], [0.2, 0.4, 0.6]), "{got:?}");
+    assert!((got[3] - 1.0).abs() < 1e-6);
+    assert_eq!(m["extensions"]["KHR_materials_transmission"]["transmissionFactor"], json!(0.5));
+    assert!(m["pbrMetallicRoughness"].get("baseColorTexture").is_none());
+    let _ = std::fs::remove_dir_all(&dir);
+}

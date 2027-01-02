@@ -2,22 +2,27 @@
 //!
 //! Read: the node hierarchy, triangle, triangle strip and triangle fan meshes with `POSITION`, `NORMAL`, `TANGENT`,
 //! `COLOR_0` and every `TEXCOORD_n` set, morph targets with their `POSITION`/`NORMAL`/`TANGENT` deltas, names and
-//! default weights, and each material's base colour, metalness and roughness as a standard surface. Core accessors with
-//! `byteStride`, normalized integer components and sparse overrides are decoded, keeping each corner's index mapping,
-//! normals, tangents, colours and UV sets. Morph targets make a blendShape deformer with one target per glTF target, in
-//! target order, its names as aliases and its weights as they stand. Skins read every `JOINTS_n`/`WEIGHTS_n` set,
-//! normalize weights, read column-major `inverseBindMatrices` (identity when absent), keep multiple skins and make a
-//! skinCluster with the joints' bind pre-matrices, weights and bind pose. A skinned mesh uses glTF's skin space: the
-//! mesh node's own and ancestor transforms are ignored for skinning, while non-skinned meshes keep theirs. Core images
-//! from relative files beside the `.gltf` (percent-decoded and kept inside its folder), data URIs and `.glb`
-//! bufferViews are decoded as PNG or JPEG and cached as image files, with samplers and textures parsed for material
-//! channel binding. The file is metres and Y up: lengths come in as centimetres, and into a Z-up scene everything
-//! changes basis, so nothing carries a turn the file did not have. Nodes a skin names come in as joints. Not read:
-//! animation, material texture channels, cameras, lights, `KHR_mesh_quantization`, point and line primitives. Features
-//! the importer leaves out are logged as warnings, once each and in a fixed order.
+//! default weights, and each material's metallic-roughness channels as a standard surface: base colour factor and
+//! sRGB texture, metalness and roughness factors with the packed B/G texture, tangent-space normal texture and scale,
+//! occlusion texture and strength (on a custom attribute), emissive factor/texture and strength, alpha modes with
+//! cutoffs on metadata attributes, double-sidedness on the shapes, `KHR_texture_transform` scale/offset/rotation,
+//! `KHR_materials_unlit` and the supported clearcoat, transmission, IOR, specular, sheen and anisotropy extensions.
+//! Core accessors with `byteStride`, normalized integer components and sparse overrides are decoded, keeping each
+//! corner's index mapping, normals, tangents, colours and UV sets. Morph targets make a blendShape deformer with one
+//! target per glTF target, in target order, its names as aliases and its weights as they stand. Skins read every
+//! `JOINTS_n`/`WEIGHTS_n` set, normalize weights, read column-major `inverseBindMatrices` (identity when absent), keep
+//! multiple skins and make a skinCluster with the joints' bind pre-matrices, weights and bind pose. A skinned mesh uses
+//! glTF's skin space: the mesh node's own and ancestor transforms are ignored for skinning, while non-skinned meshes
+//! keep theirs. Core images from relative files beside the `.gltf` (percent-decoded and kept inside its folder), data
+//! URIs and `.glb` bufferViews are decoded as PNG or JPEG and cached as image files, with samplers and textures shared
+//! across material channels. The file is metres and Y up: lengths come in as centimetres, and into a Z-up scene
+//! everything changes basis, so nothing carries a turn the file did not have. Nodes a skin names come in as joints.
+//! Not read: animation, cameras, lights, `KHR_mesh_quantization`, point and line primitives, and unsupported material
+//! extensions or channels. Features the importer leaves out or maps lossily are logged as warnings, once each and in a
+//! fixed order.
 //!
-//! A file that requires an extension cannot be read here: no extension changes what the importer applies, so its
-//! `extensionsRequired` makes the import fail with the extension named.
+//! A required extension fails the import unless it is one this importer applies (`KHR_texture_transform` and the
+//! supported `KHR_materials_*` extensions).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::Cursor;
@@ -27,11 +32,27 @@ use aztek_ops::{fail, CmdResult, CommandDef, Commands};
 use glam::{DMat4, DQuat, DVec3};
 use serde_json::Value;
 
-use crate::import_build::{build_all, Extras, Hardness, ImpBlend, ImpMaterial, ImpMesh, ImpMorphData, ImpMorphTarget, ImpNode, ImpSkin, ImpTextureNode};
+use crate::import_build::{
+    build_all, Extras, Hardness, ImpBlend, ImpCustom, ImpCustomValue, ImpMaterial, ImpMesh, ImpMorphData, ImpMorphTarget,
+    ImpNode, ImpSkin, ImpTexture, ImpTextureNode, TexUse,
+};
 use crate::session::Session;
 
 /// Metres to centimetres.
 const SCALE: f64 = 100.0;
+
+/// glTF material extensions this importer applies.
+const MATERIAL_EXTENSIONS: &[&str] = &[
+    "KHR_texture_transform",
+    "KHR_materials_unlit",
+    "KHR_materials_emissive_strength",
+    "KHR_materials_clearcoat",
+    "KHR_materials_transmission",
+    "KHR_materials_ior",
+    "KHR_materials_specular",
+    "KHR_materials_sheen",
+    "KHR_materials_anisotropy",
+];
 
 fn unbase64(text: &str) -> Result<Vec<u8>, String> {
     let mut out = Vec::with_capacity(text.len() * 3 / 4);
@@ -658,14 +679,99 @@ fn load_image(
     image
 }
 
+#[derive(Clone)]
+struct TexturePlacement {
+    name: String,
+    key: i64,
+    path: String,
+    repeat: [f64; 2],
+    offset: [f64; 2],
+    rotate: f64,
+    wrap: [bool; 2],
+    mirror: [bool; 2],
+    uv_set: Option<String>,
+}
+
+impl TexturePlacement {
+    fn imp(&self, attr: &str, usage: TexUse) -> ImpTexture {
+        ImpTexture {
+            name: self.name.clone(),
+            key: self.key,
+            path: self.path.clone(),
+            attr: attr.to_string(),
+            usage,
+            repeat: self.repeat,
+            offset: self.offset,
+            rotate: self.rotate,
+            wrap: self.wrap,
+            mirror: self.mirror,
+            alpha_gain: 1.0,
+            uv_set: self.uv_set.clone(),
+        }
+    }
+}
+
 struct ParsedTextures {
-    #[allow(dead_code)]
     images: Vec<GltfImage>,
-    #[allow(dead_code)]
     samplers: Vec<GltfSampler>,
-    #[allow(dead_code)]
     textures: Vec<GltfTexture>,
     nodes: Vec<ImpTextureNode>,
+    /// Variant placements of a base texture node: (base key, repeat, offset, rotate, uvSet, variant key).
+    variants: Vec<(i64, [f64; 2], [f64; 2], f64, Option<String>, i64)>,
+    next_key: i64,
+}
+
+impl ParsedTextures {
+    /// The shared file node for a texture at a placement, making a variant node only when the placement differs from
+    /// the shared texture's own.
+    fn binding(&mut self, index: usize, repeat: [f64; 2], offset: [f64; 2], rotate: f64, uv_set: Option<String>) -> Option<TexturePlacement> {
+        let t = self.textures.get(index)?.clone();
+        let base_key = t.file_key?;
+        let src = t.source?;
+        let path = self.images.get(src)?.path.clone()?;
+        let effective = t.sampler.and_then(|s| self.samplers.get(s).cloned()).unwrap_or_default();
+        let default = repeat == [1.0, 1.0] && offset == [0.0, 0.0] && rotate == 0.0 && uv_set.is_none();
+        if default {
+            if let Some(n) = self.nodes.iter().find(|n| n.key == base_key) {
+                return Some(TexturePlacement {
+                    name: n.name.clone(),
+                    key: n.key,
+                    path: n.path.clone(),
+                    repeat: n.repeat,
+                    offset: n.offset,
+                    rotate: n.rotate,
+                    wrap: n.wrap,
+                    mirror: n.mirror,
+                    uv_set: n.uv_set.clone(),
+                });
+            }
+        }
+        if let Some(key) = self.variants.iter().find_map(|(bk, r, o, rot, uv, key)| {
+            (*bk == base_key && *r == repeat && *o == offset && *rot == rotate && *uv == uv_set).then_some(*key)
+        }) {
+            let n = self.nodes.iter().find(|n| n.key == key)?;
+            return Some(TexturePlacement {
+                name: n.name.clone(),
+                key: n.key,
+                path: n.path.clone(),
+                repeat: n.repeat,
+                offset: n.offset,
+                rotate: n.rotate,
+                wrap: n.wrap,
+                mirror: n.mirror,
+                uv_set: n.uv_set.clone(),
+            });
+        }
+        let key = self.next_key;
+        self.next_key += 1;
+        let name = t.name.clone().or_else(|| self.images.get(src).and_then(|i| i.name.clone())).unwrap_or_else(|| "file1".into());
+        let wrap = [effective.wrap_s.wraps(), effective.wrap_t.wraps()];
+        let mirror = [effective.wrap_s.mirrors(), effective.wrap_t.mirrors()];
+        let node = ImpTextureNode { name: name.clone(), key, path: path.clone(), repeat, offset, rotate, wrap, mirror, alpha_gain: 1.0, uv_set: uv_set.clone() };
+        self.nodes.push(node);
+        self.variants.push((base_key, repeat, offset, rotate, uv_set.clone(), key));
+        Some(TexturePlacement { name, key, path, repeat, offset, rotate, wrap, mirror, uv_set })
+    }
 }
 
 /// Parses core images, samplers and textures, decoding images and making shared file-node specs for channel binding.
@@ -728,6 +834,8 @@ fn parse_textures(file: &File, gltf_path: &str, notes: &mut Notes) -> ParsedText
                         rotate: 0.0,
                         wrap: [effective.wrap_s.wraps(), effective.wrap_t.wraps()],
                         mirror: [effective.wrap_s.mirrors(), effective.wrap_t.mirrors()],
+                        alpha_gain: 1.0,
+                        uv_set: None,
                     });
                     key
                 });
@@ -736,7 +844,434 @@ fn parse_textures(file: &File, gltf_path: &str, notes: &mut Notes) -> ParsedText
         }
         textures.push(GltfTexture { name, source, sampler, file_key });
     }
-    ParsedTextures { images, samplers, textures, nodes }
+    let next_key = textures.len() as i64;
+    ParsedTextures { images, samplers, textures, nodes, variants: Vec::new(), next_key }
+}
+
+#[derive(Clone, Copy, Debug)]
+struct GltfTexTransform {
+    scale: [f64; 2],
+    offset: [f64; 2],
+    rotation: f64,
+}
+
+impl Default for GltfTexTransform {
+    fn default() -> Self {
+        GltfTexTransform { scale: [1.0, 1.0], offset: [0.0, 0.0], rotation: 0.0 }
+    }
+}
+
+/// Converts glTF's texture transform on top-left-origin UVs to Aztek place2dTexture's repeat, offset and rotation
+/// (degrees). The file's V runs up from the bottom while glTF's runs down from the top.
+fn gltf_to_aztek_transform(t: &GltfTexTransform) -> ([f64; 2], [f64; 2], f64) {
+    let (sx, sy) = (t.scale[0], t.scale[1]);
+    let (ox, oy) = (t.offset[0], t.offset[1]);
+    let (sin, cos) = t.rotation.sin_cos();
+    // Rotation the place2dTexture applies is counter-clockwise in the bottom-origin frame: R(-rotation).
+    let dx = ox - 0.5;
+    let dy = 0.5 - oy;
+    let vx = cos * dx - sin * dy;
+    let vy = sin * dx + cos * dy;
+    ([sx, sy], [0.5 + vx, 0.5 + vy - sy], t.rotation.to_degrees())
+}
+
+#[derive(Clone)]
+struct ParsedTextureInfo {
+    texture: usize,
+    repeat: [f64; 2],
+    offset: [f64; 2],
+    rotate: f64,
+    uv_set: Option<String>,
+}
+
+fn parse_texture_info(
+    info: &Value,
+    field: &str,
+    k: usize,
+    name: &str,
+    textures: &ParsedTextures,
+    notes: &mut Notes,
+) -> Option<ParsedTextureInfo> {
+    if info.is_null() {
+        return None;
+    }
+    let label = format!("material {k} ({name})");
+    if !info.is_object() {
+        notes.add(format!("{label}: {field} is not an object, left out"));
+        return None;
+    }
+    let Some(index) = info["index"].as_u64() else {
+        notes.add(format!("{label}: {field} has no texture index, left out"));
+        return None;
+    };
+    let index = index as usize;
+    if index >= textures.textures.len() {
+        notes.add(format!("{label}: {field} index {index} is not a texture, left out"));
+        return None;
+    }
+    if textures.textures[index].file_key.is_none() {
+        notes.add(format!("{label}: {field} could not be bound"));
+        return None;
+    }
+    let mut tex_coord = info["texCoord"].as_u64().map(|v| v as usize).unwrap_or(0);
+    if info.get("texCoord").is_some_and(|v| !v.is_null() && v.as_u64().is_none()) {
+        notes.add(format!("{label}: {field} texCoord is not a non-negative integer, 0 used"));
+    }
+    let mut tr = GltfTexTransform::default();
+    if let Some(exts) = info["extensions"].as_object() {
+        for key in exts.keys() {
+            if key != "KHR_texture_transform" {
+                notes.add(format!("{label}: {field} extension {key} is not read"));
+            }
+        }
+        if let Some(ext) = exts.get("KHR_texture_transform").filter(|v| v.is_object()) {
+            if let Some(v) = ext.get("scale").filter(|v| !v.is_null()) {
+                match v.as_array().filter(|a| a.len() == 2).and_then(|a| Some([a[0].as_f64()?, a[1].as_f64()?])) {
+                    Some(a) if a.iter().all(|x| x.is_finite()) => tr.scale = a,
+                    _ => notes.add(format!("{label}: {field} KHR_texture_transform scale is not 2 numbers, [1, 1] used")),
+                }
+            }
+            if let Some(v) = ext.get("offset").filter(|v| !v.is_null()) {
+                match v.as_array().filter(|a| a.len() == 2).and_then(|a| Some([a[0].as_f64()?, a[1].as_f64()?])) {
+                    Some(a) if a.iter().all(|x| x.is_finite()) => tr.offset = a,
+                    _ => notes.add(format!("{label}: {field} KHR_texture_transform offset is not 2 numbers, [0, 0] used")),
+                }
+            }
+            if let Some(v) = ext.get("rotation").filter(|v| !v.is_null()) {
+                match v.as_f64().filter(|x| x.is_finite()) {
+                    Some(x) => tr.rotation = x,
+                    None => notes.add(format!("{label}: {field} KHR_texture_transform rotation is not a number, 0 used")),
+                }
+            }
+            if let Some(v) = ext.get("texCoord").filter(|v| !v.is_null()) {
+                match v.as_u64() {
+                    Some(n) => tex_coord = n as usize,
+                    None => notes.add(format!("{label}: {field} KHR_texture_transform texCoord is not a non-negative integer, ignored")),
+                }
+            }
+        }
+    }
+    let (repeat, offset, rotate) = gltf_to_aztek_transform(&tr);
+    let uv_set = (tex_coord > 0).then(|| format!("uvSet{tex_coord}"));
+    Some(ParsedTextureInfo { texture: index, repeat, offset, rotate, uv_set })
+}
+
+fn material_extension<'a>(m: &'a Value, name: &str) -> Option<&'a Value> {
+    m["extensions"].get(name).filter(|v| v.is_object())
+}
+
+fn number_value(v: &Value, default: f64, min: Option<f64>, max: Option<f64>, label: &str, notes: &mut Notes) -> f64 {
+    if v.is_null() {
+        return default;
+    }
+    let Some(x) = v.as_f64().filter(|x| x.is_finite()) else {
+        notes.add(format!("{label} is not a finite number, default {default} used"));
+        return default;
+    };
+    let mut out = x;
+    let below = matches!(min, Some(lo) if out < lo);
+    let above = matches!(max, Some(hi) if out > hi);
+    if below || above {
+        notes.add(format!("{label} is out of range, clamped"));
+        out = out.clamp(min.unwrap_or(f64::NEG_INFINITY), max.unwrap_or(f64::INFINITY));
+    }
+    out
+}
+
+fn factor_number(v: &Value, default: f64, label: &str, notes: &mut Notes) -> f64 {
+    number_value(v, default, Some(0.0), Some(1.0), label, notes)
+}
+
+fn factor_vec(v: &Value, default: [f64; 3], label: &str, notes: &mut Notes) -> [f64; 3] {
+    if v.is_null() {
+        return default;
+    }
+    let Some(a) = v.as_array() else {
+        notes.add(format!("{label} is not an array of 3 numbers, defaults used"));
+        return default;
+    };
+    let mut out = default;
+    let valid = a.len() >= 3 && a.iter().take(3).all(|x| x.as_f64().is_some_and(|x| x.is_finite()));
+    if !valid {
+        notes.add(format!("{label} is not an array of 3 numbers, defaults used"));
+        return default;
+    }
+    let mut clamped = false;
+    for k in 0..3 {
+        let x = a[k].as_f64().unwrap_or(0.0);
+        if !(0.0..=1.0).contains(&x) {
+            clamped = true;
+        }
+        out[k] = x.clamp(0.0, 1.0);
+    }
+    if clamped {
+        notes.add(format!("{label} is out of range, clamped"));
+    }
+    out
+}
+
+fn factor_vec4(v: &Value, default: [f64; 4], label: &str, notes: &mut Notes) -> [f64; 4] {
+    if v.is_null() {
+        return default;
+    }
+    let Some(a) = v.as_array() else {
+        notes.add(format!("{label} is not an array of 4 numbers, defaults used"));
+        return default;
+    };
+    if a.len() < 4 || a.iter().take(4).any(|x| x.as_f64().is_none_or(|x| !x.is_finite())) {
+        notes.add(format!("{label} is not an array of 4 numbers, defaults used"));
+        return default;
+    }
+    let mut out = default;
+    let mut clamped = false;
+    for k in 0..4 {
+        let x = a[k].as_f64().unwrap_or(0.0);
+        if !(0.0..=1.0).contains(&x) {
+            clamped = true;
+        }
+        out[k] = x.clamp(0.0, 1.0);
+    }
+    if clamped {
+        notes.add(format!("{label} is out of range, clamped"));
+    }
+    out
+}
+
+/// Parses one glTF material into the importer's material form, binding its textures to file nodes and its factors,
+/// alpha mode, double-sidedness and extensions to standardSurface (or surfaceShader for unlit) attributes.
+fn parse_material(k: usize, m: &Value, pt: &mut ParsedTextures, notes: &mut Notes) -> ImpMaterial {
+    let name = material_name(m, k);
+    let label = format!("material {k} ({name})");
+    let pbr = &m["pbrMetallicRoughness"];
+    let base4 = factor_vec4(&pbr["baseColorFactor"], [1.0, 1.0, 1.0, 1.0], &format!("{label}: baseColorFactor"), notes);
+    let metallic = factor_number(&pbr["metallicFactor"], 1.0, &format!("{label}: metallicFactor"), notes);
+    let roughness = factor_number(&pbr["roughnessFactor"], 1.0, &format!("{label}: roughnessFactor"), notes);
+    let alpha_raw = m["alphaMode"].as_str().unwrap_or("OPAQUE");
+    let alpha_mode = match alpha_raw {
+        "OPAQUE" | "MASK" | "BLEND" => alpha_raw,
+        other => {
+            notes.add(format!("{label}: alphaMode {other} is not OPAQUE, MASK or BLEND; OPAQUE used"));
+            "OPAQUE"
+        }
+    };
+    let alpha_cutoff = if alpha_mode == "MASK" {
+        number_value(&m["alphaCutoff"], 0.5, Some(0.0), Some(1.0), &format!("{label}: alphaCutoff"), notes)
+    } else {
+        0.5
+    };
+    let alpha_factor = if alpha_mode == "OPAQUE" { 1.0 } else { base4[3] };
+    if alpha_mode == "OPAQUE" && (base4[3] - 1.0).abs() > 1e-9 {
+        notes.add(format!("{label}: alphaMode OPAQUE ignores baseColorFactor alpha"));
+    }
+    let double_sided = m["doubleSided"].as_bool().unwrap_or(false);
+    if m.get("doubleSided").is_some_and(|v| !v.is_null() && v.as_bool().is_none()) {
+        notes.add(format!("{label}: doubleSided is not a boolean, false used"));
+    }
+    let unlit = material_extension(m, "KHR_materials_unlit").is_some();
+
+    let mut supported_ext = BTreeSet::new();
+    if let Some(exts) = m["extensions"].as_object() {
+        for key in exts.keys() {
+            if !MATERIAL_EXTENSIONS.contains(&key.as_str()) {
+                notes.add(format!("{label}: extension {key} is not read"));
+            } else if key != "KHR_materials_unlit" && key != "KHR_texture_transform" {
+                supported_ext.insert(key.clone());
+            }
+        }
+    }
+
+    let mut im = ImpMaterial {
+        name: name.clone(),
+        color: [base4[0], base4[1], base4[2]],
+        pbr: if unlit { None } else { Some((metallic, roughness)) },
+        transparency: if alpha_mode == "OPAQUE" { 0.0 } else { 1.0 - alpha_factor },
+        ty: unlit.then(|| "surfaceShader".to_string()),
+        double_sided: Some(double_sided),
+        ..Default::default()
+    };
+    if alpha_mode == "MASK" {
+        im.custom.push(ImpCustom { name: "gltfAlphaMode".into(), value: ImpCustomValue::String("MASK".into()) });
+        im.custom.push(ImpCustom { name: "gltfAlphaCutoff".into(), value: ImpCustomValue::Float(alpha_cutoff) });
+        notes.add(format!("{label}: alphaMode MASK cutoff is preserved for export but not applied by the renderer"));
+    } else if alpha_mode == "BLEND" {
+        im.custom.push(ImpCustom { name: "gltfAlphaMode".into(), value: ImpCustomValue::String("BLEND".into()) });
+    }
+
+    let emissive_factor = factor_vec(&m["emissiveFactor"], [0.0, 0.0, 0.0], &format!("{label}: emissiveFactor"), notes);
+    let emissive_strength = if let Some(ext) = material_extension(m, "KHR_materials_emissive_strength") {
+        number_value(&ext["emissiveStrength"], 1.0, Some(0.0), None, &format!("{label}: emissiveStrength"), notes)
+    } else {
+        1.0
+    };
+    let has_emissive = emissive_factor.iter().any(|x| x.abs() > 1e-12) || !m["emissiveTexture"].is_null();
+
+    let has_metal_rough = metallic != 1.0 || roughness != 1.0 || !pbr["metallicRoughnessTexture"].is_null();
+    let has_normal = !m["normalTexture"].is_null();
+    let has_occlusion = !m["occlusionTexture"].is_null();
+    let has_other_supported = supported_ext.iter().any(|e| e != "KHR_materials_emissive_strength");
+    if unlit && (has_metal_rough || has_normal || has_occlusion || has_emissive || has_other_supported) {
+        notes.add(format!("{label}: unlit material's non-base-colour channels are ignored"));
+    }
+
+    // Base colour and alpha.
+    let color_attr = if unlit { "outColor" } else { "baseColor" };
+    let base_info = parse_texture_info(&pbr["baseColorTexture"], "baseColorTexture", k, &name, pt, notes);
+    if let Some(info) = base_info {
+        if let Some(bind) = pt.binding(info.texture, info.repeat, info.offset, info.rotate, info.uv_set) {
+            im.textures.push(bind.imp(color_attr, TexUse::ColorFactor([base4[0], base4[1], base4[2]])));
+            if alpha_mode != "OPAQUE" {
+                let (attr, usage) = if unlit {
+                    ("outTransparency", TexUse::TransparencyFactor(alpha_factor))
+                } else {
+                    ("opacity", TexUse::Opacity(alpha_factor))
+                };
+                im.textures.push(bind.imp(attr, usage));
+            }
+        }
+    }
+
+    if !unlit {
+        // Metallic and roughness map channels: B metalness, G roughness.
+        let mr_info = parse_texture_info(&pbr["metallicRoughnessTexture"], "metallicRoughnessTexture", k, &name, pt, notes);
+        if let Some(info) = mr_info {
+            if let Some(bind) = pt.binding(info.texture, info.repeat, info.offset, info.rotate, info.uv_set) {
+                im.textures.push(bind.imp("metalness", TexUse::Scalar { channel: Some(2), factor: metallic }));
+                im.textures.push(bind.imp("specularRoughness", TexUse::Scalar { channel: Some(1), factor: roughness }));
+            }
+        }
+        // Tangent-space normal map, with its scale on the bump2d.
+        let normal_info = parse_texture_info(&m["normalTexture"], "normalTexture", k, &name, pt, notes);
+        if let Some(info) = normal_info {
+            let scale = number_value(&m["normalTexture"]["scale"], 1.0, None, None, &format!("{label}: normalTexture scale"), notes);
+            if let Some(bind) = pt.binding(info.texture, info.repeat, info.offset, info.rotate, info.uv_set) {
+                im.textures.push(bind.imp("normalCamera", TexUse::Normal(scale)));
+            }
+        }
+        // Occlusion is kept on a custom colour attribute for round trips; the renderer has no AO map input.
+        let occ_info = parse_texture_info(&m["occlusionTexture"], "occlusionTexture", k, &name, pt, notes);
+        if let Some(info) = occ_info {
+            let strength = number_value(&m["occlusionTexture"]["strength"], 1.0, Some(0.0), Some(1.0), &format!("{label}: occlusionTexture strength"), notes);
+            if let Some(bind) = pt.binding(info.texture, info.repeat, info.offset, info.rotate, info.uv_set) {
+                im.custom.push(ImpCustom { name: "occlusion".into(), value: ImpCustomValue::Vec3([0.0, 0.0, 0.0]) });
+                im.custom.push(ImpCustom { name: "gltfOcclusionStrength".into(), value: ImpCustomValue::Float(strength) });
+                im.textures.push(bind.imp("occlusion", TexUse::Color));
+                notes.add(format!("{label}: occlusionTexture is stored on the occlusion attribute and is not applied by the renderer"));
+            }
+        }
+        // Emission factor, texture and strength.
+        if has_emissive {
+            im.attrs.push(("emission".into(), vec![emissive_strength]));
+            im.attrs.push(("emissionColor".into(), vec![emissive_factor[0], emissive_factor[1], emissive_factor[2]]));
+            if material_extension(m, "KHR_materials_emissive_strength").is_some() {
+                im.custom.push(ImpCustom { name: "gltfEmissiveStrength".into(), value: ImpCustomValue::Float(emissive_strength) });
+            }
+            let em_info = parse_texture_info(&m["emissiveTexture"], "emissiveTexture", k, &name, pt, notes);
+            if let Some(info) = em_info {
+                if let Some(bind) = pt.binding(info.texture, info.repeat, info.offset, info.rotate, info.uv_set) {
+                    im.textures.push(bind.imp("emissionColor", TexUse::ColorFactor(emissive_factor)));
+                }
+            }
+        }
+
+        // KHR_materials_clearcoat.
+        if let Some(ext) = material_extension(m, "KHR_materials_clearcoat") {
+            let cf = factor_number(&ext["clearcoatFactor"], 0.0, &format!("{label}: clearcoatFactor"), notes);
+            let cr = factor_number(&ext["clearcoatRoughnessFactor"], 0.0, &format!("{label}: clearcoatRoughnessFactor"), notes);
+            im.attrs.push(("coat".into(), vec![cf]));
+            im.attrs.push(("coatRoughness".into(), vec![cr]));
+            let info = parse_texture_info(&ext["clearcoatTexture"], "clearcoatTexture", k, &name, pt, notes);
+            if let Some(info) = info {
+                if let Some(bind) = pt.binding(info.texture, info.repeat, info.offset, info.rotate, info.uv_set) {
+                    im.textures.push(bind.imp("coat", TexUse::Scalar { channel: Some(0), factor: cf }));
+                }
+            }
+            let info = parse_texture_info(&ext["clearcoatRoughnessTexture"], "clearcoatRoughnessTexture", k, &name, pt, notes);
+            if let Some(info) = info {
+                if let Some(bind) = pt.binding(info.texture, info.repeat, info.offset, info.rotate, info.uv_set) {
+                    im.textures.push(bind.imp("coatRoughness", TexUse::Scalar { channel: Some(1), factor: cr }));
+                }
+            }
+            let info = parse_texture_info(&ext["clearcoatNormalTexture"], "clearcoatNormalTexture", k, &name, pt, notes);
+            if let Some(info) = info {
+                let scale = number_value(&ext["clearcoatNormalTexture"]["scale"], 1.0, None, None, &format!("{label}: clearcoatNormalTexture scale"), notes);
+                if let Some(bind) = pt.binding(info.texture, info.repeat, info.offset, info.rotate, info.uv_set) {
+                    im.textures.push(bind.imp("coatNormal", TexUse::Normal(scale)));
+                }
+            }
+        }
+        // KHR_materials_transmission.
+        if let Some(ext) = material_extension(m, "KHR_materials_transmission") {
+            let tf = factor_number(&ext["transmissionFactor"], 0.0, &format!("{label}: transmissionFactor"), notes);
+            im.attrs.push(("transmission".into(), vec![tf]));
+            let info = parse_texture_info(&ext["transmissionTexture"], "transmissionTexture", k, &name, pt, notes);
+            if let Some(info) = info {
+                if let Some(bind) = pt.binding(info.texture, info.repeat, info.offset, info.rotate, info.uv_set) {
+                    im.textures.push(bind.imp("transmission", TexUse::Scalar { channel: Some(0), factor: tf }));
+                }
+            }
+        }
+        // KHR_materials_ior.
+        if let Some(ext) = material_extension(m, "KHR_materials_ior") {
+            let ior = number_value(&ext["ior"], 1.5, Some(0.0), None, &format!("{label}: ior"), notes);
+            im.attrs.push(("specularIOR".into(), vec![ior]));
+        }
+        // KHR_materials_specular.
+        if let Some(ext) = material_extension(m, "KHR_materials_specular") {
+            let sf = factor_number(&ext["specularFactor"], 1.0, &format!("{label}: specularFactor"), notes);
+            let scf = factor_vec(&ext["specularColorFactor"], [1.0, 1.0, 1.0], &format!("{label}: specularColorFactor"), notes);
+            im.attrs.push(("specular".into(), vec![sf]));
+            im.attrs.push(("specularColor".into(), vec![scf[0], scf[1], scf[2]]));
+            let info = parse_texture_info(&ext["specularTexture"], "specularTexture", k, &name, pt, notes);
+            if let Some(info) = info {
+                if let Some(bind) = pt.binding(info.texture, info.repeat, info.offset, info.rotate, info.uv_set) {
+                    im.textures.push(bind.imp("specular", TexUse::Scalar { channel: None, factor: sf }));
+                }
+            }
+            let info = parse_texture_info(&ext["specularColorTexture"], "specularColorTexture", k, &name, pt, notes);
+            if let Some(info) = info {
+                if let Some(bind) = pt.binding(info.texture, info.repeat, info.offset, info.rotate, info.uv_set) {
+                    im.textures.push(bind.imp("specularColor", TexUse::ColorFactor(scf)));
+                }
+            }
+        }
+        // KHR_materials_sheen.
+        if let Some(ext) = material_extension(m, "KHR_materials_sheen") {
+            let scf = factor_vec(&ext["sheenColorFactor"], [0.0, 0.0, 0.0], &format!("{label}: sheenColorFactor"), notes);
+            let sr = factor_number(&ext["sheenRoughnessFactor"], 0.0, &format!("{label}: sheenRoughnessFactor"), notes);
+            let has_color_tex = !ext["sheenColorTexture"].is_null();
+            let weight = if scf.iter().any(|x| x.abs() > 1e-12) || has_color_tex { 1.0 } else { 0.0 };
+            im.attrs.push(("sheen".into(), vec![weight]));
+            im.attrs.push(("sheenColor".into(), vec![scf[0], scf[1], scf[2]]));
+            im.attrs.push(("sheenRoughness".into(), vec![sr]));
+            let info = parse_texture_info(&ext["sheenColorTexture"], "sheenColorTexture", k, &name, pt, notes);
+            if let Some(info) = info {
+                if let Some(bind) = pt.binding(info.texture, info.repeat, info.offset, info.rotate, info.uv_set) {
+                    im.textures.push(bind.imp("sheenColor", TexUse::ColorFactor(scf)));
+                }
+            }
+            let info = parse_texture_info(&ext["sheenRoughnessTexture"], "sheenRoughnessTexture", k, &name, pt, notes);
+            if let Some(info) = info {
+                if let Some(bind) = pt.binding(info.texture, info.repeat, info.offset, info.rotate, info.uv_set) {
+                    im.textures.push(bind.imp("sheenRoughness", TexUse::Scalar { channel: None, factor: sr }));
+                }
+            }
+        }
+        // KHR_materials_anisotropy.
+        if let Some(ext) = material_extension(m, "KHR_materials_anisotropy") {
+            let strength = factor_number(&ext["anisotropyStrength"], 0.0, &format!("{label}: anisotropyStrength"), notes);
+            let rotation = number_value(&ext["anisotropyRotation"], 0.0, None, None, &format!("{label}: anisotropyRotation"), notes);
+            im.attrs.push(("specularAnisotropy".into(), vec![strength]));
+            im.attrs.push(("specularRotation".into(), vec![rotation.to_degrees()]));
+            let info = parse_texture_info(&ext["anisotropyTexture"], "anisotropyTexture", k, &name, pt, notes);
+            if let Some(info) = info {
+                if let Some(bind) = pt.binding(info.texture, info.repeat, info.offset, info.rotate, info.uv_set) {
+                    im.textures.push(bind.imp("specularAnisotropy", TexUse::Scalar { channel: Some(2), factor: strength }));
+                    notes.add(format!("{label}: anisotropyTexture direction channels are not represented; its strength channel is used"));
+                }
+            }
+        }
+    }
+    im
 }
 
 fn accessor_rows(file: &File, p: &Value, name: &str, count: usize, min_width: usize, notes: &mut Notes, mesh: usize, primitive: usize) -> Option<Vec<Vec<f64>>> {
@@ -1323,13 +1858,14 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
     let list = |v: &Value| v.as_array().cloned().unwrap_or_default();
     let gltf_nodes = list(&doc["nodes"]);
 
-    // No extension changes what this importer applies, so a required one cannot be honoured.
+    // Only the material extensions this importer applies can satisfy a required extension.
     let required: BTreeSet<String> = list(&doc["extensionsRequired"]).iter().filter_map(Value::as_str).map(str::to_string).collect();
-    if !required.is_empty() {
+    let unsupported_required: Vec<String> = required.iter().filter(|name| !MATERIAL_EXTENSIONS.contains(&name.as_str())).cloned().collect();
+    if !unsupported_required.is_empty() {
         fail!(
             "importGltf: unsupported required extension{}: {}",
-            if required.len() == 1 { "" } else { "s" },
-            required.into_iter().collect::<Vec<_>>().join(", ")
+            if unsupported_required.len() == 1 { "" } else { "s" },
+            unsupported_required.join(", ")
         );
     }
 
@@ -1412,6 +1948,16 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
         notes.add(format!("lights (KHR_lights_punctual) are not read{count}"));
         extensions.remove("KHR_lights_punctual");
     }
+    for name in MATERIAL_EXTENSIONS {
+        extensions.remove(*name);
+    }
+    let mut material_extensions = BTreeSet::new();
+    for m in list(&doc["materials"]) {
+        collect_extensions(&m, &mut material_extensions);
+    }
+    for name in &material_extensions {
+        extensions.remove(name);
+    }
     if !extensions.is_empty() {
         notes.add(format!("extensions not read: {}", extensions.into_iter().collect::<Vec<_>>().join(", ")));
     }
@@ -1421,35 +1967,14 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
         notes.add(format!("cameras are not read: {} left out", plural(cameras, "camera", "cameras")));
     }
 
-    // Images, samplers and textures: image resources are decoded and cached, and texture file nodes are made for
-    // material channel binding. Material channel wiring itself is left to the material importer.
-    let parsed_textures = parse_textures(&file, path, &mut notes);
-
-    for (k, m) in list(&doc["materials"]).iter().enumerate() {
-        let name = material_name(m, k);
-        let pbr = &m["pbrMetallicRoughness"];
-        let mut channels = Vec::new();
-        for (key, info) in [
-            ("baseColorTexture", &pbr["baseColorTexture"]),
-            ("metallicRoughnessTexture", &pbr["metallicRoughnessTexture"]),
-            ("normalTexture", &m["normalTexture"]),
-            ("occlusionTexture", &m["occlusionTexture"]),
-            ("emissiveTexture", &m["emissiveTexture"]),
-        ] {
-            if !info.is_null() {
-                channels.push(key);
-            }
-        }
-        if !channels.is_empty() {
-            notes.add(format!("material {k} ({name}): texture channels not read: {}", channels.join(", ")));
-        }
-        if m["alphaMode"].as_str() == Some("MASK") {
-            notes.add(format!("material {k} ({name}): alphaMode MASK is not read; imported as opaque"));
-        }
-        if m["emissiveFactor"].as_array().is_some_and(|a| a.iter().filter_map(Value::as_f64).any(|x| x != 0.0)) {
-            notes.add(format!("material {k} ({name}): emissiveFactor is not read"));
-        }
-    }
+    // Images, samplers and textures: image resources are decoded and cached, file nodes are shared by image and
+    // sampler, and each material's channels are then bound onto its shading graph.
+    let mut parsed_textures = parse_textures(&file, path, &mut notes);
+    let materials: Vec<ImpMaterial> = list(&doc["materials"])
+        .iter()
+        .enumerate()
+        .map(|(k, m)| parse_material(k, m, &mut parsed_textures, &mut notes))
+        .collect();
 
     // Skins: their joints, inverse bind matrices and skeleton roots.
     let mut parsed_skins: Vec<Option<GltfSkin>> = Vec::new();
@@ -1579,22 +2104,6 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
         notes.add(format!("vertex attributes not read: {}", unsupported_attributes.into_iter().collect::<Vec<_>>().join(", ")));
     }
 
-    let materials: Vec<ImpMaterial> = list(&doc["materials"])
-        .iter()
-        .enumerate()
-        .map(|(k, m)| {
-            let pbr = &m["pbrMetallicRoughness"];
-            let c: Vec<f64> = list(&pbr["baseColorFactor"]).iter().filter_map(Value::as_f64).collect();
-            ImpMaterial {
-                name: material_name(m, k),
-                color: if c.len() >= 3 { [c[0], c[1], c[2]] } else { [1.0, 1.0, 1.0] },
-                shiny: true,
-                pbr: Some((pbr["metallicFactor"].as_f64().unwrap_or(1.0), pbr["roughnessFactor"].as_f64().unwrap_or(1.0))),
-                transparency: if m["alphaMode"].as_str() == Some("BLEND") { 1.0 - c.get(3).copied().unwrap_or(1.0) } else { 0.0 },
-                ..Default::default()
-            }
-        })
-        .collect();
     let mesh_of = |index: usize, skin_joint_count: Option<usize>, node_weights: Option<&Value>, node_label: &str, notes: &mut Notes| -> Option<ImpMesh> {
         let mesh_value = &doc["meshes"][index];
         let primitives = list(&mesh_value["primitives"]);
@@ -1948,12 +2457,17 @@ pub fn register(c: &mut Commands<Session>) {
             "Import a glTF 2.0 file (.gltf or .glb): its node hierarchy, triangle, triangle strip and triangle fan \
              meshes with POSITION, NORMAL, TANGENT, COLOR_0 and every TEXCOORD set, morph targets as blendShape \
              targets with their names and default weights, skins with every JOINTS/WEIGHTS set, bind matrices and bind \
-             pose, and materials as standard surfaces. Core images from relative files beside the glTF, data URIs and \
-             .glb bufferViews are decoded as PNG or JPEG and cached as image files; samplers and textures are read, \
-             with missing, unreadable and unsupported resources reported. Core accessors with byteStride, normalized \
-             integer components and sparse overrides are read; point and line primitives are reported and left out. \
-             Lengths come in as centimetres and the file's Y up becomes the scene's up axis (-upAxis says otherwise). \
-             Animation, material texture channels, cameras and lights are not read. Returns the top nodes made.",
+             pose, and metallic-roughness materials as standard surfaces (base colour texture and factor, packed \
+             metallic-roughness B/G channels and factors, tangent-space normal map and scale, occlusion attribute and \
+             strength, emissive factor/texture and KHR_materials_emissive_strength, alpha OPAQUE/MASK/BLEND with \
+             cutoff, doubleSided, KHR_texture_transform including rotation, KHR_materials_unlit and clearcoat, \
+             transmission, IOR, specular, sheen and anisotropy extensions), or surfaceShader for unlit. Core images \
+             from relative files beside the glTF, data URIs and .glb bufferViews are decoded as PNG or JPEG and cached \
+             as image files; samplers and textures are shared and missing, unreadable and unsupported resources are \
+             reported. Core accessors with byteStride, normalized integer components and sparse overrides are read; \
+             point and line primitives are reported and left out. Lengths come in as centimetres and the file's Y up \
+             becomes the scene's up axis (-upAxis says otherwise). Animation, cameras and lights are not read; \
+             unsupported or lossy material mappings are reported deterministically. Returns the top nodes made.",
             |s, a| {
                 let Some(path) = a.pos_str(0).map(str::to_string) else { fail!("importGltf: path required") };
                 let up = match a.get("upAxis").and_then(serde_json::Value::as_str).unwrap_or("y").to_ascii_lowercase().as_str() {
@@ -2017,6 +2531,24 @@ mod tests {
         assert_eq!(GltfMagFilter::Linear.code(), 9729);
         assert_eq!(GltfMinFilter::LinearMipmapLinear.code(), 9987);
         assert_eq!(GltfWrap::Repeat.code(), 10497);
+    }
+
+    #[test]
+    fn texture_transform_converts_gltf_uvs_to_place2d_offsets_and_rotation() {
+        let plain = gltf_to_aztek_transform(&GltfTexTransform::default());
+        assert_eq!(plain, ([1.0, 1.0], [0.0, 0.0], 0.0));
+        let scaled = gltf_to_aztek_transform(&GltfTexTransform { scale: [2.0, 3.0], offset: [0.0, 0.0], rotation: 0.0 });
+        assert_eq_f64(scaled.0, [2.0, 3.0]);
+        assert_eq_f64(scaled.1, [0.0, -2.0]);
+        assert_eq!(scaled.2, 0.0);
+        let rotated = gltf_to_aztek_transform(&GltfTexTransform { scale: [2.0, 3.0], offset: [0.1, 0.2], rotation: 0.5 });
+        assert_eq_f64(rotated.0, [2.0, 3.0]);
+        assert_eq_f64(rotated.1, [0.005139313662589989, -2.428495446874569]);
+        assert!((rotated.2.to_radians() - 0.5).abs() < 1e-12);
+    }
+
+    fn assert_eq_f64(got: [f64; 2], want: [f64; 2]) {
+        assert!((got[0] - want[0]).abs() < 1e-9 && (got[1] - want[1]).abs() < 1e-9, "{got:?} against {want:?}");
     }
 
     #[test]

@@ -1593,6 +1593,36 @@ glTF 2.0 (issue 26): `exportGltf path [objects]`, `-all`, and File > Export All 
   URI behavior, deduplication, embedded glb images and the sibling `.bin` option; updated baseline validator results
   and gaps are in `tools/gltf/BASELINE.md`.
 
+### glTF PBR materials round-trip (02/01/2027, #2254)
+
+- `importGltf` binds glTF metallic-roughness materials onto standardSurface shading graphs using the #2253 image,
+  sampler and shared file nodes: baseColorFactor and sRGB baseColorTexture; metallicFactor/roughnessFactor with the
+  packed metallicRoughnessTexture B (metalness) and G (roughness) channels; tangent-space normalTexture with its scale
+  on bump2d (and `KHR_texture_transform` scale/offset/rotation on every texture channel, plus texCoord UV sets);
+  occlusionTexture and strength on a custom occlusion attribute; emissiveFactor, emissiveTexture and
+  `KHR_materials_emissive_strength`; alphaMode OPAQUE/MASK (alphaCutoff)/BLEND on material metadata with opacity
+  wiring; material-driven doubleSided on shapes; `KHR_materials_unlit` as surfaceShader; and the supported
+  `KHR_materials_clearcoat`, `KHR_materials_transmission`, `KHR_materials_ior`, `KHR_materials_specular`,
+  `KHR_materials_sheen` and `KHR_materials_anisotropy` extensions. Supported required material extensions are accepted;
+  unsupported extensions/channels and lossy mappings (occlusion/MASK renderer limits, anisotropy direction channels,
+  OPAQUE factor alpha, unlit non-base channels, unreadable channel resources) produce deterministic warnings.
+- `exportGltf` maps those shading graphs back to metallic-roughness factors and textures (base colour, packed
+  metalness/roughness B/G, tangent-space normal and scale, occlusion and strength, emission factor/texture and
+  emissive strength), material-driven doubleSided from the shape, alpha OPAQUE/MASK/BLEND with cutoff, rotation-capable
+  `KHR_texture_transform`, `KHR_materials_unlit` and the supported extensions, reusing #2253 image/texture/sampler
+  deduplication and portable URI handling. Base colour is read from the material's base-colour input (scaled by its
+  base weight on standardSurface/aiStandardSurface/openPBRSurface), not the renderer's transmission-tinted preview
+  colour, so transmission extensions keep `baseColorFactor` exact. Lossy or unsupported graph mappings emit
+  deterministic notes instead of dropping channels silently. Existing flags/options and import/export result shapes are
+  unchanged.
+- The synthetic fixture corpus now has 47 assets, adding `pbr_core_channels.gltf`, `pbr_alpha_mask.gltf`,
+  `pbr_texture_transform_unlit.gltf`, `pbr_material_extensions.gltf`, `pbr_unsupported_material.gltf`,
+  `pbr_gradient_mapping.gltf` and a synthetic gradient PNG; #2253 material-channel warning expectations were updated.
+  `gltf_fixtures.rs` and `gltf_export.rs` check non-vacuous graph attributes, connections, transforms, factors, alpha
+  modes/cutoffs, doubleSided, extensions, lossy notes and export JSON; material `.gltf`/`.glb` round-trip exports and
+  the 47-fixture manifest validate with zero validator errors. Baseline details, counts and gaps are in
+  `tools/gltf/BASELINE.md`.
+
 ### File browsers that leave Aztek usable (17/11/2026, #109)
 
 The Import, Export All and Export Selection browsers (with their options panels), their Options windows, and now

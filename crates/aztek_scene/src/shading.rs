@@ -1808,6 +1808,12 @@ pub fn map_of(g: &mut Graph, id: NodeId, attr: &str, scene: Option<&str>, projec
     map_feeding(g, id, attr, scene, project)
 }
 
+/// A file texture node as the exporter reads it, with its placement and file path resolved.
+pub(crate) fn file_texture_ref(g: &mut Graph, file: NodeId, scene: Option<&str>, project: Option<&str>) -> Option<TextureRef> {
+    let node = g.node(file)?;
+    (node.ty().is_a("file") || node.ty().name == "aiImage").then(|| texture_ref(g, file, scene, project))
+}
+
 /// Every shape's shading: for each its groups, with None for the whole shape or the faces they hold.
 pub fn membership(g: &Graph) -> HashMap<NodeId, Vec<(NodeId, Option<Vec<u32>>)>> {
     let mut out: HashMap<NodeId, Vec<(NodeId, Option<Vec<u32>>)>> = HashMap::new();

@@ -83,7 +83,7 @@ fn manifest_fixtures_have_the_expected_import_and_export_outcomes() {
             other => panic!("{file}: unknown import outcome {other}"),
         }
     }
-    assert_eq!(seen.len(), 41, "the corpus has all forty-one fixtures");
+    assert_eq!(seen.len(), 47, "the corpus has all forty-seven fixtures");
 }
 
 #[test]
@@ -171,9 +171,8 @@ fn export_notes_report_skipped_material_channels() {
     let notes = strings(&r["notes"]);
     let wanted = [
         "mat: its transparency texture is not written",
-        "mat: its coat layer is not written",
-        "mat: its transmission is not written",
-        "mat: texture channels not written: normalCamera, specularRoughness",
+        "mat: its specularRoughness texture reads the A channel, not G, so no texture was written for it",
+        "mat: its normalCamera bump is not a tangent-space normal map, so no normal texture was written",
     ];
     assert_eq!(notes, wanted, "material notes: {r}");
     let _ = std::fs::remove_dir_all(&dir);
@@ -899,7 +898,7 @@ fn external_percent_encoded_data_uri_and_glb_images_become_file_nodes() {
     let mut c = Core::new();
     c.log.clear();
     assert_eq!(import_fixture(&mut c, "external_textures.gltf"), ["external_textured"]);
-    assert_eq!(import_warnings(&c), ["material 0 (external_mat): texture channels not read: baseColorTexture, metallicRoughnessTexture"]);
+    assert!(import_warnings(&c).is_empty(), "{:?}", import_warnings(&c));
     assert_eq!(image_file_nodes(&mut c), ["CheckerTexture", "SpaceTexture"], "one file node for each unique external image");
     let checker = image_file_path(&mut c, "CheckerTexture");
     let space = image_file_path(&mut c, "SpaceTexture");
@@ -916,7 +915,7 @@ fn external_percent_encoded_data_uri_and_glb_images_become_file_nodes() {
     c.mel("file -f -new;");
     c.log.clear();
     assert_eq!(import_fixture(&mut c, "data_uri_image.gltf"), ["data_uri_triangle"]);
-    assert_eq!(import_warnings(&c), ["material 0 (data_mat): texture channels not read: baseColorTexture"]);
+    assert!(import_warnings(&c).is_empty(), "{:?}", import_warnings(&c));
     assert_eq!(image_file_nodes(&mut c), ["PackedTexture"]);
     let packed = image_file_path(&mut c, "PackedTexture");
     assert!(packed.ends_with(".jpg"), "data-URI JPEG cached with its decoded extension: {packed}");
@@ -927,7 +926,7 @@ fn external_percent_encoded_data_uri_and_glb_images_become_file_nodes() {
     c.mel("file -f -new;");
     c.log.clear();
     assert_eq!(import_fixture(&mut c, "glb_buffer_view_image.glb"), ["glb_image_triangle"]);
-    assert_eq!(import_warnings(&c), ["material 0 (glb_mat): texture channels not read: baseColorTexture"]);
+    assert!(import_warnings(&c).is_empty(), "{:?}", import_warnings(&c));
     assert_eq!(image_file_nodes(&mut c), ["GlbTexture"]);
     let glb_image = image_file_path(&mut c, "GlbTexture");
     assert!(glb_image.ends_with(".png"), "bufferView PNG cached with its decoded extension: {glb_image}");
@@ -940,10 +939,7 @@ fn duplicate_sampler_and_texture_resources_share_file_nodes_and_images() {
     let mut c = Core::new();
     c.log.clear();
     assert_eq!(import_fixture(&mut c, "sampler_dedup.gltf"), ["sampler_dedup"]);
-    assert_eq!(
-        import_warnings(&c),
-        ["material 0 (dedup_mat): texture channels not read: baseColorTexture, metallicRoughnessTexture, emissiveTexture"]
-    );
+    assert!(import_warnings(&c).is_empty(), "{:?}", import_warnings(&c));
     assert_eq!(image_file_nodes(&mut c), ["DedupTexture", "MirrorTexture"], "equivalent samplers and duplicate images/textures deduplicate");
     let dedup = image_file_path(&mut c, "DedupTexture");
     let mirror = image_file_path(&mut c, "MirrorTexture");
@@ -968,21 +964,21 @@ fn missing_unreadable_and_unsupported_images_are_diagnosed_and_left_out() {
             "missing_image.gltf",
             vec![
                 "image 0 (missing): textures/missing.png: missing file, left out".to_string(),
-                "material 0 (missing_mat): texture channels not read: baseColorTexture".to_string(),
+                "material 0 (missing_mat): baseColorTexture could not be bound".to_string(),
             ],
         ),
         (
             "unreadable_image.gltf",
             vec![
                 "image 0 (corrupt): textures/corrupt.png: could not be decoded, left out".to_string(),
-                "material 0 (unreadable_mat): texture channels not read: baseColorTexture".to_string(),
+                "material 0 (unreadable_mat): baseColorTexture could not be bound".to_string(),
             ],
         ),
         (
             "unsupported_image.gltf",
             vec![
                 "image 0 (unsupported): textures/unsupported.gif: unsupported image format (PNG and JPEG are read), left out".to_string(),
-                "material 0 (unsupported_mat): texture channels not read: baseColorTexture".to_string(),
+                "material 0 (unsupported_mat): baseColorTexture could not be bound".to_string(),
             ],
         ),
     ];
@@ -1035,5 +1031,408 @@ fn unsafe_image_uris_are_rejected_and_duplicate_missing_resources_warn_once() {
         ]
     );
     assert!(image_file_nodes(&mut c).is_empty());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+fn json_numbers(v: &Value) -> Vec<f64> {
+    v.as_array().unwrap_or_else(|| panic!("expected an array: {v}")).iter().map(|x| x.as_f64().unwrap_or_else(|| panic!("expected a number: {x}"))).collect()
+}
+
+fn assert_close_list(got: &[f64], want: &[f64], eps: f64) {
+    assert!(close_nums(got, want, eps), "{got:?} against {want:?}");
+}
+
+fn export_gltf_json(c: &mut Core, object: &str, dir: &std::path::Path, name: &str) -> (Value, PathBuf) {
+    let out = dir.join(name);
+    let r = c
+        .mel_checked(&format!("select -r {object}; exportGltf {};", support::mel_path(&out)))
+        .unwrap_or_else(|e| panic!("{name}: export failed: {e}"));
+    assert_eq!(r["materials"].as_u64().unwrap_or(0) >= 1, true, "{name}: {r}");
+    let doc: Value = serde_json::from_slice(&std::fs::read(&out).unwrap_or_else(|e| panic!("{name}: read export: {e}"))).unwrap();
+    (doc, out)
+}
+
+fn material_by_name<'a>(doc: &'a Value, name: &str) -> &'a Value {
+    doc["materials"]
+        .as_array()
+        .unwrap_or_else(|| panic!("no materials in {doc}"))
+        .iter()
+        .find(|m| m["name"] == name)
+        .unwrap_or_else(|| panic!("no material {name} in {}", doc["materials"]))
+}
+
+fn texture_image_uri<'a>(doc: &'a Value, texture_index: u64) -> Option<&'a str> {
+    let source = doc["textures"][texture_index as usize]["source"].as_u64()?;
+    doc["images"][source as usize]["uri"].as_str()
+}
+
+#[test]
+fn core_pbr_channels_bind_to_a_shading_graph_and_round_trip() {
+    let _guard = warning_lock();
+    let mut c = Core::new();
+    c.log.clear();
+    assert_eq!(import_fixture(&mut c, "pbr_core_channels.gltf"), ["pbr_core_triangle"]);
+    assert_eq!(
+        import_warnings(&c),
+        ["material 0 (pbr_core): occlusionTexture is stored on the occlusion attribute and is not applied by the renderer"]
+    );
+    assert_eq!(c.mel("nodeType pbr_core"), json!("standardSurface"));
+    // Base colour factor 0.8, 0.5, 0.2 comes from the multiplyDivide node over the base colour file texture.
+    let base_src = strings(&c.mel("listConnections -s 1 -d 0 pbr_core.baseColor"));
+    assert_eq!(base_src.len(), 1, "{base_src:?}");
+    let base_md = &base_src[0];
+    assert_close_list(&json_numbers(&c.mel(&format!("getAttr {base_md}.input2"))), &[0.8, 0.5, 0.2], 1e-6);
+    let base_file = strings(&c.mel(&format!("listConnections -s 1 -d 0 {base_md}.input1")))[0].clone();
+    assert!(image_file_path(&mut c, &base_file).ends_with("textures/checker.png"));
+    assert_eq!(c.mel(&format!("getAttr {base_file}.colorSpace;")), json!("sRGB"), "base color is sampled as sRGB");
+    let base_place = place_of(&mut c, &base_file);
+    let repeat = json_numbers(&c.mel(&format!("getAttr {base_place}.repeatUV")));
+    assert!((repeat[0] - 2.0).abs() < 1e-6 && (repeat[1] - 3.0).abs() < 1e-6, "{repeat:?}");
+    let offset = json_numbers(&c.mel(&format!("getAttr {base_place}.offset")));
+    // Inverse of glTF scale [2, 3], offset [0.1, 0.2], rotation 0.5 rad.
+    let rot = 0.5f64;
+    let (sin, cos) = rot.sin_cos();
+    let dx = 0.1 - 0.5;
+    let dy = 0.5 - 0.2;
+    let want_offset = [0.5 + cos * dx - sin * dy, 0.5 + sin * dx + cos * dy - 3.0];
+    assert_close_list(&offset, &want_offset, 1e-5);
+    let rotate = nums(&c.mel(&format!("getAttr {base_place}.rotateUV;")))[0];
+    assert!((rotate - rot.to_degrees()).abs() < 1e-4, "{rotate}");
+
+    // Metalness and roughness share the packed texture through one multiplyDivide, B metal and G roughness.
+    let metal_src = strings(&c.mel("listConnections -s 1 -d 0 pbr_core.metalness"));
+    let rough_src = strings(&c.mel("listConnections -s 1 -d 0 pbr_core.specularRoughness"));
+    assert_eq!(metal_src.len(), 1);
+    assert_eq!(rough_src.len(), 1);
+    assert_close_list(&json_numbers(&c.mel(&format!("getAttr {}.input2", metal_src[0]))), &[1.0, 1.0, 0.7], 1e-6);
+    assert_close_list(&json_numbers(&c.mel(&format!("getAttr {}.input2", rough_src[0]))), &[1.0, 0.3, 1.0], 1e-6);
+    let mr_file = strings(&c.mel(&format!("listConnections -s 1 -d 0 {}.input1", metal_src[0])))[0].clone();
+    let mr_file_rough = strings(&c.mel(&format!("listConnections -s 1 -d 0 {}.input1", rough_src[0])))[0].clone();
+    assert_eq!(mr_file, mr_file_rough, "one packed map feeds both");
+    assert!(image_file_path(&mut c, &mr_file).ends_with("textures/pixel.jpg"));
+    let mr_place = place_of(&mut c, &mr_file);
+    assert_eq!(c.mel(&format!("getAttr {mr_place}.wrapU;")), json!(false));
+    assert_eq!(c.mel(&format!("getAttr {mr_place}.mirrorV;")), json!(true));
+
+    // Normal map through a tangent-space bump2d with its scale on bumpDepth.
+    let bump = strings(&c.mel("listConnections -s 1 -d 0 pbr_core.normalCamera"));
+    assert_eq!(bump.len(), 1, "{bump:?}");
+    let bump = &bump[0];
+    assert_eq!(c.mel(&format!("getAttr {bump}.bumpInterp;")), json!(1));
+    assert!((nums(&c.mel(&format!("getAttr {bump}.bumpDepth;")))[0] - 0.5).abs() < 1e-6);
+    let normal_file = strings(&c.mel(&format!("listConnections -s 1 -d 0 {bump}.bumpValue")))[0].clone();
+    assert!(image_file_path(&mut c, &normal_file).ends_with("textures/checker one.png"));
+
+    // Occlusion is kept on its custom attribute with its strength.
+    assert!((nums(&c.mel("getAttr pbr_core.gltfOcclusionStrength;"))[0] - 0.6).abs() < 1e-6);
+    let occ_file = strings(&c.mel("listConnections -s 1 -d 0 pbr_core.occlusion"))[0].clone();
+    assert!(image_file_path(&mut c, &occ_file).ends_with("textures/checker.png"));
+
+    // Emission factor and texture with KHR_materials_emissive_strength on the emission weight.
+    assert!((nums(&c.mel("getAttr pbr_core.emission;"))[0] - 2.0).abs() < 1e-6);
+    assert!((nums(&c.mel("getAttr pbr_core.gltfEmissiveStrength;"))[0] - 2.0).abs() < 1e-6);
+    let em_src = strings(&c.mel("listConnections -s 1 -d 0 pbr_core.emissionColor"));
+    assert_eq!(em_src.len(), 1, "{em_src:?}");
+    assert_close_list(&json_numbers(&c.mel(&format!("getAttr {}.input2", em_src[0]))), &[0.25, 0.5, 0.75], 1e-6);
+    let em_file = strings(&c.mel(&format!("listConnections -s 1 -d 0 {}.input1", em_src[0])))[0].clone();
+    assert!(image_file_path(&mut c, &em_file).ends_with("textures/pixel.jpg"));
+
+    // Alpha BLEND factor 0.75 feeds opacity through the alpha of the base colour texture, and doubleSided is true.
+    assert_eq!(c.mel("getAttr pbr_core.gltfAlphaMode;"), json!("BLEND"));
+    let op_src = strings(&c.mel("listConnections -s 1 -d 0 pbr_core.opacity"));
+    assert_eq!(op_src.len(), 1, "{op_src:?}");
+    let alpha_md = &op_src[0];
+    assert_close_list(&json_numbers(&c.mel(&format!("getAttr {alpha_md}.input2"))), &[0.75, 0.75, 0.75], 1e-6);
+    assert_eq!(c.mel("getAttr pbr_core_triangleShape.doubleSided;"), json!(true));
+
+    let dir = std::env::temp_dir().join(format!("aztek_gltf_pbr_core_rt_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (doc, out) = export_gltf_json(&mut c, "pbr_core_triangle", &dir, "core.gltf");
+    let m = material_by_name(&doc, "pbr_core");
+    assert_eq!(m["alphaMode"], json!("BLEND"));
+    assert_eq!(m["doubleSided"], json!(true));
+    let pbr = &m["pbrMetallicRoughness"];
+    assert_close_list(&json_numbers(&pbr["baseColorFactor"]), &[0.8, 0.5, 0.2, 0.75], 1e-5);
+    assert!((pbr["metallicFactor"].as_f64().unwrap() - 0.7).abs() < 1e-6);
+    assert!((pbr["roughnessFactor"].as_f64().unwrap() - 0.3).abs() < 1e-6);
+    let base_tex = &pbr["baseColorTexture"];
+    assert_eq!(texture_image_uri(&doc, base_tex["index"].as_u64().unwrap()), Some("checker.png"));
+    let tr = &base_tex["extensions"]["KHR_texture_transform"];
+    assert_close_list(&json_numbers(&tr["scale"]), &[2.0, 3.0], 1e-5);
+    assert_close_list(&json_numbers(&tr["offset"]), &[0.1, 0.2], 1e-5);
+    assert!((tr["rotation"].as_f64().unwrap() - 0.5).abs() < 1e-5, "{tr}");
+    let mr_tex = &pbr["metallicRoughnessTexture"];
+    assert_eq!(texture_image_uri(&doc, mr_tex["index"].as_u64().unwrap()), Some("pixel.jpg"));
+    let mr_sampler = doc["samplers"][doc["textures"][mr_tex["index"].as_u64().unwrap() as usize]["sampler"].as_u64().unwrap() as usize].clone();
+    assert_eq!(mr_sampler["wrapS"], json!(33071));
+    assert_eq!(mr_sampler["wrapT"], json!(33648));
+    let normal = &m["normalTexture"];
+    assert!((normal["scale"].as_f64().unwrap() - 0.5).abs() < 1e-6);
+    assert_eq!(texture_image_uri(&doc, normal["index"].as_u64().unwrap()), Some("checker%20one.png"));
+    let occ = &m["occlusionTexture"];
+    assert!((occ["strength"].as_f64().unwrap() - 0.6).abs() < 1e-6);
+    assert_eq!(texture_image_uri(&doc, occ["index"].as_u64().unwrap()), Some("checker.png"));
+    assert_close_list(&json_numbers(&m["emissiveFactor"]), &[0.25, 0.5, 0.75], 1e-5);
+    assert_eq!(m["extensions"]["KHR_materials_emissive_strength"]["emissiveStrength"], json!(2.0));
+    assert_eq!(texture_image_uri(&doc, m["emissiveTexture"]["index"].as_u64().unwrap()), Some("pixel.jpg"));
+    let used = strings(&doc["extensionsUsed"]);
+    assert!(used.contains(&"KHR_texture_transform".to_string()) && used.contains(&"KHR_materials_emissive_strength".to_string()), "{used:?}");
+    let text = std::fs::read_to_string(&out).unwrap();
+    for file in ["checker.png", "pixel.jpg", "checker one.png"] {
+        assert!(dir.join(file).is_file(), "{file}: copied beside the glTF");
+    }
+    assert!(!text.contains(&fixtures_dir().display().to_string()), "no fixture source paths in {text}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn alpha_mask_cutoff_and_single_sidedness_round_trip() {
+    let _guard = warning_lock();
+    let mut c = Core::new();
+    c.log.clear();
+    assert_eq!(import_fixture(&mut c, "pbr_alpha_mask.gltf"), ["pbr_mask_triangle"]);
+    assert_eq!(
+        import_warnings(&c),
+        ["material 0 (mask_mat): alphaMode MASK cutoff is preserved for export but not applied by the renderer"]
+    );
+    assert_eq!(c.mel("getAttr mask_mat.gltfAlphaMode;"), json!("MASK"));
+    assert!((nums(&c.mel("getAttr mask_mat.gltfAlphaCutoff;"))[0] - 0.3).abs() < 1e-6);
+    assert_eq!(c.mel("getAttr pbr_mask_triangleShape.doubleSided;"), json!(false));
+    let dir = std::env::temp_dir().join(format!("aztek_gltf_pbr_mask_rt_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (doc, _) = export_gltf_json(&mut c, "pbr_mask_triangle", &dir, "mask.gltf");
+    let m = material_by_name(&doc, "mask_mat");
+    assert_eq!(m["alphaMode"], json!("MASK"));
+    assert!((m["alphaCutoff"].as_f64().unwrap() - 0.3).abs() < 1e-6);
+    assert_eq!(m["doubleSided"], json!(false));
+    assert_close_list(&json_numbers(&m["pbrMetallicRoughness"]["baseColorFactor"]), &[0.9, 0.8, 0.7, 0.6], 1e-5);
+    assert_eq!(m["pbrMetallicRoughness"]["metallicFactor"], json!(0.0));
+    assert!((m["pbrMetallicRoughness"]["roughnessFactor"].as_f64().unwrap() - 0.8).abs() < 1e-6);
+    assert!(m["pbrMetallicRoughness"].get("baseColorTexture").is_some());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn unlit_texture_transform_rotation_and_texcoord_round_trip() {
+    let _guard = warning_lock();
+    let mut c = Core::new();
+    c.log.clear();
+    assert_eq!(import_fixture(&mut c, "pbr_texture_transform_unlit.gltf"), ["unlit_triangle"]);
+    assert!(import_warnings(&c).is_empty(), "{:?}", import_warnings(&c));
+    assert_eq!(c.mel("nodeType unlit_mat"), json!("surfaceShader"));
+    let src = strings(&c.mel("listConnections -s 1 -d 0 unlit_mat.outColor"));
+    assert_eq!(src.len(), 1, "{src:?}");
+    assert_close_list(&json_numbers(&c.mel(&format!("getAttr {}.input2", src[0]))), &[0.2, 0.4, 0.6], 1e-6);
+    let file = strings(&c.mel(&format!("listConnections -s 1 -d 0 {}.input1", src[0])))[0].clone();
+    assert_eq!(c.mel(&format!("getAttr {file}.uvSet;")), json!("uvSet1"));
+    let place = place_of(&mut c, &file);
+    let rot = 1.0471975511965976f64;
+    let (sin, cos) = rot.sin_cos();
+    let dx = 0.25 - 0.5;
+    let dy = 0.5 - 0.5;
+    let want_offset = [0.5 + cos * dx - sin * dy, 0.5 + sin * dx + cos * dy - 1.5];
+    assert_close_list(&json_numbers(&c.mel(&format!("getAttr {place}.offset"))), &want_offset, 1e-5);
+    assert!((nums(&c.mel(&format!("getAttr {place}.rotateUV;")))[0] - rot.to_degrees()).abs() < 1e-4);
+    assert_eq!(c.mel("getAttr unlit_triangleShape.doubleSided;"), json!(true));
+
+    let dir = std::env::temp_dir().join(format!("aztek_gltf_pbr_unlit_rt_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (doc, _) = export_gltf_json(&mut c, "unlit_triangle", &dir, "unlit.gltf");
+    let m = material_by_name(&doc, "unlit_mat");
+    assert_eq!(m["doubleSided"], json!(true));
+    assert!(m.get("alphaMode").is_none(), "OPAQUE is the glTF default: {m}");
+    assert!(m["extensions"].get("KHR_materials_unlit").is_some(), "{m}");
+    let pbr = &m["pbrMetallicRoughness"];
+    assert_close_list(&json_numbers(&pbr["baseColorFactor"]), &[0.2, 0.4, 0.6, 1.0], 1e-5);
+    let tex = &pbr["baseColorTexture"];
+    assert_eq!(tex["texCoord"], json!(1));
+    let tr = &tex["extensions"]["KHR_texture_transform"];
+    assert_close_list(&json_numbers(&tr["scale"]), &[1.5, 1.5], 1e-5);
+    assert_close_list(&json_numbers(&tr["offset"]), &[0.25, 0.5], 1e-5);
+    assert!((tr["rotation"].as_f64().unwrap() - rot).abs() < 1e-5, "{tr}");
+    assert!(strings(&doc["extensionsUsed"]).contains(&"KHR_materials_unlit".to_string()));
+    assert!(strings(&doc["extensionsUsed"]).contains(&"KHR_texture_transform".to_string()));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn common_material_extensions_import_and_round_trip() {
+    let _guard = warning_lock();
+    let mut c = Core::new();
+    c.log.clear();
+    assert_eq!(import_fixture(&mut c, "pbr_material_extensions.gltf"), ["pbr_extensions_triangle"]);
+    assert_eq!(
+        import_warnings(&c),
+        ["material 0 (ext_mat): anisotropyTexture direction channels are not represented; its strength channel is used"]
+    );
+    assert_eq!(c.mel("nodeType ext_mat"), json!("standardSurface"));
+    assert!((nums(&c.mel("getAttr ext_mat.specularIOR;"))[0] - 1.33).abs() < 1e-6);
+    assert!((nums(&c.mel("getAttr ext_mat.specularRotation;"))[0] - 45.0).abs() < 1e-4);
+    assert!((nums(&c.mel("getAttr ext_mat.sheen;"))[0] - 1.0).abs() < 1e-6);
+    let sheen_src = strings(&c.mel("listConnections -s 1 -d 0 ext_mat.sheenColor"));
+    assert_eq!(sheen_src.len(), 1, "{sheen_src:?}");
+    assert_close_list(&json_numbers(&c.mel(&format!("getAttr {}.input2", sheen_src[0]))), &[0.3, 0.2, 0.1], 1e-6);
+    let coat_src = strings(&c.mel("listConnections -s 1 -d 0 ext_mat.coat"));
+    assert_eq!(coat_src.len(), 1, "{coat_src:?}");
+    assert_close_list(&json_numbers(&c.mel(&format!("getAttr {}.input2", coat_src[0]))), &[0.8, 1.0, 1.0], 1e-6);
+    let trans_src = strings(&c.mel("listConnections -s 1 -d 0 ext_mat.transmission"));
+    assert_eq!(trans_src.len(), 1, "{trans_src:?}");
+    assert_close_list(&json_numbers(&c.mel(&format!("getAttr {}.input2", trans_src[0]))), &[0.6, 1.0, 1.0], 1e-6);
+    let spec_src = strings(&c.mel("listConnections -s 1 -d 0 ext_mat.specular"));
+    assert_eq!(spec_src.len(), 1, "{spec_src:?}");
+    let aniso_src = strings(&c.mel("listConnections -s 1 -d 0 ext_mat.specularAnisotropy"));
+    assert_eq!(aniso_src.len(), 1, "{aniso_src:?}");
+    assert_close_list(&json_numbers(&c.mel(&format!("getAttr {}.input2", aniso_src[0]))), &[1.0, 1.0, 0.5], 1e-6);
+
+    let dir = std::env::temp_dir().join(format!("aztek_gltf_pbr_ext_rt_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (doc, out) = export_gltf_json(&mut c, "pbr_extensions_triangle", &dir, "ext.gltf");
+    let m = material_by_name(&doc, "ext_mat");
+    let pbr = &m["pbrMetallicRoughness"];
+    assert_eq!(pbr["baseColorFactor"], json!([1.0, 1.0, 1.0, 1.0]), "transmission must not tint base colour: {m}");
+    assert_eq!(pbr["metallicFactor"], json!(0.0));
+    assert_eq!(pbr["roughnessFactor"], json!(0.5));
+    let exts = &m["extensions"];
+    let cc = &exts["KHR_materials_clearcoat"];
+    assert!((cc["clearcoatFactor"].as_f64().unwrap() - 0.8).abs() < 1e-6);
+    assert!((cc["clearcoatRoughnessFactor"].as_f64().unwrap() - 0.2).abs() < 1e-6);
+    assert!((cc["clearcoatNormalTexture"]["scale"].as_f64().unwrap() - 0.75).abs() < 1e-6);
+    assert!(cc.get("clearcoatTexture").is_some() && cc.get("clearcoatRoughnessTexture").is_some());
+    let tr = &exts["KHR_materials_transmission"];
+    assert!((tr["transmissionFactor"].as_f64().unwrap() - 0.6).abs() < 1e-6);
+    let tr_tex = tr.get("transmissionTexture").unwrap_or_else(|| panic!("transmission texture missing: {tr}"));
+    assert_eq!(texture_image_uri(&doc, tr_tex["index"].as_u64().unwrap()), Some("checker.png"));
+    assert!((exts["KHR_materials_ior"]["ior"].as_f64().unwrap() - 1.33).abs() < 1e-6);
+    let sp = &exts["KHR_materials_specular"];
+    assert!((sp["specularFactor"].as_f64().unwrap() - 0.7).abs() < 1e-6);
+    assert_close_list(&json_numbers(&sp["specularColorFactor"]), &[0.9, 0.8, 0.7], 1e-6);
+    assert!(sp.get("specularTexture").is_some() && sp.get("specularColorTexture").is_some());
+    let sh = &exts["KHR_materials_sheen"];
+    assert_close_list(&json_numbers(&sh["sheenColorFactor"]), &[0.3, 0.2, 0.1], 1e-6);
+    assert!((sh["sheenRoughnessFactor"].as_f64().unwrap() - 0.4).abs() < 1e-6);
+    assert!(sh.get("sheenColorTexture").is_some() && sh.get("sheenRoughnessTexture").is_some());
+    let an = &exts["KHR_materials_anisotropy"];
+    assert!((an["anisotropyStrength"].as_f64().unwrap() - 0.5).abs() < 1e-6);
+    assert!((an["anisotropyRotation"].as_f64().unwrap() - 0.7853981633974483).abs() < 1e-5);
+    assert!(an.get("anisotropyTexture").is_some());
+    let used = strings(&doc["extensionsUsed"]);
+    for name in [
+        "KHR_materials_clearcoat",
+        "KHR_materials_transmission",
+        "KHR_materials_ior",
+        "KHR_materials_specular",
+        "KHR_materials_sheen",
+        "KHR_materials_anisotropy",
+    ] {
+        assert!(used.contains(&name.to_string()), "{name} missing from {used:?}");
+    }
+
+    // Re-import the exported material and export it again: base colour stays [1, 1, 1, 1] and transmission keeps its
+    // factor and texture through the round trip.
+    c.mel_checked("file -f -new;").unwrap();
+    c.log.clear();
+    let made = c.mel_checked(&format!("importGltf {};", support::mel_path(&out))).unwrap();
+    assert_eq!(strings(&made), ["pbr_extensions_triangle"]);
+    assert_eq!(
+        import_warnings(&c),
+        ["material 0 (ext_mat): anisotropyTexture direction channels are not represented; its strength channel is used"]
+    );
+    assert_eq!(c.mel("nodeType ext_mat"), json!("standardSurface"));
+    assert_close_list(&json_numbers(&c.mel("getAttr ext_mat.baseColor;")), &[1.0, 1.0, 1.0], 1e-6);
+    let rt_trans_src = strings(&c.mel("listConnections -s 1 -d 0 ext_mat.transmission"));
+    assert_eq!(rt_trans_src.len(), 1, "{rt_trans_src:?}");
+    assert_close_list(&json_numbers(&c.mel(&format!("getAttr {}.input2", rt_trans_src[0]))), &[0.6, 1.0, 1.0], 1e-6);
+    let (doc2, _) = export_gltf_json(&mut c, "pbr_extensions_triangle", &dir, "ext_rt.gltf");
+    let m2 = material_by_name(&doc2, "ext_mat");
+    assert_eq!(m2["pbrMetallicRoughness"]["baseColorFactor"], json!([1.0, 1.0, 1.0, 1.0]), "{m2}");
+    let tr2 = &m2["extensions"]["KHR_materials_transmission"];
+    assert!((tr2["transmissionFactor"].as_f64().unwrap() - 0.6).abs() < 1e-6);
+    let tr2_tex = tr2.get("transmissionTexture").unwrap_or_else(|| panic!("transmission texture missing on re-export: {tr2}"));
+    assert_eq!(texture_image_uri(&doc2, tr2_tex["index"].as_u64().unwrap()), Some("checker.png"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn unsupported_material_extensions_and_lossy_mappings_are_diagnosed() {
+    let _guard = warning_lock();
+    let mut c = Core::new();
+    c.log.clear();
+    assert_eq!(import_fixture(&mut c, "pbr_unsupported_material.gltf"), ["unsupported_material_triangle"]);
+    assert_eq!(
+        import_warnings(&c),
+        [
+            "material 0 (unsupported_mat): alphaMode OPAQUE ignores baseColorFactor alpha",
+            "material 0 (unsupported_mat): extension KHR_materials_iridescence is not read",
+            "material 0 (unsupported_mat): extension VENDOR_aztek_material_extra is not read",
+            "material 0 (unsupported_mat): baseColorTexture extension VENDOR_aztek_texture_extra is not read",
+            "material 1 (unlit_lossy): unlit material's non-base-colour channels are ignored",
+        ]
+    );
+    assert_eq!(c.mel("nodeType unsupported_mat"), json!("standardSurface"));
+    assert_eq!(c.mel("nodeType unlit_lossy"), json!("surfaceShader"));
+    let dir = std::env::temp_dir().join(format!("aztek_gltf_pbr_lossy_rt_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (doc, _) = export_gltf_json(&mut c, "unsupported_material_triangle", &dir, "lossy.gltf");
+    let unsupported = material_by_name(&doc, "unsupported_mat");
+    assert!(unsupported.get("extensions").and_then(|e| e.get("KHR_materials_iridescence")).is_none());
+    assert_eq!(unsupported["pbrMetallicRoughness"]["baseColorFactor"], json!([0.5, 0.5, 0.5, 1.0]));
+    let unlit = material_by_name(&doc, "unlit_lossy");
+    assert!(unlit["extensions"].get("KHR_materials_unlit").is_some());
+    assert_close_list(&json_numbers(&unlit["pbrMetallicRoughness"]["baseColorFactor"]), &[0.7, 0.7, 0.7, 1.0], 1e-5);
+    assert!(unlit.get("normalTexture").is_none(), "unlit non-base channels are not written");
+    assert!(unlit.get("emissiveFactor").is_none(), "unlit non-base channels are not written");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn gradient_texture_channels_share_an_image_and_export_exact_bytes() {
+    let _guard = warning_lock();
+    let mut c = Core::new();
+    c.log.clear();
+    assert_eq!(import_fixture(&mut c, "pbr_gradient_mapping.gltf"), ["pbr_gradient_triangle"]);
+    assert!(import_warnings(&c).is_empty(), "{:?}", import_warnings(&c));
+    assert_eq!(image_file_nodes(&mut c), ["GradientTexture"]);
+    let path = image_file_path(&mut c, "GradientTexture");
+    assert!(path.ends_with("textures/gradient.png"), "{path}");
+    let bytes = std::fs::read(&path).unwrap();
+    let source = std::fs::read(fixtures_dir().join("textures/gradient.png")).unwrap();
+    assert_eq!(bytes, source, "gradient bytes are cached unchanged");
+    let dir = std::env::temp_dir().join(format!("aztek_gltf_pbr_gradient_rt_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (doc, out) = export_gltf_json(&mut c, "pbr_gradient_triangle", &dir, "gradient.gltf");
+    let m = material_by_name(&doc, "gradient_mat");
+    let pbr = &m["pbrMetallicRoughness"];
+    assert_close_list(&json_numbers(&pbr["baseColorFactor"]), &[0.9, 0.9, 0.9, 1.0], 1e-5);
+    assert!((pbr["metallicFactor"].as_f64().unwrap() - 0.8).abs() < 1e-6);
+    assert!((pbr["roughnessFactor"].as_f64().unwrap() - 0.4).abs() < 1e-6);
+    let base_idx = pbr["baseColorTexture"]["index"].as_u64().unwrap();
+    let mr_idx = pbr["metallicRoughnessTexture"]["index"].as_u64().unwrap();
+    assert_eq!(base_idx, mr_idx, "same image and sampler share one texture entry");
+    let uri = texture_image_uri(&doc, base_idx).unwrap();
+    assert_eq!(std::fs::read(dir.join(uri)).unwrap(), source, "copied gradient bytes are exact");
+    let text = std::fs::read_to_string(&out).unwrap();
+    assert!(!text.contains(&fixtures_dir().display().to_string()), "portable output has no fixture paths");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn required_supported_material_extensions_are_accepted() {
+    let _guard = warning_lock();
+    let dir = std::env::temp_dir().join(format!("aztek_gltf_required_supported_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut doc: Value = serde_json::from_slice(&std::fs::read(fixtures_dir().join("pbr_texture_transform_unlit.gltf")).unwrap()).unwrap();
+    doc["extensionsRequired"] = json!(["KHR_materials_unlit", "KHR_texture_transform"]);
+    // Keep a relative image copy beside the copied document.
+    std::fs::create_dir_all(dir.join("textures")).unwrap();
+    std::fs::copy(fixtures_dir().join("textures/checker.png"), dir.join("textures/checker.png")).unwrap();
+    doc["images"][0]["uri"] = json!("textures/checker.png");
+    let path = dir.join("required_supported.gltf");
+    std::fs::write(&path, serde_json::to_vec_pretty(&doc).unwrap()).unwrap();
+    let mut c = Core::new();
+    c.log.clear();
+    let made = c.mel_checked(&format!("importGltf {};", support::mel_path(&path))).unwrap();
+    assert_eq!(strings(&made), ["unlit_triangle"]);
+    assert!(import_warnings(&c).is_empty(), "{:?}", import_warnings(&c));
+    assert_eq!(c.mel("nodeType unlit_mat"), json!("surfaceShader"));
     let _ = std::fs::remove_dir_all(&dir);
 }

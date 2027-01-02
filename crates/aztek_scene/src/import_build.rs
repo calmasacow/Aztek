@@ -11,8 +11,25 @@ use serde_json::{json, Value};
 
 use crate::graph::Graph;
 use crate::mesh_nodes::MeshNode;
-use crate::plug::{NodeId, PlugRef, PlugValue, NO_NODE};
+use crate::plug::{AttrDef, NodeId, PlugRef, PlugType, PlugValue, NO_NODE};
 use crate::session::Session;
+
+/// A value for an attribute the file itself carries (glTF material metadata, for example).
+#[derive(Clone, Debug)]
+pub enum ImpCustomValue {
+    Float(f64),
+    Vec3([f64; 3]),
+    String(String),
+    Bool(bool),
+    Int(i64),
+}
+
+/// An attribute set on a made material, added to its node when its type does not have it.
+#[derive(Clone, Debug)]
+pub struct ImpCustom {
+    pub name: String,
+    pub value: ImpCustomValue,
+}
 
 #[derive(Default)]
 pub struct ImpMaterial {
@@ -29,6 +46,10 @@ pub struct ImpMaterial {
     pub attrs: Vec<(String, Vec<f64>)>,
     /// Textures into its attributes.
     pub textures: Vec<ImpTexture>,
+    /// Material metadata and other values the type has not, added as user attributes.
+    pub custom: Vec<ImpCustom>,
+    /// Whether the shapes wearing it are double sided; None leaves the shape as it is.
+    pub double_sided: Option<bool>,
 }
 
 /// How a texture feeds its attribute.
@@ -36,12 +57,20 @@ pub struct ImpMaterial {
 pub enum TexUse {
     /// outColor into a colour.
     Color,
+    /// outColor times a factor into a colour.
+    ColorFactor([f64; 3]),
     /// outAlpha into a number.
     Alpha,
+    /// One channel of outColor (Some(0..2)) or outAlpha (None) times a factor into a number.
+    Scalar { channel: Option<usize>, factor: f64 },
     /// outTransparency into transparency.
     Transparency,
-    /// A tangent space normal map through a bump2d into normalCamera.
-    Normal,
+    /// The alpha of outTransparency (reversed), times a factor, into opacity.
+    Opacity(f64),
+    /// outTransparency spaced by an alpha factor, into transparency.
+    TransparencyFactor(f64),
+    /// A tangent space normal map through a bump2d into normalCamera, with its scale.
+    Normal(f64),
     /// A height through a bump2d, with its depth.
     Bump(f64),
 }
@@ -62,6 +91,10 @@ pub struct ImpTexture {
     pub wrap: [bool; 2],
     /// Mirror U and V (glTF MIRRORED_REPEAT); repeat stays on so the mirror repeats.
     pub mirror: [bool; 2],
+    /// Scales the image's alpha channel.
+    pub alpha_gain: f64,
+    /// The UV set the file samples, when not the mesh's default set.
+    pub uv_set: Option<String>,
 }
 
 /// A file node and its place2dTexture, for a resource that is loaded even before a material channel binds it.
@@ -76,6 +109,8 @@ pub struct ImpTextureNode {
     pub rotate: f64,
     pub wrap: [bool; 2],
     pub mirror: [bool; 2],
+    pub alpha_gain: f64,
+    pub uv_set: Option<String>,
 }
 
 impl ImpTexture {
@@ -89,6 +124,8 @@ impl ImpTexture {
             rotate: self.rotate,
             wrap: self.wrap,
             mirror: self.mirror,
+            alpha_gain: self.alpha_gain,
+            uv_set: self.uv_set.clone(),
         }
     }
 }
@@ -455,6 +492,28 @@ fn connect(s: &mut Session, from: String, to: String) -> Result<(), CommandError
     run(s, "connectAttr", json!({"args": [from, to], "force": true})).map(|_| ())
 }
 
+/// Sets an attribute on a made node, adding it to the node's own attributes when its type has no such attribute.
+fn apply_custom(s: &mut Session, node: &str, c: &ImpCustom) -> Result<(), CommandError> {
+    let id = s.graph.find(node)?.ok_or_else(|| CommandError::new(format!("import: no node {node}")))?;
+    let (ty, value) = match &c.value {
+        ImpCustomValue::Float(v) => (PlugType::Float, PlugValue::Float(*v)),
+        ImpCustomValue::Vec3(v) => (PlugType::Vec3, PlugValue::Vec3(glam::DVec3::from_array(*v))),
+        ImpCustomValue::String(v) => (PlugType::String, PlugValue::String(v.clone())),
+        ImpCustomValue::Bool(v) => (PlugType::Bool, PlugValue::Bool(*v)),
+        ImpCustomValue::Int(v) => (PlugType::Int, PlugValue::Int(*v)),
+    };
+    let index = match s.graph.node(id).and_then(|n| n.ty().attr_index(&c.name)) {
+        Some(i) if s.graph.node(id).is_some_and(|n| n.ty().attrs[i].ty == ty) => i,
+        Some(_) => return Ok(()),
+        None => {
+            let def = AttrDef { name: c.name.clone(), ty, default_value: value.clone(), ..Default::default() };
+            s.graph.add_attr(id, def)?
+        }
+    };
+    s.graph.set_value(PlugRef::new(id, index as i32), value)?;
+    Ok(())
+}
+
 /// A file node for a texture, with its place2dTexture, as the reference makes them.
 fn file_node(s: &mut Session, t: &ImpTextureNode) -> Result<String, CommandError> {
     let file = run(s, "shadingNode", json!({"args": ["file"], "asTexture": true, "name": clean_name(&t.name, "file1")}))?.as_str().unwrap_or_default().to_string();
@@ -480,7 +539,17 @@ fn file_node(s: &mut Session, t: &ImpTextureNode) -> Result<String, CommandError
             run(s, "setAttr", json!({"args": [format!("{place}.{attr}"), true]}))?;
         }
     }
+    if t.alpha_gain != 1.0 {
+        run(s, "setAttr", json!({"args": [format!("{file}.alphaGain"), t.alpha_gain]}))?;
+    }
+    if let Some(set) = t.uv_set.as_deref().filter(|s| !s.is_empty()) {
+        apply_custom(s, &file, &ImpCustom { name: "uvSet".into(), value: ImpCustomValue::String(set.into()) })?;
+    }
     Ok(file)
+}
+
+fn shading_utility(s: &mut Session, ty: &str) -> Result<String, CommandError> {
+    Ok(run(s, "shadingNode", json!({"args": [ty], "asUtility": true}))?.as_str().unwrap_or_default().to_string())
 }
 
 /// A material and what feeds it.
@@ -488,7 +557,15 @@ fn make_material(s: &mut Session, im: &ImpMaterial, files: &mut HashMap<i64, Str
     let ty = im.ty.clone().unwrap_or_else(|| (if im.pbr.is_some() { "standardSurface" } else if im.shiny { "blinn" } else { "lambert" }).to_string());
     let made = run(s, "shadingNode", json!({"args": [ty], "asShader": true, "name": clean_name(&im.name, "material1")}))?;
     let name = made.as_str().unwrap_or_default().to_string();
-    let colour = if im.pbr.is_some() { "baseColor" } else { "color" };
+    let colour = if ty == "surfaceShader" {
+        "outColor"
+    } else if ty == "aiStandardSurface" {
+        "base_color"
+    } else if im.pbr.is_some() || ty == "standardSurface" || ty == "openPBRSurface" {
+        "baseColor"
+    } else {
+        "color"
+    };
     run(s, "setAttr", json!({"args": [format!("{name}.{colour}"), im.color[0], im.color[1], im.color[2]], "type": "double3"}))?;
     if let Some((metal, rough)) = im.pbr {
         run(s, "setAttr", json!({"args": [format!("{name}.metalness"), metal]}))?;
@@ -499,7 +576,8 @@ fn make_material(s: &mut Session, im: &ImpMaterial, files: &mut HashMap<i64, Str
         }
     } else if im.transparency > 0.0 {
         let t = im.transparency;
-        run(s, "setAttr", json!({"args": [format!("{name}.transparency"), t, t, t], "type": "double3"}))?;
+        let attr = if ty == "surfaceShader" { "outTransparency" } else { "transparency" };
+        run(s, "setAttr", json!({"args": [format!("{name}.{attr}"), t, t, t], "type": "double3"}))?;
     }
     for (attr, v) in &im.attrs {
         let call = match v.len() {
@@ -507,6 +585,9 @@ fn make_material(s: &mut Session, im: &ImpMaterial, files: &mut HashMap<i64, Str
             _ => json!({"args": [format!("{name}.{attr}"), v.first().copied().unwrap_or(0.0)]}),
         };
         run(s, "setAttr", call)?;
+    }
+    for c in &im.custom {
+        apply_custom(s, &name, c)?;
     }
     for t in &im.textures {
         let file = match files.get(&t.key) {
@@ -517,20 +598,88 @@ fn make_material(s: &mut Session, im: &ImpMaterial, files: &mut HashMap<i64, Str
                 f
             }
         };
+        let target = format!("{name}.{}", t.attr);
         match t.usage {
-            TexUse::Color => connect(s, format!("{file}.outColor"), format!("{name}.{}", t.attr))?,
-            TexUse::Alpha => connect(s, format!("{file}.outAlpha"), format!("{name}.{}", t.attr))?,
-            TexUse::Transparency => connect(s, format!("{file}.outTransparency"), format!("{name}.{}", t.attr))?,
-            TexUse::Normal | TexUse::Bump(_) => {
-                let bump = run(s, "shadingNode", json!({"args": ["bump2d"], "asUtility": true}))?.as_str().unwrap_or_default().to_string();
-                match t.usage {
-                    // Tangent Space Normals.
-                    TexUse::Normal => run(s, "setAttr", json!({"args": [format!("{bump}.bumpInterp"), 1]}))?,
-                    TexUse::Bump(depth) => run(s, "setAttr", json!({"args": [format!("{bump}.bumpDepth"), depth]}))?,
-                    _ => Value::Null,
-                };
+            TexUse::Color => connect(s, format!("{file}.outColor"), target)?,
+            TexUse::ColorFactor(factor) => {
+                if (factor[0] - 1.0).abs() < 1e-9 && (factor[1] - 1.0).abs() < 1e-9 && (factor[2] - 1.0).abs() < 1e-9 {
+                    connect(s, format!("{file}.outColor"), target)?;
+                } else {
+                    let md = shading_utility(s, "multiplyDivide")?;
+                    connect(s, format!("{file}.outColor"), format!("{md}.input1"))?;
+                    run(s, "setAttr", json!({"args": [format!("{md}.input2"), factor[0], factor[1], factor[2]], "type": "double3"}))?;
+                    connect(s, format!("{md}.output"), target)?;
+                }
+            }
+            TexUse::Alpha => connect(s, format!("{file}.outAlpha"), target)?,
+            TexUse::Scalar { channel, factor } => {
+                if (factor - 1.0).abs() < 1e-9 {
+                    let out = match channel {
+                        Some(k) => format!("{file}.outColor{}", ["R", "G", "B"][k.min(2)]),
+                        None => format!("{file}.outAlpha"),
+                    };
+                    connect(s, out, target)?;
+                } else {
+                    let md = shading_utility(s, "multiplyDivide")?;
+                    let mut vec = [1.0, 1.0, 1.0];
+                    match channel {
+                        Some(k) => {
+                            connect(s, format!("{file}.outColor"), format!("{md}.input1"))?;
+                            vec[k.min(2)] = factor;
+                            run(s, "setAttr", json!({"args": [format!("{md}.input2"), vec[0], vec[1], vec[2]], "type": "double3"}))?;
+                            connect(s, format!("{md}.output{}", ["X", "Y", "Z"][k.min(2)]), target)?;
+                        }
+                        None => {
+                            connect(s, format!("{file}.outAlpha"), format!("{md}.input1X"))?;
+                            vec[0] = factor;
+                            run(s, "setAttr", json!({"args": [format!("{md}.input2"), vec[0], vec[1], vec[2]], "type": "double3"}))?;
+                            connect(s, format!("{md}.outputX"), target)?;
+                        }
+                    }
+                }
+            }
+            TexUse::Transparency => connect(s, format!("{file}.outTransparency"), target)?,
+            TexUse::Opacity(factor) => {
+                let rev = shading_utility(s, "reverse")?;
+                connect(s, format!("{file}.outTransparency"), format!("{rev}.input"))?;
+                if (factor - 1.0).abs() < 1e-9 {
+                    connect(s, format!("{rev}.output"), target)?;
+                } else {
+                    let md = shading_utility(s, "multiplyDivide")?;
+                    connect(s, format!("{rev}.output"), format!("{md}.input1"))?;
+                    run(s, "setAttr", json!({"args": [format!("{md}.input2"), factor, factor, factor], "type": "double3"}))?;
+                    connect(s, format!("{md}.output"), target)?;
+                }
+            }
+            TexUse::TransparencyFactor(factor) => {
+                if (factor - 1.0).abs() < 1e-9 {
+                    connect(s, format!("{file}.outTransparency"), target)?;
+                } else {
+                    let rev = shading_utility(s, "reverse")?;
+                    connect(s, format!("{file}.outTransparency"), format!("{rev}.input"))?;
+                    let md = shading_utility(s, "multiplyDivide")?;
+                    connect(s, format!("{rev}.output"), format!("{md}.input1"))?;
+                    run(s, "setAttr", json!({"args": [format!("{md}.input2"), factor, factor, factor], "type": "double3"}))?;
+                    let rev2 = shading_utility(s, "reverse")?;
+                    connect(s, format!("{md}.output"), format!("{rev2}.input"))?;
+                    connect(s, format!("{rev2}.output"), target)?;
+                }
+            }
+            TexUse::Normal(scale) => {
+                let bump = shading_utility(s, "bump2d")?;
+                // Tangent Space Normals.
+                run(s, "setAttr", json!({"args": [format!("{bump}.bumpInterp"), 1]}))?;
+                if (scale - 1.0).abs() > 1e-12 {
+                    run(s, "setAttr", json!({"args": [format!("{bump}.bumpDepth"), scale]}))?;
+                }
                 connect(s, format!("{file}.outAlpha"), format!("{bump}.bumpValue"))?;
-                connect(s, format!("{bump}.outNormal"), format!("{name}.normalCamera"))?;
+                connect(s, format!("{bump}.outNormal"), target)?;
+            }
+            TexUse::Bump(depth) => {
+                let bump = shading_utility(s, "bump2d")?;
+                run(s, "setAttr", json!({"args": [format!("{bump}.bumpDepth"), depth]}))?;
+                connect(s, format!("{file}.outAlpha"), format!("{bump}.bumpValue"))?;
+                connect(s, format!("{bump}.outNormal"), target)?;
             }
         }
     }
@@ -616,6 +765,13 @@ pub fn build_all(s: &mut Session, nodes: Vec<ImpNode>, materials: Vec<ImpMateria
             match by_material.iter_mut().find(|x| x.0 == mat) {
                 Some(x) => x.1.push(*face),
                 None => by_material.push((mat, vec![*face])),
+            }
+        }
+        if let Some(shape) = crate::components::as_mesh(&s.graph, ids[k]) {
+            if let Some(sided) = by_material.iter().filter_map(|(mat, _)| materials[*mat].double_sided).reduce(|a, b| a || b) {
+                if let Some(attr) = s.graph.node(shape).and_then(|n| n.ty().attr_index("doubleSided")) {
+                    let _ = s.graph.set_value(PlugRef::new(shape, attr as i32), PlugValue::Bool(sided));
+                }
             }
         }
         let whole = by_material.len() == 1 && by_material[0].1.len() == faces_made[k].iter().flatten().count();

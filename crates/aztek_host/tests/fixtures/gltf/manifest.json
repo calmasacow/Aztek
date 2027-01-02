@@ -112,7 +112,7 @@
     {
       "file": "ignored_textures.gltf",
       "provenance": "synthetic: inline 1x1 PNG, sampler, texture, material channels and KHR_texture_transform",
-      "description": "Image, sampler, texture and material texture channels: the data-URI image is decoded and cached, sampler/texture metadata is read for material binding, material channel wiring remains out of scope, MASK alpha, emissiveFactor and texture transform extension are diagnosed; NORMAL and TANGENT attributes import without warnings.",
+      "description": "Image, sampler, texture and material channels: textures and factors bind to the standard surface, alphaMode MASK and emissiveFactor are read, and the texture transform applies; MASK cutoff and occlusion are preserved for export with lossy-renderer diagnostics.",
       "import": {
         "outcome": "ok",
         "nodes": [
@@ -120,12 +120,10 @@
         ],
         "meshes": 1,
         "warnings": [
-          "extensions not read: KHR_texture_transform",
-          "material 0 (textured): texture channels not read: baseColorTexture, metallicRoughnessTexture, normalTexture, occlusionTexture, emissiveTexture",
-          "material 0 (textured): alphaMode MASK is not read; imported as opaque",
-          "material 0 (textured): emissiveFactor is not read"
+          "material 0 (textured): alphaMode MASK cutoff is preserved for export but not applied by the renderer",
+          "material 0 (textured): occlusionTexture is stored on the occlusion attribute and is not applied by the renderer"
         ],
-        "warning_count": 4
+        "warning_count": 2
       },
       "validator": {
         "outcome": "pass"
@@ -647,17 +645,15 @@
     {
       "file": "external_textures.gltf",
       "provenance": "synthetic: external shared geometry buffer and two PNG images, one through a percent-encoded path, with a sampler",
-      "description": "External relative image files, a percent-encoded external path and relative buffer resolve beside the .gltf; both images decode and make shared file nodes with sampler wrap/filter metadata for material channel binding.",
+      "description": "External relative image files, a percent-encoded external path and relative buffer resolve beside the .gltf; both images decode and make shared file nodes with sampler wrap/filter metadata for material channel binding, with both material channels bound to standard surface inputs.",
       "import": {
         "outcome": "ok",
         "nodes": [
           "external_textured"
         ],
         "meshes": 1,
-        "warnings": [
-          "material 0 (external_mat): texture channels not read: baseColorTexture, metallicRoughnessTexture"
-        ],
-        "warning_count": 1
+        "warnings": [],
+        "warning_count": 0
       },
       "validator": {
         "outcome": "pass"
@@ -666,17 +662,15 @@
     {
       "file": "data_uri_image.gltf",
       "provenance": "synthetic: inline JPEG data-URI image referenced by a texture and material",
-      "description": "A data-URI JPEG image decodes to a cached image file and a shared texture file node; material channel wiring remains diagnosed.",
+      "description": "A data-URI JPEG image decodes to a cached image file and a shared texture file node; material channels bind to the standard surface without warnings.",
       "import": {
         "outcome": "ok",
         "nodes": [
           "data_uri_triangle"
         ],
         "meshes": 1,
-        "warnings": [
-          "material 0 (data_mat): texture channels not read: baseColorTexture"
-        ],
-        "warning_count": 1
+        "warnings": [],
+        "warning_count": 0
       },
       "validator": {
         "outcome": "pass"
@@ -685,17 +679,15 @@
     {
       "file": "glb_buffer_view_image.glb",
       "provenance": "synthetic: binary glTF with a PNG image stored in a bufferView and referenced by a texture and material",
-      "description": "A .glb bufferView PNG with mimeType decodes to a cached image file and a shared texture file node; material channel wiring remains diagnosed.",
+      "description": "A .glb bufferView PNG with mimeType decodes to a cached image file and a shared texture file node; material channels bind to the standard surface without warnings.",
       "import": {
         "outcome": "ok",
         "nodes": [
           "glb_image_triangle"
         ],
         "meshes": 1,
-        "warnings": [
-          "material 0 (glb_mat): texture channels not read: baseColorTexture"
-        ],
-        "warning_count": 1
+        "warnings": [],
+        "warning_count": 0
       },
       "validator": {
         "outcome": "pass"
@@ -711,10 +703,8 @@
           "sampler_dedup"
         ],
         "meshes": 1,
-        "warnings": [
-          "material 0 (dedup_mat): texture channels not read: baseColorTexture, metallicRoughnessTexture, emissiveTexture"
-        ],
-        "warning_count": 1
+        "warnings": [],
+        "warning_count": 0
       },
       "validator": {
         "outcome": "pass"
@@ -732,7 +722,7 @@
         "meshes": 1,
         "warnings": [
           "image 0 (missing): textures/missing.png: missing file, left out",
-          "material 0 (missing_mat): texture channels not read: baseColorTexture"
+          "material 0 (missing_mat): baseColorTexture could not be bound"
         ],
         "warning_count": 2
       },
@@ -755,7 +745,7 @@
         "meshes": 1,
         "warnings": [
           "image 0 (corrupt): textures/corrupt.png: could not be decoded, left out",
-          "material 0 (unreadable_mat): texture channels not read: baseColorTexture"
+          "material 0 (unreadable_mat): baseColorTexture could not be bound"
         ],
         "warning_count": 2
       },
@@ -778,7 +768,7 @@
         "meshes": 1,
         "warnings": [
           "image 0 (unsupported): textures/unsupported.gif: unsupported image format (PNG and JPEG are read), left out",
-          "material 0 (unsupported_mat): texture channels not read: baseColorTexture"
+          "material 0 (unsupported_mat): baseColorTexture could not be bound"
         ],
         "warning_count": 2
       },
@@ -805,6 +795,120 @@
         "codes": [
           "IO_ERROR"
         ]
+      }
+    },
+    {
+      "file": "pbr_core_channels.gltf",
+      "provenance": "synthetic: triangle with shared external PNG/JPEG images, core metallic-roughness factors and texture channels, normal scale, occlusion strength, emissive texture and strength, alpha BLEND and a rotated texture transform",
+      "description": "Core PBR channels bind to a standard surface, alphaMode BLEND and doubleSided are kept, occlusion is preserved on its custom attribute, and all channels re-export with the factor, scale, strength and transform round-tripped.",
+      "import": {
+        "outcome": "ok",
+        "nodes": [
+          "pbr_core_triangle"
+        ],
+        "meshes": 1,
+        "warnings": [
+          "material 0 (pbr_core): occlusionTexture is stored on the occlusion attribute and is not applied by the renderer"
+        ],
+        "warning_count": 1
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "pbr_alpha_mask.gltf",
+      "provenance": "synthetic: triangle with an alpha MASK material, alphaCutoff and a base-color texture",
+      "description": "alphaMode MASK, alphaCutoff, baseColorFactor alpha and single-sidedness import onto the material and shape and round-trip through export.",
+      "import": {
+        "outcome": "ok",
+        "nodes": [
+          "pbr_mask_triangle"
+        ],
+        "meshes": 1,
+        "warnings": [
+          "material 0 (mask_mat): alphaMode MASK cutoff is preserved for export but not applied by the renderer"
+        ],
+        "warning_count": 1
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "pbr_texture_transform_unlit.gltf",
+      "provenance": "synthetic: unlit KHR_materials_unlit material with a rotated, offset, scaled KHR_texture_transform sampling TEXCOORD_1",
+      "description": "KHR_materials_unlit imports as a surfaceShader, the texture transform rotation/offset/scale and texCoord 1 import and round-trip, and doubleSided stays true.",
+      "import": {
+        "outcome": "ok",
+        "nodes": [
+          "unlit_triangle"
+        ],
+        "meshes": 1,
+        "warnings": [],
+        "warning_count": 0
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "pbr_material_extensions.gltf",
+      "provenance": "synthetic: triangle with clearcoat, transmission, IOR, specular, sheen and anisotropy material extensions and their textures/factors",
+      "description": "Supported common material extensions import onto standardSurface inputs; anisotropy texture direction channels are diagnosed as lossy while its strength is used; extensions re-export with their factors, textures and rotation.",
+      "import": {
+        "outcome": "ok",
+        "nodes": [
+          "pbr_extensions_triangle"
+        ],
+        "meshes": 1,
+        "warnings": [
+          "material 0 (ext_mat): anisotropyTexture direction channels are not represented; its strength channel is used"
+        ],
+        "warning_count": 1
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "pbr_unsupported_material.gltf",
+      "provenance": "synthetic: two-primitive mesh with an unsupported KHR_materials_iridescence plus vendor material/texture extensions, an OPAQUE alpha-factor loss, and an unlit material carrying ignored non-base channels",
+      "description": "Unsupported material and texture extensions, OPAQUE factor alpha loss and unlit non-base channels are diagnosed deterministically while the mesh still imports.",
+      "import": {
+        "outcome": "ok",
+        "nodes": [
+          "unsupported_material_triangle"
+        ],
+        "meshes": 1,
+        "warnings": [
+          "material 0 (unsupported_mat): alphaMode OPAQUE ignores baseColorFactor alpha",
+          "material 0 (unsupported_mat): extension KHR_materials_iridescence is not read",
+          "material 0 (unsupported_mat): extension VENDOR_aztek_material_extra is not read",
+          "material 0 (unsupported_mat): baseColorTexture extension VENDOR_aztek_texture_extra is not read",
+          "material 1 (unlit_lossy): unlit material's non-base-colour channels are ignored"
+        ],
+        "warning_count": 5
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "pbr_gradient_mapping.gltf",
+      "provenance": "synthetic: 4x1 RGBA gradient PNG used as both base colour and packed metallic-roughness texture with factors",
+      "description": "A gradient image shared by base colour and metallic-roughness channels decodes, binds both maps to one file node and exports its exact bytes with the factors.",
+      "import": {
+        "outcome": "ok",
+        "nodes": [
+          "pbr_gradient_triangle"
+        ],
+        "meshes": 1,
+        "warnings": [],
+        "warning_count": 0
+      },
+      "validator": {
+        "outcome": "pass"
       }
     }
   ]

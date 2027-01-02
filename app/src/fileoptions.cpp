@@ -84,7 +84,7 @@ OptionsPanel gltf_export_panel(QWidget* parent) {
     form->addRow("Up axis:", up);
     struct Box { const char* label; const char* key; bool on; const char* tip; };
     const Box boxes[] = {
-        {"Materials", "materials", true, "Each shading group's material and its colour texture"},
+        {"Materials", "materials", true, "Each shading group's material with its PBR channels, textures and extensions"},
         {"Skins", "skins", true, "Joints, weights and bind matrices of bound meshes"},
         {"Blend Shapes", "blendShapes", true, "Each blend shape target as a morph target, with the weights as they are"},
         {"Separate .bin buffer", "separateBuffer", false, "For .gltf: write the buffer as a sibling .bin file instead of embedding it"},
