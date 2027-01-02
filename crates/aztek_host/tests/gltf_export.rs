@@ -1018,3 +1018,236 @@ fn in_between_at_half_with_fractional_hero_weight_keeps_rest_base() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+
+fn fixture_bytes(name: &str) -> Vec<u8> {
+    std::fs::read(fixture(name)).unwrap()
+}
+
+// A second valid 1x1 PNG with different bytes from the fixture PNG.
+const PNG_ALT: &[u8] = &[
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x01, 0x03, 0x00, 0x00, 0x00, 0x25, 0xdb, 0x56,
+    0xca, 0x00, 0x00, 0x00, 0x20, 0x63, 0x48, 0x52, 0x4d, 0x00, 0x00, 0x7a, 0x26, 0x00, 0x00, 0x80,
+    0x84, 0x00, 0x00, 0xfa, 0x00, 0x00, 0x00, 0x80, 0xe8, 0x00, 0x00, 0x75, 0x30, 0x00, 0x00, 0xea,
+    0x60, 0x00, 0x00, 0x3a, 0x98, 0x00, 0x00, 0x17, 0x70, 0x9c, 0xba, 0x51, 0x3c, 0x00, 0x00, 0x00,
+    0x03, 0x50, 0x4c, 0x54, 0x45, 0x20, 0x50, 0xc0, 0xbe, 0xe8, 0xe4, 0xde, 0x00, 0x00, 0x00, 0x07,
+    0x74, 0x49, 0x4d, 0x45, 0x07, 0xeb, 0x01, 0x02, 0x01, 0x2e, 0x1f, 0xa0, 0xf3, 0xce, 0x34, 0x00,
+    0x00, 0x00, 0x25, 0x74, 0x45, 0x58, 0x74, 0x64, 0x61, 0x74, 0x65, 0x3a, 0x63, 0x72, 0x65, 0x61,
+    0x74, 0x65, 0x00, 0x32, 0x30, 0x32, 0x37, 0x2d, 0x30, 0x31, 0x2d, 0x30, 0x32, 0x54, 0x30, 0x31,
+    0x3a, 0x34, 0x36, 0x3a, 0x33, 0x31, 0x2b, 0x30, 0x30, 0x3a, 0x30, 0x30, 0x71, 0xae, 0x2b, 0x9e,
+    0x00, 0x00, 0x00, 0x25, 0x74, 0x45, 0x58, 0x74, 0x64, 0x61, 0x74, 0x65, 0x3a, 0x6d, 0x6f, 0x64,
+    0x69, 0x66, 0x79, 0x00, 0x32, 0x30, 0x32, 0x37, 0x2d, 0x30, 0x31, 0x2d, 0x30, 0x32, 0x54, 0x30,
+    0x31, 0x3a, 0x34, 0x36, 0x3a, 0x33, 0x31, 0x2b, 0x30, 0x30, 0x3a, 0x30, 0x30, 0x00, 0xf3, 0x93,
+    0x22, 0x00, 0x00, 0x00, 0x28, 0x74, 0x45, 0x58, 0x74, 0x64, 0x61, 0x74, 0x65, 0x3a, 0x74, 0x69,
+    0x6d, 0x65, 0x73, 0x74, 0x61, 0x6d, 0x70, 0x00, 0x32, 0x30, 0x32, 0x37, 0x2d, 0x30, 0x31, 0x2d,
+    0x30, 0x32, 0x54, 0x30, 0x31, 0x3a, 0x34, 0x36, 0x3a, 0x33, 0x31, 0x2b, 0x30, 0x30, 0x3a, 0x30,
+    0x30, 0x57, 0xe6, 0xb2, 0xfd, 0x00, 0x00, 0x00, 0x0a, 0x49, 0x44, 0x41, 0x54, 0x08, 0xd7, 0x63,
+    0x60, 0x00, 0x00, 0x00, 0x02, 0x00, 0x01, 0xe2, 0x21, 0xbc, 0x33, 0x00, 0x00, 0x00, 0x00, 0x49,
+    0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+];
+
+fn material_with_image(c: &mut Core, mat: &str, tex: &str, image: &Path) {
+    c.mel(&format!("shadingNode -asShader standardSurface -n {mat};"));
+    c.mel(&format!("shadingNode -asTexture file -n {tex};"));
+    c.mel_checked(&format!("setAttr -type \"string\" {tex}.fileTextureName {};", support::mel_path(image))).unwrap();
+    c.mel_checked(&format!("connectAttr {tex}.outColor {mat}.baseColor;")).unwrap();
+}
+
+#[test]
+fn gltf_images_outside_output_are_copied_beside_it_with_relative_uris() {
+    let root = std::env::temp_dir().join(format!("aztek_gltf_portable_{}", std::process::id()));
+    let source_dir = root.join("source_images");
+    let other_dir = root.join("other_images");
+    let out_dir = root.join("export");
+    std::fs::create_dir_all(&source_dir).unwrap();
+    std::fs::create_dir_all(&other_dir).unwrap();
+    std::fs::create_dir_all(&out_dir).unwrap();
+    let first = source_dir.join("pixel one.png");
+    let second = other_dir.join("pixel one.png");
+    let source_bytes = fixture_bytes("textures/checker.png");
+    std::fs::write(&first, &source_bytes).unwrap();
+    std::fs::write(&second, PNG_ALT).unwrap();
+    let mut c = Core::new();
+    c.mel("polyCube -n box;");
+    material_with_image(&mut c, "mat_a", "tex_a", &first);
+    material_with_image(&mut c, "mat_b", "tex_b", &second);
+    c.mel_checked("select -r box.f[0]; hyperShade -assign mat_a;").unwrap();
+    c.mel_checked("select -r box.f[1]; hyperShade -assign mat_b;").unwrap();
+    let out = out_dir.join("scene.gltf");
+    let r = c.mel_checked(&format!("select -r box; exportGltf {};", support::mel_path(&out))).unwrap();
+    assert_eq!(r["textures"], json!(2), "{r}");
+    let doc: Value = serde_json::from_slice(&std::fs::read(&out).unwrap()).unwrap();
+    let images = doc["images"].as_array().expect("images");
+    assert_eq!(images.len(), 2, "{doc}");
+    let uris: Vec<&str> = images.iter().map(|i| i["uri"].as_str().expect("relative uri")).collect();
+    assert_eq!(uris, vec!["pixel%20one.png", "pixel%20one_2.png"], "portable relative percent-encoded URIs: {uris:?}");
+    for uri in &uris {
+        assert!(!uri.starts_with('/') && !uri.contains(':') && !uri.contains(".."), "portable URI: {uri}");
+    }
+    let copied_one = out_dir.join("pixel one.png");
+    let copied_two = out_dir.join("pixel one_2.png");
+    assert_eq!(std::fs::read(&copied_one).unwrap(), source_bytes);
+    assert_eq!(std::fs::read(&copied_two).unwrap(), PNG_ALT);
+    let text = std::fs::read_to_string(&out).unwrap();
+    assert!(!text.contains(&source_dir.display().to_string()) && !text.contains(&other_dir.display().to_string()), "no absolute source image path in {text}");
+
+    // A second export reuses identical copies instead of adding numbered duplicates.
+    let r = c.mel_checked(&format!("select -r box; exportGltf {};", support::mel_path(&out))).unwrap();
+    assert_eq!(r["textures"], json!(2), "{r}");
+    let again: Value = serde_json::from_slice(&std::fs::read(&out).unwrap()).unwrap();
+    let again_uris: Vec<&str> = again["images"].as_array().unwrap().iter().map(|i| i["uri"].as_str().unwrap()).collect();
+    assert_eq!(again_uris, uris);
+    assert!(!out_dir.join("pixel one_3.png").exists());
+
+    // An image already under the output folder is referenced relatively in place, not copied to the folder root.
+    let nested = out_dir.join("nested/inside image.png");
+    std::fs::create_dir_all(nested.parent().unwrap()).unwrap();
+    std::fs::write(&nested, PNG_ALT).unwrap();
+    c.mel_checked(&format!("setAttr -type \"string\" tex_a.fileTextureName {};", support::mel_path(&nested))).unwrap();
+    // Assign mat_a again so its cached material sees the changed image path after the graph evaluates it afresh.
+    c.mel_checked("file -f -new;").unwrap();
+    c.mel("polyCube -n box2;");
+    material_with_image(&mut c, "mat_c", "tex_c", &nested);
+    c.mel_checked("select -r box2.f[0]; hyperShade -assign mat_c;").unwrap();
+    let nested_out = out_dir.join("nested.gltf");
+    c.mel_checked(&format!("exportGltf {} box2;", support::mel_path(&nested_out))).unwrap();
+    let nested_doc: Value = serde_json::from_slice(&std::fs::read(&nested_out).unwrap()).unwrap();
+    assert_eq!(nested_doc["images"][0]["uri"], json!("nested/inside%20image.png"));
+    assert!(!out_dir.join("inside image.png").exists());
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn gltf_export_deduplicates_images_textures_and_samplers_and_embeds_png_and_jpeg_in_glb() {
+    let dir = std::env::temp_dir().join(format!("aztek_gltf_dedup_export_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let png = dir.join("pixel.png");
+    let jpeg = dir.join("pixel.jpg");
+    let png_bytes = fixture_bytes("textures/checker.png");
+    let jpeg_bytes = fixture_bytes("textures/pixel.jpg");
+    std::fs::write(&png, &png_bytes).unwrap();
+    std::fs::write(&jpeg, &jpeg_bytes).unwrap();
+    let mut c = Core::new();
+    c.mel("polyCube -n box;");
+    material_with_image(&mut c, "mat_a", "tex_a", &png);
+    material_with_image(&mut c, "mat_b", "tex_b", &png);
+    material_with_image(&mut c, "mat_c", "tex_c", &jpeg);
+    c.mel_checked("select -r box.f[0]; hyperShade -assign mat_a;").unwrap();
+    c.mel_checked("select -r box.f[1]; hyperShade -assign mat_b;").unwrap();
+    c.mel_checked("select -r box.f[2]; hyperShade -assign mat_c;").unwrap();
+
+    let gltf = dir.join("dedup.gltf");
+    let r = c.mel_checked(&format!("select -r box; exportGltf {};", support::mel_path(&gltf))).unwrap();
+    assert_eq!(r["textures"], json!(2), "duplicate PNG texture entry is shared: {r}");
+    assert_eq!(r["materials"], json!(4), "three face materials plus the default: {r}");
+    let doc: Value = serde_json::from_slice(&std::fs::read(&gltf).unwrap()).unwrap();
+    assert_eq!(doc["images"].as_array().unwrap().len(), 2, "one PNG and one JPEG image: {doc}");
+    assert_eq!(doc["textures"].as_array().unwrap().len(), 2, "duplicate image/sampler texture deduplicated: {doc}");
+    assert_eq!(doc["samplers"].as_array().unwrap().len(), 1, "same sampler deduplicated: {doc}");
+    let gltf_uris: Vec<&str> = doc["images"].as_array().unwrap().iter().map(|i| i["uri"].as_str().unwrap()).collect();
+    assert_eq!(gltf_uris, vec!["pixel.png", "pixel.jpg"]);
+
+    // A different placement sampler on the same PNG adds a sampler and texture entry but not a second image.
+    c.mel_checked("setAttr tex_b.wrapU 0; setAttr tex_b.mirrorV 1;").unwrap();
+    let gltf2 = dir.join("samplers.gltf");
+    let r = c.mel_checked(&format!("select -r box; exportGltf {};", support::mel_path(&gltf2))).unwrap();
+    assert_eq!(r["textures"], json!(3), "{r}");
+    let doc: Value = serde_json::from_slice(&std::fs::read(&gltf2).unwrap()).unwrap();
+    assert_eq!(doc["images"].as_array().unwrap().len(), 2, "same image path reused for a second sampler: {doc}");
+    assert_eq!(doc["textures"].as_array().unwrap().len(), 3, "{doc}");
+    assert_eq!(doc["samplers"].as_array().unwrap().len(), 2, "{doc}");
+    let samplers = doc["samplers"].as_array().unwrap();
+    assert!(samplers.iter().any(|s| s["wrapS"] == json!(10497) && s["wrapT"] == json!(10497)), "default repeat sampler: {samplers:?}");
+    assert!(samplers.iter().any(|s| s["wrapS"] == json!(33071) && s["wrapT"] == json!(33648)), "clamp U and mirror V sampler: {samplers:?}");
+
+    let glb_path = dir.join("dedup.glb");
+    let r = c.mel_checked(&format!("select -r box; exportGltf {};", support::mel_path(&glb_path))).unwrap();
+    assert_eq!(r["textures"], json!(3), "{r}");
+    let (glb_doc, bin) = glb(&glb_path);
+    assert_eq!(glb_doc["images"].as_array().unwrap().len(), 2, "embedded glb images deduplicated: {glb_doc}");
+    assert_eq!(glb_doc["textures"].as_array().unwrap().len(), 3, "{glb_doc}");
+    assert_eq!(glb_doc["samplers"].as_array().unwrap().len(), 2, "{glb_doc}");
+    let images = glb_doc["images"].as_array().unwrap();
+    assert!(images.iter().all(|i| i.get("uri").is_none() && i.get("bufferView").is_some()), "glb images stay embedded: {images:?}");
+    assert!(images.iter().any(|i| i["mimeType"] == json!("image/png")), "{images:?}");
+    assert!(images.iter().any(|i| i["mimeType"] == json!("image/jpeg")), "{images:?}");
+    assert!(bin.windows(png_bytes.len()).any(|w| w == png_bytes.as_slice()), "glb BIN holds the embedded PNG");
+    assert!(bin.windows(jpeg_bytes.len()).any(|w| w == jpeg_bytes.as_slice()), "glb BIN holds the embedded JPEG");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn unsupported_export_image_formats_are_noted_and_never_emitted_as_absolute_uris() {
+    let dir = std::env::temp_dir().join(format!("aztek_gltf_unsupported_export_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let bad = dir.join("not_an_image.bmp");
+    std::fs::write(&bad, b"not a png or jpeg").unwrap();
+    let mut c = Core::new();
+    c.mel("polyCube -n box;");
+    material_with_image(&mut c, "mat_bad", "tex_bad", &bad);
+    c.mel_checked("select -r box.f[0]; hyperShade -assign mat_bad;").unwrap();
+    let out = dir.join("bad.gltf");
+    let r = c.mel_checked(&format!("select -r box; exportGltf {};", support::mel_path(&out))).unwrap();
+    let notes = strings(&r["notes"]);
+    assert!(
+        notes.iter().any(|n| n.contains("not_an_image.bmp") && n.contains("not PNG or JPEG, so left off its material")),
+        "unsupported image warning: {notes:?}"
+    );
+    let doc: Value = serde_json::from_slice(&std::fs::read(&out).unwrap()).unwrap();
+    assert!(doc.get("images").is_none(), "unsupported image left out: {doc}");
+    assert!(doc.get("textures").is_none(), "no texture for unsupported image: {doc}");
+    let material = &doc["materials"][0];
+    assert!(material["pbrMetallicRoughness"].get("baseColorTexture").is_none(), "{material}");
+    let text = std::fs::read_to_string(&out).unwrap();
+    assert!(!text.contains("not_an_image.bmp"), "no absolute path in exported glTF: {text}");
+
+    let missing = dir.join("missing.png");
+    c.mel_checked(&format!("setAttr -type \"string\" tex_bad.fileTextureName {};", support::mel_path(&missing))).unwrap();
+    c.mel_checked("file -f -new;").unwrap();
+    c.mel("polyCube -n box2;");
+    material_with_image(&mut c, "mat_missing", "tex_missing", &missing);
+    c.mel_checked("select -r box2.f[0]; hyperShade -assign mat_missing;").unwrap();
+    let out_missing = dir.join("missing.gltf");
+    let r = c.mel_checked(&format!("select -r box2; exportGltf {};", support::mel_path(&out_missing))).unwrap();
+    let notes = strings(&r["notes"]);
+    assert!(notes.iter().any(|n| n.contains("its colour texture could not be resolved")), "unresolved image warning: {notes:?}");
+    let text = std::fs::read_to_string(&out_missing).unwrap();
+    assert!(!text.contains(&missing.display().to_string()), "no absolute path for missing image: {text}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn gltf_separate_buffer_option_writes_sibling_bin_without_changing_default_embedded_buffer() {
+    let dir = std::env::temp_dir().join(format!("aztek_gltf_separate_bin_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut c = Core::new();
+    c.mel("polyCube -n box;");
+    let embedded = dir.join("embedded.gltf");
+    c.mel_checked(&format!("select -r box; exportGltf {};", support::mel_path(&embedded))).unwrap();
+    let doc: Value = serde_json::from_slice(&std::fs::read(&embedded).unwrap()).unwrap();
+    assert!(doc["buffers"][0]["uri"].as_str().unwrap().starts_with("data:application/octet-stream;base64,"), "default buffer stays embedded");
+    assert!(!dir.join("embedded.bin").exists(), "default export writes no sibling .bin");
+
+    let separate = dir.join("separate.gltf");
+    c.mel_checked(&format!("select -r box; exportGltf -separateBuffer true {};", support::mel_path(&separate))).unwrap();
+    let doc: Value = serde_json::from_slice(&std::fs::read(&separate).unwrap()).unwrap();
+    assert_eq!(doc["buffers"][0]["uri"], json!("separate.bin"));
+    let bin_path = dir.join("separate.bin");
+    assert!(bin_path.is_file(), "sibling .bin written");
+    let bin = std::fs::read(&bin_path).unwrap();
+    assert_eq!(doc["buffers"][0]["byteLength"].as_u64().unwrap() as usize, bin.len());
+    assert!(!bin.is_empty());
+    let pos = doc["meshes"][0]["primitives"][0]["attributes"]["POSITION"].as_u64().unwrap() as usize;
+    let values = floats(&doc, &bin, pos);
+    assert_eq!(values.len(), 24 * 3, "sibling buffer holds the cube vertices");
+    assert!(values.iter().all(|v| v.is_finite()));
+
+    // The flag is ignored for .glb, which always keeps its BIN chunk.
+    let glb_path = dir.join("binary.glb");
+    c.mel_checked(&format!("select -r box; exportGltf -separateBuffer true {};", support::mel_path(&glb_path))).unwrap();
+    let (glb_doc, _) = glb(&glb_path);
+    assert!(glb_doc["buffers"][0].get("uri").is_none(), "glb has no buffer URI");
+    assert!(!dir.join("binary.bin").exists(), "glb ignores the separate buffer option");
+    let _ = std::fs::remove_dir_all(&dir);
+}

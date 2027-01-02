@@ -1,4 +1,5 @@
-//! glTF 2.0 export: `.gltf` (JSON with its buffer inside it) or `.glb` (one binary file).
+//! glTF 2.0 export: `.gltf` (JSON, its buffer inside it or in a sibling `.bin`, images relative or copied beside it)
+//! or `.glb` (one binary file with its buffer and images inside).
 //!
 //! What goes out: the transform hierarchy of the objects asked for, their meshes as they stand (deformed, triangulated,
 //! split along hard edges, UV seams and tangent differences), normals, tangents (stored imported tangents when valid,
@@ -53,13 +54,15 @@ pub struct Options {
     pub materials: bool,
     pub skins: bool,
     pub blend_shapes: bool,
+    /// A .gltf buffer goes in a sibling .bin file instead of the embedded data URI.
+    pub separate_buffer: bool,
     /// The first and last frame to sample, when animation goes out.
     pub animation: Option<(f64, f64)>,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Options { up_z: false, materials: true, skins: true, blend_shapes: true, animation: None }
+        Options { up_z: false, materials: true, skins: true, blend_shapes: true, separate_buffer: false, animation: None }
     }
 }
 
@@ -101,6 +104,7 @@ struct Doc {
     pending_morph: Vec<MorphWeight>,
     material_of: HashMap<NodeId, usize>,
     image_of: HashMap<String, Option<usize>>,
+    texture_of: HashMap<(usize, usize), usize>,
     notes: Vec<String>,
 }
 
@@ -202,54 +206,105 @@ fn base64(bytes: &[u8]) -> String {
     out
 }
 
-/// A path as a URI relative to the folder the file is written in, when it is under it; the whole path otherwise.
-fn uri_for(image: &Path, out_dir: &Path) -> String {
-    let rel = image.strip_prefix(out_dir).unwrap_or(image);
-    let text = rel.to_string_lossy().replace('\\', "/");
+fn absolute_normal(p: &Path) -> PathBuf {
+    let full = if p.is_absolute() {
+        p.to_path_buf()
+    } else {
+        std::env::current_dir().unwrap_or_default().join(p)
+    };
+    aztek_core::paths::normalize(&full)
+}
+
+fn encode_uri_path(path: &Path) -> String {
+    let text = path.to_string_lossy().replace('\\', "/");
     let mut out = String::new();
     for b in text.bytes() {
         match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' | b'/' | b':' => out.push(b as char),
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' | b'/' => out.push(b as char),
             _ => out.push_str(&format!("%{b:02X}")),
         }
     }
     out
 }
 
+/// The image's path relative to the export folder when it is under it.
+fn relative_inside(path: &Path, dir: &Path) -> Option<PathBuf> {
+    let (path, dir) = (absolute_normal(path), absolute_normal(dir));
+    let rel = path.strip_prefix(&dir).ok()?;
+    if rel.as_os_str().is_empty() || rel.components().any(|c| matches!(c, std::path::Component::ParentDir | std::path::Component::RootDir | std::path::Component::Prefix(_))) {
+        return None;
+    }
+    Some(rel.to_path_buf())
+}
+
+/// A portable URI for an image outside the export folder: the bytes go beside the .gltf under a collision-free name.
+fn portable_image_uri(doc: &mut Doc, source: &Path, bytes: &[u8], out_dir: &Path) -> Option<String> {
+    if let Some(rel) = relative_inside(source, out_dir) {
+        return Some(encode_uri_path(&rel));
+    }
+    let file_name = source.file_name().map(|n| n.to_string_lossy().into_owned()).filter(|n| !n.is_empty()).unwrap_or_else(|| "image.png".into());
+    let parsed = Path::new(&file_name);
+    let stem = parsed.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "image".into());
+    let ext = parsed.extension().map(|e| e.to_string_lossy().into_owned());
+    let mut chosen = file_name;
+    let mut n = 1usize;
+    loop {
+        let dest = out_dir.join(&chosen);
+        if !dest.exists() {
+            if std::fs::write(&dest, bytes).is_err() {
+                doc.note(format!("{}: could not be copied beside the glTF, so it was left off its material", source.display()));
+                return None;
+            }
+            break;
+        }
+        if std::fs::read(&dest).ok().as_deref() == Some(bytes) {
+            break;
+        }
+        n += 1;
+        chosen = match &ext {
+            Some(e) => format!("{stem}_{n}.{e}"),
+            None => format!("{stem}_{n}"),
+        };
+    }
+    Some(encode_uri_path(Path::new(&chosen)))
+}
+
+fn image_entry(doc: &mut Doc, path: &Path, out_dir: &Path, embed: bool) -> Option<usize> {
+    let bytes = match std::fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(_) => {
+            doc.note(format!("{}: could not be read", path.display()));
+            return None;
+        }
+    };
+    let mime = if bytes.starts_with(&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A]) {
+        "image/png"
+    } else if bytes.len() >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF {
+        "image/jpeg"
+    } else {
+        doc.note(format!("{}: not PNG or JPEG, so left off its material", path.display()));
+        return None;
+    };
+    if embed {
+        let view = doc.view(&bytes, None);
+        let name = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+        doc.images.push(json!({"bufferView": view, "mimeType": mime, "name": name}));
+        Some(doc.images.len() - 1)
+    } else {
+        let uri = portable_image_uri(doc, path, &bytes, out_dir)?;
+        doc.images.push(json!({"uri": uri}));
+        Some(doc.images.len() - 1)
+    }
+}
+
 /// The index of the texture for an image file. None when the format can't hold it: glTF takes PNG and JPEG.
 fn texture(doc: &mut Doc, t: &crate::shading::TextureRef, out_dir: &Path, embed: bool) -> Option<usize> {
     let path = PathBuf::from(t.resolved.clone()?);
-    let key = path.to_string_lossy().into_owned();
+    let key = aztek_core::paths::to_utf8(&absolute_normal(&path));
     let image = match doc.image_of.get(&key) {
         Some(i) => *i,
         None => {
-            let ext = path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
-            let mime = match ext.as_str() {
-                "png" => Some("image/png"),
-                "jpg" | "jpeg" => Some("image/jpeg"),
-                _ => None,
-            };
-            let made = match mime {
-                None => {
-                    doc.note(format!("{}: not PNG or JPEG, so left off its material", path.display()));
-                    None
-                }
-                Some(mime) if embed => match std::fs::read(&path) {
-                    Ok(bytes) => {
-                        let view = doc.view(&bytes, None);
-                        doc.images.push(json!({"bufferView": view, "mimeType": mime, "name": path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default()}));
-                        Some(doc.images.len() - 1)
-                    }
-                    Err(_) => {
-                        doc.note(format!("{}: could not be read", path.display()));
-                        None
-                    }
-                },
-                Some(_) => {
-                    doc.images.push(json!({"uri": uri_for(&path, out_dir)}));
-                    Some(doc.images.len() - 1)
-                }
-            };
+            let made = image_entry(doc, &path, out_dir, embed);
             doc.image_of.insert(key, made);
             made
         }
@@ -261,8 +316,13 @@ fn texture(doc: &mut Doc, t: &crate::shading::TextureRef, out_dir: &Path, embed:
         doc.samplers.push(sampler);
         doc.samplers.len() - 1
     });
+    if let Some(&index) = doc.texture_of.get(&(image, s)) {
+        return Some(index);
+    }
     doc.textures.push(json!({"source": image, "sampler": s}));
-    Some(doc.textures.len() - 1)
+    let index = doc.textures.len() - 1;
+    doc.texture_of.insert((image, s), index);
+    Some(index)
 }
 
 /// The material attributes the glTF material reads as colour and transparency, as `draw_material` names them.
@@ -1166,8 +1226,16 @@ pub fn export(s: &mut Session, path: &str, objects: &[NodeId], opts: &Options) -
         doc.bin.push(0);
     }
     let mut buffer = json!({"byteLength": doc.bin.len()});
+    let mut sibling_bin: Option<PathBuf> = None;
     if !glb {
-        buffer["uri"] = json!(format!("data:application/octet-stream;base64,{}", base64(&doc.bin)));
+        if opts.separate_buffer {
+            let bin_path = out.with_extension("bin");
+            let name = bin_path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "buffer.bin".into());
+            buffer["uri"] = json!(encode_uri_path(Path::new(&name)));
+            sibling_bin = Some(bin_path);
+        } else {
+            buffer["uri"] = json!(format!("data:application/octet-stream;base64,{}", base64(&doc.bin)));
+        }
     }
     let mut root = json!({
         "asset": {"version": "2.0", "generator": format!("Aztek {}", env!("CARGO_PKG_VERSION"))},
@@ -1207,6 +1275,11 @@ pub fn export(s: &mut Session, path: &str, objects: &[NodeId], opts: &Options) -
     } else {
         serde_json::to_vec_pretty(&root).unwrap_or_default()
     };
+    if let Some(bin_path) = sibling_bin {
+        if std::fs::write(&bin_path, &doc.bin).is_err() {
+            fail!("exportGltf: can't write {}", aztek_core::paths::to_utf8(&bin_path));
+        }
+    }
     if std::fs::write(&out, bytes).is_err() {
         fail!("exportGltf: can't write {path}");
     }
@@ -1220,14 +1293,15 @@ pub fn register(c: &mut Commands<Session>) {
     c.register(
         CommandDef::<Session>::new(
             "exportGltf",
-            "Export to glTF 2.0: a .glb file (binary, textures inside it) or a .gltf file (JSON, textures by path). The objects \
-             named, or the selection, with what is under them: hierarchy, meshes as they stand, normals, tangents, UV sets, \
-             vertex colours, materials, colour textures, skins (joints, weights, bind matrices) and blend shapes (morph \
-             targets), in metres. Stored tangents are kept when valid and generated from the first UV set otherwise. The \
-             file is Y up, as the format is: a Z-up scene is converted, with no node added to carry the turn. -upAxis z \
-             writes Z up instead. -animation samples transforms and morph weights once a frame over -startTime to -endTime. \
-             -materials, -skins and -blendShapes false leave those out. Cameras and lights are not written. -all exports \
-             every top-level object.",
+            "Export to glTF 2.0: a .glb file (binary, textures inside it) or a .gltf file (JSON, textures by relative path \
+             and by default its buffer embedded). Images outside the output folder are copied beside the .gltf so its \
+             URIs stay relative. The objects named, or the selection, with what is under them: hierarchy, meshes as they \
+             stand, normals, tangents, UV sets, vertex colours, materials, colour textures, skins (joints, weights, bind \
+             matrices) and blend shapes (morph targets), in metres. Stored tangents are kept when valid and generated from \
+             the first UV set otherwise. The file is Y up, as the format is: a Z-up scene is converted, with no node added \
+             to carry the turn. -upAxis z writes Z up instead. -separateBuffer writes a .gltf buffer as a sibling .bin. \
+             -animation samples transforms and morph weights once a frame over -startTime to -endTime. -materials, -skins \
+             and -blendShapes false leave those out. Cameras and lights are not written. -all exports every top-level object.",
             |s, a| {
                 let Some(path) = a.pos_str(0).map(str::to_string) else { fail!("exportGltf: path required") };
                 let mut ids = Vec::new();
@@ -1258,7 +1332,7 @@ pub fn register(c: &mut Commands<Session>) {
                     let r = crate::anim::range();
                     (a.get("startTime").and_then(|v| v.as_f64()).unwrap_or(r.min), a.get("endTime").and_then(|v| v.as_f64()).unwrap_or(r.max))
                 });
-                let opts = Options { up_z: up == "z", materials: on("materials"), skins: on("skins"), blend_shapes: on("blendShapes"), animation };
+                let opts = Options { up_z: up == "z", materials: on("materials"), skins: on("skins"), blend_shapes: on("blendShapes"), separate_buffer: a.bool("separateBuffer"), animation };
                 export(s, &path, &ids, &opts)
             },
         )
@@ -1268,6 +1342,7 @@ pub fn register(c: &mut Commands<Session>) {
         .flag(FlagDef::new("materials", "mat", ArgType::Bool, Value::Null, "Materials and their textures (on by default)."))
         .flag(FlagDef::new("skins", "sk", ArgType::Bool, Value::Null, "Skins: joints, weights and bind matrices (on by default)."))
         .flag(FlagDef::new("blendShapes", "bs", ArgType::Bool, Value::Null, "Blend shapes as morph targets (on by default)."))
+        .flag(FlagDef::new("separateBuffer", "sb", ArgType::Bool, Value::Null, "Write a .gltf buffer as a sibling .bin file instead of embedding it (off by default; ignored for .glb)."))
         .flag(FlagDef::new("animation", "an", ArgType::Bool, Value::Null, "Transforms and morph weights sampled once a frame."))
         .flag(FlagDef::new("startTime", "st", ArgType::Float, Value::Null, "First frame of the animation (the playback start by default)."))
         .flag(FlagDef::new("endTime", "et", ArgType::Float, Value::Null, "Last frame of the animation (the playback end by default)."))

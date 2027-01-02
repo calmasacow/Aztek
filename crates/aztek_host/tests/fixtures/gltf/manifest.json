@@ -112,7 +112,7 @@
     {
       "file": "ignored_textures.gltf",
       "provenance": "synthetic: inline 1x1 PNG, sampler, texture, material channels and KHR_texture_transform",
-      "description": "Textures, material texture channels, MASK alpha, emissiveFactor and a texture transform extension are diagnosed on import; its NORMAL and TANGENT attributes are read without warnings.",
+      "description": "Image, sampler, texture and material texture channels: the data-URI image is decoded and cached, sampler/texture metadata is read for material binding, material channel wiring remains out of scope, MASK alpha, emissiveFactor and texture transform extension are diagnosed; NORMAL and TANGENT attributes import without warnings.",
       "import": {
         "outcome": "ok",
         "nodes": [
@@ -121,12 +121,11 @@
         "meshes": 1,
         "warnings": [
           "extensions not read: KHR_texture_transform",
-          "textures and images are not read: 1 image, 1 texture, 1 sampler left out",
           "material 0 (textured): texture channels not read: baseColorTexture, metallicRoughnessTexture, normalTexture, occlusionTexture, emissiveTexture",
           "material 0 (textured): alphaMode MASK is not read; imported as opaque",
           "material 0 (textured): emissiveFactor is not read"
         ],
-        "warning_count": 5
+        "warning_count": 4
       },
       "validator": {
         "outcome": "pass"
@@ -642,6 +641,169 @@
         "outcome": "fail",
         "codes": [
           "MESH_PRIMITIVES_UNEQUAL_TARGETS_COUNT"
+        ]
+      }
+    },
+    {
+      "file": "external_textures.gltf",
+      "provenance": "synthetic: external shared geometry buffer and two PNG images, one through a percent-encoded path, with a sampler",
+      "description": "External relative image files, a percent-encoded external path and relative buffer resolve beside the .gltf; both images decode and make shared file nodes with sampler wrap/filter metadata for material channel binding.",
+      "import": {
+        "outcome": "ok",
+        "nodes": [
+          "external_textured"
+        ],
+        "meshes": 1,
+        "warnings": [
+          "material 0 (external_mat): texture channels not read: baseColorTexture, metallicRoughnessTexture"
+        ],
+        "warning_count": 1
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "data_uri_image.gltf",
+      "provenance": "synthetic: inline JPEG data-URI image referenced by a texture and material",
+      "description": "A data-URI JPEG image decodes to a cached image file and a shared texture file node; material channel wiring remains diagnosed.",
+      "import": {
+        "outcome": "ok",
+        "nodes": [
+          "data_uri_triangle"
+        ],
+        "meshes": 1,
+        "warnings": [
+          "material 0 (data_mat): texture channels not read: baseColorTexture"
+        ],
+        "warning_count": 1
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "glb_buffer_view_image.glb",
+      "provenance": "synthetic: binary glTF with a PNG image stored in a bufferView and referenced by a texture and material",
+      "description": "A .glb bufferView PNG with mimeType decodes to a cached image file and a shared texture file node; material channel wiring remains diagnosed.",
+      "import": {
+        "outcome": "ok",
+        "nodes": [
+          "glb_image_triangle"
+        ],
+        "meshes": 1,
+        "warnings": [
+          "material 0 (glb_mat): texture channels not read: baseColorTexture"
+        ],
+        "warning_count": 1
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "sampler_dedup.gltf",
+      "provenance": "synthetic: duplicate inline PNG images, duplicate samplers and three textures sharing image resources with two sampler settings",
+      "description": "Duplicate image resources and equivalent sampler settings share one file node and one cached image; a different sampler makes a second file node with mirrored-wrap placement metadata.",
+      "import": {
+        "outcome": "ok",
+        "nodes": [
+          "sampler_dedup"
+        ],
+        "meshes": 1,
+        "warnings": [
+          "material 0 (dedup_mat): texture channels not read: baseColorTexture, metallicRoughnessTexture, emissiveTexture"
+        ],
+        "warning_count": 1
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "missing_image.gltf",
+      "provenance": "synthetic: material texture referencing an external image file that is not present",
+      "description": "A missing external image is diagnosed deterministically and left out; the mesh and material still import.",
+      "import": {
+        "outcome": "ok",
+        "nodes": [
+          "missing_image"
+        ],
+        "meshes": 1,
+        "warnings": [
+          "image 0 (missing): textures/missing.png: missing file, left out",
+          "material 0 (missing_mat): texture channels not read: baseColorTexture"
+        ],
+        "warning_count": 2
+      },
+      "validator": {
+        "outcome": "fail",
+        "codes": [
+          "IO_ERROR"
+        ]
+      }
+    },
+    {
+      "file": "unreadable_image.gltf",
+      "provenance": "synthetic: external PNG file with a truncated or corrupt body",
+      "description": "A corrupt external PNG is diagnosed as undecodable and left out while the mesh still imports.",
+      "import": {
+        "outcome": "ok",
+        "nodes": [
+          "unreadable_image"
+        ],
+        "meshes": 1,
+        "warnings": [
+          "image 0 (corrupt): textures/corrupt.png: could not be decoded, left out",
+          "material 0 (unreadable_mat): texture channels not read: baseColorTexture"
+        ],
+        "warning_count": 2
+      },
+      "validator": {
+        "outcome": "fail",
+        "codes": [
+          "IMAGE_UNEXPECTED_EOS"
+        ]
+      }
+    },
+    {
+      "file": "unsupported_image.gltf",
+      "provenance": "synthetic: material texture referencing a GIF image, outside core PNG/JPEG",
+      "description": "An unsupported image format is diagnosed deterministically and left out while the mesh still imports.",
+      "import": {
+        "outcome": "ok",
+        "nodes": [
+          "unsupported_image"
+        ],
+        "meshes": 1,
+        "warnings": [
+          "image 0 (unsupported): textures/unsupported.gif: unsupported image format (PNG and JPEG are read), left out",
+          "material 0 (unsupported_mat): texture channels not read: baseColorTexture"
+        ],
+        "warning_count": 2
+      },
+      "validator": {
+        "outcome": "pass",
+        "codes": [
+          "IMAGE_UNRECOGNIZED_FORMAT"
+        ]
+      }
+    },
+    {
+      "file": "missing_buffer.gltf",
+      "provenance": "synthetic: geometry referencing an external .bin file that is not present",
+      "description": "A missing external buffer fails the import deterministically naming the buffer index and URI.",
+      "import": {
+        "outcome": "error",
+        "error_contains": [
+          "buffer 0 (buffers/missing.bin): missing file"
+        ],
+        "warning_count": 0
+      },
+      "validator": {
+        "outcome": "fail",
+        "codes": [
+          "IO_ERROR"
         ]
       }
     }

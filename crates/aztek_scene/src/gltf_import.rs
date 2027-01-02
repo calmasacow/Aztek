@@ -8,48 +8,175 @@
 //! target order, its names as aliases and its weights as they stand. Skins read every `JOINTS_n`/`WEIGHTS_n` set,
 //! normalize weights, read column-major `inverseBindMatrices` (identity when absent), keep multiple skins and make a
 //! skinCluster with the joints' bind pre-matrices, weights and bind pose. A skinned mesh uses glTF's skin space: the
-//! mesh node's own and ancestor transforms are ignored for skinning, while non-skinned meshes keep theirs. The file is
-//! metres and Y up: lengths come in as centimetres, and into a Z-up scene everything changes basis, so nothing carries
-//! a turn the file did not have. Nodes a skin names come in as joints. Not read: animation, textures, cameras, lights,
-//! `KHR_mesh_quantization`, point and line primitives. Features the importer leaves out are logged as warnings, once
-//! each and in a fixed order.
+//! mesh node's own and ancestor transforms are ignored for skinning, while non-skinned meshes keep theirs. Core images
+//! from relative files beside the `.gltf` (percent-decoded and kept inside its folder), data URIs and `.glb`
+//! bufferViews are decoded as PNG or JPEG and cached as image files, with samplers and textures parsed for material
+//! channel binding. The file is metres and Y up: lengths come in as centimetres, and into a Z-up scene everything
+//! changes basis, so nothing carries a turn the file did not have. Nodes a skin names come in as joints. Not read:
+//! animation, material texture channels, cameras, lights, `KHR_mesh_quantization`, point and line primitives. Features
+//! the importer leaves out are logged as warnings, once each and in a fixed order.
 //!
 //! A file that requires an extension cannot be read here: no extension changes what the importer applies, so its
 //! `extensionsRequired` makes the import fail with the extension named.
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
-use std::path::Path;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::io::Cursor;
+use std::path::{Path, PathBuf};
 
 use aztek_ops::{fail, CmdResult, CommandDef, Commands};
 use glam::{DMat4, DQuat, DVec3};
 use serde_json::Value;
 
-use crate::import_build::{build_all, Extras, Hardness, ImpBlend, ImpMaterial, ImpMesh, ImpMorphData, ImpMorphTarget, ImpNode, ImpSkin};
+use crate::import_build::{build_all, Extras, Hardness, ImpBlend, ImpMaterial, ImpMesh, ImpMorphData, ImpMorphTarget, ImpNode, ImpSkin, ImpTextureNode};
 use crate::session::Session;
 
 /// Metres to centimetres.
 const SCALE: f64 = 100.0;
 
-fn unbase64(text: &str) -> Vec<u8> {
+fn unbase64(text: &str) -> Result<Vec<u8>, String> {
     let mut out = Vec::with_capacity(text.len() * 3 / 4);
     let (mut acc, mut bits) = (0u32, 0u32);
+    let mut seen_pad = false;
+    let mut pad = 0usize;
+    let mut count = 0usize;
     for c in text.bytes() {
+        if c.is_ascii_whitespace() {
+            continue;
+        }
+        if c == b'=' {
+            seen_pad = true;
+            pad += 1;
+            count += 1;
+            if pad > 2 {
+                return Err("invalid base64 padding".into());
+            }
+            continue;
+        }
+        if seen_pad {
+            return Err("invalid base64 padding".into());
+        }
         let v = match c {
             b'A'..=b'Z' => c - b'A',
             b'a'..=b'z' => c - b'a' + 26,
             b'0'..=b'9' => c - b'0' + 52,
             b'+' | b'-' => 62,
             b'/' | b'_' => 63,
-            _ => continue,
+            _ => return Err(format!("invalid base64 byte 0x{c:02X}")),
         };
         acc = acc << 6 | v as u32;
         bits += 6;
+        count += 1;
         if bits >= 8 {
             bits -= 8;
             out.push((acc >> bits) as u8);
         }
     }
-    out
+    if count % 4 == 1 || (pad > 0 && count % 4 != 0) {
+        return Err("truncated base64 data".into());
+    }
+    Ok(out)
+}
+
+fn percent_decode_bytes(text: &str) -> Result<Vec<u8>, String> {
+    let bytes = text.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' {
+            let hex = |b: u8| match b {
+                b'0'..=b'9' => Some(b - b'0'),
+                b'a'..=b'f' => Some(b - b'a' + 10),
+                b'A'..=b'F' => Some(b - b'A' + 10),
+                _ => None,
+            };
+            let (Some(hi), Some(lo)) = (bytes.get(i + 1).copied().and_then(hex), bytes.get(i + 2).copied().and_then(hex)) else {
+                return Err("invalid percent escape".into());
+            };
+            out.push(hi << 4 | lo);
+            i += 3;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    Ok(out)
+}
+
+fn percent_decode(text: &str) -> Result<String, String> {
+    String::from_utf8(percent_decode_bytes(text)?).map_err(|_| "percent-decoded URI is not UTF-8".into())
+}
+
+/// A data URI's declared media type and decoded bytes.
+fn parse_data_uri(uri: &str) -> Result<(Option<String>, Vec<u8>), String> {
+    let rest = uri.strip_prefix("data:").ok_or("not a data URI")?;
+    let (meta, payload) = rest.split_once(',').ok_or("data URI has no comma")?;
+    let mut parts = meta.split(';');
+    let mime = parts.next().filter(|m| !m.is_empty()).map(|m| m.to_ascii_lowercase());
+    let base64 = parts.any(|p| p.eq_ignore_ascii_case("base64"));
+    let bytes = if base64 { unbase64(payload)? } else { percent_decode_bytes(payload)? };
+    Ok((mime, bytes))
+}
+
+fn absolute_normalized(p: &Path) -> PathBuf {
+    let full = if p.is_absolute() {
+        p.to_path_buf()
+    } else {
+        std::env::current_dir().unwrap_or_default().join(p)
+    };
+    aztek_core::paths::normalize(&full)
+}
+
+fn uri_scheme(uri: &str) -> bool {
+    if uri.starts_with("//") {
+        return true;
+    }
+    uri.find(':').is_some_and(|at| {
+        let before = &uri[..at];
+        !before.is_empty() && before.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'-' | b'.'))
+    })
+}
+
+/// A relative URI from a glTF file, percent-decoded and kept inside the file's folder. Returns an absolute path for
+/// reading; an unsafe or malformed URI is an error string naming the reason.
+fn resolve_relative_uri(base_dir: &Path, uri: &str) -> Result<PathBuf, String> {
+    if uri.is_empty() {
+        return Err("empty URI".into());
+    }
+    if uri_scheme(uri) {
+        return Err("unsupported URI scheme".into());
+    }
+    if uri.starts_with('/') || uri.starts_with('\\') {
+        return Err("absolute URI is not read".into());
+    }
+    let decoded = percent_decode(uri)?;
+    if decoded.is_empty() || decoded.contains('\0') {
+        return Err("malformed URI".into());
+    }
+    let decoded = decoded.replace('\\', "/");
+    let base = absolute_normalized(base_dir);
+    let joined = aztek_core::paths::normalize(&base.join(&decoded));
+    if !joined.starts_with(&base) {
+        return Err("outside the glTF folder".into());
+    }
+    if let Ok(root) = std::fs::canonicalize(&base) {
+        if let Ok(found) = std::fs::canonicalize(&joined) {
+            let found = aztek_core::paths::normalize(&found);
+            let root = aztek_core::paths::normalize(&root);
+            if !found.starts_with(&root) {
+                return Err("outside the glTF folder".into());
+            }
+        }
+    }
+    Ok(joined)
+}
+
+fn read_external(base_dir: &Path, uri: &str) -> Result<(PathBuf, Vec<u8>), String> {
+    let path = resolve_relative_uri(base_dir, uri)?;
+    match std::fs::read(&path) {
+        Ok(bytes) => Ok((path, bytes)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Err("missing file".into()),
+        Err(_) => Err("could not be read".into()),
+    }
 }
 
 /// Warnings in the order first raised, without the same one twice.
@@ -114,6 +241,502 @@ fn supported_attribute(name: &str) -> bool {
         || texcoord_index(name).is_some()
         || indexed_attribute(name, "JOINTS_").is_some()
         || indexed_attribute(name, "WEIGHTS_").is_some()
+}
+
+/// glTF sampler wrap modes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum GltfWrap {
+    ClampToEdge,
+    MirroredRepeat,
+    Repeat,
+}
+
+impl GltfWrap {
+    fn parse(value: &Value) -> Option<Self> {
+        match value.as_u64()? {
+            33071 => Some(GltfWrap::ClampToEdge),
+            33648 => Some(GltfWrap::MirroredRepeat),
+            10497 => Some(GltfWrap::Repeat),
+            _ => None,
+        }
+    }
+
+    pub fn code(self) -> u32 {
+        match self {
+            GltfWrap::ClampToEdge => 33071,
+            GltfWrap::MirroredRepeat => 33648,
+            GltfWrap::Repeat => 10497,
+        }
+    }
+
+    pub fn wraps(self) -> bool {
+        !matches!(self, GltfWrap::ClampToEdge)
+    }
+
+    pub fn mirrors(self) -> bool {
+        matches!(self, GltfWrap::MirroredRepeat)
+    }
+}
+
+/// glTF magnification filters.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum GltfMagFilter {
+    Nearest,
+    Linear,
+}
+
+impl GltfMagFilter {
+    fn parse(value: &Value) -> Option<Self> {
+        match value.as_u64()? {
+            9728 => Some(GltfMagFilter::Nearest),
+            9729 => Some(GltfMagFilter::Linear),
+            _ => None,
+        }
+    }
+
+    pub fn code(self) -> u32 {
+        match self {
+            GltfMagFilter::Nearest => 9728,
+            GltfMagFilter::Linear => 9729,
+        }
+    }
+}
+
+/// glTF minification filters.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum GltfMinFilter {
+    Nearest,
+    Linear,
+    NearestMipmapNearest,
+    LinearMipmapNearest,
+    NearestMipmapLinear,
+    LinearMipmapLinear,
+}
+
+impl GltfMinFilter {
+    fn parse(value: &Value) -> Option<Self> {
+        match value.as_u64()? {
+            9728 => Some(GltfMinFilter::Nearest),
+            9729 => Some(GltfMinFilter::Linear),
+            9984 => Some(GltfMinFilter::NearestMipmapNearest),
+            9985 => Some(GltfMinFilter::LinearMipmapNearest),
+            9986 => Some(GltfMinFilter::NearestMipmapLinear),
+            9987 => Some(GltfMinFilter::LinearMipmapLinear),
+            _ => None,
+        }
+    }
+
+    pub fn code(self) -> u32 {
+        match self {
+            GltfMinFilter::Nearest => 9728,
+            GltfMinFilter::Linear => 9729,
+            GltfMinFilter::NearestMipmapNearest => 9984,
+            GltfMinFilter::LinearMipmapNearest => 9985,
+            GltfMinFilter::NearestMipmapLinear => 9986,
+            GltfMinFilter::LinearMipmapLinear => 9987,
+        }
+    }
+}
+
+/// A parsed glTF sampler: wrap modes and filters, ready for material channel binding.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct GltfSampler {
+    pub name: Option<String>,
+    pub mag_filter: Option<GltfMagFilter>,
+    pub min_filter: Option<GltfMinFilter>,
+    pub wrap_s: GltfWrap,
+    pub wrap_t: GltfWrap,
+}
+
+impl Default for GltfSampler {
+    fn default() -> Self {
+        GltfSampler { name: None, mag_filter: None, min_filter: None, wrap_s: GltfWrap::Repeat, wrap_t: GltfWrap::Repeat }
+    }
+}
+
+impl GltfSampler {
+    /// The sampler settings that affect sampling: names do not split a shared texture file node.
+    fn sampling_key(&self) -> (GltfWrap, GltfWrap, Option<GltfMagFilter>, Option<GltfMinFilter>) {
+        (self.wrap_s, self.wrap_t, self.mag_filter, self.min_filter)
+    }
+}
+
+fn parse_sampler(value: &Value, index: usize, notes: &mut Notes) -> GltfSampler {
+    let mut out = GltfSampler { name: value["name"].as_str().map(str::to_string), ..Default::default() };
+    let checks = [
+        ("wrapS", 0usize),
+        ("wrapT", 1usize),
+    ];
+    for (key, slot) in checks {
+        if let Some(v) = value.get(key).filter(|v| !v.is_null()) {
+            if let Some(parsed) = GltfWrap::parse(v) {
+                if slot == 0 {
+                    out.wrap_s = parsed;
+                } else {
+                    out.wrap_t = parsed;
+                }
+            } else {
+                notes.add(format!("sampler {index}: unsupported {key} {v}, repeat used"));
+            }
+        }
+    }
+    if let Some(v) = value.get("magFilter").filter(|v| !v.is_null()) {
+        match GltfMagFilter::parse(v) {
+            Some(f) => out.mag_filter = Some(f),
+            None => notes.add(format!("sampler {index}: unsupported magFilter {v}, left out")),
+        }
+    }
+    if let Some(v) = value.get("minFilter").filter(|v| !v.is_null()) {
+        match GltfMinFilter::parse(v) {
+            Some(f) => out.min_filter = Some(f),
+            None => notes.add(format!("sampler {index}: unsupported minFilter {v}, left out")),
+        }
+    }
+    out
+}
+
+/// The decoded core image formats glTF defines.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum GltfImageFormat {
+    Png,
+    Jpeg,
+}
+
+impl GltfImageFormat {
+    pub fn mime(self) -> &'static str {
+        match self {
+            GltfImageFormat::Png => "image/png",
+            GltfImageFormat::Jpeg => "image/jpeg",
+        }
+    }
+
+    pub fn extension(self) -> &'static str {
+        match self {
+            GltfImageFormat::Png => "png",
+            GltfImageFormat::Jpeg => "jpg",
+        }
+    }
+}
+
+/// An image resource parsed from a glTF file, with its decoded core format and cached file path when it could be read.
+#[derive(Clone, Debug, Default)]
+pub struct GltfImage {
+    pub name: Option<String>,
+    pub mime_type: Option<String>,
+    pub format: Option<GltfImageFormat>,
+    pub width: Option<u32>,
+    pub height: Option<u32>,
+    pub path: Option<String>,
+}
+
+/// A texture resource: its image and sampler indices, plus the shared file-node key when an image was readable.
+#[derive(Clone, Debug, Default)]
+pub struct GltfTexture {
+    pub name: Option<String>,
+    pub source: Option<usize>,
+    pub sampler: Option<usize>,
+    pub file_key: Option<i64>,
+}
+
+fn fnv1a(bytes: &[u8]) -> u64 {
+    let mut h = 0xcbf29ce484222325u64;
+    for &b in bytes {
+        h ^= b as u64;
+        h = h.wrapping_mul(0x100000001b3);
+    }
+    h
+}
+
+enum ImageDecodeError {
+    Unsupported,
+    Decode,
+}
+
+fn decode_image(bytes: &[u8]) -> Result<(GltfImageFormat, u32, u32), ImageDecodeError> {
+    use image::GenericImageView;
+    let format = if bytes.starts_with(&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A]) {
+        GltfImageFormat::Png
+    } else if bytes.len() >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF {
+        GltfImageFormat::Jpeg
+    } else {
+        return Err(ImageDecodeError::Unsupported);
+    };
+    let kind = match format {
+        GltfImageFormat::Png => image::ImageFormat::Png,
+        GltfImageFormat::Jpeg => image::ImageFormat::Jpeg,
+    };
+    let decoded = image::ImageReader::with_format(Cursor::new(bytes), kind).decode().map_err(|_| ImageDecodeError::Decode)?;
+    let (width, height) = decoded.dimensions();
+    if width == 0 || height == 0 {
+        return Err(ImageDecodeError::Decode);
+    }
+    Ok((format, width, height))
+}
+
+fn clean_cache_stem(text: &str) -> String {
+    let out: String = text.chars().map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '-' { c } else { '_' }).collect();
+    if out.is_empty() { "image".into() } else { out }
+}
+
+fn cache_image_file(bytes: &[u8], format: GltfImageFormat, source_path: &str, label: &str, notes: &mut Notes) -> Option<String> {
+    let dir = std::env::temp_dir().join("aztek_gltf_images");
+    if std::fs::create_dir_all(&dir).is_err() {
+        notes.add(format!("{label}: could not cache image file, left out"));
+        return None;
+    }
+    let stem = Path::new(source_path).file_stem().and_then(|s| s.to_str()).map(clean_cache_stem).unwrap_or_else(|| "image".into());
+    let name = format!("{stem}_{:016x}.{}", fnv1a(bytes), format.extension());
+    let path = dir.join(name);
+    if !path.is_file() && std::fs::write(&path, bytes).is_err() {
+        notes.add(format!("{label}: could not cache image file, left out"));
+        return None;
+    }
+    Some(aztek_core::paths::to_utf8(&path))
+}
+
+#[derive(Clone)]
+struct LoadedImage {
+    format: GltfImageFormat,
+    width: u32,
+    height: u32,
+    path: String,
+}
+
+fn image_mime_supported(mime: &str) -> bool {
+    matches!(mime.to_ascii_lowercase().as_str(), "image/png" | "image/jpeg")
+}
+
+/// Loads one glTF image from its URI, data URI or bufferView, decoding PNG/JPEG and caching embedded bytes as a file.
+/// `cache` deduplicates identical resource identities and reports a failure once.
+fn load_image(
+    file: &File,
+    gltf_path: &str,
+    index: usize,
+    value: &Value,
+    cache: &mut HashMap<String, Option<LoadedImage>>,
+    notes: &mut Notes,
+) -> GltfImage {
+    let name = value["name"].as_str().filter(|n| !n.is_empty()).map(str::to_string);
+    let declared_mime = value["mimeType"].as_str().map(str::to_string);
+    let mut image = GltfImage { name: name.clone(), mime_type: declared_mime.clone(), ..Default::default() };
+    let label = match &name {
+        Some(n) => format!("image {index} ({n})"),
+        None => format!("image {index}"),
+    };
+    let uri = value["uri"].as_str();
+    let view = value["bufferView"].as_u64();
+    if uri.is_none() && view.is_none() {
+        notes.add(format!("{label}: has no uri or bufferView, left out"));
+        return image;
+    }
+    let cache_key = if let Some(uri) = uri {
+        if uri.starts_with("data:") {
+            format!("data:{:016x}", fnv1a(uri.as_bytes()))
+        } else {
+            match resolve_relative_uri(&file.base_dir, uri) {
+                Ok(path) => format!("file:{}", path.to_string_lossy()),
+                Err(_) => format!("uri:{uri}"),
+            }
+        }
+    } else {
+        format!("bufferView:{}", view.unwrap_or_default())
+    };
+    if let Some(found) = cache.get(&cache_key) {
+        if let Some(loaded) = found {
+            image.format = Some(loaded.format);
+            image.width = Some(loaded.width);
+            image.height = Some(loaded.height);
+            image.path = Some(loaded.path.clone());
+        }
+        return image;
+    }
+    let loaded = (|| -> Option<LoadedImage> {
+        if let Some(uri) = uri {
+            if let Some(mime) = &declared_mime {
+                if !image_mime_supported(mime) {
+                    notes.add(format!("{label}: unsupported image mime type {mime}, left out"));
+                    return None;
+                }
+            }
+            let (bytes, source_label, external_path) = if uri.starts_with("data:") {
+                let (mime, bytes) = match parse_data_uri(uri) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        notes.add(format!("{label}: data URI is invalid ({e}), left out"));
+                        return None;
+                    }
+                };
+                if let Some(mime) = &mime {
+                    if !image_mime_supported(mime) {
+                        notes.add(format!("{label}: unsupported image mime type {mime}, left out"));
+                        return None;
+                    }
+                    if image.mime_type.is_none() {
+                        image.mime_type = Some(mime.clone());
+                    }
+                }
+                (bytes, "data URI".to_string(), None)
+            } else {
+                match read_external(&file.base_dir, uri) {
+                    Ok((path, bytes)) => (bytes, uri.to_string(), Some(path)),
+                    Err(reason) => {
+                        notes.add(format!("{label}: {uri}: {reason}, left out"));
+                        return None;
+                    }
+                }
+            };
+            let (format, width, height) = match decode_image(&bytes) {
+                Ok(v) => v,
+                Err(ImageDecodeError::Unsupported) => {
+                    notes.add(format!("{label}: {source_label}: unsupported image format (PNG and JPEG are read), left out"));
+                    return None;
+                }
+                Err(ImageDecodeError::Decode) => {
+                    notes.add(format!("{label}: {source_label}: could not be decoded, left out"));
+                    return None;
+                }
+            };
+            let path = match external_path {
+                Some(path) => aztek_core::paths::to_utf8(&path),
+                None => cache_image_file(&bytes, format, gltf_path, &label, notes)?,
+            };
+            Some(LoadedImage { format, width, height, path })
+        } else if let Some(view_index) = view {
+            if let Some(mime) = &declared_mime {
+                if !image_mime_supported(mime) {
+                    notes.add(format!("{label}: unsupported image mime type {mime}, left out"));
+                    return None;
+                }
+            }
+            let Some(view_value) = file.doc["bufferViews"].get(view_index as usize) else {
+                notes.add(format!("{label}: bufferView {view_index} is missing, left out"));
+                return None;
+            };
+            let buffer_index = view_value["buffer"].as_u64().unwrap_or(0) as usize;
+            let Some(buffer) = file.buffers.get(buffer_index) else {
+                notes.add(format!("{label}: bufferView {view_index} references missing buffer {buffer_index}, left out"));
+                return None;
+            };
+            let offset = view_value["byteOffset"].as_u64().unwrap_or(0) as usize;
+            let Some(length) = view_value["byteLength"].as_u64().and_then(|v| usize::try_from(v).ok()) else {
+                notes.add(format!("{label}: bufferView {view_index} has no byteLength, left out"));
+                return None;
+            };
+            let end = offset.checked_add(length);
+            let Some(bytes) = end.and_then(|end| buffer.get(offset..end)) else {
+                notes.add(format!("{label}: bufferView {view_index} is out of range, left out"));
+                return None;
+            };
+            let source_label = format!("bufferView {view_index}");
+            let (format, width, height) = match decode_image(bytes) {
+                Ok(v) => v,
+                Err(ImageDecodeError::Unsupported) => {
+                    notes.add(format!("{label}: {source_label}: unsupported image format (PNG and JPEG are read), left out"));
+                    return None;
+                }
+                Err(ImageDecodeError::Decode) => {
+                    notes.add(format!("{label}: {source_label}: could not be decoded, left out"));
+                    return None;
+                }
+            };
+            let path = cache_image_file(bytes, format, gltf_path, &label, notes)?;
+            Some(LoadedImage { format, width, height, path })
+        } else {
+            None
+        }
+    })();
+    if let Some(loaded) = &loaded {
+        image.format = Some(loaded.format);
+        image.width = Some(loaded.width);
+        image.height = Some(loaded.height);
+        image.path = Some(loaded.path.clone());
+        if image.mime_type.is_none() {
+            image.mime_type = Some(loaded.format.mime().to_string());
+        }
+    }
+    cache.insert(cache_key, loaded);
+    image
+}
+
+struct ParsedTextures {
+    #[allow(dead_code)]
+    images: Vec<GltfImage>,
+    #[allow(dead_code)]
+    samplers: Vec<GltfSampler>,
+    #[allow(dead_code)]
+    textures: Vec<GltfTexture>,
+    nodes: Vec<ImpTextureNode>,
+}
+
+/// Parses core images, samplers and textures, decoding images and making shared file-node specs for channel binding.
+fn parse_textures(file: &File, gltf_path: &str, notes: &mut Notes) -> ParsedTextures {
+    let doc = &file.doc;
+    let list = |v: &Value| v.as_array().cloned().unwrap_or_default();
+    let mut cache = HashMap::new();
+    let images: Vec<GltfImage> = list(&doc["images"])
+        .iter()
+        .enumerate()
+        .map(|(i, v)| load_image(file, gltf_path, i, v, &mut cache, notes))
+        .collect();
+    let samplers: Vec<GltfSampler> = list(&doc["samplers"]).iter().enumerate().map(|(i, v)| parse_sampler(v, i, notes)).collect();
+    let mut nodes: Vec<ImpTextureNode> = Vec::new();
+    let mut shared: HashMap<(String, (GltfWrap, GltfWrap, Option<GltfMagFilter>, Option<GltfMinFilter>)), i64> = HashMap::new();
+    let mut textures: Vec<GltfTexture> = Vec::new();
+    for (i, t) in list(&doc["textures"]).iter().enumerate() {
+        let name = t["name"].as_str().filter(|n| !n.is_empty()).map(str::to_string);
+        let source = match t.get("source").filter(|v| !v.is_null()) {
+            Some(v) => match v.as_u64() {
+                Some(n) if (n as usize) < images.len() => Some(n as usize),
+                Some(n) => {
+                    notes.add(format!("texture {i}: source {n} is not an image, left out"));
+                    None
+                }
+                None => {
+                    notes.add(format!("texture {i}: source {v} is not an image, left out"));
+                    None
+                }
+            },
+            None => {
+                notes.add(format!("texture {i}: no source image, left out"));
+                None
+            }
+        };
+        let sampler = match t.get("sampler").filter(|v| !v.is_null()) {
+            Some(v) => match v.as_u64() {
+                Some(n) if (n as usize) < samplers.len() => Some(n as usize),
+                _ => {
+                    notes.add(format!("texture {i}: sampler {v} is not a sampler, default sampler used"));
+                    None
+                }
+            },
+            None => None,
+        };
+        let mut file_key = None;
+        if let Some(src) = source {
+            if let Some(path) = images[src].path.clone() {
+                let effective = sampler.map(|s| samplers[s].clone()).unwrap_or_default();
+                let key = (path.clone(), effective.sampling_key());
+                let canonical = *shared.entry(key).or_insert_with(|| {
+                    let wanted = name.clone().or_else(|| images[src].name.clone()).unwrap_or_else(|| "file1".into());
+                    let key = i as i64;
+                    nodes.push(ImpTextureNode {
+                        name: wanted,
+                        key,
+                        path,
+                        repeat: [1.0, 1.0],
+                        offset: [0.0, 0.0],
+                        rotate: 0.0,
+                        wrap: [effective.wrap_s.wraps(), effective.wrap_t.wraps()],
+                        mirror: [effective.wrap_s.mirrors(), effective.wrap_t.mirrors()],
+                    });
+                    key
+                });
+                file_key = Some(canonical);
+            }
+        }
+        textures.push(GltfTexture { name, source, sampler, file_key });
+    }
+    ParsedTextures { images, samplers, textures, nodes }
 }
 
 fn accessor_rows(file: &File, p: &Value, name: &str, count: usize, min_width: usize, notes: &mut Notes, mesh: usize, primitive: usize) -> Option<Vec<Vec<f64>>> {
@@ -459,6 +1082,7 @@ fn collect_extensions(v: &Value, out: &mut BTreeSet<String>) {
 struct File {
     doc: Value,
     buffers: Vec<Vec<u8>>,
+    base_dir: PathBuf,
 }
 
 fn load(path: &str) -> Result<File, String> {
@@ -476,15 +1100,24 @@ fn load(path: &str) -> Result<File, String> {
     };
     let dir = Path::new(path).parent().map(Path::to_path_buf).unwrap_or_default();
     let mut buffers = Vec::new();
-    for b in doc["buffers"].as_array().map(Vec::as_slice).unwrap_or(&[]) {
-        buffers.push(match b["uri"].as_str() {
-            Some(uri) if uri.starts_with("data:") => unbase64(uri.split_once(',').map_or("", |x| x.1)),
-            Some(uri) => std::fs::read(dir.join(uri)).map_err(|_| format!("its buffer {uri} is not beside it"))?,
+    for (i, b) in doc["buffers"].as_array().map(Vec::as_slice).unwrap_or(&[]).iter().enumerate() {
+        let bytes = match b["uri"].as_str() {
+            Some(uri) if uri.starts_with("data:") => parse_data_uri(uri).map_err(|e| format!("buffer {i}: malformed data URI ({e})"))?.1,
+            Some(uri) => {
+                let (_, bytes) = read_external(&dir, uri).map_err(|e| format!("buffer {i} ({uri}): {e}"))?;
+                bytes
+            }
             // A .glb's own buffer.
             None => bin.take().unwrap_or_default(),
-        });
+        };
+        if let Some(declared) = b["byteLength"].as_u64() {
+            if bytes.len() < declared as usize {
+                return Err(format!("buffer {i}: has {} bytes, not {declared}", bytes.len()));
+            }
+        }
+        buffers.push(bytes);
     }
-    Ok(File { doc, buffers })
+    Ok(File { doc, buffers, base_dir: dir })
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -762,7 +1395,7 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
         }
     }
 
-    // Unsupported extensions, lights, cameras, textures and materials.
+    // Unsupported extensions, lights, cameras, resources and materials.
     let mut extensions = BTreeSet::new();
     for name in list(&doc["extensionsUsed"]) {
         if let Some(name) = name.as_str() {
@@ -788,22 +1421,9 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
         notes.add(format!("cameras are not read: {} left out", plural(cameras, "camera", "cameras")));
     }
 
-    let images = list(&doc["images"]).len();
-    let textures = list(&doc["textures"]).len();
-    let samplers = list(&doc["samplers"]).len();
-    if images + textures + samplers > 0 {
-        let mut parts = Vec::new();
-        if images > 0 {
-            parts.push(plural(images, "image", "images"));
-        }
-        if textures > 0 {
-            parts.push(plural(textures, "texture", "textures"));
-        }
-        if samplers > 0 {
-            parts.push(plural(samplers, "sampler", "samplers"));
-        }
-        notes.add(format!("textures and images are not read: {} left out", parts.join(", ")));
-    }
+    // Images, samplers and textures: image resources are decoded and cached, and texture file nodes are made for
+    // material channel binding. Material channel wiring itself is left to the material importer.
+    let parsed_textures = parse_textures(&file, path, &mut notes);
 
     for (k, m) in list(&doc["materials"]).iter().enumerate() {
         let name = material_name(m, k);
@@ -1225,7 +1845,7 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
         }
     }
     let mut nodes = Vec::new();
-    let mut extras = Extras::default();
+    let mut extras = Extras { textures: parsed_textures.nodes, ..Default::default() };
     for (k, n) in gltf_nodes.iter().enumerate() {
         let name = n["name"].as_str().map_or_else(|| format!("node{}", k + 1), str::to_string);
         let mut skin_joint_count = None;
@@ -1328,10 +1948,12 @@ pub fn register(c: &mut Commands<Session>) {
             "Import a glTF 2.0 file (.gltf or .glb): its node hierarchy, triangle, triangle strip and triangle fan \
              meshes with POSITION, NORMAL, TANGENT, COLOR_0 and every TEXCOORD set, morph targets as blendShape \
              targets with their names and default weights, skins with every JOINTS/WEIGHTS set, bind matrices and bind \
-             pose, and materials as standard surfaces. Core accessors with byteStride, normalized integer components \
-             and sparse overrides are read; point and line primitives are reported and left out. Lengths come in as \
-             centimetres and the file's Y up becomes the scene's up axis (-upAxis says otherwise). Animation, textures, \
-             cameras and lights are not read. Returns the top nodes made.",
+             pose, and materials as standard surfaces. Core images from relative files beside the glTF, data URIs and \
+             .glb bufferViews are decoded as PNG or JPEG and cached as image files; samplers and textures are read, \
+             with missing, unreadable and unsupported resources reported. Core accessors with byteStride, normalized \
+             integer components and sparse overrides are read; point and line primitives are reported and left out. \
+             Lengths come in as centimetres and the file's Y up becomes the scene's up axis (-upAxis says otherwise). \
+             Animation, material texture channels, cameras and lights are not read. Returns the top nodes made.",
             |s, a| {
                 let Some(path) = a.pos_str(0).map(str::to_string) else { fail!("importGltf: path required") };
                 let up = match a.get("upAxis").and_then(serde_json::Value::as_str).unwrap_or("y").to_ascii_lowercase().as_str() {
@@ -1346,4 +1968,85 @@ pub fn register(c: &mut Commands<Session>) {
         .positional("path")
         .flag(aztek_ops::FlagDef::new("upAxis", "up", aztek_ops::ArgType::String, serde_json::Value::Null, "The file's up axis: y (the format's, the default), z, or none to bring it in with no conversion.")),
     );
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn samplers_parse_wrap_modes_and_filters_with_deterministic_warnings() {
+        let mut notes = Notes::default();
+        let sampler = parse_sampler(
+            &json!({"name": "mirror", "wrapS": 33648, "wrapT": 33071, "magFilter": 9728, "minFilter": 9985}),
+            0,
+            &mut notes,
+        );
+        assert_eq!(sampler.name.as_deref(), Some("mirror"));
+        assert_eq!(sampler.wrap_s, GltfWrap::MirroredRepeat);
+        assert_eq!(sampler.wrap_t, GltfWrap::ClampToEdge);
+        assert_eq!(sampler.mag_filter, Some(GltfMagFilter::Nearest));
+        assert_eq!(sampler.min_filter, Some(GltfMinFilter::LinearMipmapNearest));
+        assert!(sampler.wrap_s.mirrors() && sampler.wrap_s.wraps());
+        assert!(!sampler.wrap_t.wraps());
+        assert!(notes.list.is_empty(), "{:?}", notes.list);
+
+        let defaults = parse_sampler(&json!({}), 1, &mut notes);
+        assert_eq!(defaults, GltfSampler::default());
+        assert_eq!(defaults.wrap_s, GltfWrap::Repeat);
+        assert_eq!(defaults.wrap_t, GltfWrap::Repeat);
+        assert_eq!(defaults.mag_filter, None);
+        assert_eq!(defaults.min_filter, None);
+
+        let bad = parse_sampler(&json!({"wrapS": 1234, "wrapT": 4321, "magFilter": 1, "minFilter": 2}), 2, &mut notes);
+        assert_eq!(bad.wrap_s, GltfWrap::Repeat);
+        assert_eq!(bad.wrap_t, GltfWrap::Repeat);
+        assert_eq!(bad.mag_filter, None);
+        assert_eq!(bad.min_filter, None);
+        assert_eq!(
+            notes.list,
+            [
+                "sampler 2: unsupported wrapS 1234, repeat used",
+                "sampler 2: unsupported wrapT 4321, repeat used",
+                "sampler 2: unsupported magFilter 1, left out",
+                "sampler 2: unsupported minFilter 2, left out",
+            ]
+        );
+        assert_eq!(GltfMagFilter::Linear.code(), 9729);
+        assert_eq!(GltfMinFilter::LinearMipmapLinear.code(), 9987);
+        assert_eq!(GltfWrap::Repeat.code(), 10497);
+    }
+
+    #[test]
+    fn relative_uris_are_percent_decoded_and_cannot_leave_the_gltf_folder() {
+        let dir = std::env::temp_dir().join(format!("aztek_gltf_uri_test_{}", std::process::id()));
+        let base = dir.join("asset");
+        std::fs::create_dir_all(base.join("textures")).unwrap();
+        std::fs::write(base.join("textures/my image.png"), b"x").unwrap();
+        std::fs::write(dir.join("outside.png"), b"x").unwrap();
+
+        let found = resolve_relative_uri(&base, "textures/my%20image.png").unwrap();
+        assert_eq!(found, aztek_core::paths::normalize(&base.join("textures/my image.png")));
+        assert_eq!(resolve_relative_uri(&base, "textures/../textures/my%20image.png").unwrap(), found);
+        assert_eq!(resolve_relative_uri(&base, "../outside.png").unwrap_err(), "outside the glTF folder");
+        assert_eq!(resolve_relative_uri(&base, "/tmp/outside.png").unwrap_err(), "absolute URI is not read");
+        assert_eq!(resolve_relative_uri(&base, "https://example.com/a.png").unwrap_err(), "unsupported URI scheme");
+        assert_eq!(resolve_relative_uri(&base, "textures/%ZZ.png").unwrap_err(), "invalid percent escape");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn data_uris_decode_base64_and_plain_payloads() {
+        let (mime, bytes) = parse_data_uri("data:image/png;base64,AAECAw==").unwrap();
+        assert_eq!(mime.as_deref(), Some("image/png"));
+        assert_eq!(bytes, [0, 1, 2, 3]);
+        let (mime, bytes) = parse_data_uri("data:application/octet-stream,%00%41%ff").unwrap();
+        assert_eq!(mime.as_deref(), Some("application/octet-stream"));
+        assert_eq!(bytes, [0, 65, 255]);
+        assert!(parse_data_uri("data:image/png;base64,****").is_err());
+        assert!(parse_data_uri("data:image/png").is_err());
+        assert!(unbase64("AAAA====").is_err());
+    }
 }

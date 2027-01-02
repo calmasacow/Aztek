@@ -29,19 +29,27 @@ node weight overrides, made into blendShape targets in glTF order with names as 
 authored normal/tangent deltas are kept for export and morphs apply before a skinCluster. It also reads skins: every
 `JOINTS_n`/`WEIGHTS_n` set, normalized weights, column-major `inverseBindMatrices` (identity when absent), multiple
 skins, bind pose and skeleton roots, bound as skinClusters with joint hierarchy and transforms preserved; skinned mesh
-node and ancestor transforms are ignored for skinning per glTF. Invalid or missing morph targets, accessors, target
-counts, names or weights, invalid or missing skin joints, weights or inverse bind matrices and features it leaves out
-(required extensions, textures, material channels, animation, cameras, lights, point/line primitives, missing
-positions and other attributes) are logged as deterministic, deduplicated warnings, and a required extension the
-importer does not apply fails the import. `exportGltf` keeps its `notes` result, writes consistent normals, tangents
-(stored when valid, otherwise computed from the first UV set), all UV sets, vertex colours, valid indices and
-hard-edge/UV-seam splits, dense morph targets with names and current weights (POSITION deltas plus available
-NORMAL/TANGENT deltas, in-between targets skipped and noted, multiple blendShapes in history order), and skinned
-bind-pose meshes with normalized multi-set `JOINTS_n`/`WEIGHTS_n`, inverse bind matrices and skeleton roots; it notes
-points with more than four influences (many consumers only read the first set), points without usable weights and
-meshes changed after their skin, and reports omitted cameras, lights, non-mesh shapes, empty transforms, skipped
-in-between blend shapes and skipped material channels (also shown as warnings by File > Export). Morph-weight
-animation export stays on `-animation`; morph animation import remains #2255.
+node and ancestor transforms are ignored for skinning per glTF. Core images from relative files beside the `.gltf`
+(percent-decoded and kept inside its folder), data URIs and `.glb` bufferViews are decoded as PNG/JPEG and cached as
+image files, with samplers (wrap and filter metadata) and textures parsed and shared file nodes made for material
+channel binding; resource references are validated and deduplicated. Material channel wiring itself remains #2254.
+Invalid or missing morph targets, accessors, target counts, names or weights, invalid or missing skin joints, weights
+or inverse bind matrices, missing/unreadable/unsupported images and buffers, malformed or unsafe resource URIs and
+features it leaves out (required extensions, material texture channels, animation, cameras, lights, point/line
+primitives, missing positions and other attributes) are reported as deterministic, deduplicated warnings or clear
+import errors, and a required extension the importer does not apply fails the import. `exportGltf` keeps its `notes`
+result, writes consistent normals, tangents (stored when valid, otherwise computed from the first UV set), all UV
+sets, vertex colours, valid indices and hard-edge/UV-seam splits, dense morph targets with names and current weights
+(POSITION deltas plus available NORMAL/TANGENT deltas, in-between targets skipped and noted, multiple blendShapes in
+history order), and skinned bind-pose meshes with normalized multi-set `JOINTS_n`/`WEIGHTS_n`, inverse bind matrices
+and skeleton roots; it writes portable relative `.gltf` image URIs (copying images outside the output folder beside
+the `.gltf` under collision-free names), keeps `.glb` images embedded, deduplicates images, textures and samplers,
+and supports PNG/JPEG with clear notes for other or unreadable images. `-separateBuffer` (also in the glTF export
+options panel) writes a `.gltf` buffer as a sibling `.bin` while the default stays embedded. It notes points with more
+than four influences (many consumers only read the first set), points without usable weights and meshes changed after
+their skin, and reports omitted cameras, lights, non-mesh shapes, empty transforms, skipped in-between blend shapes
+and skipped material channels (also shown as warnings by File > Export). Morph-weight animation export stays on
+`-animation`; morph animation import remains #2255.
 
 The synthetic fixture corpus is in `crates/aztek_host/tests/fixtures/gltf` with a manifest and provenance README. The
 optional Khronos glTF Validator runner under `tools/gltf` validates exports and fixtures with the pinned official

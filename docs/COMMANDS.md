@@ -9479,7 +9479,7 @@ Arguments: path objects...
 
 ## exportGltf
 
-Export to glTF 2.0: a .glb file (binary, textures inside it) or a .gltf file (JSON, textures by path). The objects named, or the selection, with what is under them: hierarchy, meshes as they stand, normals, tangents, UV sets, vertex colours, materials, colour textures, skins (joints, weights, bind matrices) and blend shapes (morph targets), in metres. Stored tangents are kept when valid and generated from the first UV set otherwise. The file is Y up, as the format is: a Z-up scene is converted, with no node added to carry the turn. -upAxis z writes Z up instead. -animation samples transforms and morph weights once a frame over -startTime to -endTime. -materials, -skins and -blendShapes false leave those out. Cameras and lights are not written. -all exports every top-level object.
+Export to glTF 2.0: a .glb file (binary, textures inside it) or a .gltf file (JSON, textures by relative path and by default its buffer embedded). Images outside the output folder are copied beside the .gltf so its URIs stay relative. The objects named, or the selection, with what is under them: hierarchy, meshes as they stand, normals, tangents, UV sets, vertex colours, materials, colour textures, skins (joints, weights, bind matrices) and blend shapes (morph targets), in metres. Stored tangents are kept when valid and generated from the first UV set otherwise. The file is Y up, as the format is: a Z-up scene is converted, with no node added to carry the turn. -upAxis z writes Z up instead. -separateBuffer writes a .gltf buffer as a sibling .bin. -animation samples transforms and morph weights once a frame over -startTime to -endTime. -materials, -skins and -blendShapes false leave those out. Cameras and lights are not written. -all exports every top-level object.
 
 Arguments: path objects...
 
@@ -9490,6 +9490,7 @@ Arguments: path objects...
 | `materials` | `mat` | Materials and their textures (on by default). |
 | `skins` | `sk` | Skins: joints, weights and bind matrices (on by default). |
 | `blendShapes` | `bs` | Blend shapes as morph targets (on by default). |
+| `separateBuffer` | `sb` | Write a .gltf buffer as a sibling .bin file instead of embedding it (off by default; ignored for .glb). |
 | `animation` | `an` | Transforms and morph weights sampled once a frame. |
 | `startTime` | `st` | First frame of the animation (the playback start by default). |
 | `endTime` | `et` | Last frame of the animation (the playback end by default). |
@@ -13176,7 +13177,7 @@ Arguments: path
 
 ## importGltf
 
-Import a glTF 2.0 file (.gltf or .glb): its node hierarchy, triangle, triangle strip and triangle fan meshes with POSITION, NORMAL, TANGENT, COLOR_0 and every TEXCOORD set, and materials as standard surfaces. Core accessors with byteStride, normalized integer components and sparse overrides are read; point and line primitives are reported and left out. Lengths come in as centimetres and the file's Y up becomes the scene's up axis (-upAxis says otherwise). Skin weights, animation, textures, cameras and lights are not read. Returns the top nodes made.
+Import a glTF 2.0 file (.gltf or .glb): its node hierarchy, triangle, triangle strip and triangle fan meshes with POSITION, NORMAL, TANGENT, COLOR_0 and every TEXCOORD set, morph targets as blendShape targets with their names and default weights, skins with every JOINTS/WEIGHTS set, bind matrices and bind pose, and materials as standard surfaces. Core images from relative files beside the glTF, data URIs and .glb bufferViews are decoded as PNG or JPEG and cached as image files; samplers and textures are read, with missing, unreadable and unsupported resources reported. Core accessors with byteStride, normalized integer components and sparse overrides are read; point and line primitives are reported and left out. Lengths come in as centimetres and the file's Y up becomes the scene's up axis (-upAxis says otherwise). Animation, material texture channels, cameras and lights are not read. Returns the top nodes made.
 
 Arguments: path
 

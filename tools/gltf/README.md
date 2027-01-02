@@ -34,7 +34,10 @@ In file/directory/glob mode, each file passes when the validator reports zero er
 printed for action. In `--manifest` mode, each fixture must match its `validator.outcome` (`pass` means zero errors,
 `fail` means one or more errors) and every issue code listed in `validator.codes`. Directories are searched recursively
 for `.glb` and `.gltf`; globs are expanded with Node's `fs.globSync`, so quote them in the shell. External buffers and
-images referenced by a `.gltf` are read relative to that file. Data URIs are handled by the validator.
+images referenced by a `.gltf` are read relative to that file, including percent-encoded paths. Data URIs and `.glb`
+bufferView images are handled by the validator. Aztek's `.gltf` exports keep image URIs relative by copying out-of-tree
+images beside the file (and `-separateBuffer` writes the buffer as a sibling `.bin`), so exported folders validate and
+stay portable.
 
 Exit status: 0 when every file passes its expectation, 1 when any validation or expectation fails, 2 for usage, setup
 or missing-input errors.

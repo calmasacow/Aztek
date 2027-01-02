@@ -1571,6 +1571,28 @@ glTF 2.0 (issue 26): `exportGltf path [objects]`, `-all`, and File > Export All 
   weight regression (in-between at 0.5, hero weights 0.4 and 0.75) that verifies the exported base positions, normals
   and tangents are the true rest shape; updated baseline validator results and gaps are in `tools/gltf/BASELINE.md`.
 
+### glTF images, textures and buffer resources round-trip (02/01/2027, #2253)
+
+- `importGltf` loads and decodes core glTF images from external relative URIs (percent-decoded, safely kept inside the
+  `.gltf` folder, deduplicated), data URIs and `.glb` bufferViews (`mimeType`/PNG/JPEG). Embedded and data-URI images
+  are cached as image files and each readable texture makes a shared file node and place2dTexture via the importer's
+  file-node path; samplers (wrapS/wrapT, magFilter/minFilter) and texture/image metadata are parsed and validated for
+  #2254 material channel binding, while material channel wiring itself stays out of this issue. Relative buffers are
+  safely resolved and percent-decoded too. Missing, unreadable and unsupported images are reported deterministically
+  and left out; missing, unreadable or malformed buffers fail the import naming the resource.
+- `exportGltf` writes portable relative `.gltf` image URIs: images under the output folder stay relative in place and
+  out-of-tree images are copied beside the `.gltf` with collision-free names instead of emitting absolute paths. `.glb`
+  images stay embedded, image/texture/sampler entries are deduplicated, PNG/JPEG are supported with clear notes for
+  other or unreadable images, and `-separateBuffer` (also in the glTF export options panel) writes a `.gltf` buffer as
+  a sibling `.bin` while the default embedded buffer is unchanged. Existing geometry, skin and morph behavior is kept.
+- The fixture corpus now has 41 synthetic assets, adding external and percent-encoded images/buffers, data-URI JPEG,
+  GLB bufferView PNG, sampler/texture deduplication and missing/unreadable/unsupported image and buffer fixtures;
+  `ignored_textures.gltf` no longer warns that its image/texture/sampler were left out. `gltf_fixtures.rs`,
+  `gltf_export.rs` and `gltf_import.rs` unit tests check resource decoding/caching, shared file nodes, sampler wrap and
+  filter parsing, placement attributes, unsafe URI rejection, deterministic diagnostics, out-of-tree copy/relative
+  URI behavior, deduplication, embedded glb images and the sibling `.bin` option; updated baseline validator results
+  and gaps are in `tools/gltf/BASELINE.md`.
+
 ### File browsers that leave Aztek usable (17/11/2026, #109)
 
 The Import, Export All and Export Selection browsers (with their options panels), their Options windows, and now

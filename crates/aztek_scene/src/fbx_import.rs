@@ -640,6 +640,7 @@ pub fn import(s: &mut Session, path: &str) -> CmdResult {
                 offset: [tr.x, tr.y],
                 rotate: ro.z,
                 wrap: [tp.num(t, "WrapModeU").unwrap_or(0.0) == 0.0, tp.num(t, "WrapModeV").unwrap_or(0.0) == 0.0],
+                mirror: [false, false],
             });
         }
         materials.push(im);

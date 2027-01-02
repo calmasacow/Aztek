@@ -60,6 +60,37 @@ pub struct ImpTexture {
     /// Degrees.
     pub rotate: f64,
     pub wrap: [bool; 2],
+    /// Mirror U and V (glTF MIRRORED_REPEAT); repeat stays on so the mirror repeats.
+    pub mirror: [bool; 2],
+}
+
+/// A file node and its place2dTexture, for a resource that is loaded even before a material channel binds it.
+#[derive(Clone, Debug)]
+pub struct ImpTextureNode {
+    pub name: String,
+    /// A caller-chosen key; a later material channel with the same key shares this file node.
+    pub key: i64,
+    pub path: String,
+    pub repeat: [f64; 2],
+    pub offset: [f64; 2],
+    pub rotate: f64,
+    pub wrap: [bool; 2],
+    pub mirror: [bool; 2],
+}
+
+impl ImpTexture {
+    fn node(&self) -> ImpTextureNode {
+        ImpTextureNode {
+            name: self.name.clone(),
+            key: self.key,
+            path: self.path.clone(),
+            repeat: self.repeat,
+            offset: self.offset,
+            rotate: self.rotate,
+            wrap: self.wrap,
+            mirror: self.mirror,
+        }
+    }
 }
 
 /// Which edges are hard.
@@ -167,6 +198,8 @@ pub struct Extras {
     /// The bind pose: nodes with their world matrices, in the scene's space.
     pub bind_pose: Vec<(usize, DMat4)>,
     pub blends: Vec<ImpBlend>,
+    /// Texture file nodes to make even when no material channel uses them yet.
+    pub textures: Vec<ImpTextureNode>,
 }
 
 /// A name the scene takes: letters, digits and underscores, not starting with a digit.
@@ -423,7 +456,7 @@ fn connect(s: &mut Session, from: String, to: String) -> Result<(), CommandError
 }
 
 /// A file node for a texture, with its place2dTexture, as the reference makes them.
-fn file_node(s: &mut Session, t: &ImpTexture) -> Result<String, CommandError> {
+fn file_node(s: &mut Session, t: &ImpTextureNode) -> Result<String, CommandError> {
     let file = run(s, "shadingNode", json!({"args": ["file"], "asTexture": true, "name": clean_name(&t.name, "file1")}))?.as_str().unwrap_or_default().to_string();
     let place = run(s, "shadingNode", json!({"args": ["place2dTexture"], "asUtility": true}))?.as_str().unwrap_or_default().to_string();
     run(s, "defaultNavigation", json!({"connectToExisting": true, "source": place, "destination": file}))?;
@@ -440,6 +473,11 @@ fn file_node(s: &mut Session, t: &ImpTexture) -> Result<String, CommandError> {
     for (k, attr) in ["wrapU", "wrapV"].iter().enumerate() {
         if !t.wrap[k] {
             run(s, "setAttr", json!({"args": [format!("{place}.{attr}"), false]}))?;
+        }
+    }
+    for (k, attr) in ["mirrorU", "mirrorV"].iter().enumerate() {
+        if t.mirror[k] {
+            run(s, "setAttr", json!({"args": [format!("{place}.{attr}"), true]}))?;
         }
     }
     Ok(file)
@@ -474,7 +512,7 @@ fn make_material(s: &mut Session, im: &ImpMaterial, files: &mut HashMap<i64, Str
         let file = match files.get(&t.key) {
             Some(f) => f.clone(),
             None => {
-                let f = file_node(s, t)?;
+                let f = file_node(s, &t.node())?;
                 files.insert(t.key, f.clone());
                 f
             }
@@ -555,9 +593,14 @@ pub fn build_all(s: &mut Session, nodes: Vec<ImpNode>, materials: Vec<ImpMateria
         let path = s.graph.path(id);
         place_node(s, &path, n)?;
     }
+    // File nodes for resources loaded ahead of material channel binding share the material file-node map.
+    let mut files: HashMap<i64, String> = HashMap::new();
+    for t in &extras.textures {
+        let f = file_node(s, t)?;
+        files.insert(t.key, f);
+    }
     // Materials, made when a face first wears one.
     let mut material_names: Vec<Option<String>> = vec![None; materials.len()];
-    let mut files: HashMap<i64, String> = HashMap::new();
     for &k in &order {
         let Some(m) = &nodes[k].mesh else { continue };
         if nodes[k].existing.is_some() {

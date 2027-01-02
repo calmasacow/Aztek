@@ -83,7 +83,7 @@ fn manifest_fixtures_have_the_expected_import_and_export_outcomes() {
             other => panic!("{file}: unknown import outcome {other}"),
         }
     }
-    assert_eq!(seen.len(), 33, "the corpus has all thirty-three fixtures");
+    assert_eq!(seen.len(), 41, "the corpus has all forty-one fixtures");
 }
 
 #[test]
@@ -874,4 +874,166 @@ fn morph_targets_import_as_blend_shapes_with_names_weights_and_deformation() {
     assert!(close_nums(&blend_weights(&mut c, "blendShape1"), &[0.5, 0.0], 1e-9));
     assert!((c.mel("getAttr blendShape1.first;").as_f64().unwrap() - 0.5).abs() < 1e-9);
     assert!(c.mel("getAttr blendShape1.target1;").as_f64().unwrap().abs() < 1e-9);
+}
+
+
+fn image_file_nodes(c: &mut Core) -> Vec<String> {
+    let mut names = strings(&c.mel("ls -type file;"));
+    names.sort();
+    names
+}
+
+fn image_file_path(c: &mut Core, file: &str) -> String {
+    c.mel(&format!("getAttr {file}.fileTextureName;")).as_str().expect("fileTextureName string").to_string()
+}
+
+fn place_of(c: &mut Core, file: &str) -> String {
+    let found = strings(&c.mel(&format!("listConnections -s 1 -d 0 {file}.uvCoord;")));
+    assert_eq!(found.len(), 1, "{file}: one place2dTexture: {found:?}");
+    found[0].clone()
+}
+
+#[test]
+fn external_percent_encoded_data_uri_and_glb_images_become_file_nodes() {
+    let _guard = warning_lock();
+    let mut c = Core::new();
+    c.log.clear();
+    assert_eq!(import_fixture(&mut c, "external_textures.gltf"), ["external_textured"]);
+    assert_eq!(import_warnings(&c), ["material 0 (external_mat): texture channels not read: baseColorTexture, metallicRoughnessTexture"]);
+    assert_eq!(image_file_nodes(&mut c), ["CheckerTexture", "SpaceTexture"], "one file node for each unique external image");
+    let checker = image_file_path(&mut c, "CheckerTexture");
+    let space = image_file_path(&mut c, "SpaceTexture");
+    assert!(checker.ends_with("textures/checker.png"), "{checker}");
+    assert!(space.ends_with("textures/checker one.png"), "percent-encoded URI resolved to the file with a space: {space}");
+    assert!(Path::new(&checker).is_file() && Path::new(&space).is_file());
+    assert_eq!(std::fs::read(&checker).unwrap(), std::fs::read(fixtures_dir().join("textures/checker.png")).unwrap());
+    let place = place_of(&mut c, "CheckerTexture");
+    assert_eq!(c.mel(&format!("getAttr {place}.wrapU;")), json!(false), "wrapS CLAMP_TO_EDGE maps to wrapU off");
+    assert_eq!(c.mel(&format!("getAttr {place}.wrapV;")), json!(true), "wrapT MIRRORED_REPEAT keeps wrapping");
+    assert_eq!(c.mel(&format!("getAttr {place}.mirrorV;")), json!(true), "wrapT MIRRORED_REPEAT sets mirrorV");
+    assert_eq!(c.mel(&format!("getAttr {place}.mirrorU;")), json!(false));
+
+    c.mel("file -f -new;");
+    c.log.clear();
+    assert_eq!(import_fixture(&mut c, "data_uri_image.gltf"), ["data_uri_triangle"]);
+    assert_eq!(import_warnings(&c), ["material 0 (data_mat): texture channels not read: baseColorTexture"]);
+    assert_eq!(image_file_nodes(&mut c), ["PackedTexture"]);
+    let packed = image_file_path(&mut c, "PackedTexture");
+    assert!(packed.ends_with(".jpg"), "data-URI JPEG cached with its decoded extension: {packed}");
+    let bytes = std::fs::read(&packed).unwrap();
+    assert!(bytes.starts_with(&[0xFF, 0xD8, 0xFF]), "cached data-URI JPEG bytes: {bytes:?}");
+    assert_eq!(bytes, std::fs::read(fixtures_dir().join("textures/pixel.jpg")).unwrap());
+
+    c.mel("file -f -new;");
+    c.log.clear();
+    assert_eq!(import_fixture(&mut c, "glb_buffer_view_image.glb"), ["glb_image_triangle"]);
+    assert_eq!(import_warnings(&c), ["material 0 (glb_mat): texture channels not read: baseColorTexture"]);
+    assert_eq!(image_file_nodes(&mut c), ["GlbTexture"]);
+    let glb_image = image_file_path(&mut c, "GlbTexture");
+    assert!(glb_image.ends_with(".png"), "bufferView PNG cached with its decoded extension: {glb_image}");
+    assert_eq!(std::fs::read(&glb_image).unwrap(), std::fs::read(fixtures_dir().join("textures/checker.png")).unwrap());
+}
+
+#[test]
+fn duplicate_sampler_and_texture_resources_share_file_nodes_and_images() {
+    let _guard = warning_lock();
+    let mut c = Core::new();
+    c.log.clear();
+    assert_eq!(import_fixture(&mut c, "sampler_dedup.gltf"), ["sampler_dedup"]);
+    assert_eq!(
+        import_warnings(&c),
+        ["material 0 (dedup_mat): texture channels not read: baseColorTexture, metallicRoughnessTexture, emissiveTexture"]
+    );
+    assert_eq!(image_file_nodes(&mut c), ["DedupTexture", "MirrorTexture"], "equivalent samplers and duplicate images/textures deduplicate");
+    let dedup = image_file_path(&mut c, "DedupTexture");
+    let mirror = image_file_path(&mut c, "MirrorTexture");
+    assert_eq!(dedup, mirror, "duplicate data-URI images share one cached file");
+    assert!(dedup.ends_with(".png"), "{dedup}");
+    let dedup_place = place_of(&mut c, "DedupTexture");
+    assert_eq!(c.mel(&format!("getAttr {dedup_place}.wrapU;")), json!(true));
+    assert_eq!(c.mel(&format!("getAttr {dedup_place}.wrapV;")), json!(false));
+    assert_eq!(c.mel(&format!("getAttr {dedup_place}.mirrorU;")), json!(false));
+    let mirror_place = place_of(&mut c, "MirrorTexture");
+    assert_eq!(c.mel(&format!("getAttr {mirror_place}.wrapU;")), json!(true));
+    assert_eq!(c.mel(&format!("getAttr {mirror_place}.mirrorU;")), json!(true));
+    assert_eq!(c.mel(&format!("getAttr {mirror_place}.wrapV;")), json!(true));
+    assert_eq!(c.mel(&format!("getAttr {mirror_place}.mirrorV;")), json!(false));
+}
+
+#[test]
+fn missing_unreadable_and_unsupported_images_are_diagnosed_and_left_out() {
+    let _guard = warning_lock();
+    let cases = [
+        (
+            "missing_image.gltf",
+            vec![
+                "image 0 (missing): textures/missing.png: missing file, left out".to_string(),
+                "material 0 (missing_mat): texture channels not read: baseColorTexture".to_string(),
+            ],
+        ),
+        (
+            "unreadable_image.gltf",
+            vec![
+                "image 0 (corrupt): textures/corrupt.png: could not be decoded, left out".to_string(),
+                "material 0 (unreadable_mat): texture channels not read: baseColorTexture".to_string(),
+            ],
+        ),
+        (
+            "unsupported_image.gltf",
+            vec![
+                "image 0 (unsupported): textures/unsupported.gif: unsupported image format (PNG and JPEG are read), left out".to_string(),
+                "material 0 (unsupported_mat): texture channels not read: baseColorTexture".to_string(),
+            ],
+        ),
+    ];
+    let mut c = Core::new();
+    for (fixture, wanted) in cases {
+        c.mel("file -f -new;");
+        c.log.clear();
+        let made = import_fixture(&mut c, fixture);
+        assert_eq!(made.len(), 1, "{fixture}: mesh still imports");
+        assert_eq!(import_warnings(&c), wanted, "{fixture}: warnings");
+        assert!(image_file_nodes(&mut c).is_empty(), "{fixture}: no file node for a failed image");
+        assert_eq!(visible_mesh_shapes(&c).len(), 1, "{fixture}: mesh still made");
+    }
+    c.mel("file -f -new;");
+    c.log.clear();
+    let err = c
+        .mel_checked(&format!("importGltf {};", support::mel_path(&fixtures_dir().join("missing_buffer.gltf"))))
+        .expect_err("a missing external buffer fails the import");
+    assert!(err.contains("buffer 0 (buffers/missing.bin): missing file"), "{err}");
+}
+
+#[test]
+fn unsafe_image_uris_are_rejected_and_duplicate_missing_resources_warn_once() {
+    let _guard = warning_lock();
+    let dir = std::env::temp_dir().join(format!("aztek_gltf_unsafe_uri_{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("textures")).unwrap();
+    let mut doc: Value = serde_json::from_slice(&std::fs::read(fixtures_dir().join("valid_minimal.gltf")).unwrap()).unwrap();
+    doc["images"] = json!([
+        {"uri": "../outside.png"},
+        {"uri": "/outside.png"},
+        {"uri": "https://example.com/a.png"},
+        {"uri": "textures/%ZZ.png"},
+        {"uri": "textures/missing.png"},
+        {"uri": "textures/missing.png"}
+    ]);
+    let path = dir.join("unsafe.gltf");
+    std::fs::write(&path, serde_json::to_vec_pretty(&doc).unwrap()).unwrap();
+    let mut c = Core::new();
+    c.log.clear();
+    let made = c.mel_checked(&format!("importGltf {};", support::mel_path(&path))).unwrap();
+    assert_eq!(strings(&made), ["triangle"]);
+    assert_eq!(
+        import_warnings(&c),
+        [
+            "image 0: ../outside.png: outside the glTF folder, left out",
+            "image 1: /outside.png: absolute URI is not read, left out",
+            "image 2: https://example.com/a.png: unsupported URI scheme, left out",
+            "image 3: textures/%ZZ.png: invalid percent escape, left out",
+            "image 4: textures/missing.png: missing file, left out",
+        ]
+    );
+    assert!(image_file_nodes(&mut c).is_empty());
+    let _ = std::fs::remove_dir_all(&dir);
 }
