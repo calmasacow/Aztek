@@ -86,6 +86,8 @@ pub struct ImpMesh {
     pub colors: Vec<(String, Vec<[f32; 4]>)>,
     /// The file's normals, a value a corner, and whether they are kept (locked) or only tell hard edges from soft.
     pub normals: Option<Vec<[f32; 3]>>,
+    /// The file's tangents, xyz and bitangent sign, a value a corner.
+    pub tangents: Option<Vec<[f32; 4]>>,
     pub keep_normals: bool,
     pub hardness: Option<Hardness>,
 }
@@ -285,6 +287,17 @@ fn finish_mesh(mesh: &mut Mesh, m: &ImpMesh, corner_of: &[Option<u32>]) {
             out.copy_from_slice(&n[..out.len().min(n.len())]);
             mesh.mark_normals_current();
         }
+    }
+    if let Some(t) = &m.tangents {
+        let mut out = vec![[1.0f32, 0.0, 0.0, 1.0]; corners];
+        for (k, c) in corner_of.iter().enumerate() {
+            if let (Some(c), Some(v)) = (c, t.get(k)) {
+                out[*c as usize] = *v;
+            }
+        }
+        let dst = mesh.corner_attrs_mut().get_or_add::<[f32; 4]>(aztek_geo::attribute::names::TANGENT);
+        let n = dst.len().min(out.len());
+        dst[..n].copy_from_slice(&out[..n]);
     }
 }
 

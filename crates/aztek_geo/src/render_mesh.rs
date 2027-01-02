@@ -16,6 +16,8 @@ const GRAIN: usize = 4096;
 pub struct RenderMeshOptions {
     pub max_uv_sets: i32,
     pub tangents: bool,
+    /// Corner UV layer used to generate tangents when no stored tangent layer is usable; empty is uv0, the current set.
+    pub tangent_uv: String,
     pub colors: bool,
     /// Corner float4 layer the colors come from; empty is the mesh's current color set.
     pub color_layer: String,
@@ -32,6 +34,7 @@ impl Default for RenderMeshOptions {
         Self {
             max_uv_sets: 8,
             tangents: false,
+            tangent_uv: String::new(),
             colors: true,
             color_layer: String::new(),
             wireframe: true,
@@ -55,7 +58,7 @@ pub struct RenderSection {
 pub struct RenderMesh {
     pub positions: Vec<Vec3>,
     pub normals: Vec<Vec3>,
-    /// Empty unless requested and uv0 exists.
+    /// Empty unless requested and stored tangents exist or uv0 allows computing them.
     pub tangents: Vec<[f32; 4]>,
     /// Empty unless the mesh has a color set.
     pub colors: Vec<[f32; 4]>,
@@ -106,6 +109,20 @@ impl CornerData<'_> {
     }
 }
 
+/// Stored tangents can be used when every valid corner has a finite unit direction and a non-zero sign.
+fn stored_tangents_usable(mesh: &Mesh, stored: &[[f32; 4]]) -> bool {
+    stored.len() == mesh.corner_capacity() as usize
+        && !stored.is_empty()
+        && (0..mesh.corner_capacity()).all(|c| {
+            if !mesh.corner_valid(c) {
+                return true;
+            }
+            let t = stored[c as usize];
+            let xyz = Vec3::new(t[0], t[1], t[2]);
+            xyz.is_finite() && xyz.length_squared() > 1e-12 && t[3].is_finite() && t[3] != 0.0
+        })
+}
+
 /// Parallel.
 pub fn build_render_mesh(mesh: &Mesh, opts: &RenderMeshOptions) -> RenderMesh {
     let mut out = RenderMesh::default();
@@ -137,8 +154,16 @@ pub fn build_render_mesh(mesh: &Mesh, opts: &RenderMeshOptions) -> RenderMesh {
 
     let tris = triangulate(mesh, &opts.triangulation);
 
-    let tangents_owned = if opts.tangents && !uvs.is_empty() {
-        corner_tangents(mesh, &tris, &normals_owned, &names::uv(0), true)
+    let tangents_owned = if opts.tangents {
+        let stored = mesh.corner_attrs().get::<[f32; 4]>(names::TANGENT);
+        if stored_tangents_usable(mesh, stored) {
+            stored.to_vec()
+        } else if !uvs.is_empty() {
+            let uv = if opts.tangent_uv.is_empty() { names::uv(0) } else { opts.tangent_uv.clone() };
+            corner_tangents(mesh, &tris, &normals_owned, &uv, true)
+        } else {
+            Vec::new()
+        }
     } else {
         Vec::new()
     };

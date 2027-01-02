@@ -92,7 +92,7 @@
     {
       "file": "ignored_textures.gltf",
       "provenance": "synthetic: inline 1x1 PNG, sampler, texture, material channels and KHR_texture_transform",
-      "description": "Textures, material texture channels, MASK alpha, emissiveFactor, a texture transform extension and normal/tangent attributes are diagnosed on import.",
+      "description": "Textures, material texture channels, MASK alpha, emissiveFactor and a texture transform extension are diagnosed on import; its NORMAL and TANGENT attributes are read without warnings.",
       "import": {
         "outcome": "ok",
         "nodes": ["textured_triangle"],
@@ -102,10 +102,9 @@
           "textures and images are not read: 1 image, 1 texture, 1 sampler left out",
           "material 0 (textured): texture channels not read: baseColorTexture, metallicRoughnessTexture, normalTexture, occlusionTexture, emissiveTexture",
           "material 0 (textured): alphaMode MASK is not read; imported as opaque",
-          "material 0 (textured): emissiveFactor is not read",
-          "vertex attributes not read: NORMAL, TANGENT"
+          "material 0 (textured): emissiveFactor is not read"
         ],
-        "warning_count": 6
+        "warning_count": 5
       },
       "validator": {
         "outcome": "pass"
@@ -166,13 +165,13 @@
     {
       "file": "ignored_extra_attributes.gltf",
       "provenance": "synthetic: triangle with NORMAL, TANGENT, COLOR_0, TEXCOORD_0 and TEXCOORD_1",
-      "description": "Attributes other than POSITION and TEXCOORD_0 are diagnosed once, alphabetically.",
+      "description": "Supported vertex attributes import without warnings.",
       "import": {
         "outcome": "ok",
         "nodes": ["attributes_triangle"],
         "meshes": 1,
-        "warnings": ["vertex attributes not read: COLOR_0, NORMAL, TANGENT, TEXCOORD_1"],
-        "warning_count": 1
+        "warnings": [],
+        "warning_count": 0
       },
       "validator": {
         "outcome": "pass"
@@ -181,12 +180,122 @@
     {
       "file": "ignored_sparse_accessor.gltf",
       "provenance": "synthetic: triangle positions with one sparse accessor override",
-      "description": "Sparse accessor overrides are diagnosed; the base positions still import.",
+      "description": "A sparse accessor override is applied to the base positions without warnings.",
       "import": {
         "outcome": "ok",
         "nodes": ["sparse_triangle"],
         "meshes": 1,
-        "warnings": ["sparse accessors are not read: 1 accessor with overrides ignored"],
+        "warnings": [],
+        "warning_count": 0
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "geometry_attributes.gltf",
+      "provenance": "synthetic: two-triangle quad with NORMAL, TANGENT, COLOR_0 and two UV sets",
+      "description": "Corner-mapped normals, tangents, colours and multiple UV sets import and export round-trip.",
+      "import": {
+        "outcome": "ok",
+        "nodes": ["geometry_attributes"],
+        "meshes": 1,
+        "warnings": [],
+        "warning_count": 0
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "hard_edge_normals.gltf",
+      "provenance": "synthetic: two triangles meeting at a hard edge with split vertices and distinct normals",
+      "description": "Split vertices and their face normals preserve hard-edge shading on import and export.",
+      "import": {
+        "outcome": "ok",
+        "nodes": ["hard_edge_normals"],
+        "meshes": 1,
+        "warnings": [],
+        "warning_count": 0
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "normalized_strided_attributes.gltf",
+      "provenance": "synthetic: interleaved stride-36 buffer with float positions/normals and normalized integer UV/color accessors",
+      "description": "byteStride and normalized unsigned byte/short core accessors decode to the declared values.",
+      "import": {
+        "outcome": "ok",
+        "nodes": ["normalized_strided"],
+        "meshes": 1,
+        "warnings": [],
+        "warning_count": 0
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "triangle_strip_fan.gltf",
+      "provenance": "synthetic: one TRIANGLE_STRIP primitive and one TRIANGLE_FAN primitive",
+      "description": "Triangle strip and fan primitives triangulate into two and three triangles.",
+      "import": {
+        "outcome": "ok",
+        "nodes": ["strip_fan"],
+        "meshes": 1,
+        "warnings": [],
+        "warning_count": 0
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "sparse_accessor_no_base.gltf",
+      "provenance": "synthetic: zero-based sparse POSITION accessor without bufferView and unsigned byte sparse indices",
+      "description": "A sparse accessor with no base bufferView starts at zero and applies all sparse values.",
+      "import": {
+        "outcome": "ok",
+        "nodes": ["sparse_no_base"],
+        "meshes": 1,
+        "warnings": [],
+        "warning_count": 0
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "points_and_lines.gltf",
+      "provenance": "synthetic: triangle plus POINTS, LINES, LINE_LOOP and LINE_STRIP primitives",
+      "description": "Point and line primitive modes are diagnosed deterministically and skipped; the triangle imports.",
+      "import": {
+        "outcome": "ok",
+        "nodes": ["points_and_lines"],
+        "meshes": 1,
+        "warnings": [
+          "mesh 0 primitive 1: mode 0 (POINTS) is not triangles, left out",
+          "mesh 0 primitive 2: mode 1 (LINES) is not triangles, left out",
+          "mesh 0 primitive 3: mode 2 (LINE_LOOP) is not triangles, left out",
+          "mesh 0 primitive 4: mode 3 (LINE_STRIP) is not triangles, left out"
+        ],
+        "warning_count": 4
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "missing_position.gltf",
+      "provenance": "synthetic: one primitive without POSITION beside a valid triangle primitive",
+      "description": "A primitive missing POSITION is diagnosed and left out while the valid primitive imports.",
+      "import": {
+        "outcome": "ok",
+        "nodes": ["missing_position"],
+        "meshes": 1,
+        "warnings": ["mesh 0 primitive 0: no POSITION attribute, left out"],
         "warning_count": 1
       },
       "validator": {

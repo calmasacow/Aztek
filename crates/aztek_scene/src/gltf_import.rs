@@ -1,22 +1,25 @@
 //! glTF 2.0 import: `.gltf` (JSON, its buffers inside it or in files beside it) and `.glb`.
 //!
-//! Read: the node hierarchy, triangle meshes with their first UV set, and each material's base colour, metalness and
-//! roughness as a standard surface. The file is metres and Y up: lengths come in as centimetres, and into a Z-up scene
-//! everything changes basis, so nothing carries a turn the file did not have. Nodes a skin names come in as joints.
-//! Not read: skin weights, animation, textures, cameras, lights, morph targets, sparse accessors, lines and points.
-//! Features the importer leaves out are logged as warnings, once each and in a fixed order.
+//! Read: the node hierarchy, triangle, triangle strip and triangle fan meshes with `POSITION`, `NORMAL`, `TANGENT`,
+//! `COLOR_0` and every `TEXCOORD_n` set, and each material's base colour, metalness and roughness as a standard
+//! surface. Core accessors with `byteStride`, normalized integer components and sparse overrides are decoded, keeping
+//! each corner's index mapping, normals, tangents, colours and UV sets. The file is metres and Y up: lengths come in as
+//! centimetres, and into a Z-up scene everything changes basis, so nothing carries a turn the file did not have. Nodes
+//! a skin names come in as joints. Not read: skin weights, animation, textures, cameras, lights, morph targets,
+//! `KHR_mesh_quantization`, point and line primitives. Features the importer leaves out are logged as warnings, once
+//! each and in a fixed order.
 //!
 //! A file that requires an extension cannot be read here: no extension changes what the importer applies, so its
 //! `extensionsRequired` makes the import fail with the extension named.
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::Path;
 
 use aztek_ops::{fail, CmdResult, CommandDef, Commands};
 use glam::{DMat4, DQuat, DVec3};
 use serde_json::Value;
 
-use crate::import_build::{build, ImpMaterial, ImpMesh, ImpNode};
+use crate::import_build::{build, Hardness, ImpMaterial, ImpMesh, ImpNode};
 use crate::session::Session;
 
 /// Metres to centimetres.
@@ -85,6 +88,44 @@ fn primitive_mode_name(mode: u64) -> Option<&'static str> {
     }
 }
 
+fn texcoord_index(name: &str) -> Option<u64> {
+    let suffix = name.strip_prefix("TEXCOORD_")?;
+    if suffix.is_empty() || !suffix.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    suffix.parse().ok()
+}
+
+fn supported_attribute(name: &str) -> bool {
+    matches!(name, "POSITION" | "NORMAL" | "TANGENT" | "COLOR_0") || texcoord_index(name).is_some()
+}
+
+fn accessor_rows(file: &File, p: &Value, name: &str, count: usize, min_width: usize, notes: &mut Notes, mesh: usize, primitive: usize) -> Option<Vec<Vec<f64>>> {
+    let accessor = &p["attributes"][name];
+    if accessor.is_null() {
+        return None;
+    }
+    let rows = match file.rows(accessor) {
+        Some(rows) => rows,
+        None => {
+            notes.add(format!("mesh {mesh} primitive {primitive}: {name} accessor could not be read, left out"));
+            return None;
+        }
+    };
+    if rows.len() != count {
+        notes.add(format!(
+            "mesh {mesh} primitive {primitive}: {name} accessor has {} values, not {count}; left out",
+            rows.len()
+        ));
+        return None;
+    }
+    if rows.iter().any(|r| r.len() < min_width) {
+        notes.add(format!("mesh {mesh} primitive {primitive}: {name} accessor could not be read, left out"));
+        return None;
+    }
+    Some(rows)
+}
+
 /// Every extension named in `extensionsUsed` or an `extensions` object, skipping user `extras` data.
 fn collect_extensions(v: &Value, out: &mut BTreeSet<String>) {
     match v {
@@ -140,48 +181,177 @@ fn load(path: &str) -> Result<File, String> {
     Ok(File { doc, buffers })
 }
 
+#[derive(Clone, Copy, Debug)]
+struct Component {
+    size: usize,
+    kind: u8,
+}
+
+fn component_type(ty: u64) -> Option<Component> {
+    Some(match ty {
+        5120 => Component { size: 1, kind: 0 },
+        5121 => Component { size: 1, kind: 1 },
+        5122 => Component { size: 2, kind: 2 },
+        5123 => Component { size: 2, kind: 3 },
+        5125 => Component { size: 4, kind: 4 },
+        5126 => Component { size: 4, kind: 5 },
+        _ => return None,
+    })
+}
+
+fn align4(n: usize) -> usize {
+    (n + 3) & !3
+}
+
+#[derive(Clone, Copy)]
+struct Layout {
+    width: usize,
+    /// Columns of a matrix, 0 for a scalar or vector.
+    cols: usize,
+    /// Components in one matrix column.
+    rows: usize,
+    col_stride: usize,
+    elem_size: usize,
+}
+
+impl Layout {
+    fn of(ty: &str, size: usize) -> Option<Layout> {
+        let vector = |width: usize| Layout { width, cols: 0, rows: 0, col_stride: 0, elem_size: size * width };
+        let matrix = |cols: usize, rows: usize| {
+            let col_stride = align4(rows * size);
+            Layout { width: cols * rows, cols, rows, col_stride, elem_size: cols * col_stride }
+        };
+        Some(match ty {
+            "SCALAR" => vector(1),
+            "VEC2" => vector(2),
+            "VEC3" => vector(3),
+            "VEC4" => vector(4),
+            "MAT2" => matrix(2, 2),
+            "MAT3" => matrix(3, 3),
+            "MAT4" => matrix(4, 4),
+            _ => return None,
+        })
+    }
+
+    fn at(&self, k: usize, size: usize) -> usize {
+        if self.cols == 0 {
+            k * size
+        } else {
+            (k / self.rows) * self.col_stride + (k % self.rows) * size
+        }
+    }
+}
+
+fn raw_component(bytes: &[u8], comp: Component) -> Option<f64> {
+    Some(match comp.kind {
+        0 => bytes.first().copied()? as i8 as f64,
+        1 => bytes.first().copied()? as f64,
+        2 => i16::from_le_bytes(bytes.get(..2)?.try_into().ok()?) as f64,
+        3 => u16::from_le_bytes(bytes.get(..2)?.try_into().ok()?) as f64,
+        4 => u32::from_le_bytes(bytes.get(..4)?.try_into().ok()?) as f64,
+        _ => f32::from_le_bytes(bytes.get(..4)?.try_into().ok()?) as f64,
+    })
+}
+
+fn decode_component(bytes: &[u8], comp: Component, normalized: bool) -> Option<f64> {
+    let v = raw_component(bytes, comp)?;
+    if !normalized {
+        return Some(v);
+    }
+    Some(match comp.kind {
+        0 => (v / 127.0).max(-1.0),
+        1 => v / 255.0,
+        2 => (v / 32767.0).max(-1.0),
+        3 => v / 65535.0,
+        4 => v / 4294967295.0,
+        _ => v,
+    })
+}
+
+fn read_u32(bytes: &[u8], offset: usize, comp: Component) -> Option<u32> {
+    let end = offset.checked_add(comp.size)?;
+    let b = bytes.get(offset..end)?;
+    Some(match comp.kind {
+        1 => b[0] as u32,
+        3 => u16::from_le_bytes([b[0], b[1]]) as u32,
+        4 => u32::from_le_bytes([b[0], b[1], b[2], b[3]]),
+        _ => return None,
+    })
+}
+
 impl File {
-    /// An accessor's values as rows of numbers.
-    fn rows(&self, accessor: &Value) -> Option<Vec<Vec<f64>>> {
-        let a = &self.doc["accessors"][accessor.as_u64()? as usize];
-        let view = &self.doc["bufferViews"][a["bufferView"].as_u64()? as usize];
-        let buffer = self.buffers.get(view["buffer"].as_u64().unwrap_or(0) as usize)?;
-        let width = match a["type"].as_str()? {
-            "SCALAR" => 1,
-            "VEC2" => 2,
-            "VEC3" => 3,
-            "VEC4" => 4,
-            "MAT4" => 16,
-            _ => return None,
-        };
-        let (size, kind) = match a["componentType"].as_u64()? {
-            5120 => (1, 0),
-            5121 => (1, 1),
-            5122 => (2, 2),
-            5123 => (2, 3),
-            5125 => (4, 4),
-            5126 => (4, 5),
-            _ => return None,
-        };
-        let start = (view["byteOffset"].as_u64().unwrap_or(0) + a["byteOffset"].as_u64().unwrap_or(0)) as usize;
-        let stride = view["byteStride"].as_u64().map_or(size * width, |s| s as usize);
-        let normalized = a["normalized"].as_bool().unwrap_or(false);
-        let mut out = Vec::new();
-        for i in 0..a["count"].as_u64()? as usize {
-            let mut row = Vec::with_capacity(width);
-            for k in 0..width {
-                let at = start + i * stride + k * size;
-                let b = buffer.get(at..at + size)?;
-                row.push(match kind {
-                    0 => b[0] as i8 as f64 / if normalized { 127.0 } else { 1.0 },
-                    1 => b[0] as f64 / if normalized { 255.0 } else { 1.0 },
-                    2 => i16::from_le_bytes([b[0], b[1]]) as f64 / if normalized { 32767.0 } else { 1.0 },
-                    3 => u16::from_le_bytes([b[0], b[1]]) as f64 / if normalized { 65535.0 } else { 1.0 },
-                    4 => u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as f64,
-                    _ => f32::from_le_bytes([b[0], b[1], b[2], b[3]]) as f64,
-                });
+    fn read_row(&self, buffer: &[u8], start: usize, comp: Component, normalized: bool, layout: Layout) -> Option<Vec<f64>> {
+        let mut row = Vec::with_capacity(layout.width);
+        for k in 0..layout.width {
+            let at = start.checked_add(layout.at(k, comp.size))?;
+            let end = at.checked_add(comp.size)?;
+            let b = buffer.get(at..end)?;
+            row.push(decode_component(b, comp, normalized)?);
+        }
+        Some(row)
+    }
+
+    fn sparse(&self, rows: &mut [Vec<f64>], sparse: &Value, comp: Component, normalized: bool, layout: Layout) -> Option<()> {
+        let count = sparse["count"].as_u64()? as usize;
+        if count > rows.len() {
+            return None;
+        }
+        let indices = &sparse["indices"];
+        let idx_view = self.doc["bufferViews"].get(indices["bufferView"].as_u64()? as usize)?;
+        let idx_buffer = self.buffers.get(idx_view["buffer"].as_u64().unwrap_or(0) as usize)?;
+        let idx_comp = component_type(indices["componentType"].as_u64()?)?;
+        if !matches!(idx_comp.kind, 1 | 3 | 4) {
+            return None;
+        }
+        let idx_base = idx_view["byteOffset"].as_u64().unwrap_or(0).checked_add(indices["byteOffset"].as_u64().unwrap_or(0))? as usize;
+        let idx_stride = idx_view["byteStride"].as_u64().map_or(idx_comp.size, |s| s as usize);
+        let values = &sparse["values"];
+        let val_view = self.doc["bufferViews"].get(values["bufferView"].as_u64()? as usize)?;
+        let val_buffer = self.buffers.get(val_view["buffer"].as_u64().unwrap_or(0) as usize)?;
+        let val_base = val_view["byteOffset"].as_u64().unwrap_or(0).checked_add(values["byteOffset"].as_u64().unwrap_or(0))? as usize;
+        let val_stride = val_view["byteStride"].as_u64().map_or(layout.elem_size, |s| s as usize);
+        if val_stride < layout.elem_size {
+            return None;
+        }
+        for k in 0..count {
+            let idx_at = idx_base.checked_add(k.checked_mul(idx_stride)?)?;
+            let target = read_u32(idx_buffer, idx_at, idx_comp)? as usize;
+            if target >= rows.len() {
+                return None;
             }
-            out.push(row);
+            let val_at = val_base.checked_add(k.checked_mul(val_stride)?)?;
+            rows[target] = self.read_row(val_buffer, val_at, comp, normalized, layout)?;
+        }
+        Some(())
+    }
+
+    /// An accessor's values as rows of numbers, with byteStride, normalized integer components and sparse overrides.
+    fn rows(&self, accessor: &Value) -> Option<Vec<Vec<f64>>> {
+        let a = self.doc["accessors"].get(accessor.as_u64()? as usize)?;
+        let count = a["count"].as_u64()? as usize;
+        let comp = component_type(a["componentType"].as_u64()?)?;
+        let layout = Layout::of(a["type"].as_str()?, comp.size)?;
+        let normalized = a["normalized"].as_bool().unwrap_or(false);
+        let mut out = match a.get("bufferView").and_then(Value::as_u64) {
+            Some(view_index) => {
+                let view = self.doc["bufferViews"].get(view_index as usize)?;
+                let buffer = self.buffers.get(view["buffer"].as_u64().unwrap_or(0) as usize)?;
+                let start = view["byteOffset"].as_u64().unwrap_or(0).checked_add(a["byteOffset"].as_u64().unwrap_or(0))? as usize;
+                let stride = view["byteStride"].as_u64().map_or(layout.elem_size, |s| s as usize);
+                if stride < layout.elem_size {
+                    return None;
+                }
+                let mut rows = Vec::with_capacity(count);
+                for i in 0..count {
+                    let at = start.checked_add(i.checked_mul(stride)?)?;
+                    rows.push(self.read_row(buffer, at, comp, normalized, layout)?);
+                }
+                rows
+            }
+            None => vec![vec![0.0; layout.width]; count],
+        };
+        if let Some(sparse) = a.get("sparse").filter(|v| !v.is_null()) {
+            self.sparse(&mut out, sparse, comp, normalized, layout)?;
         }
         Some(out)
     }
@@ -289,11 +459,6 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
         }
     }
 
-    let sparse = list(&doc["accessors"]).iter().filter(|a| !a["sparse"].is_null()).count();
-    if sparse > 0 {
-        notes.add(format!("sparse accessors are not read: {} with overrides ignored", plural(sparse, "accessor", "accessors")));
-    }
-
     let skins = list(&doc["skins"]).len();
     if skins > 0 {
         notes.add(format!(
@@ -314,7 +479,7 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
         for (pi, p) in primitives.iter().enumerate() {
             targets = targets.max(list(&p["targets"]).len());
             let mode = p["mode"].as_u64().unwrap_or(4);
-            if mode != 4 {
+            if !matches!(mode, 4 | 5 | 6) {
                 let label = primitive_mode_name(mode).map_or_else(|| format!("mode {mode}"), |name| format!("mode {mode} ({name})"));
                 notes.add(format!("mesh {mi} primitive {pi}: {label} is not triangles, left out"));
                 continue;
@@ -324,7 +489,7 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
             }
             if let Some(attrs) = p["attributes"].as_object() {
                 for name in attrs.keys() {
-                    if name != "POSITION" && name != "TEXCOORD_0" {
+                    if !supported_attribute(name) {
                         unsupported_attributes.insert(name.clone());
                     }
                 }
@@ -368,51 +533,137 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
         })
         .collect();
     let mesh_of = |index: usize, notes: &mut Notes| -> Option<ImpMesh> {
+        let primitives = list(&doc["meshes"][index]["primitives"]);
         let mut out = ImpMesh::default();
-        let mut uv: Vec<[f32; 2]> = Vec::new();
-        let mut any_uv = false;
-        for (pi, p) in list(&doc["meshes"][index]["primitives"]).iter().enumerate() {
-            if p["mode"].as_u64().unwrap_or(4) != 4 {
+        let mut all_uv_indices = BTreeSet::new();
+        for p in &primitives {
+            if !matches!(p["mode"].as_u64().unwrap_or(4), 4 | 5 | 6) {
                 continue;
             }
-            let positions = match file.rows(&p["attributes"]["POSITION"]) {
-                Some(rows) => rows,
-                None => {
-                    if p["attributes"]["POSITION"].as_u64().is_some() {
+            if let Some(attrs) = p["attributes"].as_object() {
+                for name in attrs.keys() {
+                    if let Some(n) = texcoord_index(name) {
+                        all_uv_indices.insert(n);
+                    }
+                }
+            }
+        }
+        let mut uv_sets: BTreeMap<u64, Vec<[f32; 2]>> = all_uv_indices.iter().map(|&n| (n, Vec::new())).collect();
+        let mut present_uvs = BTreeSet::new();
+        let mut normals: Vec<[f32; 3]> = Vec::new();
+        let mut tangents: Vec<[f32; 4]> = Vec::new();
+        let mut colors: Vec<[f32; 4]> = Vec::new();
+        let (mut any_normals, mut any_tangents, mut any_colors) = (false, false, false);
+        for (pi, p) in primitives.iter().enumerate() {
+            let mode = p["mode"].as_u64().unwrap_or(4);
+            if !matches!(mode, 4 | 5 | 6) {
+                continue;
+            }
+            let pos_attr = &p["attributes"]["POSITION"];
+            let positions = match file.rows(pos_attr) {
+                Some(rows) if rows.iter().all(|r| r.len() >= 3) => rows,
+                _ => {
+                    if pos_attr.as_u64().is_some() {
                         notes.add(format!("mesh {index} primitive {pi}: POSITION accessor could not be read, left out"));
                     }
                     continue;
                 }
             };
+            let count = positions.len();
             let base = out.points.len() as u32;
             out.points.extend(positions.iter().map(|r| basis.transform_point3(DVec3::new(r[0], r[1], r[2])) * SCALE));
-            let coords = file.rows(&p["attributes"]["TEXCOORD_0"]);
-            let indices: Vec<u32> = if p.get("indices").is_some_and(|v| !v.is_null()) {
+            let normal_rows = accessor_rows(&file, p, "NORMAL", count, 3, notes, index, pi);
+            let tangent_rows = accessor_rows(&file, p, "TANGENT", count, 4, notes, index, pi);
+            let color_rows = accessor_rows(&file, p, "COLOR_0", count, 3, notes, index, pi);
+            let mut prim_uvs: BTreeMap<u64, Vec<[f32; 2]>> = BTreeMap::new();
+            let mut tex_names: Vec<(u64, String)> = p["attributes"]
+                .as_object()
+                .map(|attrs| attrs.keys().filter_map(|name| texcoord_index(name).map(|n| (n, name.clone()))).collect())
+                .unwrap_or_default();
+            tex_names.sort();
+            for (n, name) in tex_names {
+                if let Some(rows) = accessor_rows(&file, p, &name, count, 2, notes, index, pi) {
+                    prim_uvs.insert(n, rows.iter().map(|r| [r[0] as f32, 1.0 - r[1] as f32]).collect());
+                    present_uvs.insert(n);
+                }
+            }
+            let raw: Vec<u32> = if p.get("indices").is_some_and(|v| !v.is_null()) {
                 match file.rows(&p["indices"]) {
-                    Some(rows) => rows.iter().map(|r| r[0] as u32).collect(),
+                    Some(rows) => rows.iter().map(|r| r.first().copied().unwrap_or(0.0).max(0.0) as u32).collect(),
                     None => {
                         notes.add(format!("mesh {index} primitive {pi}: indices could not be read, so the points were used in order"));
-                        (0..positions.len() as u32).collect()
+                        (0..count as u32).collect()
                     }
                 }
             } else {
-                (0..positions.len() as u32).collect()
+                (0..count as u32).collect()
             };
+            let mut tris: Vec<[u32; 3]> = Vec::new();
+            match mode {
+                4 => {
+                    for tri in raw.chunks_exact(3) {
+                        tris.push([tri[0], tri[1], tri[2]]);
+                    }
+                }
+                5 => {
+                    for k in 0..raw.len().saturating_sub(2) {
+                        // Strip triangles alternate winding so each faces the same way.
+                        tris.push(if k % 2 == 0 { [raw[k], raw[k + 1], raw[k + 2]] } else { [raw[k + 1], raw[k], raw[k + 2]] });
+                    }
+                }
+                6 => {
+                    for k in 1..raw.len().saturating_sub(1) {
+                        tris.push([raw[0], raw[k], raw[k + 1]]);
+                    }
+                }
+                _ => {}
+            }
             let material = p["material"].as_u64().map_or(usize::MAX, |m| m as usize);
-            for tri in indices.chunks_exact(3) {
+            for tri in tris {
                 out.sizes.push(3);
                 out.face_material.push(material);
-                for &i in tri {
+                for &i in &tri {
                     out.indices.push(base + i);
-                    // V runs down from the top in the file.
-                    let st = coords.as_ref().and_then(|c| c.get(i as usize)).map(|r| [r[0] as f32, 1.0 - r[1] as f32]);
-                    any_uv |= st.is_some();
-                    uv.push(st.unwrap_or([0.0, 0.0]));
+                    let at = i as usize;
+                    let n = normal_rows.as_ref().and_then(|rows| rows.get(at)).map(|r| {
+                        let v = basis.transform_vector3(DVec3::new(r[0], r[1], r[2]));
+                        [v.x as f32, v.y as f32, v.z as f32]
+                    });
+                    any_normals |= n.is_some();
+                    normals.push(n.unwrap_or([0.0, 0.0, 1.0]));
+                    let t = tangent_rows.as_ref().and_then(|rows| rows.get(at)).map(|r| {
+                        let v = basis.transform_vector3(DVec3::new(r[0], r[1], r[2]));
+                        [v.x as f32, v.y as f32, v.z as f32, r[3] as f32]
+                    });
+                    any_tangents |= t.is_some();
+                    tangents.push(t.unwrap_or([1.0, 0.0, 0.0, 1.0]));
+                    let c = color_rows.as_ref().and_then(|rows| rows.get(at)).map(|r| {
+                        [r[0] as f32, r[1] as f32, r[2] as f32, r.get(3).copied().unwrap_or(1.0) as f32]
+                    });
+                    any_colors |= c.is_some();
+                    colors.push(c.unwrap_or([1.0; 4]));
+                    for (n, dst) in uv_sets.iter_mut() {
+                        let st = prim_uvs.get(n).and_then(|v| v.get(at)).copied().unwrap_or([0.0, 0.0]);
+                        dst.push(st);
+                    }
                 }
             }
         }
-        if any_uv {
-            out.uvs.push(("map1".to_string(), uv));
+        if any_normals {
+            out.normals = Some(normals);
+            out.keep_normals = true;
+            out.hardness = Some(Hardness::FromNormals);
+        }
+        if any_tangents {
+            out.tangents = Some(tangents);
+        }
+        if any_colors {
+            out.colors.push((String::new(), colors));
+        }
+        for (n, values) in uv_sets {
+            if present_uvs.contains(&n) && !values.is_empty() {
+                out.uvs.push((String::new(), values));
+            }
         }
         (!out.sizes.is_empty()).then_some(out)
     };
@@ -476,9 +727,12 @@ pub fn register(c: &mut Commands<Session>) {
     c.register(
         CommandDef::<Session>::new(
             "importGltf",
-            "Import a glTF 2.0 file (.gltf or .glb): its node hierarchy, triangle meshes with their first UV set, and \
-             materials as standard surfaces. Lengths come in as centimetres and the file's Y up becomes the scene's up \
-             axis (-upAxis says otherwise). Skin weights, animation, textures, cameras and lights are not read. Returns the top nodes made.",
+            "Import a glTF 2.0 file (.gltf or .glb): its node hierarchy, triangle, triangle strip and triangle fan \
+             meshes with POSITION, NORMAL, TANGENT, COLOR_0 and every TEXCOORD set, and materials as standard surfaces. \
+             Core accessors with byteStride, normalized integer components and sparse overrides are read; point and \
+             line primitives are reported and left out. Lengths come in as centimetres and the file's Y up becomes the \
+             scene's up axis (-upAxis says otherwise). Skin weights, animation, textures, cameras and lights are not \
+             read. Returns the top nodes made.",
             |s, a| {
                 let Some(path) = a.pos_str(0).map(str::to_string) else { fail!("importGltf: path required") };
                 let up = match a.get("upAxis").and_then(serde_json::Value::as_str).unwrap_or("y").to_ascii_lowercase().as_str() {

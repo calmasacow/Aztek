@@ -22,11 +22,14 @@ in docs/NAMING.md and `crates/aztek_scene/src/plugin_names.rs`.
 ### glTF diagnostics and validation
 
 The built-in `gltf` plug-in's importer and exporter report unsupported features instead of dropping them silently.
-`importGltf` keeps its top-node array result; features it leaves out (required extensions, textures, material channels,
-skins, animation, morph targets, cameras, lights, sparse accessors, non-triangle primitives and extra attributes) are
-logged as deterministic, deduplicated warnings, and a required extension the importer does not apply fails the import.
-`exportGltf` keeps its `notes` result and reports omitted cameras, lights, non-mesh shapes, empty transforms and skipped
-material channels (also shown as warnings by File > Export).
+`importGltf` keeps its top-node array result and reads triangle, triangle strip and triangle fan meshes with normals,
+tangents, `COLOR_0`, every `TEXCOORD_n` set, core byteStride/normalized/sparse accessors and per-corner mapping;
+features it leaves out (required extensions, textures, material channels, skins, animation, morph targets, cameras,
+lights, point/line primitives, missing positions and other attributes) are logged as deterministic, deduplicated
+warnings, and a required extension the importer does not apply fails the import. `exportGltf` keeps its `notes` result,
+writes consistent normals, tangents (stored when valid, otherwise computed from the first UV set), all UV sets, vertex
+colours, valid indices and hard-edge/UV-seam splits, and reports omitted cameras, lights, non-mesh shapes, empty
+transforms and skipped material channels (also shown as warnings by File > Export).
 
 The synthetic fixture corpus is in `crates/aztek_host/tests/fixtures/gltf` with a manifest and provenance README. The
 optional Khronos glTF Validator runner under `tools/gltf` validates exports and fixtures with the pinned official

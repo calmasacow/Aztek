@@ -9479,7 +9479,7 @@ Arguments: path objects...
 
 ## exportGltf
 
-Export to glTF 2.0: a .glb file (binary, textures inside it) or a .gltf file (JSON, textures by path). The objects named, or the selection, with what is under them: hierarchy, meshes as they stand, normals, UV sets, vertex colours, materials, colour textures, skins (joints, weights, bind matrices) and blend shapes (morph targets), in metres. The file is Y up, as the format is: a Z-up scene is converted, with no node added to carry the turn. -upAxis z writes Z up instead. -animation samples transforms and morph weights once a frame over -startTime to -endTime. -materials, -skins and -blendShapes false leave those out. Cameras and lights are not written. -all exports every top-level object.
+Export to glTF 2.0: a .glb file (binary, textures inside it) or a .gltf file (JSON, textures by path). The objects named, or the selection, with what is under them: hierarchy, meshes as they stand, normals, tangents, UV sets, vertex colours, materials, colour textures, skins (joints, weights, bind matrices) and blend shapes (morph targets), in metres. Stored tangents are kept when valid and generated from the first UV set otherwise. The file is Y up, as the format is: a Z-up scene is converted, with no node added to carry the turn. -upAxis z writes Z up instead. -animation samples transforms and morph weights once a frame over -startTime to -endTime. -materials, -skins and -blendShapes false leave those out. Cameras and lights are not written. -all exports every top-level object.
 
 Arguments: path objects...
 
@@ -13176,7 +13176,7 @@ Arguments: path
 
 ## importGltf
 
-Import a glTF 2.0 file (.gltf or .glb): its node hierarchy, triangle meshes with their first UV set, and materials as standard surfaces. Lengths come in as centimetres and the file's Y up becomes the scene's up axis (-upAxis says otherwise). Skin weights, animation, textures, cameras and lights are not read. Returns the top nodes made.
+Import a glTF 2.0 file (.gltf or .glb): its node hierarchy, triangle, triangle strip and triangle fan meshes with POSITION, NORMAL, TANGENT, COLOR_0 and every TEXCOORD set, and materials as standard surfaces. Core accessors with byteStride, normalized integer components and sparse overrides are read; point and line primitives are reported and left out. Lengths come in as centimetres and the file's Y up becomes the scene's up axis (-upAxis says otherwise). Skin weights, animation, textures, cameras and lights are not read. Returns the top nodes made.
 
 Arguments: path
 

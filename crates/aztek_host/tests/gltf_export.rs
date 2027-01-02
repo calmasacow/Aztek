@@ -1,7 +1,10 @@
 //! glTF 2.0 export: the file's structure, its units and axes, materials and UV sets.
 
+mod support;
+
 use aztek_host::Core;
 use serde_json::{json, Value};
+use std::path::{Path, PathBuf};
 
 fn glb(path: &std::path::Path) -> (Value, Vec<u8>) {
     let raw = std::fs::read(path).unwrap();
@@ -29,9 +32,45 @@ fn floats(doc: &Value, bin: &[u8], accessor: usize) -> Vec<f32> {
         "VEC4" => 4,
         _ => 1,
     };
-    let at = v["byteOffset"].as_u64().unwrap() as usize;
+    assert_eq!(a["componentType"], json!(5126));
+    let at = v["byteOffset"].as_u64().unwrap() as usize + a["byteOffset"].as_u64().unwrap_or(0) as usize;
     assert_eq!(at % 4, 0);
     (0..a["count"].as_u64().unwrap() as usize * width).map(|k| f32::from_le_bytes(bin[at + k * 4..at + k * 4 + 4].try_into().unwrap())).collect()
+}
+
+fn u32s(doc: &Value, bin: &[u8], accessor: usize) -> Vec<u32> {
+    let a = &doc["accessors"][accessor];
+    let v = &doc["bufferViews"][a["bufferView"].as_u64().unwrap() as usize];
+    assert_eq!(a["type"], json!("SCALAR"));
+    let size = match a["componentType"].as_u64().unwrap() {
+        5121 => 1usize,
+        5123 => 2,
+        5125 => 4,
+        other => panic!("unexpected index component type {other}"),
+    };
+    let at = v["byteOffset"].as_u64().unwrap() as usize + a["byteOffset"].as_u64().unwrap_or(0) as usize;
+    (0..a["count"].as_u64().unwrap() as usize)
+        .map(|k| {
+            let o = at + k * size;
+            match size {
+                1 => bin[o] as u32,
+                2 => u16::from_le_bytes(bin[o..o + 2].try_into().unwrap()) as u32,
+                _ => u32::from_le_bytes(bin[o..o + 4].try_into().unwrap()),
+            }
+        })
+        .collect()
+}
+
+fn fixture(file: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/gltf").join(file)
+}
+
+fn has_chunk(values: &[f32], width: usize, want: &[f32]) -> bool {
+    values.chunks_exact(width).any(|row| row.iter().zip(want).all(|(a, b)| (a - b).abs() < 1e-4))
+}
+
+fn mesh_primitives<'a>(doc: &'a Value, mesh: usize) -> &'a [Value] {
+    doc["meshes"][mesh]["primitives"].as_array().expect("mesh primitives")
 }
 
 #[test]
@@ -305,5 +344,193 @@ fn blend_shapes_go_out_as_morph_targets_and_animation_as_sampled_channels() {
     let (doc, _) = glb(&file);
     assert!(doc["meshes"][0]["primitives"][0].get("targets").is_none());
     assert!(doc.get("materials").is_none());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn geometry_attributes_round_trip_through_glb_and_gltf() {
+    let dir = std::env::temp_dir().join(format!("aztek_gltf_attrs_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut c = Core::new();
+    c.mel_checked(&format!("importGltf {};", support::mel_path(&fixture("geometry_attributes.gltf")))).unwrap();
+    for name in ["attrs.glb", "attrs.gltf"] {
+        let out = dir.join(name);
+        let r = c.mel_checked(&format!("exportGltf {} geometry_attributes;", support::mel_path(&out))).unwrap();
+        assert_eq!(r["meshes"], json!(1), "{name}: {r}");
+        let doc: Value = if name.ends_with(".glb") {
+            glb(&out).0
+        } else {
+            let text = std::fs::read(&out).unwrap();
+            assert!(serde_json::from_slice::<Value>(&text).unwrap()["buffers"][0]["uri"].as_str().unwrap().starts_with("data:application/octet-stream;base64,"));
+            serde_json::from_slice(&text).unwrap()
+        };
+        let prims = mesh_primitives(&doc, 0);
+        assert_eq!(prims.len(), 1);
+        let attrs = &prims[0]["attributes"];
+        for key in ["POSITION", "NORMAL", "TANGENT", "COLOR_0", "TEXCOORD_0", "TEXCOORD_1"] {
+            assert!(attrs.get(key).is_some(), "{name}: missing {key} in {attrs}");
+            let a = &doc["accessors"][attrs[key].as_u64().unwrap() as usize];
+            assert_eq!(a["count"], json!(4), "{name}: {key} count");
+        }
+        assert_eq!(doc["accessors"][prims[0]["indices"].as_u64().unwrap() as usize]["count"], json!(6), "{name}: index count");
+        if name.ends_with(".gltf") {
+            continue;
+        }
+        let (doc, bin) = glb(&out);
+        let pos = floats(&doc, &bin, attrs["POSITION"].as_u64().unwrap() as usize);
+        let nrm = floats(&doc, &bin, attrs["NORMAL"].as_u64().unwrap() as usize);
+        let tan = floats(&doc, &bin, attrs["TANGENT"].as_u64().unwrap() as usize);
+        let col = floats(&doc, &bin, attrs["COLOR_0"].as_u64().unwrap() as usize);
+        let uv0 = floats(&doc, &bin, attrs["TEXCOORD_0"].as_u64().unwrap() as usize);
+        let uv1 = floats(&doc, &bin, attrs["TEXCOORD_1"].as_u64().unwrap() as usize);
+        let idx = u32s(&doc, &bin, prims[0]["indices"].as_u64().unwrap() as usize);
+        assert_eq!(pos.len(), 12);
+        assert_eq!(nrm.len(), 12);
+        assert_eq!(tan.len(), 16);
+        assert_eq!(col.len(), 16);
+        assert_eq!((uv0.len(), uv1.len()), (8, 8));
+        assert_eq!(idx.len(), 6);
+        assert!(idx.iter().all(|&i| (i as usize) < 4), "valid indices: {idx:?}");
+        assert!(nrm.chunks_exact(3).all(|n| (n[0]).abs() < 1e-5 && (n[1]).abs() < 1e-5 && (n[2] - 1.0).abs() < 1e-5), "preserved normals: {nrm:?}");
+        assert_eq!(tan.chunks_exact(4).filter(|t| t[3] < 0.0).count(), 2, "stored tangent signs: {tan:?}");
+        assert!(tan.chunks_exact(4).any(|t| has_chunk(t, 4, &[1.0, 0.0, 0.0, 1.0])));
+        assert!(tan.chunks_exact(4).any(|t| has_chunk(t, 4, &[0.0, 1.0, 0.0, -1.0])));
+        for t in tan.chunks_exact(4) {
+            let len = (t[0] * t[0] + t[1] * t[1] + t[2] * t[2]).sqrt();
+            assert!((len - 1.0).abs() < 1e-4 && (t[3].abs() - 1.0).abs() < 1e-6, "unit tangent: {t:?}");
+        }
+        for want in [[1.0, 0.0, 0.0, 1.0], [0.0, 1.0, 0.0, 0.5], [0.0, 0.0, 1.0, 0.25], [1.0, 1.0, 0.0, 1.0]] {
+            assert!(has_chunk(&col, 4, &want), "colour {want:?} in {col:?}");
+        }
+        for want in [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]] {
+            assert!(has_chunk(&uv0, 2, &want), "uv0 {want:?} in {uv0:?}");
+        }
+        for want in [[0.1, 0.2], [0.6, 0.2], [0.1, 0.7], [0.6, 0.7]] {
+            assert!(has_chunk(&uv1, 2, &want), "uv1 {want:?} in {uv1:?}");
+        }
+    }
+
+    // Reading the exported binary back keeps the same corner attributes and splits.
+    c.mel("file -f -new;");
+    let made = c.mel_checked(&format!("importGltf {};", support::mel_path(&dir.join("attrs.glb")))).unwrap();
+    assert_eq!(made, json!(["geometry_attributes"]));
+    let shapes: Vec<String> = c.mel("ls -type mesh;").as_array().unwrap().iter().filter_map(|x| x.as_str().map(str::to_string)).collect();
+    let id = c.s.graph.find(&shapes[0]).unwrap().unwrap();
+    let m = aztek_scene::modifiers::export_mesh(&mut c.s.graph, id).unwrap();
+    assert_eq!((m.num_points(), m.num_faces()), (4, 2));
+    assert_eq!(aztek_scene::uv_sets::all(&m), ["map1", "uvSet1"]);
+    assert_eq!(aztek_geo::colors::sets(&m), ["colorSet1"]);
+    let tangents = m.corner_attrs().get::<[f32; 4]>("tangent");
+    assert_eq!(tangents.len(), m.corner_capacity() as usize);
+    let negative_points: std::collections::BTreeSet<u32> = (0..m.corner_capacity())
+        .filter(|&c| m.corner_valid(c) && tangents[c as usize][3] < 0.0)
+        .map(|c| m.corner_point(c))
+        .collect();
+    assert_eq!(negative_points.len(), 2, "the two vertices with negative w keep their sign through the round trip");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn computed_tangents_hard_edge_splits_and_missing_attributes() {
+    let dir = std::env::temp_dir().join(format!("aztek_gltf_tangents_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut c = Core::new();
+    c.mel("polyCube -n box;");
+    let out = dir.join("box.glb");
+    c.mel(&format!("exportGltf {} box;", support::mel_path(&out)));
+    let (doc, bin) = glb(&out);
+    let prim = &mesh_primitives(&doc, 0)[0];
+    let attrs = &prim["attributes"];
+    for key in ["POSITION", "NORMAL", "TANGENT", "TEXCOORD_0"] {
+        assert!(attrs.get(key).is_some(), "cube export: missing {key} in {attrs}");
+    }
+    assert!(attrs.get("COLOR_0").is_none());
+    let pos = floats(&doc, &bin, attrs["POSITION"].as_u64().unwrap() as usize);
+    let nrm = floats(&doc, &bin, attrs["NORMAL"].as_u64().unwrap() as usize);
+    let tan = floats(&doc, &bin, attrs["TANGENT"].as_u64().unwrap() as usize);
+    let uv = floats(&doc, &bin, attrs["TEXCOORD_0"].as_u64().unwrap() as usize);
+    let idx = u32s(&doc, &bin, prim["indices"].as_u64().unwrap() as usize);
+    let count = pos.len() / 3;
+    assert_eq!(nrm.len(), count * 3);
+    assert_eq!(tan.len(), count * 4);
+    assert_eq!(uv.len(), count * 2);
+    assert!(count > 8, "hard edges and UV seams split the eight cube points into {count} vertices");
+    assert_eq!(idx.len(), 36);
+    assert!(idx.iter().all(|&i| (i as usize) < count), "valid cube indices: {idx:?}");
+    let mut normals = std::collections::BTreeSet::new();
+    for (n, t) in nrm.chunks_exact(3).zip(tan.chunks_exact(4)) {
+        let len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
+        assert!((len - 1.0).abs() < 1e-4, "unit normal: {n:?}");
+        let tlen = (t[0] * t[0] + t[1] * t[1] + t[2] * t[2]).sqrt();
+        assert!((tlen - 1.0).abs() < 1e-4 && (t[3].abs() - 1.0).abs() < 1e-6, "unit tangent: {t:?}");
+        let dot = n[0] * t[0] + n[1] * t[1] + n[2] * t[2];
+        assert!(dot.abs() < 1e-3, "tangent perpendicular to normal: dot {dot}");
+        normals.insert(((n[0] * 1000.0).round() as i32, (n[1] * 1000.0).round() as i32, (n[2] * 1000.0).round() as i32));
+    }
+    assert_eq!(normals.len(), 6, "six face normals survive the split: {normals:?}");
+    assert!(uv.iter().all(|v| (-1e-6..=1.0 + 1e-6).contains(v)));
+
+    // A file with no UV set or stored tangents still writes normals and indices, but no tangent or UVs.
+    c.mel("file -f -new;");
+    c.mel_checked(&format!("importGltf {};", support::mel_path(&fixture("valid_minimal.gltf")))).unwrap();
+    let out = dir.join("minimal.glb");
+    c.mel(&format!("exportGltf {} triangle;", support::mel_path(&out)));
+    let (doc, bin) = glb(&out);
+    let prim = &mesh_primitives(&doc, 0)[0];
+    let attrs = &prim["attributes"];
+    assert!(attrs.get("POSITION").is_some() && attrs.get("NORMAL").is_some(), "{attrs}");
+    assert!(attrs.get("TANGENT").is_none() && attrs.get("TEXCOORD_0").is_none() && attrs.get("COLOR_0").is_none(), "{attrs}");
+    let pos_count = doc["accessors"][attrs["POSITION"].as_u64().unwrap() as usize]["count"].as_u64().unwrap() as usize;
+    let idx = u32s(&doc, &bin, prim["indices"].as_u64().unwrap() as usize);
+    assert_eq!(idx.len(), 3);
+    assert!(idx.iter().all(|&i| (i as usize) < pos_count), "valid minimal indices: {idx:?}");
+    let nrm = floats(&doc, &bin, attrs["NORMAL"].as_u64().unwrap() as usize);
+    assert!(nrm.chunks_exact(3).all(|n| (n[0] * n[0] + n[1] * n[1] + n[2] * n[2] - 1.0).abs() < 1e-4), "{nrm:?}");
+
+    // Split vertices and their distinct normals also survive a foreign hard-edge fixture.
+    c.mel("file -f -new;");
+    c.mel_checked(&format!("importGltf {};", support::mel_path(&fixture("hard_edge_normals.gltf")))).unwrap();
+    let out = dir.join("hard.glb");
+    c.mel(&format!("exportGltf {} hard_edge_normals;", support::mel_path(&out)));
+    let (doc, bin) = glb(&out);
+    let prim = &mesh_primitives(&doc, 0)[0];
+    let attrs = &prim["attributes"];
+    assert!(attrs.get("POSITION").is_some() && attrs.get("NORMAL").is_some(), "{attrs}");
+    assert!(attrs.get("TANGENT").is_none(), "no UV or stored tangent: {attrs}");
+    let nrm = floats(&doc, &bin, attrs["NORMAL"].as_u64().unwrap() as usize);
+    let count = nrm.len() / 3;
+    assert_eq!(count, 6);
+    assert_eq!(nrm.chunks_exact(3).filter(|n| n[2] > 0.99).count(), 3);
+    assert_eq!(nrm.chunks_exact(3).filter(|n| n[1] < -0.99).count(), 3);
+    let idx = u32s(&doc, &bin, prim["indices"].as_u64().unwrap() as usize);
+    assert_eq!(idx.len(), 6);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn first_uv_set_is_used_for_computed_tangents_when_another_set_is_current() {
+    let dir = std::env::temp_dir().join(format!("aztek_gltf_uv_tangent_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let out = dir.join("uvsets.glb");
+    let mut c = Core::new();
+    c.mel_checked(&format!("importGltf {};", support::mel_path(&fixture("normalized_strided_attributes.gltf")))).unwrap();
+    c.mel_checked("polyUVSet -cuv -uvs \"uvSet1\" normalized_strided;").unwrap();
+    c.mel(&format!("exportGltf {} normalized_strided;", support::mel_path(&out)));
+    let (doc, bin) = glb(&out);
+    let prim = &mesh_primitives(&doc, 0)[0];
+    let attrs = &prim["attributes"];
+    let uv0 = floats(&doc, &bin, attrs["TEXCOORD_0"].as_u64().unwrap() as usize);
+    let uv1 = floats(&doc, &bin, attrs["TEXCOORD_1"].as_u64().unwrap() as usize);
+    assert!(has_chunk(&uv0, 2, &[0.0, 0.0]) && has_chunk(&uv0, 2, &[1.0, 0.0]) && has_chunk(&uv0, 2, &[0.0, 1.0]), "first set stays TEXCOORD_0: {uv0:?}");
+    assert!(!has_chunk(&uv0, 2, &[64.0 / 255.0, 192.0 / 255.0]), "second set did not replace the first: {uv0:?}");
+    assert!(has_chunk(&uv1, 2, &[64.0 / 255.0, 192.0 / 255.0]), "second set stays TEXCOORD_1: {uv1:?}");
+    let tan = floats(&doc, &bin, attrs["TANGENT"].as_u64().unwrap() as usize);
+    let nrm = floats(&doc, &bin, attrs["NORMAL"].as_u64().unwrap() as usize);
+    assert_eq!(tan.len() / 4, nrm.len() / 3);
+    for (n, t) in nrm.chunks_exact(3).zip(tan.chunks_exact(4)) {
+        let dot = n[0] * t[0] + n[1] * t[1] + n[2] * t[2];
+        assert!(dot.abs() < 1e-3, "computed tangent in the plane: dot {dot}");
+        assert!((t[0] * t[0] + t[1] * t[1] + t[2] * t[2] - 1.0).abs() < 1e-4, "unit tangent: {t:?}");
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }

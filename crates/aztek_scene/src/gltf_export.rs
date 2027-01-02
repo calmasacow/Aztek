@@ -1,11 +1,11 @@
 //! glTF 2.0 export: `.gltf` (JSON with its buffer inside it) or `.glb` (one binary file).
 //!
 //! What goes out: the transform hierarchy of the objects asked for, their meshes as they stand (deformed, triangulated,
-//! split along hard edges and UV seams), normals, every UV set, vertex colours, and each shading group's material with
-//! its base colour, transparency, emission and colour texture, and skins: the joints as nodes, each bound mesh in its
-//! bind pose with every weight of every point (in sets of four, as painted) and the joints'
-//! inverse bind matrices. Lengths go from
-//! centimetres to metres.
+//! split along hard edges, UV seams and tangent differences), normals, tangents (stored imported tangents when valid,
+//! otherwise MikkTSpace tangents computed from the first exported UV set), every UV set, vertex colours, and each
+//! shading group's material with its base colour, transparency, emission and colour texture, and skins: the joints as
+//! nodes, each bound mesh in its bind pose with every weight of every point (in sets of four, as painted) and the
+//! joints' inverse bind matrices. Lengths go from centimetres to metres.
 //!
 //! The format is Y up. A Z-up scene is written Y up by changing the basis of everything in it (each node's matrix,
 //! the points, the normals, the bind matrices), so no node carries a turn the scene did not have: a point at Z 2 goes
@@ -415,7 +415,8 @@ fn mesh(doc: &mut Doc, s: &mut Session, shape: NodeId, out_dir: &Path, embed: bo
     }
     // The sets in their own order: the first is TEXCOORD_0, whichever is current.
     let layers: Vec<usize> = crate::uv_sets::all(&m).iter().filter_map(|n| crate::uv_sets::layer(&m, n)).filter_map(|l| l.strip_prefix("uv").and_then(|k| k.parse().ok())).collect();
-    let r = build_render_mesh(&m, &RenderMeshOptions { wireframe: false, sections: true, colors: true, tangents: false, ..Default::default() });
+    let tangent_uv = layers.first().map(|&k| aztek_geo::names::uv(k as i32)).unwrap_or_default();
+    let r = build_render_mesh(&m, &RenderMeshOptions { max_uv_sets: layers.len() as i32, wireframe: false, sections: true, colors: true, tangents: true, tangent_uv, ..Default::default() });
     if r.positions.is_empty() || r.indices.is_empty() {
         return None;
     }
@@ -426,6 +427,17 @@ fn mesh(doc: &mut Doc, s: &mut Session, shape: NodeId, out_dir: &Path, embed: bo
     if r.normals.len() == r.positions.len() {
         let normals: Vec<f32> = r.normals.iter().flat_map(|n| basis.transform_vector3(n.as_dvec3()).as_vec3().try_normalize().unwrap_or(glam::Vec3::Y).to_array()).collect();
         attributes.insert("NORMAL".into(), json!(doc.floats(&normals, 3, "VEC3", false)));
+    }
+    if r.tangents.len() == r.positions.len() && attributes.contains_key("NORMAL") {
+        let tangents: Vec<f32> = r
+            .tangents
+            .iter()
+            .flat_map(|t| {
+                let xyz = basis.transform_vector3(DVec3::new(t[0] as f64, t[1] as f64, t[2] as f64)).as_vec3().try_normalize().unwrap_or(glam::Vec3::X);
+                [xyz.x, xyz.y, xyz.z, if t[3] >= 0.0 { 1.0 } else { -1.0 }]
+            })
+            .collect();
+        attributes.insert("TANGENT".into(), json!(doc.floats(&tangents, 4, "VEC4", false)));
     }
     let mut skinned = None;
     if let Some((sk, _, bind)) = &skin {
@@ -987,12 +999,13 @@ pub fn register(c: &mut Commands<Session>) {
         CommandDef::<Session>::new(
             "exportGltf",
             "Export to glTF 2.0: a .glb file (binary, textures inside it) or a .gltf file (JSON, textures by path). The objects \
-             named, or the selection, with what is under them: hierarchy, meshes as they stand, normals, UV sets, vertex \
-             colours, materials, colour textures, skins (joints, weights, bind matrices) and blend shapes (morph targets), in \
-             metres. The file is Y up, as the format is: a Z-up scene is converted, with no node added to carry the turn. \
-             -upAxis z writes Z up instead. -animation samples transforms and morph weights once a frame over -startTime \
-             to -endTime. -materials, -skins and -blendShapes false leave those out. Cameras and lights are not written. \
-             -all exports every top-level object.",
+             named, or the selection, with what is under them: hierarchy, meshes as they stand, normals, tangents, UV sets, \
+             vertex colours, materials, colour textures, skins (joints, weights, bind matrices) and blend shapes (morph \
+             targets), in metres. Stored tangents are kept when valid and generated from the first UV set otherwise. The \
+             file is Y up, as the format is: a Z-up scene is converted, with no node added to carry the turn. -upAxis z \
+             writes Z up instead. -animation samples transforms and morph weights once a frame over -startTime to -endTime. \
+             -materials, -skins and -blendShapes false leave those out. Cameras and lights are not written. -all exports \
+             every top-level object.",
             |s, a| {
                 let Some(path) = a.pos_str(0).map(str::to_string) else { fail!("exportGltf: path required") };
                 let mut ids = Vec::new();

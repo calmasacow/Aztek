@@ -1506,6 +1506,26 @@ glTF 2.0 (issue 26): `exportGltf path [objects]`, `-all`, and File > Export All 
 - Baseline support, known gaps, commands and validator results for companion issues are in `tools/gltf/BASELINE.md`.
   Exported scenes and all manifest fixtures pass the pinned validator with zero errors.
 
+### glTF mesh geometry and vertex attributes round-trip (02/01/2027, #2250)
+
+- `importGltf` reads `NORMAL`, `TANGENT`, `COLOR_0` and every `TEXCOORD_n` set into corner attributes, keeping corner
+  and index mapping, hard-edge split normals, tangent signs, colour sets and multiple UV sets. `TRIANGLE_STRIP` and
+  `TRIANGLE_FAN` primitives are triangulated with consistent winding; `POINTS`, `LINES`, `LINE_LOOP` and `LINE_STRIP`
+  are diagnosed and skipped.
+- Accessors decode core float and integer component types with normalized byte/short/unsigned values, `byteStride`
+  interleaving, accessor offsets, and sparse overrides on a base or zero-filled accessor. `KHR_mesh_quantization`
+  stays out (future #2257). Supported attributes no longer warn; missing positions, unreadable accessors, point/line
+  modes and unsupported attributes still produce deterministic warnings, and `importGltf` keeps its top-node result.
+- `exportGltf` writes consistent unit normals, `TANGENT` from valid stored imported tangents or MikkTSpace tangents
+  computed from the first exported UV set, all UV sets, `COLOR_0`, valid `uint` indices and split vertices along hard
+  edges, UV seams, colour borders and tangent differences. Normal-map material export remains #2254; no flags or UI
+  toggles changed.
+- The fixture corpus now has 19 synthetic assets with manifest provenance for geometry attributes, hard edges,
+  normalized/strided accessors, triangle strips/fans, sparse accessors with and without a base buffer, point/line
+  diagnostics and missing positions. `gltf_fixtures.rs` and `gltf_export.rs` check non-vacuous corner values,
+  triangulation winding, sparse decoding, normalized values, tangent signs, hard-edge splits and `.glb`/`.gltf`
+  round-trips. Updated baseline validator results and gaps are in `tools/gltf/BASELINE.md`.
+
 ### File browsers that leave Aztek usable (17/11/2026, #109)
 
 The Import, Export All and Export Selection browsers (with their options panels), their Options windows, and now
