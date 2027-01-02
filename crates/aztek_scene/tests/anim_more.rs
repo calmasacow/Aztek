@@ -1767,3 +1767,24 @@ fn quaternion_smoothing_uses_xyz_for_rotate_axis() {
         assert_eq!(xyz, filtered_rotation(filter, 1, "rotateAxis"), "{filter}");
     }
 }
+
+#[test]
+fn quaternion_interpolation_uses_xyz_for_rotate_axis() {
+    let evaluate = |attr: &str, order: i32, mode: &str| {
+        let mut s = Session::new();
+        cube(&mut s);
+        run(&mut s, "setAttr", json!({"args": ["pCube1.rotateOrder", order]}));
+        let plugs = ["X", "Y", "Z"].map(|axis| format!("pCube1.{attr}{axis}"));
+        for (plug, end) in plugs.iter().zip([60., 45., 30.]) {
+            key(&mut s, plug, 1., 0.);
+            key(&mut s, plug, 11., end);
+        }
+        assert_eq!(run(&mut s, "rotationInterpolation", json!({"args": plugs, "convert": mode})), json!(3));
+        plugs.map(|plug| at(&mut s, &plug, 6.))
+    };
+    for mode in ["quaternionSlerp", "quaternionSquad"] {
+        let xyz = evaluate("rotate", 0, mode);
+        assert_ne!(xyz, evaluate("rotate", 1, mode));
+        assert_eq!(xyz, evaluate("rotateAxis", 1, mode), "{mode}");
+    }
+}

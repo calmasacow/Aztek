@@ -149,7 +149,7 @@ fn rotation_interpolation(s: &mut Session, a: &Args) -> CmdResult {
     let mut n = 0;
     for (node, attr, axes) in groups {
         let g = &mut s.graph;
-        let order = g.node(node).map(|x| x.data().int(Transform::ROTATE_ORDER)).unwrap_or(0);
+        let order = filter_order(g, node, attr) as i64;
         // All but "none" keep keys together: every axis has a curve and a key where any of them has.
         if index >= 1 {
             let mut times: Vec<f64> = axes.iter().flatten().flat_map(|c| anim::keys_of(g, *c).keys.into_iter().map(|k| k.t)).collect();

@@ -282,7 +282,7 @@ resample, simplify), `simplify`, `bufferCurve`, `keyframeStats`, `mute`, `setAtt
 `mergeAnimLayers`. `character`, `currentCharacters`, `clip`, `clipSchedule`, `pose`. `playbackOptions`, `play`,
 `timeControl`, `currentUnit`, ghosting as scene state. Graph Editor menus: infinities, tangents, Euler filter, simplify,
 resample, buffer curves, stacked and normalized views, isolate, copy, paste, snap, retime hotkeys.
-On 01/01/2027 (#2022), the Euler filter and quaternion smoothing use XYZ for `rotateAxis`.
+On 01/01/2027 (#2022), `rotationInterpolation`, the Euler filter and quaternion smoothing use XYZ for `rotateAxis`.
 The transform’s `rotateOrder` still applies to `rotate`.
 On 01/01/2027 (#2022), the Euler filter only switches Euler solutions at frames with keys on
 all three rotation axes. At other frames it only removes whole turns from the keyed axes.
