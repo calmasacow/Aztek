@@ -1487,6 +1487,11 @@ glTF 2.0 (issue 26): `exportGltf path [objects]`, `-all`, and File > Export All 
   came after the browser, and are also in Export All Options and Export Selection Options. A name given without an
   extension takes the chosen type's; glTF's is `.glb` or `.gltf` as Format says.
 
+### glTF default scene import (02/01/2027, #2256)
+
+- When a file specifies a default scene, `importGltf` imports only its roots and their descendants.
+  An empty scene returns an empty array. Files without a default scene still import all nodes.
+
 ### glTF validation, fixtures and import/export diagnostics (02/01/2027, #2249)
 
 - `importGltf` keeps its top-node array result and now logs deterministic, deduplicated warnings for what it leaves

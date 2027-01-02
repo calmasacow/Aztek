@@ -490,6 +490,69 @@ fn inverse_bind_matrices_bind_pose_and_missing_identity_are_applied() {
 }
 
 #[test]
+fn default_scene_empty_and_invalid_roots_do_not_import_unrelated_nodes() {
+    let _guard = warning_lock();
+    let path = std::env::temp_dir().join(format!("aztek_scene_roots_{}.gltf", std::process::id()));
+    let import = format!("importGltf {};", support::mel_path(&path));
+    let mut c = Core::new();
+    let mut doc = json!({
+        "asset": {"version": "2.0"},
+        "scene": 0,
+        "scenes": [{}, {"nodes": [0]}],
+        "nodes": [{"name": "unrelated"}]
+    });
+    std::fs::write(&path, doc.to_string()).unwrap();
+    assert_eq!(c.mel_checked(&import).unwrap(), json!([]));
+    doc["scenes"][0]["nodes"] = json!([7]);
+    std::fs::write(&path, doc.to_string()).unwrap();
+    assert!(c.mel_checked(&import).is_err());
+    doc["scene"] = json!(2);
+    std::fs::write(&path, doc.to_string()).unwrap();
+    assert!(c.mel_checked(&import).is_err());
+    assert_eq!(c.mel("ls unrelated;"), json!([]));
+    std::fs::remove_file(path).unwrap();
+}
+
+#[test]
+fn default_scene_keeps_morph_weights_on_a_child_before_its_parent() {
+    let _guard = warning_lock();
+    let mut doc: Value = serde_json::from_slice(&std::fs::read(fixtures_dir().join("morph_node_weights.gltf")).unwrap()).unwrap();
+    doc["nodes"].as_array_mut().unwrap().push(json!({"name": "groupB", "children": [1]}));
+    doc["scenes"] = json!([{"nodes": [2]}, {"nodes": [0]}]);
+    let path = std::env::temp_dir().join(format!("aztek_scene_morph_{}.gltf", std::process::id()));
+    std::fs::write(&path, doc.to_string()).unwrap();
+    let mut c = Core::new();
+    let made = c.mel_checked(&format!("importGltf {};", support::mel_path(&path))).unwrap();
+    std::fs::remove_file(path).unwrap();
+    assert_eq!(made, json!(["groupB"]));
+    assert_eq!(visible_mesh_shapes(&c).len(), 1);
+    assert_eq!(nums(&c.mel("blendShape -q -w blendShape1;")), [0.5, 0.0]);
+}
+
+#[test]
+fn default_scene_import_keeps_only_its_roots_and_their_skin_indices() {
+    let _guard = warning_lock();
+    let mut doc: Value = serde_json::from_slice(&std::fs::read(fixtures_dir().join("skin_multiple.gltf")).unwrap()).unwrap();
+    doc["scenes"] = json!([{"nodes": [0, 2]}, {"nodes": [1, 4]}]);
+    doc["scene"] = json!(1);
+    let path = std::env::temp_dir().join(format!("aztek_default_scene_{}.gltf", std::process::id()));
+    let import = format!("importGltf {};", support::mel_path(&path));
+    let mut c = Core::new();
+    std::fs::write(&path, doc.to_string()).unwrap();
+    assert_eq!(strings(&c.mel_checked(&import).unwrap()), ["mesh_b", "root_b"]);
+    assert_eq!(visible_mesh_shapes(&c).len(), 1);
+    let skin = skin_name(&mut c, "mesh_b");
+    assert_eq!(c.mel(&format!("skinCluster -q -inf {skin};")), json!(["root_b", "tip_b"]));
+    assert_eq!(strings(&c.mel("dagPose -q -m bindPose1;")).len(), 2);
+
+    c.mel_checked("file -f -new;").unwrap();
+    doc.as_object_mut().unwrap().remove("scene");
+    std::fs::write(&path, doc.to_string()).unwrap();
+    assert_eq!(strings(&c.mel_checked(&import).unwrap()), ["mesh_a", "mesh_b", "root_a", "root_b"]);
+    std::fs::remove_file(path).unwrap();
+}
+
+#[test]
 fn multiple_skins_bind_their_own_meshes_and_joints() {
     let _guard = warning_lock();
     let mut c = Core::new();

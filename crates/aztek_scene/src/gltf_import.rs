@@ -1891,6 +1891,23 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
             }
         }
     }
+    // Without a default scene keep the previous all-nodes import. Otherwise propagate membership
+    // from the selected roots in the parent-first world matrix pass below.
+    let mut included = vec![doc.get("scene").is_none(); gltf_nodes.len()];
+    if let Some(scene) = doc.get("scene") {
+        let Some(selected) = scene.as_u64().and_then(|i| doc["scenes"].get(i as usize)).filter(|s| s.is_object()) else {
+            fail!("importGltf: invalid default scene {scene}");
+        };
+        for root in list(&selected["nodes"]) {
+            let Some(i) = root.as_u64().map(|i| i as usize).filter(|&i| i < parent.len() && parent[i].is_none()) else {
+                fail!("importGltf: scene {scene} has invalid root {root}");
+            };
+            included[i] = true;
+        }
+        if !included.iter().any(|&yes| yes) {
+            return Ok(Value::Array(Vec::new()));
+        }
+    }
     let nums = |v: &Value| -> Vec<f64> { list(v).iter().filter_map(Value::as_f64).collect() };
     let local_mats: Vec<DMat4> = gltf_nodes
         .iter()
@@ -1922,6 +1939,9 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
                 Some(p) if p < gltf_nodes.len() => node_world[p] * local_mats[k],
                 _ => local_mats[k],
             };
+            if let Some(p) = parent[k] {
+                included[k] = included[p];
+            }
             node_world[k] = world;
             placed[k] = true;
             placed_count += 1;
@@ -2353,9 +2373,16 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
             joints[j] = true;
         }
     }
+    // Keep file indices for lookups and diagnostics. build_all expects compact indices, including
+    // forward references to parents and joints that appear after their meshes.
+    let mut index = vec![None; gltf_nodes.len()];
+    for (new, old) in (0..gltf_nodes.len()).filter(|&i| included[i]).enumerate() {
+        index[old] = Some(new);
+    }
     let mut nodes = Vec::new();
     let mut extras = Extras { textures: parsed_textures.nodes, ..Default::default() };
     for (k, n) in gltf_nodes.iter().enumerate() {
+        let Some(id) = index[k] else { continue };
         let name = n["name"].as_str().map_or_else(|| format!("node{}", k + 1), str::to_string);
         let mut skin_joint_count = None;
         let mut node_skin = None;
@@ -2365,9 +2392,11 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
                     if let Some(sk) = &parsed_skins[si] {
                         if n["mesh"].as_u64().is_none() {
                             notes.add(format!("node {k} ({name}): skin without a mesh, ignored"));
-                        } else {
+                        } else if let Some(influences) = sk.joints.iter().map(|&j| index[j]).collect::<Option<Vec<_>>>() {
                             skin_joint_count = Some(sk.joints.len());
-                            node_skin = Some(si);
+                            node_skin = Some((sk, influences));
+                        } else {
+                            notes.add(format!("node {k} ({name}): skin {si} has joints outside the default scene, left unbound"));
                         }
                     }
                 }
@@ -2385,12 +2414,12 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
                     .enumerate()
                     .map(|(i, t)| (morph.names.get(i).cloned().flatten(), t))
                     .collect();
-                extras.blends.push(ImpBlend { mesh: k, targets, weights: morph.weights });
+                extras.blends.push(ImpBlend { mesh: id, targets, weights: morph.weights });
             }
         }
-        nodes.push(ImpNode { name, parent: parent[k], joint: joints[k], matrix: local_mats[k], mesh, parts: None, existing: None });
-        if let Some(si) = node_skin {
-            let sk = parsed_skins[si].as_ref().unwrap();
+        let parent_id = parent[k].and_then(|p| index[p]);
+        nodes.push(ImpNode { name, parent: parent_id, joint: joints[k], matrix: local_mats[k], mesh, parts: None, existing: None });
+        if let Some((sk, influences)) = node_skin {
             let geom = node_world[k];
             let geom_inv = if geom.determinant().abs() > 1e-15 {
                 let inv = geom.inverse();
@@ -2399,7 +2428,8 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
                 DMat4::IDENTITY
             };
             for (slot, &joint_node) in sk.joints.iter().enumerate() {
-                if extras.bind_pose.iter().any(|x| x.0 == joint_node) {
+                let joint_id = influences[slot];
+                if extras.bind_pose.iter().any(|x| x.0 == joint_id) {
                     continue;
                 }
                 let ibm = sk.ibm_scene[slot];
@@ -2411,9 +2441,9 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
                 } else {
                     node_world[joint_node]
                 };
-                extras.bind_pose.push((joint_node, bind_world));
+                extras.bind_pose.push((joint_id, bind_world));
             }
-            if let Some(mesh) = &nodes[k].mesh {
+            if let Some(mesh) = &nodes[id].mesh {
                 let weights = mesh.weights.clone();
                 if weights.len() == mesh.points.len() && weights.iter().any(|w| !w.is_empty()) {
                     // The skin deforms glTF skin/world-space positions as `joint * inverseBind * position` without
@@ -2423,8 +2453,8 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
                     // bind matrices stay exactly the glTF ones.
                     let bind_pre: Vec<DMat4> = sk.ibm_scene.iter().map(|ibm| *ibm * geom_inv).collect();
                     extras.skins.push(ImpSkin {
-                        mesh: k,
-                        influences: sk.joints.clone(),
+                        mesh: id,
+                        influences,
                         bind_pre,
                         geom,
                         weights,
