@@ -49,7 +49,7 @@ const SYM_EDGE: usize = BASE_COUNT + 13;
 const POST_MATRIX: usize = BASE_COUNT + 14;
 const POST_BIND: usize = BASE_COUNT + 15;
 
-const HERO: i32 = 6000;
+pub(crate) const HERO: i32 = 6000;
 
 fn item_key(index: i32, iti: i32) -> i32 {
     index * 100_000 + iti
@@ -69,6 +69,10 @@ pub struct BlendItem {
     /// An in-between that adds to where the full target has got to, rather than being a shape of its own.
     pub relative: bool,
     pub deltas: Vec<(u32, DVec3)>,
+    /// Normal and tangent deltas at full target weight, as an imported glTF morph target supplies them. None means
+    /// compute them from the deformed geometry on export.
+    pub normal_deltas: Option<Vec<(u32, DVec3)>>,
+    pub tangent_deltas: Option<Vec<(u32, DVec3)>>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -101,7 +105,17 @@ impl crate::plug::Data for BlendData {
                     .iter()
                     .map(|i| {
                         let flat: Vec<f64> = i.deltas.iter().flat_map(|(p, d)| [*p as f64, d.x, d.y, d.z]).collect();
-                        json!({"iti": i.iti, "relative": i.relative, "deltas": flat})
+                        let pair_flat = |list: &Option<Vec<(u32, DVec3)>>| -> Option<Vec<f64>> {
+                            list.as_ref().map(|l| l.iter().flat_map(|(p, d)| [*p as f64, d.x, d.y, d.z]).collect())
+                        };
+                        let mut item = json!({"iti": i.iti, "relative": i.relative, "deltas": flat});
+                        if let Some(v) = pair_flat(&i.normal_deltas) {
+                            item["normalDeltas"] = json!(v);
+                        }
+                        if let Some(v) = pair_flat(&i.tangent_deltas) {
+                            item["tangentDeltas"] = json!(v);
+                        }
+                        item
                     })
                     .collect();
                 json!({"index": t.index, "name": t.name, "items": items, "weights": t.weights})
@@ -110,7 +124,20 @@ impl crate::plug::Data for BlendData {
         json!({"kind": "blendData", "rest": deform::flat(&self.rest), "targets": targets})
     }
     fn bytes(&self) -> usize {
-        self.rest.len() * 24 + self.targets.iter().map(|t| t.items.iter().map(|i| i.deltas.len() * 32).sum::<usize>() + t.weights.as_ref().map_or(0, |w| w.len() * 8)).sum::<usize>()
+        self.rest.len() * 24
+            + self
+                .targets
+                .iter()
+                .map(|t| {
+                    t.items
+                        .iter()
+                        .map(|i| {
+                            (i.deltas.len() + i.normal_deltas.as_ref().map_or(0, Vec::len) + i.tangent_deltas.as_ref().map_or(0, Vec::len)) * 32
+                        })
+                        .sum::<usize>()
+                        + t.weights.as_ref().map_or(0, |w| w.len() * 8)
+                })
+                .sum::<usize>()
     }
     fn as_any(&self) -> &dyn Any {
         self
@@ -141,6 +168,14 @@ fn blend_from_json(j: &Value) -> BlendData {
                                 iti: i.get("iti").and_then(Value::as_i64).unwrap_or(HERO as i64) as i32,
                                 relative: i.get("relative").and_then(Value::as_bool).unwrap_or(false),
                                 deltas: numbers(i.get("deltas")).chunks_exact(4).map(|c| (c[0] as u32, DVec3::new(c[1], c[2], c[3]))).collect(),
+                                normal_deltas: i
+                                    .get("normalDeltas")
+                                    .filter(|v| v.is_array())
+                                    .map(|v| numbers(Some(v)).chunks_exact(4).map(|c| (c[0] as u32, DVec3::new(c[1], c[2], c[3]))).collect()),
+                                tangent_deltas: i
+                                    .get("tangentDeltas")
+                                    .filter(|v| v.is_array())
+                                    .map(|v| numbers(Some(v)).chunks_exact(4).map(|c| (c[0] as u32, DVec3::new(c[1], c[2], c[3]))).collect()),
                             })
                             .collect()
                     })
@@ -393,7 +428,7 @@ pub(crate) fn register_types(gf: Arc<NodeType>) {
 // ---------------------------------------------------------------------------------------------------------------------
 // Aliases
 
-fn free_alias(g: &Graph, n: NodeId, wanted: &str) -> String {
+pub(crate) fn free_alias(g: &Graph, n: NodeId, wanted: &str) -> String {
     let taken = |x: &str| g.aliases(n).iter().any(|a| a.0 == x) || g.node(n).is_some_and(|k| k.ty().attr_index(x).is_some());
     if !taken(wanted) {
         return wanted.to_string();
@@ -474,7 +509,7 @@ fn add_target(g: &mut Graph, n: NodeId, shape: NodeId, spec: &AddTarget) -> CmdR
         }
         deltas = dense.into_iter().filter(|x| x.1.length_squared() > 1e-18).collect();
     }
-    t.items.push(BlendItem { iti, relative: spec.relative && spec.in_between, deltas });
+    t.items.push(BlendItem { iti, relative: spec.relative && spec.in_between, deltas, ..Default::default() });
     t.items.sort_by_key(|i| i.iti);
     let needs_name = t.name.is_empty();
     let live_ok = !(spec.relative && spec.in_between);
@@ -506,7 +541,7 @@ pub(crate) fn add_empty_target(g: &mut Graph, n: NodeId, name: &str) -> CmdResul
     let alias = free_alias(g, leader, name);
     for x in deform::group(g, leader) {
         let mut b = blend_of(g, x);
-        b.targets.push(BlendTarget { index, name: alias.clone(), items: vec![BlendItem { iti: HERO, relative: false, deltas: Vec::new() }], weights: None });
+        b.targets.push(BlendTarget { index, name: alias.clone(), items: vec![BlendItem { iti: HERO, relative: false, deltas: Vec::new(), ..Default::default() }], weights: None });
         set_blend(g, x, b)?;
         if x != leader {
             g.connect(&PlugRef::element(leader, WEIGHT as i32, index), &PlugRef::element(x, WEIGHT as i32, index), false)?;
@@ -937,9 +972,13 @@ fn put_item(g: &mut Graph, x: NodeId, index: i32, iti: i32, deltas: Vec<(u32, DV
     }
     let t = b.targets.iter_mut().find(|t| t.index == index).unwrap();
     match t.items.iter_mut().find(|i| i.iti == iti) {
-        Some(it) => it.deltas = deltas,
+        Some(it) => {
+            it.deltas = deltas;
+            it.normal_deltas = None;
+            it.tangent_deltas = None;
+        }
         None => {
-            t.items.push(BlendItem { iti, relative: false, deltas });
+            t.items.push(BlendItem { iti, relative: false, deltas, ..Default::default() });
             t.items.sort_by_key(|i| i.iti);
         }
     }

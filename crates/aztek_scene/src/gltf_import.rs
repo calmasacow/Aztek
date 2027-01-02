@@ -1,16 +1,18 @@
 //! glTF 2.0 import: `.gltf` (JSON, its buffers inside it or in files beside it) and `.glb`.
 //!
 //! Read: the node hierarchy, triangle, triangle strip and triangle fan meshes with `POSITION`, `NORMAL`, `TANGENT`,
-//! `COLOR_0` and every `TEXCOORD_n` set, and each material's base colour, metalness and roughness as a standard
-//! surface. Core accessors with `byteStride`, normalized integer components and sparse overrides are decoded, keeping
-//! each corner's index mapping, normals, tangents, colours and UV sets. Skins read every `JOINTS_n`/`WEIGHTS_n` set,
+//! `COLOR_0` and every `TEXCOORD_n` set, morph targets with their `POSITION`/`NORMAL`/`TANGENT` deltas, names and
+//! default weights, and each material's base colour, metalness and roughness as a standard surface. Core accessors with
+//! `byteStride`, normalized integer components and sparse overrides are decoded, keeping each corner's index mapping,
+//! normals, tangents, colours and UV sets. Morph targets make a blendShape deformer with one target per glTF target, in
+//! target order, its names as aliases and its weights as they stand. Skins read every `JOINTS_n`/`WEIGHTS_n` set,
 //! normalize weights, read column-major `inverseBindMatrices` (identity when absent), keep multiple skins and make a
 //! skinCluster with the joints' bind pre-matrices, weights and bind pose. A skinned mesh uses glTF's skin space: the
 //! mesh node's own and ancestor transforms are ignored for skinning, while non-skinned meshes keep theirs. The file is
 //! metres and Y up: lengths come in as centimetres, and into a Z-up scene everything changes basis, so nothing carries
 //! a turn the file did not have. Nodes a skin names come in as joints. Not read: animation, textures, cameras, lights,
-//! morph targets, `KHR_mesh_quantization`, point and line primitives. Features the importer leaves out are logged as
-//! warnings, once each and in a fixed order.
+//! `KHR_mesh_quantization`, point and line primitives. Features the importer leaves out are logged as warnings, once
+//! each and in a fixed order.
 //!
 //! A file that requires an extension cannot be read here: no extension changes what the importer applies, so its
 //! `extensionsRequired` makes the import fail with the extension named.
@@ -22,7 +24,7 @@ use aztek_ops::{fail, CmdResult, CommandDef, Commands};
 use glam::{DMat4, DQuat, DVec3};
 use serde_json::Value;
 
-use crate::import_build::{build_all, Extras, Hardness, ImpMaterial, ImpMesh, ImpNode, ImpSkin};
+use crate::import_build::{build_all, Extras, Hardness, ImpBlend, ImpMaterial, ImpMesh, ImpMorphData, ImpMorphTarget, ImpNode, ImpSkin};
 use crate::session::Session;
 
 /// Metres to centimetres.
@@ -138,6 +140,129 @@ fn accessor_rows(file: &File, p: &Value, name: &str, count: usize, min_width: us
         return None;
     }
     Some(rows)
+}
+
+/// Reads a morph target attribute accessor (VEC3 float, dense or sparse) for one primitive vertex count.
+fn morph_accessor_rows(
+    file: &File,
+    accessor: &Value,
+    attr: &str,
+    count: usize,
+    notes: &mut Notes,
+    mesh: usize,
+    primitive: usize,
+    target: usize,
+) -> Option<Vec<Vec<f64>>> {
+    let label = format!("mesh {mesh} primitive {primitive} target {target}: {attr} accessor");
+    let Some(a) = accessor.as_u64().and_then(|i| file.doc["accessors"].get(i as usize)) else {
+        notes.add(format!("{label} could not be read, left out"));
+        return None;
+    };
+    let format_ok = a["type"].as_str() == Some("VEC3")
+        && a["componentType"].as_u64() == Some(5126)
+        && !a["normalized"].as_bool().unwrap_or(false);
+    if !format_ok {
+        notes.add(format!("{label} could not be read, left out"));
+        return None;
+    }
+    let rows = match file.rows(accessor) {
+        Some(rows) => rows,
+        None => {
+            notes.add(format!("{label} could not be read, left out"));
+            return None;
+        }
+    };
+    if rows.len() != count {
+        notes.add(format!("{label} has {} values, not {count}; left out", rows.len()));
+        return None;
+    }
+    if rows.iter().any(|r| r.len() < 3 || r.iter().take(3).any(|x| !x.is_finite())) {
+        notes.add(format!("{label} has invalid values, left out"));
+        return None;
+    }
+    Some(rows)
+}
+
+/// Reads a `weights` array against the number of morph targets, warning on a wrong count or invalid values.
+fn morph_weights(value: &Value, label: &str, target_count: usize, notes: &mut Notes) -> Option<Vec<f64>> {
+    if value.is_null() {
+        return None;
+    }
+    let Some(arr) = value.as_array() else {
+        notes.add(format!("{label}: weights is not an array, left out"));
+        return None;
+    };
+    if target_count == 0 {
+        if !arr.is_empty() {
+            notes.add(format!("{label}: weights has {}, but there are no morph targets; left out", plural(arr.len(), "value", "values")));
+        }
+        return None;
+    }
+    if arr.len() != target_count {
+        notes.add(format!(
+            "{label}: weights has {}, not {target_count}; missing weights use 0",
+            plural(arr.len(), "value", "values")
+        ));
+    }
+    let mut out = vec![0.0; target_count];
+    let mut invalid = 0usize;
+    for (k, item) in arr.iter().take(target_count).enumerate() {
+        match item.as_f64() {
+            Some(v) if v.is_finite() => out[k] = v,
+            _ => invalid += 1,
+        }
+    }
+    if invalid == 1 {
+        notes.add(format!("{label}: 1 weight is invalid, 0 used"));
+    } else if invalid > 1 {
+        notes.add(format!("{label}: {invalid} weights are invalid, 0 used"));
+    }
+    Some(out)
+}
+
+/// Reads `extras.targetNames` against the number of morph targets, giving None for names that need defaults.
+fn morph_names(mesh: &Value, target_count: usize, label: &str, notes: &mut Notes) -> Vec<Option<String>> {
+    let mut out = vec![None; target_count];
+    let names = &mesh["extras"]["targetNames"];
+    if names.is_null() {
+        return out;
+    }
+    let Some(arr) = names.as_array() else {
+        notes.add(format!("{label}: extras.targetNames is not an array, left out"));
+        return out;
+    };
+    if target_count == 0 {
+        if !arr.is_empty() {
+            notes.add(format!("{label}: extras.targetNames has {}, but there are no morph targets; left out", plural(arr.len(), "name", "names")));
+        }
+        return out;
+    }
+    if arr.len() != target_count {
+        notes.add(format!(
+            "{label}: extras.targetNames has {}, not {target_count}; missing names use defaults",
+            plural(arr.len(), "name", "names")
+        ));
+    }
+    let mut invalid = 0usize;
+    for (k, item) in arr.iter().take(target_count).enumerate() {
+        match item.as_str() {
+            Some(s) if !s.trim().is_empty() => out[k] = Some(s.to_string()),
+            _ => invalid += 1,
+        }
+    }
+    if invalid == 1 {
+        notes.add(format!("{label}: 1 target name is invalid, default used"));
+    } else if invalid > 1 {
+        notes.add(format!("{label}: {invalid} target names are invalid, defaults used"));
+    }
+    out
+}
+
+#[derive(Default)]
+struct MorphAccum {
+    position: BTreeMap<u32, DVec3>,
+    normal: Option<BTreeMap<u32, DVec3>>,
+    tangent: Option<BTreeMap<u32, DVec3>>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -807,13 +932,11 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
         notes.add(format!("animation is not read: {} left out", plural(animations, "animation", "animations")));
     }
 
-    // Primitive modes, missing positions, morph targets and attributes the importer does not carry.
+    // Primitive modes, missing positions and attributes the importer does not carry.
     let mut unsupported_attributes = BTreeSet::new();
     for (mi, mesh) in list(&doc["meshes"]).iter().enumerate() {
         let primitives = list(&mesh["primitives"]);
-        let mut targets = 0usize;
         for (pi, p) in primitives.iter().enumerate() {
-            targets = targets.max(list(&p["targets"]).len());
             let mode = p["mode"].as_u64().unwrap_or(4);
             if !matches!(mode, 4 | 5 | 6) {
                 let label = primitive_mode_name(mode).map_or_else(|| format!("mode {mode}"), |name| format!("mode {mode} ({name})"));
@@ -830,10 +953,6 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
                     }
                 }
             }
-        }
-        let morph = targets.max(list(&mesh["weights"]).len());
-        if morph > 0 {
-            notes.add(format!("mesh {mi}: morph targets are not read: {} left out", plural(morph, "target", "targets")));
         }
     }
     if !unsupported_attributes.is_empty() {
@@ -856,9 +975,12 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
             }
         })
         .collect();
-    let mesh_of = |index: usize, skin_joint_count: Option<usize>, notes: &mut Notes| -> Option<ImpMesh> {
-        let primitives = list(&doc["meshes"][index]["primitives"]);
+    let mesh_of = |index: usize, skin_joint_count: Option<usize>, node_weights: Option<&Value>, node_label: &str, notes: &mut Notes| -> Option<ImpMesh> {
+        let mesh_value = &doc["meshes"][index];
+        let primitives = list(&mesh_value["primitives"]);
         let mut out = ImpMesh::default();
+        let mut morph_acc: Vec<MorphAccum> = Vec::new();
+        let mut primitive_target_counts: Vec<(usize, usize)> = Vec::new();
         let mut all_uv_indices = BTreeSet::new();
         for p in &primitives {
             if !matches!(p["mode"].as_u64().unwrap_or(4), 4 | 5 | 6) {
@@ -896,6 +1018,73 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
             let count = positions.len();
             let base = out.points.len() as u32;
             out.points.extend(positions.iter().map(|r| basis.transform_point3(DVec3::new(r[0], r[1], r[2])) * SCALE));
+            let raw_targets: &[Value] = match p.get("targets") {
+                None => &[],
+                Some(v) if v.is_null() => &[],
+                Some(Value::Array(a)) => a.as_slice(),
+                Some(_) => {
+                    notes.add(format!("mesh {index} primitive {pi}: targets is not an array, left out"));
+                    &[]
+                }
+            };
+            primitive_target_counts.push((pi, raw_targets.len()));
+            if raw_targets.len() > morph_acc.len() {
+                morph_acc.resize_with(raw_targets.len(), MorphAccum::default);
+            }
+            for (ti, t) in raw_targets.iter().enumerate() {
+                if !t.is_object() {
+                    notes.add(format!("mesh {index} primitive {pi}: target {ti} is not an object, left out"));
+                    continue;
+                }
+                let Some(target_attrs) = t.as_object() else { continue };
+                for (attr, accessor) in target_attrs {
+                    match attr.as_str() {
+                        "POSITION" => {
+                            if let Some(rows) = morph_accessor_rows(&file, accessor, "POSITION", count, notes, index, pi, ti) {
+                                for (v, r) in rows.iter().enumerate() {
+                                    let d = basis.transform_vector3(DVec3::new(r[0], r[1], r[2])) * SCALE;
+                                    if d.length_squared() > 0.0 {
+                                        morph_acc[ti].position.insert(base + v as u32, d);
+                                    }
+                                }
+                            }
+                        }
+                        "NORMAL" => {
+                            if p["attributes"]["NORMAL"].as_u64().is_none() {
+                                notes.add(format!("mesh {index} primitive {pi} target {ti}: NORMAL delta has no base NORMAL, left out"));
+                                continue;
+                            }
+                            if let Some(rows) = morph_accessor_rows(&file, accessor, "NORMAL", count, notes, index, pi, ti) {
+                                let map = morph_acc[ti].normal.get_or_insert_with(BTreeMap::new);
+                                for (v, r) in rows.iter().enumerate() {
+                                    let d = basis.transform_vector3(DVec3::new(r[0], r[1], r[2]));
+                                    if d.length_squared() > 0.0 {
+                                        map.insert(base + v as u32, d);
+                                    }
+                                }
+                            }
+                        }
+                        "TANGENT" => {
+                            if p["attributes"]["TANGENT"].as_u64().is_none() {
+                                notes.add(format!("mesh {index} primitive {pi} target {ti}: TANGENT delta has no base TANGENT, left out"));
+                                continue;
+                            }
+                            if let Some(rows) = morph_accessor_rows(&file, accessor, "TANGENT", count, notes, index, pi, ti) {
+                                let map = morph_acc[ti].tangent.get_or_insert_with(BTreeMap::new);
+                                for (v, r) in rows.iter().enumerate() {
+                                    let d = basis.transform_vector3(DVec3::new(r[0], r[1], r[2]));
+                                    if d.length_squared() > 0.0 {
+                                        map.insert(base + v as u32, d);
+                                    }
+                                }
+                            }
+                        }
+                        other => {
+                            notes.add(format!("mesh {index} primitive {pi} target {ti}: {other} delta is not read, left out"));
+                        }
+                    }
+                }
+            }
             if let Some(joint_count) = skin_joint_count {
                 out.weights.extend(read_skin_weights(&file, p, count, joint_count, notes, index, pi));
             }
@@ -992,6 +1181,41 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
                 out.uvs.push((String::new(), values));
             }
         }
+        let max_targets = primitive_target_counts.iter().map(|x| x.1).max().unwrap_or(0).max(morph_acc.len());
+        for &(pi, count) in &primitive_target_counts {
+            if count != max_targets {
+                notes.add(format!(
+                    "mesh {index} primitive {pi}: has {}, not {max_targets}; missing targets are zero",
+                    plural(count, "morph target", "morph targets")
+                ));
+            }
+        }
+        let has_names = !mesh_value["extras"]["targetNames"].is_null();
+        let has_weights = !mesh_value["weights"].is_null();
+        let has_node_weights = node_weights.is_some_and(|v| !v.is_null());
+        if max_targets > 0 || has_names || has_weights || has_node_weights {
+            let label = format!("mesh {index}");
+            let mut names = morph_names(mesh_value, max_targets, &label, notes);
+            let mesh_weights = morph_weights(&mesh_value["weights"], &label, max_targets, notes);
+            let weights = match node_weights {
+                Some(v) if !v.is_null() => morph_weights(v, node_label, max_targets, notes).or(mesh_weights),
+                _ => mesh_weights,
+            };
+            if max_targets > 0 {
+                names.resize(morph_acc.len(), None);
+                let mut weights = weights.unwrap_or_else(|| vec![0.0; morph_acc.len()]);
+                weights.resize(morph_acc.len(), 0.0);
+                let targets = morph_acc
+                    .into_iter()
+                    .map(|a| ImpMorphTarget {
+                        deltas: a.position.into_iter().collect(),
+                        normal_deltas: a.normal.map(|m| m.into_iter().collect()),
+                        tangent_deltas: a.tangent.map(|m| m.into_iter().collect()),
+                    })
+                    .collect();
+                out.morph = Some(ImpMorphData { names, weights, targets });
+            }
+        }
         (!out.sizes.is_empty()).then_some(out)
     };
     let mut joints = vec![false; gltf_nodes.len()];
@@ -1022,7 +1246,19 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
                 None => notes.add(format!("node {k} ({name}): skin index {skin_value} is invalid, left unbound")),
             }
         }
-        let mesh = n["mesh"].as_u64().and_then(|m| mesh_of(m as usize, skin_joint_count, &mut notes));
+        let node_label = format!("node {k} ({name})");
+        let mut mesh = n["mesh"].as_u64().and_then(|m| mesh_of(m as usize, skin_joint_count, n.get("weights"), &node_label, &mut notes));
+        if let Some(m) = &mut mesh {
+            if let Some(morph) = m.morph.take() {
+                let targets = morph
+                    .targets
+                    .into_iter()
+                    .enumerate()
+                    .map(|(i, t)| (morph.names.get(i).cloned().flatten(), t))
+                    .collect();
+                extras.blends.push(ImpBlend { mesh: k, targets, weights: morph.weights });
+            }
+        }
         nodes.push(ImpNode { name, parent: parent[k], joint: joints[k], matrix: local_mats[k], mesh, parts: None, existing: None });
         if let Some(si) = node_skin {
             let sk = parsed_skins[si].as_ref().unwrap();
@@ -1090,11 +1326,12 @@ pub fn register(c: &mut Commands<Session>) {
         CommandDef::<Session>::new(
             "importGltf",
             "Import a glTF 2.0 file (.gltf or .glb): its node hierarchy, triangle, triangle strip and triangle fan \
-             meshes with POSITION, NORMAL, TANGENT, COLOR_0 and every TEXCOORD set, skins with every JOINTS/WEIGHTS \
-             set, bind matrices and bind pose, and materials as standard surfaces. Core accessors with byteStride, \
-             normalized integer components and sparse overrides are read; point and line primitives are reported and \
-             left out. Lengths come in as centimetres and the file's Y up becomes the scene's up axis (-upAxis says \
-             otherwise). Animation, textures, cameras and lights are not read. Returns the top nodes made.",
+             meshes with POSITION, NORMAL, TANGENT, COLOR_0 and every TEXCOORD set, morph targets as blendShape \
+             targets with their names and default weights, skins with every JOINTS/WEIGHTS set, bind matrices and bind \
+             pose, and materials as standard surfaces. Core accessors with byteStride, normalized integer components \
+             and sparse overrides are read; point and line primitives are reported and left out. Lengths come in as \
+             centimetres and the file's Y up becomes the scene's up axis (-upAxis says otherwise). Animation, textures, \
+             cameras and lights are not read. Returns the top nodes made.",
             |s, a| {
                 let Some(path) = a.pos_str(0).map(str::to_string) else { fail!("importGltf: path required") };
                 let up = match a.get("upAxis").and_then(serde_json::Value::as_str).unwrap_or("y").to_ascii_lowercase().as_str() {

@@ -257,11 +257,11 @@ fn read_blends(c: &mut Ctx, prim: &Prim, shape: NodeId, anim_prim: Option<&Prim>
                 .map(|o| pts.iter().zip(o.iter()).map(|(p, d)| (*p, DVec3::new(d.x as f64, d.y as f64, d.z as f64))).filter(|x| x.1.length_squared() > 0.0).collect())
                 .unwrap_or_default()
         };
-        let mut items = vec![BlendItem { iti: 6000, relative: false, deltas: list("offsets") }];
+        let mut items = vec![BlendItem { iti: 6000, relative: false, deltas: list("offsets"), ..Default::default() }];
         for a in tp.attributes_in_namespace("inbetweens").unwrap_or_default() {
             let weight = a.metadata::<f32>("weight").ok().flatten().unwrap_or(0.5);
             let iti = 5000 + (weight * 1000.0).round() as i32;
-            items.push(BlendItem { iti, relative: false, deltas: list(a.name()) });
+            items.push(BlendItem { iti, relative: false, deltas: list(a.name()), ..Default::default() });
         }
         items.sort_by_key(|x| x.iti);
         let alias = node_name(name);

@@ -1950,6 +1950,77 @@ impl Graph {
         r
     }
 
+    /// Runs `f` with scalar element plugs temporarily overridden for evaluation, ignoring connections, without
+    /// recording undo. Restores the stored values and held state afterwards and evaluates the scene back to its
+    /// current state. Exporters use this to read a variant of the scene, such as a blendShape's rest mesh.
+    pub(crate) fn with_scalar_overrides<R>(&mut self, overrides: &[(PlugRef, f64)], f: impl FnOnce(&mut Graph) -> R) -> R {
+        struct Saved {
+            plug: PlugRef,
+            old: Option<PlugValue>,
+            held: bool,
+        }
+        let mut saved = Vec::with_capacity(overrides.len());
+        for &(p, v) in overrides {
+            if p.attr < 0 || p.element < 0 || p.component >= 0 {
+                continue;
+            }
+            let Some(n) = self.nodes.get(&p.node) else { continue };
+            if p.attr as usize >= n.data.ty.attrs.len() {
+                continue;
+            }
+            let old = n.element(p.attr as usize, p.element).cloned();
+            let held = self.held.contains(&p);
+            {
+                let n = self.nodes.get_mut(&p.node).unwrap();
+                let count = n.data.ty.attrs.len();
+                if n.data.elements.len() < count {
+                    n.data.elements.resize_with(count, Vec::new);
+                }
+                let els = &mut n.data.elements[p.attr as usize];
+                let at = els.partition_point(|(i, _)| *i < p.element);
+                if at < els.len() && els[at].0 == p.element {
+                    els[at].1 = PlugValue::Float(v);
+                } else {
+                    els.insert(at, (p.element, PlugValue::Float(v)));
+                }
+            }
+            self.held.insert(p);
+            self.mark_dirty(p.node);
+            saved.push(Saved { plug: p, old, held });
+        }
+        let had = !saved.is_empty();
+        let playback = self.playback.take();
+        let out = f(self);
+        for s in saved.into_iter().rev() {
+            if let Some(n) = self.nodes.get_mut(&s.plug.node) {
+                if let Some(els) = n.data.elements.get_mut(s.plug.attr as usize) {
+                    match s.old {
+                        Some(v) => {
+                            let at = els.partition_point(|(i, _)| *i < s.plug.element);
+                            if at < els.len() && els[at].0 == s.plug.element {
+                                els[at].1 = v;
+                            } else {
+                                els.insert(at, (s.plug.element, v));
+                            }
+                        }
+                        None => els.retain(|(i, _)| *i != s.plug.element),
+                    }
+                }
+            }
+            if s.held {
+                self.held.insert(s.plug);
+            } else {
+                self.held.remove(&s.plug);
+            }
+            self.mark_dirty(s.plug.node);
+        }
+        if had {
+            self.evaluate();
+        }
+        self.playback = playback;
+        out
+    }
+
     /// (keyable, shown in the channel box) of a plug: its own setting, else its attr's.
     pub fn channel_state(&self, p: &PlugRef) -> (bool, bool) {
         let Some(n) = self.node(p.node) else { return (false, false) };

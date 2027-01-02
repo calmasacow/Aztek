@@ -24,18 +24,24 @@ in docs/NAMING.md and `crates/aztek_scene/src/plugin_names.rs`.
 The built-in `gltf` plug-in's importer and exporter report unsupported features instead of dropping them silently.
 `importGltf` keeps its top-node array result and reads triangle, triangle strip and triangle fan meshes with normals,
 tangents, `COLOR_0`, every `TEXCOORD_n` set, core byteStride/normalized/sparse accessors and per-corner mapping, plus
-skins: every `JOINTS_n`/`WEIGHTS_n` set, normalized weights, column-major `inverseBindMatrices` (identity when
-absent), multiple skins, bind pose and skeleton roots, bound as skinClusters with joint hierarchy and transforms
-preserved; skinned mesh node and ancestor transforms are ignored for skinning per glTF. Invalid or missing skin
-joints, weights or inverse bind matrices and features it leaves out (required
-extensions, textures, material channels, animation, morph targets, cameras, lights, point/line primitives, missing
+morph targets: dense and sparse `POSITION`/`NORMAL`/`TANGENT` deltas, `extras.targetNames`, mesh default weights and
+node weight overrides, made into blendShape targets in glTF order with names as aliases and weights as they stand;
+authored normal/tangent deltas are kept for export and morphs apply before a skinCluster. It also reads skins: every
+`JOINTS_n`/`WEIGHTS_n` set, normalized weights, column-major `inverseBindMatrices` (identity when absent), multiple
+skins, bind pose and skeleton roots, bound as skinClusters with joint hierarchy and transforms preserved; skinned mesh
+node and ancestor transforms are ignored for skinning per glTF. Invalid or missing morph targets, accessors, target
+counts, names or weights, invalid or missing skin joints, weights or inverse bind matrices and features it leaves out
+(required extensions, textures, material channels, animation, cameras, lights, point/line primitives, missing
 positions and other attributes) are logged as deterministic, deduplicated warnings, and a required extension the
 importer does not apply fails the import. `exportGltf` keeps its `notes` result, writes consistent normals, tangents
 (stored when valid, otherwise computed from the first UV set), all UV sets, vertex colours, valid indices and
-hard-edge/UV-seam splits, and skinned bind-pose meshes with normalized multi-set `JOINTS_n`/`WEIGHTS_n`, inverse bind
-matrices and skeleton roots; it notes points with more than four influences (many consumers only read the first set),
-points without usable weights and meshes changed after their skin, and reports omitted cameras, lights, non-mesh
-shapes, empty transforms and skipped material channels (also shown as warnings by File > Export).
+hard-edge/UV-seam splits, dense morph targets with names and current weights (POSITION deltas plus available
+NORMAL/TANGENT deltas, in-between targets skipped and noted, multiple blendShapes in history order), and skinned
+bind-pose meshes with normalized multi-set `JOINTS_n`/`WEIGHTS_n`, inverse bind matrices and skeleton roots; it notes
+points with more than four influences (many consumers only read the first set), points without usable weights and
+meshes changed after their skin, and reports omitted cameras, lights, non-mesh shapes, empty transforms, skipped
+in-between blend shapes and skipped material channels (also shown as warnings by File > Export). Morph-weight
+animation export stays on `-animation`; morph animation import remains #2255.
 
 The synthetic fixture corpus is in `crates/aztek_host/tests/fixtures/gltf` with a manifest and provenance README. The
 optional Khronos glTF Validator runner under `tools/gltf` validates exports and fixtures with the pinned official

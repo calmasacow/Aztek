@@ -1,0 +1,128 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "Aztek glTF fixture generator"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "morph_invalid_targets",
+      "mesh": 0
+    }
+  ],
+  "meshes": [
+    {
+      "name": "morph_invalid_targets",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0
+          },
+          "indices": 1,
+          "targets": [
+            {
+              "POSITION": 99
+            },
+            {
+              "NORMAL": 3,
+              "POSITION": 2
+            }
+          ]
+        }
+      ],
+      "weights": [
+        0.5
+      ],
+      "extras": {
+        "targetNames": [
+          "first"
+        ]
+      }
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 104,
+      "uri": "data:application/octet-stream;base64,AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAAAAABAAIAAAAAAAAAAAAAPwAAAAAAAAAAAAAAAAAAgD4AAAAAAAAAAAAAgD4AAAAAAAAAAAAAgD4AAAAAAAAAAAAAgD4="
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 36,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 36,
+      "byteLength": 6,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 44,
+      "byteLength": 24,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 68,
+      "byteLength": 36,
+      "target": 34962
+    }
+  ],
+  "accessors": [
+    {
+      "componentType": 5126,
+      "count": 3,
+      "type": "VEC3",
+      "bufferView": 0,
+      "min": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "max": [
+        1.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "componentType": 5123,
+      "count": 3,
+      "type": "SCALAR",
+      "bufferView": 1
+    },
+    {
+      "componentType": 5126,
+      "count": 2,
+      "type": "VEC3",
+      "bufferView": 2,
+      "min": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "max": [
+        0.0,
+        0.5,
+        0.25
+      ]
+    },
+    {
+      "componentType": 5126,
+      "count": 3,
+      "type": "VEC3",
+      "bufferView": 3
+    }
+  ]
+}

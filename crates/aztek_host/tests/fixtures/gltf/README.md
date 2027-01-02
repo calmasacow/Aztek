@@ -9,8 +9,9 @@ or fails, the top nodes and mesh count it makes, and the exact warning substring
 `validator` block says whether the Khronos validator should pass (no errors) or fail and which issue codes it should
 report. The fixtures cover vertex normals, tangents, colours, multiple UV sets, triangle strips and fans, sparse
 accessors with and without a base buffer, byteStride and normalized integer accessors, point/line diagnostics and
-missing attributes, skins with multiple weight sets, inverse bind matrices, missing IBM identity, multiple skins,
-invalid skin data, skinned meshes under transformed parents, plus the unsupported features diagnosed by the importer.
+missing attributes, morph targets with dense/sparse/normal/tangent deltas and diagnostics, skins with multiple weight
+sets, inverse bind matrices, missing IBM identity, multiple skins, invalid skin data, skinned meshes under transformed
+parents, plus the unsupported features diagnosed by the importer.
 
 | Fixture | Purpose |
 | --- | --- |
@@ -22,7 +23,7 @@ invalid skin data, skinned meshes under transformed parents, plus the unsupporte
 | `non_triangle_primitive.gltf` | Triangle plus `LINES` primitive; the line primitive is reported and skipped. |
 | `ignored_textures.gltf` | Image, sampler, texture, material texture channels, MASK alpha, emissive factor, texture transform extension; its NORMAL and TANGENT attributes are read. |
 | `ignored_skin_animation.gltf` | Skin, joint attributes and inverse bind matrices import bound; one animation channel is diagnosed. |
-| `ignored_morph_targets.gltf` | One morph target and weight on a triangle. |
+| `ignored_morph_targets.gltf` | One POSITION morph target named `smile` with weight 0.5; imports as a blendShape target. |
 | `ignored_cameras_lights.gltf` | Perspective camera and `KHR_lights_punctual` point light. |
 | `ignored_extra_attributes.gltf` | Supported NORMAL, TANGENT, COLOR_0, TEXCOORD_0 and TEXCOORD_1 attributes; no warnings. |
 | `ignored_sparse_accessor.gltf` | Sparse position accessor override on top of a base accessor; applied without warnings. |
@@ -42,10 +43,15 @@ invalid skin data, skinned meshes under transformed parents, plus the unsupporte
 | `skin_missing_weights.gltf` | Skinned primitive with JOINTS_0 but no matching WEIGHTS_0. |
 | `skin_invalid_joints.gltf` | Skin joints list naming a node index that does not exist. |
 | `skin_parent_transform.gltf` | Skinned mesh under a rotated and translated parent; glTF skin space ignores both transforms. |
+| `morph_multiple_targets.gltf` | Two dense POSITION morph targets, names and mesh weights import in order. |
+| `morph_sparse_deltas.gltf` | Sparse POSITION/NORMAL/TANGENT morph deltas with and without base buffers, plus authored normal/tangent deltas. |
+| `morph_node_weights.gltf` | Two nodes sharing a morphed mesh; node weights override the mesh default weights. |
+| `morph_invalid_targets.gltf` | Unresolved and short target accessors, a normal target without a base normal, and mismatched names/weights counts. |
+| `morph_unequal_targets.gltf` | Primitives with different morph target counts; missing targets contribute zero deltas. |
 
 The Rust host test `crates/aztek_host/tests/gltf_fixtures.rs` reads `manifest.json` and checks every fixture's import
 outcome, visible mesh count, warning set and count through `importGltf`, plus bound weights, bind poses and deformation
-for the valid skin fixtures.
+for the valid skin fixtures, and morph target names, weights and deformation for the valid morph fixtures.
 
 From the repository root, the Khronos validator runner checks the same expectations with the pinned package:
 

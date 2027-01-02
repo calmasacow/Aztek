@@ -92,6 +92,31 @@ pub struct ImpMesh {
     pub hardness: Option<Hardness>,
     /// Per point: (joint slot in the skin's joint list, normalised weight), no zero weights.
     pub weights: Vec<Vec<(u32, f64)>>,
+    /// Morph targets read for the mesh, made into a blendShape deformer.
+    pub morph: Option<ImpMorphData>,
+}
+
+/// A mesh's morph targets with their names and default weights.
+#[derive(Clone, Default)]
+pub struct ImpMorphData {
+    pub names: Vec<Option<String>>,
+    pub weights: Vec<f64>,
+    pub targets: Vec<ImpMorphTarget>,
+}
+
+/// One morph target: sparse per-point position, normal and tangent deltas, in the scene's units and axes.
+#[derive(Clone, Default)]
+pub struct ImpMorphTarget {
+    pub deltas: Vec<(u32, DVec3)>,
+    pub normal_deltas: Option<Vec<(u32, DVec3)>>,
+    pub tangent_deltas: Option<Vec<(u32, DVec3)>>,
+}
+
+/// A blendShape to make on a mesh node, after the nodes, meshes and skins exist.
+pub struct ImpBlend {
+    pub mesh: usize,
+    pub targets: Vec<(Option<String>, ImpMorphTarget)>,
+    pub weights: Vec<f64>,
 }
 
 /// A node's channels, as the reference keeps them; angles in radians.
@@ -141,6 +166,7 @@ pub struct Extras {
     pub skins: Vec<ImpSkin>,
     /// The bind pose: nodes with their world matrices, in the scene's space.
     pub bind_pose: Vec<(usize, DMat4)>,
+    pub blends: Vec<ImpBlend>,
 }
 
 /// A name the scene takes: letters, digits and underscores, not starting with a digit.
@@ -610,6 +636,44 @@ pub fn build_all(s: &mut Session, nodes: Vec<ImpNode>, materials: Vec<ImpMateria
             continue;
         }
         crate::skin::bind_imported(&mut s.graph, ids[sk.mesh], &joints, sk.bind_pre, sk.geom, sk.weights, sk.normalize, &pose)?;
+    }
+    // Morph targets become a blendShape before any skinCluster on the mesh, so morphing happens before skinning as
+    // glTF orders them.
+    for bl in extras.blends {
+        if bl.mesh >= nodes.len() || nodes[bl.mesh].existing.is_some() || bl.targets.is_empty() {
+            continue;
+        }
+        let Some(shape) = crate::components::as_mesh(&s.graph, ids[bl.mesh]) else { continue };
+        let bs = crate::deform::insert_at(
+            &mut s.graph,
+            shape,
+            "blendShape",
+            "blendShape1",
+            crate::deform::Place::Before,
+        )?;
+        let rest = crate::deform::input_mesh(&mut s.graph, bs).map(|m| m.positions().to_vec()).unwrap_or_default();
+        let mut targets = Vec::with_capacity(bl.targets.len());
+        for (index, (name, mp)) in bl.targets.into_iter().enumerate() {
+            let default = format!("target{index}");
+            let wanted = name.as_deref().map(str::trim).filter(|n| !n.is_empty()).map(|n| clean_name(n, &default)).unwrap_or_else(|| default.clone());
+            let alias = crate::deform_blend::free_alias(&s.graph, bs, &wanted);
+            targets.push(crate::deform_blend::BlendTarget {
+                index: index as i32,
+                name: alias.clone(),
+                items: vec![crate::deform_blend::BlendItem {
+                    iti: crate::deform_blend::HERO,
+                    relative: false,
+                    deltas: mp.deltas,
+                    normal_deltas: mp.normal_deltas,
+                    tangent_deltas: mp.tangent_deltas,
+                }],
+                weights: None,
+            });
+            s.graph.set_alias(bs, &alias, Some(format!("weight[{index}]")));
+            let weight = bl.weights.get(index).copied().filter(|w| w.is_finite()).unwrap_or(0.0);
+            s.graph.set_value(PlugRef::element(bs, crate::deform_blend::WEIGHT as i32, index as i32), PlugValue::Float(weight))?;
+        }
+        crate::deform_blend::set_blend(&mut s.graph, bs, crate::deform_blend::BlendData { rest, targets })?;
     }
     LAST_BUILT.with(|l| *l.borrow_mut() = ids.clone());
     let tops: Vec<NodeId> = order.iter().filter(|&&k| nodes[k].parent.is_none_or(|p| p >= nodes.len()) && nodes[k].existing.is_none()).map(|&k| ids[k]).collect();

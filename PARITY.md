@@ -1547,6 +1547,30 @@ glTF 2.0 (issue 26): `exportGltf path [objects]`, `-all`, and File > Export All 
   export normalization, multi-set round-trips and after-skin modifier diagnostics. Updated baseline validator
   results and gaps are in `tools/gltf/BASELINE.md`.
 
+### glTF blend shapes and morph targets round-trip (02/01/2027, #2252)
+
+- `importGltf` reads every primitive's morph targets: dense and sparse `POSITION`/`NORMAL`/`TANGENT` deltas,
+  `extras.targetNames`, mesh `weights` defaults and `node.weights` overrides. Targets become one blendShape deformer
+  per mesh in glTF target order, names as target aliases, default weights as current weights and authored
+  normal/tangent deltas kept for export; morphs apply before a skinCluster on the same mesh. Invalid or missing target
+  accessors, missing base attributes, unsupported target attributes, unequal target counts across primitives and
+  mismatched names/weights counts are diagnosed deterministically, defaulting or leaving out the bad data. Morph-weight
+  animation import remains #2255.
+- `exportGltf` writes dense morph targets preserving hero-target `POSITION` deltas (times per-point weights) and adds
+  `NORMAL`/`TANGENT` deltas when the base mesh has them: stored imported deltas, otherwise computed relative to the
+  base normals/tangents from the deformed target shape. The base mesh comes from every blendShape on the history at
+  zero weight, so skipped in-betweens and other unexported target parts never leak into the rest base even at a
+  fractional hero weight. Names go in `extras.targetNames`, current weights include the envelope, multiple blendShapes
+  combine in history order and target index order, and skipped in-betweens are noted explicitly. Existing morph-weight
+  animation export through `-animation` is unchanged; no UI toggles changed.
+- The fixture corpus now has 33 synthetic assets, adding multiple targets, sparse/normal/tangent deltas with and
+  without base buffers, node weight overrides, invalid target accessors/name/weight counts and unequal primitive target
+  counts; `ignored_morph_targets.gltf` now imports as a blendShape instead of warning. `gltf_fixtures.rs` and
+  `gltf_export.rs` check names, order, default/node weights, deformation, dense/sparse/POSITION/NORMAL/TANGENT deltas,
+  in-between notes, multiple blendShapes, envelope/per-point weights and morph animation, including a fractional hero
+  weight regression (in-between at 0.5, hero weights 0.4 and 0.75) that verifies the exported base positions, normals
+  and tangents are the true rest shape; updated baseline validator results and gaps are in `tools/gltf/BASELINE.md`.
+
 ### File browsers that leave Aztek usable (17/11/2026, #109)
 
 The Import, Export All and Export Selection browsers (with their options panels), their Options windows, and now

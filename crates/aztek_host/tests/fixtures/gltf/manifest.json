@@ -154,18 +154,16 @@
     },
     {
       "file": "ignored_morph_targets.gltf",
-      "provenance": "synthetic: one triangle with a single POSITION morph target and weight 0.5",
-      "description": "Morph targets are diagnosed and left out of the imported mesh.",
+      "provenance": "synthetic: one triangle with a single POSITION morph target, extras.targetNames and weight 0.5",
+      "description": "A single POSITION morph target imports as a blendShape target with its name as an alias and its default weight.",
       "import": {
         "outcome": "ok",
         "nodes": [
           "morph_triangle"
         ],
         "meshes": 1,
-        "warnings": [
-          "mesh 0: morph targets are not read: 1 target left out"
-        ],
-        "warning_count": 1
+        "warnings": [],
+        "warning_count": 0
       },
       "validator": {
         "outcome": "pass"
@@ -541,6 +539,109 @@
         "outcome": "pass",
         "codes": [
           "NODE_SKINNED_MESH_NON_ROOT"
+        ]
+      }
+    },
+    {
+      "file": "morph_multiple_targets.gltf",
+      "provenance": "synthetic: one triangle with two dense POSITION morph targets, extras.targetNames and mesh default weights",
+      "description": "Multiple morph targets import as one blendShape with target order, names as aliases and default weights.",
+      "import": {
+        "outcome": "ok",
+        "nodes": [
+          "morph_multiple_targets"
+        ],
+        "meshes": 1,
+        "warnings": [],
+        "warning_count": 0
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "morph_sparse_deltas.gltf",
+      "provenance": "synthetic: triangle with NORMAL, TANGENT and UVs, plus sparse POSITION/NORMAL/TANGENT morph target deltas with and without base buffers",
+      "description": "Sparse morph target accessors and dense POSITION deltas import without warnings, keeping authored normal and tangent deltas.",
+      "import": {
+        "outcome": "ok",
+        "nodes": [
+          "morph_sparse_deltas"
+        ],
+        "meshes": 1,
+        "warnings": [],
+        "warning_count": 0
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "morph_node_weights.gltf",
+      "provenance": "synthetic: two nodes sharing one morphed triangle, one using mesh default weights and one overriding with node.weights",
+      "description": "Mesh weights and node.weights overrides become per-instance blendShape weights.",
+      "import": {
+        "outcome": "ok",
+        "nodes": [
+          "mesh_default",
+          "mesh_override"
+        ],
+        "meshes": 2,
+        "warnings": [],
+        "warning_count": 0
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "morph_invalid_targets.gltf",
+      "provenance": "synthetic: morph targets with an unresolved position accessor, a short position accessor, a normal delta without a base normal, and mismatched targetNames and weights counts",
+      "description": "Invalid morph target accessors, missing base attributes and name/weight count mismatches are diagnosed deterministically and left out.",
+      "import": {
+        "outcome": "ok",
+        "nodes": [
+          "morph_invalid_targets"
+        ],
+        "meshes": 1,
+        "warnings": [
+          "mesh 0 primitive 0 target 0: POSITION accessor could not be read, left out",
+          "mesh 0 primitive 0 target 1: NORMAL delta has no base NORMAL, left out",
+          "mesh 0 primitive 0 target 1: POSITION accessor has 2 values, not 3; left out",
+          "mesh 0: extras.targetNames has 1 name, not 2; missing names use defaults",
+          "mesh 0: weights has 1 value, not 2; missing weights use 0"
+        ],
+        "warning_count": 5
+      },
+      "validator": {
+        "outcome": "fail",
+        "codes": [
+          "MESH_INVALID_WEIGHTS_COUNT",
+          "UNRESOLVED_REFERENCE",
+          "MESH_PRIMITIVE_MORPH_TARGET_NO_BASE_ACCESSOR",
+          "MESH_PRIMITIVE_MORPH_TARGET_INVALID_ATTRIBUTE_COUNT"
+        ]
+      }
+    },
+    {
+      "file": "morph_unequal_targets.gltf",
+      "provenance": "synthetic: two triangles in one mesh, one with two morph targets and one with one",
+      "description": "Mismatched morph target counts across primitives are diagnosed and missing targets contribute zero deltas.",
+      "import": {
+        "outcome": "ok",
+        "nodes": [
+          "morph_unequal_targets"
+        ],
+        "meshes": 1,
+        "warnings": [
+          "mesh 0 primitive 1: has 1 morph target, not 2; missing targets are zero"
+        ],
+        "warning_count": 1
+      },
+      "validator": {
+        "outcome": "fail",
+        "codes": [
+          "MESH_PRIMITIVES_UNEQUAL_TARGETS_COUNT"
         ]
       }
     }

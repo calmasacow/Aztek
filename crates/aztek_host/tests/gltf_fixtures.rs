@@ -83,7 +83,7 @@ fn manifest_fixtures_have_the_expected_import_and_export_outcomes() {
             other => panic!("{file}: unknown import outcome {other}"),
         }
     }
-    assert_eq!(seen.len(), 28, "the corpus has all twenty-eight fixtures");
+    assert_eq!(seen.len(), 33, "the corpus has all thirty-three fixtures");
 }
 
 #[test]
@@ -91,7 +91,7 @@ fn warnings_are_not_repeated_when_a_mesh_is_used_twice() {
     let _guard = warning_lock();
     let dir = std::env::temp_dir().join(format!("aztek_gltf_shared_mesh_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let source = fixtures_dir().join("ignored_morph_targets.gltf");
+    let source = fixtures_dir().join("morph_unequal_targets.gltf");
     let mut doc: Value = serde_json::from_slice(&std::fs::read(&source).unwrap()).unwrap();
     doc["nodes"] = json!([{"name": "first", "mesh": 0}, {"name": "second", "mesh": 0}]);
     doc["scenes"] = json!([{"nodes": [0, 1]}]);
@@ -102,7 +102,11 @@ fn warnings_are_not_repeated_when_a_mesh_is_used_twice() {
     c.log.clear();
     let made = c.mel_checked(&format!("importGltf {};", support::mel_path(&path))).unwrap();
     assert_eq!(strings(&made), ["first", "second"]);
-    assert_eq!(import_warnings(&c), ["mesh 0: morph targets are not read: 1 target left out"], "the mesh is reported once, not once per node");
+    assert_eq!(
+        import_warnings(&c),
+        ["mesh 0 primitive 1: has 1 morph target, not 2; missing targets are zero"],
+        "the mesh is reported once, not once per node"
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -746,4 +750,128 @@ fn khr_mesh_quantization_remains_diagnosed_and_required_fails() {
     let err = c.mel_checked(&format!("importGltf {};", support::mel_path(&required))).unwrap_err();
     assert!(err.contains("unsupported required extension: KHR_mesh_quantization"), "{err}");
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+fn blend_shapes(c: &mut Core) -> Vec<String> {
+    let mut names = strings(&c.mel("ls -type blendShape;"));
+    names.sort();
+    names
+}
+
+fn blend_weights(c: &mut Core, blend: &str) -> Vec<f64> {
+    nums(&c.mel(&format!("blendShape -q -w {};", blend)))
+}
+
+#[test]
+fn morph_targets_import_as_blend_shapes_with_names_weights_and_deformation() {
+    let _guard = warning_lock();
+    let mut c = Core::new();
+    c.log.clear();
+    assert_eq!(import_fixture(&mut c, "ignored_morph_targets.gltf"), ["morph_triangle"]);
+    assert!(import_warnings(&c).is_empty(), "{:?}", import_warnings(&c));
+    let bs = blend_shapes(&mut c);
+    assert_eq!(bs, ["blendShape1"]);
+    assert_eq!(nums(&c.mel("blendShape -q -w blendShape1;")), [0.5]);
+    assert_eq!(c.mel("blendShape -q -wc blendShape1;"), json!(1));
+    assert!((c.mel("getAttr blendShape1.smile;").as_f64().unwrap() - 0.5).abs() < 1e-9);
+    let m = imported_mesh(&mut c);
+    let p: Vec<[f64; 3]> = m.positions().iter().map(|v| [v.x, v.y, v.z]).collect();
+    let want = [[0.0, 0.0, 0.0], [100.0, 25.0, 0.0], [0.0, 100.0, 0.0]];
+    for (got, w) in p.iter().zip(want) {
+        assert!(close_nums(got, &w, 1e-4), "morphed triangle point {got:?} against {w:?}");
+    }
+
+    c.mel("file -f -new;");
+    c.log.clear();
+    assert_eq!(import_fixture(&mut c, "morph_multiple_targets.gltf"), ["morph_multiple_targets"]);
+    assert!(import_warnings(&c).is_empty(), "{:?}", import_warnings(&c));
+    assert_eq!(blend_shapes(&mut c), ["blendShape1"]);
+    assert_eq!(c.mel("blendShape -q -wc blendShape1;"), json!(2));
+    assert!(close_nums(&blend_weights(&mut c, "blendShape1"), &[0.25, 0.5], 1e-9));
+    assert!((c.mel("getAttr blendShape1.wide;").as_f64().unwrap() - 0.25).abs() < 1e-9);
+    assert!((c.mel("getAttr blendShape1.tall;").as_f64().unwrap() - 0.5).abs() < 1e-9);
+    let m = imported_mesh(&mut c);
+    let p: Vec<[f64; 3]> = m.positions().iter().map(|v| [v.x, v.y, v.z]).collect();
+    let want = [[0.0, 0.0, -12.5], [125.0, 6.25, 0.0], [0.0, 100.0, 0.0]];
+    for (got, w) in p.iter().zip(want) {
+        assert!(close_nums(got, &w, 1e-4), "two-target point {got:?} against {w:?}");
+    }
+
+    c.mel("file -f -new;");
+    c.log.clear();
+    assert_eq!(import_fixture(&mut c, "morph_node_weights.gltf"), ["mesh_default", "mesh_override"]);
+    assert!(import_warnings(&c).is_empty(), "{:?}", import_warnings(&c));
+    let bs = blend_shapes(&mut c);
+    assert_eq!(bs.len(), 2, "{bs:?}");
+    let mut weights: Vec<Vec<f64>> = bs.iter().map(|b| blend_weights(&mut c, b)).collect();
+    weights.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    assert_eq!(weights.len(), 2);
+    assert!(close_nums(&weights[0], &[0.25, 0.75], 1e-9), "{weights:?}");
+    assert!(close_nums(&weights[1], &[0.5, 0.0], 1e-9), "{weights:?}");
+    let default_mesh = imported_mesh_named(&mut c, "mesh_default");
+    let default_p: Vec<[f64; 3]> = default_mesh.positions().iter().map(|v| [v.x, v.y, v.z]).collect();
+    for (got, w) in default_p.iter().zip([[0.0, 0.0, 0.0], [100.0, 12.5, 0.0], [0.0, 100.0, 18.75]]) {
+        assert!(close_nums(got, &w, 1e-4), "default-weight point {got:?} against {w:?}");
+    }
+    let override_mesh = imported_mesh_named(&mut c, "mesh_override");
+    let override_p: Vec<[f64; 3]> = override_mesh.positions().iter().map(|v| [v.x, v.y, v.z]).collect();
+    for (got, w) in override_p.iter().zip([[0.0, 0.0, 0.0], [100.0, 25.0, 0.0], [0.0, 100.0, 0.0]]) {
+        assert!(close_nums(got, &w, 1e-4), "override-weight point {got:?} against {w:?}");
+    }
+
+    c.mel("file -f -new;");
+    c.log.clear();
+    assert_eq!(import_fixture(&mut c, "morph_sparse_deltas.gltf"), ["morph_sparse_deltas"]);
+    assert!(import_warnings(&c).is_empty(), "{:?}", import_warnings(&c));
+    assert_eq!(blend_shapes(&mut c), ["blendShape1"]);
+    assert_eq!(c.mel("blendShape -q -wc blendShape1;"), json!(2));
+    assert!(close_nums(&blend_weights(&mut c, "blendShape1"), &[0.5, 0.25], 1e-9));
+    assert!((c.mel("getAttr blendShape1.bump;").as_f64().unwrap() - 0.5).abs() < 1e-9);
+    assert!((c.mel("getAttr blendShape1.twist;").as_f64().unwrap() - 0.25).abs() < 1e-9);
+    let m = imported_mesh(&mut c);
+    let p: Vec<[f64; 3]> = m.positions().iter().map(|v| [v.x, v.y, v.z]).collect();
+    let want = [[6.25, 0.0, 0.0], [100.0, 25.0, 0.0], [0.0, 100.0, 12.5]];
+    for (got, w) in p.iter().zip(want) {
+        assert!(close_nums(got, &w, 1e-4), "sparse-delta point {got:?} against {w:?}");
+    }
+
+    c.mel("file -f -new;");
+    c.log.clear();
+    assert_eq!(import_fixture(&mut c, "morph_unequal_targets.gltf"), ["morph_unequal_targets"]);
+    assert_eq!(import_warnings(&c), ["mesh 0 primitive 1: has 1 morph target, not 2; missing targets are zero"]);
+    assert_eq!(c.mel("blendShape -q -wc blendShape1;"), json!(2));
+    assert!(close_nums(&blend_weights(&mut c, "blendShape1"), &[0.5, 0.25], 1e-9));
+    assert!((c.mel("getAttr blendShape1.a;").as_f64().unwrap() - 0.5).abs() < 1e-9);
+    assert!((c.mel("getAttr blendShape1.b;").as_f64().unwrap() - 0.25).abs() < 1e-9);
+    let m = imported_mesh(&mut c);
+    let p: Vec<[f64; 3]> = m.positions().iter().map(|v| [v.x, v.y, v.z]).collect();
+    let want = [
+        [6.25, 0.0, 0.0],
+        [100.0, 25.0, 0.0],
+        [0.0, 100.0, 0.0],
+        [200.0, 0.0, 0.0],
+        [300.0, 0.0, 0.0],
+        [200.0, 100.0, 12.5],
+    ];
+    for (got, w) in p.iter().zip(want) {
+        assert!(close_nums(got, &w, 1e-4), "unequal-targets point {got:?} against {w:?}");
+    }
+
+    c.mel("file -f -new;");
+    c.log.clear();
+    assert_eq!(import_fixture(&mut c, "morph_invalid_targets.gltf"), ["morph_invalid_targets"]);
+    assert_eq!(
+        import_warnings(&c),
+        [
+            "mesh 0 primitive 0 target 0: POSITION accessor could not be read, left out",
+            "mesh 0 primitive 0 target 1: NORMAL delta has no base NORMAL, left out",
+            "mesh 0 primitive 0 target 1: POSITION accessor has 2 values, not 3; left out",
+            "mesh 0: extras.targetNames has 1 name, not 2; missing names use defaults",
+            "mesh 0: weights has 1 value, not 2; missing weights use 0",
+        ]
+    );
+    assert_eq!(c.mel("blendShape -q -wc blendShape1;"), json!(2));
+    assert!(close_nums(&blend_weights(&mut c, "blendShape1"), &[0.5, 0.0], 1e-9));
+    assert!((c.mel("getAttr blendShape1.first;").as_f64().unwrap() - 0.5).abs() < 1e-9);
+    assert!(c.mel("getAttr blendShape1.target1;").as_f64().unwrap().abs() < 1e-9);
 }

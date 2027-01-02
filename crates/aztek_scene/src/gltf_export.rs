@@ -14,11 +14,15 @@
 //! out at Y 2. `-upAxis z` writes Z up instead, which for a Z-up scene is the data as it is.
 //!
 //! Blend shapes go out as morph targets: each target's full-weight deltas (times its per point weights), named in the
-//! mesh's `extras.targetNames`, with the weights as they stand; the mesh goes out with every target at nothing.
-//! In-betweens are left out. `-animation` samples every exported node's translate, rotate and scale and every morph
-//! weight once a frame over `-startTime` to `-endTime`, writing the channels that change. `-materials`, `-skins` and
-//! `-blendShapes` off leave those out. Not written: cameras, lights and non-mesh shapes, with empty transforms left out;
-//! omitted features and skipped material channels are reported once each in the result's `notes`.
+//! mesh's `extras.targetNames`, with the weights as they stand; the mesh goes out with every target at nothing. Each
+//! target writes its `POSITION` deltas, plus `NORMAL` and `TANGENT` deltas when the base mesh has them: stored imported
+//! deltas when a target came from glTF, otherwise computed relative to the base normals and tangents from the deformed
+//! target shape. Targets follow the blend shapes' history order and each blend shape's target index order. In-betweens
+//! are left out and noted for each target that has them. `-animation` samples every exported node's translate, rotate
+//! and scale and every morph weight once a frame over `-startTime` to `-endTime`, writing the channels that change.
+//! `-materials`, `-skins` and `-blendShapes` off leave those out. Not written: cameras, lights and non-mesh shapes, with
+//! empty transforms left out; omitted features and skipped material channels are reported once each in the result's
+//! `notes`.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -380,6 +384,38 @@ fn bound(s: &mut Session, shape: NodeId, points: usize) -> Option<(NodeId, aztek
     (cage.num_points() as usize == points && bind.weights.len() == points).then(|| (sk, (*cage).clone(), bind))
 }
 
+/// A shape's mesh with every blendShape on its history at zero weight, so skipped in-betweens and other unexported
+/// parts do not leak into the base mesh. A bound mesh takes its skin input in that state, matching the bind pose the
+/// skin already exports. None when the shape has no blendShape targets to neutralize.
+fn blend_shape_rest(s: &mut Session, shape: NodeId, skin: Option<NodeId>) -> Option<aztek_geo::mesh::Mesh> {
+    let overrides: Vec<(crate::plug::PlugRef, f64)> = {
+        let g = &s.graph;
+        let mut out = Vec::new();
+        for bs in crate::history::history_of(g, shape) {
+            if g.node(bs).is_none_or(|x| x.ty().name != "blendShape") {
+                continue;
+            }
+            for t in crate::deform_blend::blend_of(g, bs).targets {
+                out.push((crate::plug::PlugRef::element(bs, crate::deform_blend::WEIGHT as i32, t.index), 0.0));
+            }
+        }
+        out
+    };
+    if overrides.is_empty() {
+        return None;
+    }
+    s.graph
+        .with_scalar_overrides(&overrides, |g| {
+            if let Some(sk) = skin {
+                g.evaluate();
+                g.value(&crate::plug::PlugRef::new(sk, crate::skin::SK_IN as i32)).ok().and_then(|v| v.as_mesh().cloned())
+            } else {
+                crate::modifiers::export_mesh(g, shape)
+            }
+        })
+        .map(|m| (*m).clone())
+}
+
 /// Writes a shape's mesh. The second value is its skinCluster when the mesh went out bound: in its bind pose, with
 /// JOINTS_0 and WEIGHTS_0.
 fn mesh(doc: &mut Doc, s: &mut Session, shape: NodeId, out_dir: &Path, embed: bool) -> Option<(usize, Option<NodeId>)> {
@@ -397,16 +433,17 @@ fn mesh(doc: &mut Doc, s: &mut Session, shape: NodeId, out_dir: &Path, embed: bo
         // The bind pose is what the joints move.
         m = cage.clone();
     }
-    // Blend shapes: the mesh goes out with each target at nothing, each target its deltas.
-    let morphs = if opts.blend_shapes { morph_targets(doc, &s.graph, shape, &m) } else { Vec::new() };
-    if !morphs.is_empty() {
-        let pts = m.positions_mut();
-        for t in &morphs {
-            for (p, d) in pts.iter_mut().zip(&t.deltas) {
-                *p -= *d * t.weight;
-            }
+    // Blend shapes: the mesh goes out with every target at nothing, its rest shape, and each target its deltas.
+    // In-betweens and any other target parts the file does not carry are neutralized with the rest of the blendShape
+    // evaluation, rather than by subtracting the exported weights from the evaluated mesh.
+    let morphs = if opts.blend_shapes {
+        if let Some(base) = blend_shape_rest(s, shape, skin.as_ref().map(|(sk, _, _)| *sk)) {
+            m = base;
         }
-    }
+        morph_targets(doc, &s.graph, shape, &m)
+    } else {
+        Vec::new()
+    };
     let groups = crate::shading::membership_of(&s.graph, shape);
     let of_face = crate::shading::face_groups(&m, &groups);
     {
@@ -418,7 +455,7 @@ fn mesh(doc: &mut Doc, s: &mut Session, shape: NodeId, out_dir: &Path, embed: bo
     // The sets in their own order: the first is TEXCOORD_0, whichever is current.
     let layers: Vec<usize> = crate::uv_sets::all(&m).iter().filter_map(|n| crate::uv_sets::layer(&m, n)).filter_map(|l| l.strip_prefix("uv").and_then(|k| k.parse().ok())).collect();
     let tangent_uv = layers.first().map(|&k| aztek_geo::names::uv(k as i32)).unwrap_or_default();
-    let r = build_render_mesh(&m, &RenderMeshOptions { max_uv_sets: layers.len() as i32, wireframe: false, sections: true, colors: true, tangents: true, tangent_uv, ..Default::default() });
+    let r = build_render_mesh(&m, &RenderMeshOptions { max_uv_sets: layers.len() as i32, wireframe: false, sections: true, colors: true, tangents: true, tangent_uv: tangent_uv.clone(), ..Default::default() });
     if r.positions.is_empty() || r.indices.is_empty() {
         return None;
     }
@@ -529,10 +566,98 @@ fn mesh(doc: &mut Doc, s: &mut Session, shape: NodeId, out_dir: &Path, embed: bo
         let flat: Vec<f32> = r.colors.iter().flat_map(|c| c.map(|x| x.clamp(0.0, 1.0))).collect();
         attributes.insert("COLOR_0".into(), json!(doc.floats(&flat, 4, "VEC4", false)));
     }
+    let base_has_normal = attributes.contains_key("NORMAL");
+    let base_has_tangent = attributes.contains_key("TANGENT");
     let mut targets = Vec::new();
     for t in &morphs {
         let flat: Vec<f32> = r.vertex_point.iter().flat_map(|&p| (basis.transform_vector3(t.deltas.get(p as usize).copied().unwrap_or(DVec3::ZERO)) * SCALE).as_vec3().to_array()).collect();
-        targets.push(json!({"POSITION": doc.floats(&flat, 3, "VEC3", true)}));
+        let mut target = json!({"POSITION": doc.floats(&flat, 3, "VEC3", true)});
+        let needs_normals = base_has_normal && t.normal_deltas.is_none();
+        let needs_tangents = base_has_tangent && t.tangent_deltas.is_none() && !tangent_uv.is_empty();
+        let target_mesh = (needs_normals || needs_tangents).then(|| {
+            let mut tm = m.clone();
+            for (p, d) in tm.positions_mut().iter_mut().zip(&t.deltas) {
+                *p += *d;
+            }
+            tm
+        });
+        let target_corner_normals = target_mesh
+            .as_ref()
+            .map(|tm| aztek_geo::normals::corner_normals_current(tm, &aztek_geo::normals::CornerNormalOptions::default()));
+        if base_has_normal {
+            let normal_flat: Option<Vec<f32>> = if let Some(dense) = &t.normal_deltas {
+                Some(
+                    r.vertex_point
+                        .iter()
+                        .flat_map(|&p| {
+                            let d = dense.get(p as usize).copied().unwrap_or(DVec3::ZERO);
+                            let v = basis.transform_vector3(d);
+                            [v.x as f32, v.y as f32, v.z as f32]
+                        })
+                        .collect(),
+                )
+            } else {
+                let normals = target_corner_normals.as_ref().map(Vec::as_slice).unwrap_or(&[]);
+                Some(
+                    r.vertex_point
+                        .iter()
+                        .enumerate()
+                        .flat_map(|(v, _)| {
+                            let c = r.vertex_corner.get(v).copied().unwrap_or(0) as usize;
+                            let base_n = r.normals.get(v).copied().unwrap_or(glam::Vec3::Z).as_dvec3().normalize_or_zero();
+                            let target_n = normals.get(c).copied().unwrap_or(glam::Vec3::Z).as_dvec3().normalize_or_zero();
+                            let d = basis.transform_vector3(target_n - base_n);
+                            [d.x as f32, d.y as f32, d.z as f32]
+                        })
+                        .collect(),
+                )
+            };
+            if let Some(nf) = normal_flat {
+                target["NORMAL"] = json!(doc.floats(&nf, 3, "VEC3", false));
+            }
+        }
+        if base_has_tangent {
+            let tangent_flat: Option<Vec<f32>> = if let Some(dense) = &t.tangent_deltas {
+                Some(
+                    r.vertex_point
+                        .iter()
+                        .flat_map(|&p| {
+                            let d = dense.get(p as usize).copied().unwrap_or(DVec3::ZERO);
+                            let v = basis.transform_vector3(d);
+                            [v.x as f32, v.y as f32, v.z as f32]
+                        })
+                        .collect(),
+                )
+            } else if let (Some(tm), Some(normals)) = (target_mesh.as_ref(), target_corner_normals.as_ref()) {
+                let tris = aztek_geo::triangulate::triangulate(tm, &aztek_geo::triangulate::TriangulateOptions::default());
+                let corner_tangents = aztek_geo::normals::corner_tangents(tm, &tris, normals, &tangent_uv, true);
+                if corner_tangents.len() == tm.corner_capacity() as usize {
+                    Some(
+                        r.vertex_point
+                            .iter()
+                            .enumerate()
+                            .flat_map(|(v, _)| {
+                                let c = r.vertex_corner.get(v).copied().unwrap_or(0) as usize;
+                                let bt = r.tangents.get(v).copied().unwrap_or([1.0, 0.0, 0.0, 1.0]);
+                                let base_t = DVec3::new(bt[0] as f64, bt[1] as f64, bt[2] as f64).normalize_or_zero();
+                                let tt = corner_tangents.get(c).copied().unwrap_or([1.0, 0.0, 0.0, 1.0]);
+                                let target_t = DVec3::new(tt[0] as f64, tt[1] as f64, tt[2] as f64).normalize_or_zero();
+                                let d = basis.transform_vector3(target_t - base_t);
+                                [d.x as f32, d.y as f32, d.z as f32]
+                            })
+                            .collect(),
+                    )
+                } else {
+                    None
+                }
+            } else {
+                None
+            };
+            if let Some(tf) = tangent_flat {
+                target["TANGENT"] = json!(doc.floats(&tf, 3, "VEC3", false));
+            }
+        }
+        targets.push(target);
     }
     let mut primitives = Vec::new();
     for section in &r.sections {
@@ -567,13 +692,17 @@ struct Morph {
     name: String,
     /// Per point of the mesh, in its own space.
     deltas: Vec<DVec3>,
+    /// Per point normal and tangent deltas from glTF, when the target came with them; None means compute them.
+    normal_deltas: Option<Vec<DVec3>>,
+    tangent_deltas: Option<Vec<DVec3>>,
     /// As the scene has it now, envelope included.
     weight: f64,
     source: MorphWeight,
 }
 
 /// The blend shape targets on a shape's history, as morph targets of a mesh of `m`'s points: each target's full-weight
-/// deltas times its per point weights. In-betweens are not carried.
+/// deltas times its per point weights. Targets follow the blend shapes in history order and each blend shape's target
+/// index order. In-betweens are not carried, and each target that has one is noted.
 fn morph_targets(doc: &mut Doc, g: &Graph, shape: NodeId, m: &aztek_geo::mesh::Mesh) -> Vec<Morph> {
     let n = m.num_points() as usize;
     let mut out = Vec::new();
@@ -585,20 +714,36 @@ fn morph_targets(doc: &mut Doc, g: &Graph, shape: NodeId, m: &aztek_geo::mesh::M
         let envelope = g.node(bs).map_or(1.0, |x| x.data().float(crate::deform::ENVELOPE));
         let aliases = g.aliases(bs);
         let alias = |index: i32| aliases.iter().find(|a| a.1 == format!("weight[{index}]")).map(|a| a.0.clone());
-        for t in &data.targets {
+        let mut targets: Vec<&crate::deform_blend::BlendTarget> = data.targets.iter().collect();
+        targets.sort_by_key(|t| t.index);
+        for t in targets {
             let Some(hero) = t.items.iter().max_by_key(|i| i.iti) else { continue };
             if t.items.len() > 1 {
                 doc.note(format!("{}: in-between shapes of {} are left out", g.path(bs), t.name));
             }
+            let per_point = |p: u32| t.weights.as_ref().and_then(|w| w.get(p as usize)).copied().unwrap_or(1.0);
             let mut deltas = vec![DVec3::ZERO; n];
             for &(p, d) in &hero.deltas {
                 if let Some(slot) = deltas.get_mut(p as usize) {
-                    *slot = d * t.weights.as_ref().and_then(|w| w.get(p as usize)).copied().unwrap_or(1.0);
+                    *slot = d * per_point(p);
                 }
             }
+            let dense = |src: &Option<Vec<(u32, DVec3)>>| -> Option<Vec<DVec3>> {
+                src.as_ref().map(|list| {
+                    let mut v = vec![DVec3::ZERO; n];
+                    for &(p, d) in list {
+                        if let Some(slot) = v.get_mut(p as usize) {
+                            *slot = d * per_point(p);
+                        }
+                    }
+                    v
+                })
+            };
+            let normal_deltas = dense(&hero.normal_deltas);
+            let tangent_deltas = dense(&hero.tangent_deltas);
             let w = g.node(bs).and_then(|x| x.data().element(crate::deform_blend::WEIGHT, t.index).map(|v| v.as_float())).unwrap_or(0.0);
             let name = alias(t.index).unwrap_or_else(|| t.name.clone());
-            out.push(Morph { name, deltas, weight: w * envelope, source: MorphWeight { blend: bs, index: t.index } });
+            out.push(Morph { name, deltas, normal_deltas, tangent_deltas, weight: w * envelope, source: MorphWeight { blend: bs, index: t.index } });
         }
     }
     out

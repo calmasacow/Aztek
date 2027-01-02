@@ -454,7 +454,7 @@ impl Build<'_> {
         for (&(i, iti), (pts, ids)) in &items {
             let t = targets.entry(i).or_default();
             let deltas = ids.iter().copied().zip(pts.iter().copied()).collect();
-            t.items.push(BlendItem { iti, relative: relative.contains(&(i as i64, iti as i64)), deltas });
+            t.items.push(BlendItem { iti, relative: relative.contains(&(i as i64, iti as i64)), deltas, ..Default::default() });
         }
         // Names come from the aliases: {"smile", "weight[0]", ...}.
         let words: Vec<&str> = n.set_of(&["aal", "attributeAliasList"]).map(|s| s.values.iter().filter_map(|t| if let Tok::Str(x) = t { Some(x.as_str()) } else { None }).collect()).unwrap_or_default();
