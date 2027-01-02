@@ -80,8 +80,24 @@ pub fn transformed(local: &Bounds, m: &glam::DMat4) -> Bounds {
     out
 }
 
-/// object_bounds' eight corners through the node's world matrix.
+/// A node's world bounds: exact transformed mesh points, or the transformed local box for other shapes.
 pub fn world_bounds(g: &mut Graph, id: NodeId) -> Bounds {
+    if let Some(n) = g.node(id) {
+        if n.ty().is_a("mesh") {
+            if let Some(m) = n.data().mesh(MeshNode::OUT_MESH) {
+                let w = n.matrix(Transform::WORLD_MATRIX);
+                let mut out = Bounds::default();
+                for p in 0..m.point_capacity() {
+                    if m.point_valid(p) {
+                        out.extend(w.transform_point3(m.position(p)));
+                    }
+                }
+                if out.valid() {
+                    return out;
+                }
+            }
+        }
+    }
     let local = object_bounds(g, id);
     if !local.valid() {
         return Bounds::default();

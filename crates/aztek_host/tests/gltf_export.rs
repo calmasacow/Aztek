@@ -30,12 +30,31 @@ fn floats(doc: &Value, bin: &[u8], accessor: usize) -> Vec<f32> {
         "VEC2" => 2,
         "VEC3" => 3,
         "VEC4" => 4,
+        "MAT4" => 16,
         _ => 1,
     };
     assert_eq!(a["componentType"], json!(5126));
     let at = v["byteOffset"].as_u64().unwrap() as usize + a["byteOffset"].as_u64().unwrap_or(0) as usize;
     assert_eq!(at % 4, 0);
     (0..a["count"].as_u64().unwrap() as usize * width).map(|k| f32::from_le_bytes(bin[at + k * 4..at + k * 4 + 4].try_into().unwrap())).collect()
+}
+
+fn u16s(doc: &Value, bin: &[u8], accessor: usize) -> Vec<u16> {
+    let a = &doc["accessors"][accessor];
+    let v = &doc["bufferViews"][a["bufferView"].as_u64().unwrap() as usize];
+    let width = match a["type"].as_str().unwrap() {
+        "VEC2" => 2,
+        "VEC3" => 3,
+        "VEC4" => 4,
+        _ => 1,
+    };
+    assert_eq!(a["componentType"], json!(5123));
+    let at = v["byteOffset"].as_u64().unwrap() as usize + a["byteOffset"].as_u64().unwrap_or(0) as usize;
+    (0..a["count"].as_u64().unwrap() as usize * width).map(|k| u16::from_le_bytes(bin[at + k * 2..at + k * 2 + 2].try_into().unwrap())).collect()
+}
+
+fn strings(v: &Value) -> Vec<String> {
+    v.as_array().expect("an array").iter().map(|x| x.as_str().expect("a string").to_string()).collect()
 }
 
 fn u32s(doc: &Value, bin: &[u8], accessor: usize) -> Vec<u32> {
@@ -228,6 +247,7 @@ fn a_bound_mesh_goes_out_with_its_joints_weights_and_bind_matrices() {
 
     let skin = &doc["skins"][0];
     assert_eq!(skin["joints"], json!([index_of("shoulder"), index_of("elbow"), index_of("wrist")]));
+    assert_eq!(skin["skeleton"], json!(index_of("shoulder")), "the skeleton root is written");
     assert_eq!(node_named(&doc, "arm")["skin"], json!(0));
     let ibm = &doc["accessors"][skin["inverseBindMatrices"].as_u64().unwrap() as usize];
     assert_eq!((ibm["type"].as_str().unwrap(), ibm["count"].as_u64().unwrap()), ("MAT4", 3));
@@ -286,21 +306,192 @@ fn points_with_more_than_four_influences_keep_them_all() {
     c.mel("joint -n j0 -p 0 0 0; joint -n j1 -p 0 2 0; joint -n j2 -p 0 4 0; joint -n j3 -p 0 6 0; joint -n j4 -p 0 8 0; joint -n j5 -p 0 10 0;");
     c.mel("skinCluster -n skin -mi 6 j0 j1 j2 j3 j4 j5 arm;");
     c.mel("skinPercent -tv j0 0.2 -tv j1 0.2 -tv j2 0.2 -tv j3 0.2 -tv j4 0.1 -tv j5 0.1 skin arm.vtx[0];");
-    c.mel(&format!("exportGltf \"{path}\" arm;"));
+    let r = c.mel(&format!("exportGltf \"{path}\" arm;"));
+    let notes = strings(&r["notes"]);
+    assert!(
+        notes.iter().any(|n| n.contains("more than four influences") && n.contains("JOINTS_1/WEIGHTS_1")),
+        "the extra influence sets are noted: {notes:?}"
+    );
     let (doc, bin) = glb(&dir.join("many.glb"));
     let p = &doc["meshes"][0]["primitives"][0]["attributes"];
     assert!(p.get("JOINTS_1").is_some() && p.get("WEIGHTS_1").is_some(), "{p}");
     let w0 = floats(&doc, &bin, p["WEIGHTS_0"].as_u64().unwrap() as usize);
     let w1 = floats(&doc, &bin, p["WEIGHTS_1"].as_u64().unwrap() as usize);
+    let j0 = u16s(&doc, &bin, p["JOINTS_0"].as_u64().unwrap() as usize);
+    let j1 = u16s(&doc, &bin, p["JOINTS_1"].as_u64().unwrap() as usize);
     let mut more_than_four = 0;
     for v in 0..w0.len() / 4 {
         let (a, b) = (&w0[v * 4..v * 4 + 4], &w1[v * 4..v * 4 + 4]);
         assert!((a.iter().chain(b).sum::<f32>() - 1.0).abs() < 1e-4, "{a:?} {b:?}");
+        let mut used = std::collections::BTreeSet::new();
+        for k in 0..4 {
+            if a[k] > 0.0 {
+                assert!(j0[v * 4 + k] < 6, "joint index in range");
+                assert!(used.insert(j0[v * 4 + k]), "no duplicate joint index per vertex");
+            }
+            if b[k] > 0.0 {
+                assert!(j1[v * 4 + k] < 6, "joint index in range");
+                assert!(used.insert(j1[v * 4 + k]), "no duplicate joint index per vertex");
+            }
+        }
         if b.iter().any(|x| *x > 0.0) {
             more_than_four += 1;
         }
+        assert_eq!(a.iter().chain(b).filter(|x| **x > 0.0).count(), used.len(), "each positive weight names one influence: {a:?} {b:?}");
     }
     assert!(more_than_four > 0, "some points carry more than four influences");
+
+    // Reading the export back keeps the multiple sets and all six influences.
+    c.mel("file -f -new;");
+    let made = strings(&c.mel_checked(&format!("importGltf {};", support::mel_path(&dir.join("many.glb")))).unwrap());
+    assert!(made.contains(&"arm".to_string()), "{made:?}");
+    let clusters = strings(&c.mel("ls -type skinCluster;"));
+    assert_eq!(clusters.len(), 1, "{clusters:?}");
+    let sk = &clusters[0];
+    assert_eq!(c.mel(&format!("skinCluster -q -inf {};", sk)).as_array().unwrap().len(), 6);
+    assert_eq!(c.mel(&format!("skinCluster -q -mi {};", sk)), json!(6));
+}
+
+#[test]
+fn skinned_mesh_export_normalizes_weights_and_binds_unweighted_points() {
+    let dir = std::env::temp_dir().join(format!("aztek_gltf_badweights_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut c = Core::new();
+    c.mel_checked(&format!("importGltf {};", support::mel_path(&fixture("skin_invalid_weights.gltf")))).unwrap();
+    let out = dir.join("bad.glb");
+    let r = c.mel_checked(&format!("exportGltf -materials false {};", support::mel_path(&out))).unwrap();
+    let notes = strings(&r["notes"]);
+    assert!(
+        notes.iter().any(|n| n.contains("1 point had no usable weights and was bound to the first joint")),
+        "unweighted fallback is noted: {notes:?}"
+    );
+    let (doc, bin) = glb(&out);
+    let attrs = &mesh_primitives(&doc, 0)[0]["attributes"];
+    let weights = floats(&doc, &bin, attrs["WEIGHTS_0"].as_u64().unwrap() as usize);
+    let joints = u16s(&doc, &bin, attrs["JOINTS_0"].as_u64().unwrap() as usize);
+    assert_eq!(weights.len(), 4 * joints.len() / 4);
+    for v in 0..weights.len() / 4 {
+        let w = &weights[v * 4..v * 4 + 4];
+        assert!(w.iter().all(|x| *x >= 0.0), "no negative weights: {w:?}");
+        assert!((w.iter().sum::<f32>() - 1.0).abs() < 1e-5, "normalized: {w:?}");
+        for k in 0..4 {
+            if w[k] > 0.0 {
+                assert!(joints[v * 4 + k] < 2, "joint index in the skin: {}", joints[v * 4 + k]);
+            }
+        }
+    }
+
+    // A scene with raw unnormalized weights still writes normalized weights.
+    c.mel("file -f -new;");
+    c.mel("polyCube -n box; select -cl; joint -n j0 -p 0 0 0; joint -n j1 -p 0 1 0; skinCluster j0 j1 box; skinCluster -e -nw 0 box; select -r box.vtx[0]; skinPercent -tv j0 2 -tv j1 2 box.vtx[0]; select -r box;");
+    let out = dir.join("normalized.glb");
+    c.mel_checked(&format!("exportGltf -materials false {};", support::mel_path(&out))).unwrap();
+    let (doc, bin) = glb(&out);
+    let attrs = &mesh_primitives(&doc, 0)[0]["attributes"];
+    let weights = floats(&doc, &bin, attrs["WEIGHTS_0"].as_u64().unwrap() as usize);
+    let mut half_pair = false;
+    for v in 0..weights.len() / 4 {
+        let w = &weights[v * 4..v * 4 + 4];
+        assert!((w.iter().sum::<f32>() - 1.0).abs() < 1e-5, "raw weights normalized: {w:?}");
+        if w.iter().any(|x| (*x - 0.5).abs() < 1e-5) && w.iter().filter(|x| **x > 0.0).all(|x| (*x - 0.5).abs() < 1e-5) {
+            half_pair = true;
+        }
+    }
+    assert!(half_pair, "the raw 2/2 point became 0.5/0.5");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn meshes_changed_after_their_skin_are_written_without_weights_and_noted() {
+    let dir = std::env::temp_dir().join(format!("aztek_gltf_afterskin_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let out = dir.join("extruded.glb");
+    let mut c = Core::new();
+    c.mel("polyCube -n box -w 2 -h 2 -d 2; select -cl; joint -n j0 -p 0 0 0; joint -n j1 -p 0 1 0; skinCluster j0 j1 box; select -r box.f[0]; polyExtrudeFacet -ltz 1; select -r box;");
+    let r = c.mel_checked(&format!("exportGltf -materials false {};", support::mel_path(&out))).unwrap();
+    assert_eq!(r["meshes"], json!(1), "{r}");
+    assert_eq!(r["skins"], json!(0), "{r}");
+    let notes = strings(&r["notes"]);
+    assert!(
+        notes.iter().any(|n| n.contains("something after its skin changes its points, so it is written as it stands, without weights")),
+        "changed mesh diagnostic: {notes:?}"
+    );
+    let (doc, bin) = glb(&out);
+    let attrs = &mesh_primitives(&doc, 0)[0]["attributes"];
+    assert!(attrs.get("POSITION").is_some(), "{attrs}");
+    assert!(attrs.get("JOINTS_0").is_none() && attrs.get("WEIGHTS_0").is_none(), "no skin attributes when unbound: {attrs}");
+    let _ = bin;
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn multiple_skins_export_their_own_joints_skeleton_roots_and_inverse_bind_matrices() {
+    let dir = std::env::temp_dir().join(format!("aztek_gltf_multiskin_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut c = Core::new();
+    c.mel_checked(&format!("importGltf {};", support::mel_path(&fixture("skin_multiple.gltf")))).unwrap();
+    let out = dir.join("multi.glb");
+    let r = c.mel_checked(&format!("exportGltf -materials false {};", support::mel_path(&out))).unwrap();
+    assert_eq!(r["skins"], json!(2), "{r}");
+    let (doc, bin) = glb(&out);
+    let nodes = doc["nodes"].as_array().unwrap();
+    let index_of = |name: &str| nodes.iter().position(|n| n["name"] == name).unwrap_or_else(|| panic!("no node {name}"));
+    let skins = doc["skins"].as_array().unwrap();
+    assert_eq!(skins.len(), 2);
+    for (skin, (root, joints)) in skins.iter().zip([
+        ("root_a", ["root_a", "tip_a"]),
+        ("root_b", ["root_b", "tip_b"]),
+    ]) {
+        assert_eq!(skin["skeleton"], json!(index_of(root)), "skin skeleton root {root}");
+        assert_eq!(skin["joints"], json!([index_of(joints[0]), index_of(joints[1])]));
+        let ibm = floats(&doc, &bin, skin["inverseBindMatrices"].as_u64().unwrap() as usize);
+        assert_eq!(ibm.len(), 2 * 16);
+        assert!((0..16).all(|k| (ibm[k] - if k % 5 == 0 { 1.0 } else { 0.0 }).abs() < 1e-6), "first bone identity IBM: {ibm:?}");
+        let y = if root == "root_a" { -1.0 } else { -2.0 };
+        assert!((ibm[16 + 13] - y as f32).abs() < 1e-5, "tip IBM translation follows the bind pose: {ibm:?}");
+        assert_eq!(ibm[16 + 0], 1.0);
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn imported_skin_fixture_round_trips_bind_pose_weights_and_deformation() {
+    let dir = std::env::temp_dir().join(format!("aztek_gltf_skin_rt_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut c = Core::new();
+    c.mel_checked(&format!("importGltf {};", support::mel_path(&fixture("skin_ibm_bind_pose.gltf")))).unwrap();
+    let out = dir.join("ibm_rt.glb");
+    c.mel_checked(&format!("exportGltf -materials false {};", support::mel_path(&out))).unwrap();
+    c.mel("file -f -new;");
+    assert_eq!(
+        c.mel_checked(&format!("importGltf {};", support::mel_path(&out))).unwrap(),
+        json!(["skin_ibm", "root_bone"])
+    );
+    let sk = {
+        let clusters = strings(&c.mel("ls -type skinCluster;"));
+        assert_eq!(clusters.len(), 1, "{clusters:?}");
+        clusters[0].clone()
+    };
+    assert_eq!(c.mel(&format!("skinCluster -q -inf {};", sk)), json!(["root_bone", "tip_bone"]));
+    assert_eq!(c.mel("getAttr tip_bone.ty;"), json!(150.0));
+    assert_eq!(strings(&c.mel("dagPose -q -ap bindPose1;")), ["tip_bone"]);
+    let shapes = strings(&c.mel("ls -type mesh;"));
+    let shape = shapes.iter().find(|s| !s.ends_with("Orig")).expect("visible mesh");
+    let id = c.s.graph.find(shape).unwrap().unwrap();
+    let posed = aztek_scene::modifiers::export_mesh(&mut c.s.graph, id).unwrap();
+    let posed: Vec<[f64; 3]> = posed.positions().iter().map(|p| [p.x, p.y, p.z]).collect();
+    for (p, w) in posed.iter().zip([[0.0, 0.0, 0.0], [100.0, 50.0, 0.0], [0.0, 125.0, 0.0]]) {
+        assert!((0..3).all(|k| (p[k] - w[k]).abs() < 1e-4), "round-trip posed point {p:?} against {w:?}");
+    }
+    c.mel_checked("dagPose -r bindPose1;").unwrap();
+    let shape = shapes.iter().find(|s| !s.ends_with("Orig")).expect("visible mesh");
+    let id = c.s.graph.find(shape).unwrap().unwrap();
+    let bound = aztek_scene::modifiers::export_mesh(&mut c.s.graph, id).unwrap();
+    let bound: Vec<[f64; 3]> = bound.positions().iter().map(|p| [p.x, p.y, p.z]).collect();
+    for (p, w) in bound.iter().zip([[0.0, 0.0, 0.0], [100.0, 0.0, 0.0], [0.0, 100.0, 0.0]]) {
+        assert!((0..3).all(|k| (p[k] - w[k]).abs() < 1e-4), "round-trip bound point {p:?} against {w:?}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]

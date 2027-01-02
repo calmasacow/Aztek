@@ -3,11 +3,14 @@
 //! Read: the node hierarchy, triangle, triangle strip and triangle fan meshes with `POSITION`, `NORMAL`, `TANGENT`,
 //! `COLOR_0` and every `TEXCOORD_n` set, and each material's base colour, metalness and roughness as a standard
 //! surface. Core accessors with `byteStride`, normalized integer components and sparse overrides are decoded, keeping
-//! each corner's index mapping, normals, tangents, colours and UV sets. The file is metres and Y up: lengths come in as
-//! centimetres, and into a Z-up scene everything changes basis, so nothing carries a turn the file did not have. Nodes
-//! a skin names come in as joints. Not read: skin weights, animation, textures, cameras, lights, morph targets,
-//! `KHR_mesh_quantization`, point and line primitives. Features the importer leaves out are logged as warnings, once
-//! each and in a fixed order.
+//! each corner's index mapping, normals, tangents, colours and UV sets. Skins read every `JOINTS_n`/`WEIGHTS_n` set,
+//! normalize weights, read column-major `inverseBindMatrices` (identity when absent), keep multiple skins and make a
+//! skinCluster with the joints' bind pre-matrices, weights and bind pose. A skinned mesh uses glTF's skin space: the
+//! mesh node's own and ancestor transforms are ignored for skinning, while non-skinned meshes keep theirs. The file is
+//! metres and Y up: lengths come in as centimetres, and into a Z-up scene everything changes basis, so nothing carries
+//! a turn the file did not have. Nodes a skin names come in as joints. Not read: animation, textures, cameras, lights,
+//! morph targets, `KHR_mesh_quantization`, point and line primitives. Features the importer leaves out are logged as
+//! warnings, once each and in a fixed order.
 //!
 //! A file that requires an extension cannot be read here: no extension changes what the importer applies, so its
 //! `extensionsRequired` makes the import fail with the extension named.
@@ -19,7 +22,7 @@ use aztek_ops::{fail, CmdResult, CommandDef, Commands};
 use glam::{DMat4, DQuat, DVec3};
 use serde_json::Value;
 
-use crate::import_build::{build, Hardness, ImpMaterial, ImpMesh, ImpNode};
+use crate::import_build::{build_all, Extras, Hardness, ImpMaterial, ImpMesh, ImpNode, ImpSkin};
 use crate::session::Session;
 
 /// Metres to centimetres.
@@ -96,8 +99,19 @@ fn texcoord_index(name: &str) -> Option<u64> {
     suffix.parse().ok()
 }
 
+fn indexed_attribute(name: &str, prefix: &str) -> Option<u64> {
+    let suffix = name.strip_prefix(prefix)?;
+    if suffix.is_empty() || !suffix.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    suffix.parse().ok()
+}
+
 fn supported_attribute(name: &str) -> bool {
-    matches!(name, "POSITION" | "NORMAL" | "TANGENT" | "COLOR_0") || texcoord_index(name).is_some()
+    matches!(name, "POSITION" | "NORMAL" | "TANGENT" | "COLOR_0")
+        || texcoord_index(name).is_some()
+        || indexed_attribute(name, "JOINTS_").is_some()
+        || indexed_attribute(name, "WEIGHTS_").is_some()
 }
 
 fn accessor_rows(file: &File, p: &Value, name: &str, count: usize, min_width: usize, notes: &mut Notes, mesh: usize, primitive: usize) -> Option<Vec<Vec<f64>>> {
@@ -124,6 +138,173 @@ fn accessor_rows(file: &File, p: &Value, name: &str, count: usize, min_width: us
         return None;
     }
     Some(rows)
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum WeightKind {
+    Joints,
+    Weights,
+}
+
+fn weight_accessor_rows(
+    file: &File,
+    attr: &Value,
+    name: &str,
+    count: usize,
+    kind: WeightKind,
+    notes: &mut Notes,
+    mesh: usize,
+    primitive: usize,
+) -> Option<Vec<Vec<f64>>> {
+    let unreadable = |notes: &mut Notes| {
+        notes.add(format!("mesh {mesh} primitive {primitive}: {name} accessor could not be read, left out"));
+    };
+    let Some(a) = attr.as_u64().and_then(|i| file.doc["accessors"].get(i as usize)) else {
+        unreadable(notes);
+        return None;
+    };
+    let ty = a["type"].as_str();
+    let component = a["componentType"].as_u64();
+    let normalized = a["normalized"].as_bool().unwrap_or(false);
+    let format_ok = match kind {
+        WeightKind::Joints => ty == Some("VEC4") && matches!(component, Some(5121 | 5123)) && !normalized,
+        WeightKind::Weights => ty == Some("VEC4") && (component == Some(5126) || (matches!(component, Some(5121 | 5123)) && normalized)),
+    };
+    if !format_ok {
+        unreadable(notes);
+        return None;
+    }
+    let rows = match file.rows(attr) {
+        Some(rows) => rows,
+        None => {
+            unreadable(notes);
+            return None;
+        }
+    };
+    if rows.len() != count {
+        notes.add(format!(
+            "mesh {mesh} primitive {primitive}: {name} accessor has {} values, not {count}; left out",
+            rows.len()
+        ));
+        return None;
+    }
+    if rows.iter().any(|r| r.len() < 4) {
+        unreadable(notes);
+        return None;
+    }
+    Some(rows)
+}
+
+/// Reads every `JOINTS_n`/`WEIGHTS_n` set of a primitive, validates its joint indices and weights, merges duplicate
+/// joints and normalises each point's weights to one.
+fn read_skin_weights(
+    file: &File,
+    p: &Value,
+    count: usize,
+    joint_count: usize,
+    notes: &mut Notes,
+    mesh: usize,
+    primitive: usize,
+) -> Vec<Vec<(u32, f64)>> {
+    let attrs = p["attributes"].as_object();
+    let mut joints_by_set: BTreeMap<u64, (&str, &Value)> = BTreeMap::new();
+    let mut weights_by_set: BTreeMap<u64, (&str, &Value)> = BTreeMap::new();
+    if let Some(attrs) = attrs {
+        for (name, attr) in attrs {
+            if attr.is_null() {
+                continue;
+            }
+            if let Some(set) = indexed_attribute(name, "JOINTS_") {
+                joints_by_set.insert(set, (name.as_str(), attr));
+            } else if let Some(set) = indexed_attribute(name, "WEIGHTS_") {
+                weights_by_set.insert(set, (name.as_str(), attr));
+            }
+        }
+    }
+    if joints_by_set.is_empty() && weights_by_set.is_empty() {
+        notes.add(format!("mesh {mesh} primitive {primitive}: no JOINTS_0/WEIGHTS_0 for its skin, weights left out"));
+        return vec![Vec::new(); count];
+    }
+    let mut used_any = false;
+    let mut invalid_joints = 0usize;
+    let mut invalid_weights = 0usize;
+    let mut accum: Vec<BTreeMap<u32, f64>> = vec![BTreeMap::new(); count];
+    let max_set = joints_by_set.keys().chain(weights_by_set.keys()).copied().max().unwrap_or(0);
+    for set in 0..=max_set {
+        let joint = joints_by_set.get(&set).copied();
+        let weight = weights_by_set.get(&set).copied();
+        match (joint, weight) {
+            (None, None) => continue,
+            (Some((name, _)), None) => {
+                notes.add(format!("mesh {mesh} primitive {primitive}: {name} has no WEIGHTS_{set}, left out"));
+                continue;
+            }
+            (None, Some((name, _))) => {
+                notes.add(format!("mesh {mesh} primitive {primitive}: {name} has no JOINTS_{set}, left out"));
+                continue;
+            }
+            (Some((joint_name, joint_attr)), Some((weight_name, weight_attr))) => {
+                let joint_rows = weight_accessor_rows(file, joint_attr, joint_name, count, WeightKind::Joints, notes, mesh, primitive);
+                let weight_rows = weight_accessor_rows(file, weight_attr, weight_name, count, WeightKind::Weights, notes, mesh, primitive);
+                let (Some(joint_rows), Some(weight_rows)) = (joint_rows, weight_rows) else { continue };
+                used_any = true;
+                for v in 0..count {
+                    for lane in 0..4 {
+                        let (j, w) = (joint_rows[v][lane], weight_rows[v][lane]);
+                        if !w.is_finite() || w < 0.0 {
+                            invalid_weights += 1;
+                            continue;
+                        }
+                        if w == 0.0 {
+                            continue;
+                        }
+                        if !j.is_finite() || j < 0.0 || j.fract() != 0.0 || j >= joint_count as f64 {
+                            invalid_joints += 1;
+                            continue;
+                        }
+                        *accum[v].entry(j as u32).or_default() += w;
+                    }
+                }
+            }
+        }
+    }
+    if invalid_joints == 1 {
+        notes.add(format!("mesh {mesh} primitive {primitive}: 1 joint index is invalid, that influence was left out"));
+    } else if invalid_joints > 1 {
+        notes.add(format!(
+            "mesh {mesh} primitive {primitive}: {invalid_joints} joint indices are invalid, those influences were left out"
+        ));
+    }
+    if invalid_weights == 1 {
+        notes.add(format!("mesh {mesh} primitive {primitive}: 1 weight is invalid, that influence was left out"));
+    } else if invalid_weights > 1 {
+        notes.add(format!("mesh {mesh} primitive {primitive}: {invalid_weights} weights are invalid, those influences were left out"));
+    }
+    let mut out = vec![Vec::new(); count];
+    let mut unweighted = 0usize;
+    for (v, map) in accum.into_iter().enumerate() {
+        if map.is_empty() {
+            unweighted += 1;
+            continue;
+        }
+        let mut entries: Vec<(u32, f64)> = map.into_iter().collect();
+        let sum: f64 = entries.iter().map(|x| x.1).sum();
+        if !sum.is_finite() || sum <= 0.0 {
+            unweighted += 1;
+            continue;
+        }
+        for x in &mut entries {
+            x.1 /= sum;
+        }
+        entries.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+        out[v] = entries;
+    }
+    if used_any && unweighted == 1 {
+        notes.add(format!("mesh {mesh} primitive {primitive}: 1 vertex has no weights, left unweighted"));
+    } else if used_any && unweighted > 1 {
+        notes.add(format!("mesh {mesh} primitive {primitive}: {unweighted} vertices have no weights, left unweighted"));
+    }
+    out
 }
 
 /// Every extension named in `extensionsUsed` or an `extensions` object, skipping user `extras` data.
@@ -365,6 +546,12 @@ pub enum FileUp {
     AsIs,
 }
 
+struct GltfSkin {
+    joints: Vec<usize>,
+    /// Inverse bind matrices in the scene's axes and centimetres, one per joint.
+    ibm_scene: Vec<DMat4>,
+}
+
 pub fn import(s: &mut Session, path: &str) -> CmdResult {
     import_with(s, path, FileUp::Y)
 }
@@ -389,6 +576,66 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
     }
 
     let mut notes = Notes::default();
+
+    // The file's axes to the scene's: a quarter turn about X one way or the other, or nothing when they agree or the
+    // file is to come in as it is.
+    let basis = match (file_up, crate::world::up_z()) {
+        (FileUp::Y, true) => DMat4::from_rotation_x(std::f64::consts::FRAC_PI_2),
+        (FileUp::Z, false) => DMat4::from_rotation_x(-std::f64::consts::FRAC_PI_2),
+        _ => DMat4::IDENTITY,
+    };
+    let to_scene = |m: DMat4| {
+        let mut out = basis * m * basis.inverse();
+        out.w_axis = (out.w_axis.truncate() * SCALE).extend(1.0);
+        out
+    };
+    let mut parent: Vec<Option<usize>> = vec![None; gltf_nodes.len()];
+    for (k, n) in gltf_nodes.iter().enumerate() {
+        for c in list(&n["children"]) {
+            if let Some(slot) = c.as_u64().and_then(|c| parent.get_mut(c as usize)) {
+                *slot = Some(k);
+            }
+        }
+    }
+    let nums = |v: &Value| -> Vec<f64> { list(v).iter().filter_map(Value::as_f64).collect() };
+    let local_mats: Vec<DMat4> = gltf_nodes
+        .iter()
+        .map(|n| {
+            let m = nums(&n["matrix"]);
+            let matrix = if m.len() == 16 {
+                DMat4::from_cols_array(&m.try_into().unwrap())
+            } else {
+                let (t, r, sc) = (nums(&n["translation"]), nums(&n["rotation"]), nums(&n["scale"]));
+                DMat4::from_scale_rotation_translation(
+                    if sc.len() == 3 { DVec3::new(sc[0], sc[1], sc[2]) } else { DVec3::ONE },
+                    if r.len() == 4 { DQuat::from_xyzw(r[0], r[1], r[2], r[3]).normalize() } else { DQuat::IDENTITY },
+                    if t.len() == 3 { DVec3::new(t[0], t[1], t[2]) } else { DVec3::ZERO },
+                )
+            };
+            to_scene(matrix)
+        })
+        .collect();
+    let mut node_world = vec![DMat4::IDENTITY; gltf_nodes.len()];
+    let mut placed = vec![false; gltf_nodes.len()];
+    let mut placed_count = 0usize;
+    while placed_count < gltf_nodes.len() {
+        let before = placed_count;
+        for k in 0..gltf_nodes.len() {
+            if placed[k] || parent[k].is_some_and(|p| p < gltf_nodes.len() && !placed[p]) {
+                continue;
+            }
+            let world = match parent[k] {
+                Some(p) if p < gltf_nodes.len() => node_world[p] * local_mats[k],
+                _ => local_mats[k],
+            };
+            node_world[k] = world;
+            placed[k] = true;
+            placed_count += 1;
+        }
+        if placed_count == before {
+            break;
+        }
+    }
 
     // Unsupported extensions, lights, cameras, textures and materials.
     let mut extensions = BTreeSet::new();
@@ -459,13 +706,102 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
         }
     }
 
-    let skins = list(&doc["skins"]).len();
-    if skins > 0 {
-        notes.add(format!(
-            "skin weights are not read: {} left out; the joints came in and the meshes are unbound",
-            plural(skins, "skin", "skins")
-        ));
+    // Skins: their joints, inverse bind matrices and skeleton roots.
+    let mut parsed_skins: Vec<Option<GltfSkin>> = Vec::new();
+    let ancestor_or_self = |node: usize, ancestor: usize| -> bool {
+        let mut at = Some(node);
+        while let Some(x) = at {
+            if x == ancestor {
+                return true;
+            }
+            at = parent.get(x).copied().flatten();
+        }
+        false
+    };
+    for (si, skin) in list(&doc["skins"]).iter().enumerate() {
+        let raw_joints = list(&skin["joints"]);
+        if raw_joints.is_empty() {
+            notes.add(format!("skin {si}: no joints, left out"));
+            parsed_skins.push(None);
+            continue;
+        }
+        let mut joints = Vec::with_capacity(raw_joints.len());
+        let mut joints_ok = true;
+        for j in &raw_joints {
+            match j.as_u64().filter(|&n| (n as usize) < gltf_nodes.len()) {
+                Some(n) => joints.push(n as usize),
+                None => {
+                    notes.add(format!("skin {si}: joint index {j} is not a node, left out"));
+                    joints_ok = false;
+                    break;
+                }
+            }
+        }
+        if !joints_ok {
+            parsed_skins.push(None);
+            continue;
+        }
+        let mut ibm_scene = Vec::with_capacity(joints.len());
+        let ibm_value = &skin["inverseBindMatrices"];
+        if ibm_value.is_null() {
+            // Missing inverse bind matrices are identity per glTF.
+            ibm_scene.resize(joints.len(), DMat4::IDENTITY);
+        } else {
+            let accessor = ibm_value.as_u64().and_then(|i| doc["accessors"].get(i as usize));
+            let format_ok = accessor.is_some_and(|a| {
+                a["type"].as_str() == Some("MAT4")
+                    && a["componentType"].as_u64() == Some(5126)
+                    && !a["normalized"].as_bool().unwrap_or(false)
+            });
+            let mut valid = true;
+            if !format_ok {
+                notes.add(format!("skin {si}: inverseBindMatrices accessor could not be read, identity matrices used"));
+                valid = false;
+            } else {
+                match file.rows(ibm_value) {
+                    Some(rows) if rows.len() < joints.len() => {
+                        notes.add(format!(
+                            "skin {si}: inverseBindMatrices accessor has {}, not {}; identity matrices used",
+                            plural(rows.len(), "matrix", "matrices"),
+                            joints.len()
+                        ));
+                        valid = false;
+                    }
+                    Some(rows) if rows.iter().take(joints.len()).any(|r| r.len() < 16 || r.iter().take(16).any(|x| !x.is_finite())) => {
+                        notes.add(format!("skin {si}: inverseBindMatrices accessor has invalid values, identity matrices used"));
+                        valid = false;
+                    }
+                    Some(rows) => {
+                        for r in rows.iter().take(joints.len()) {
+                            let mut values = [0.0f64; 16];
+                            values.copy_from_slice(&r[..16]);
+                            ibm_scene.push(to_scene(DMat4::from_cols_array(&values)));
+                        }
+                    }
+                    None => {
+                        notes.add(format!("skin {si}: inverseBindMatrices accessor could not be read, identity matrices used"));
+                        valid = false;
+                    }
+                }
+            }
+            if !valid {
+                ibm_scene = vec![DMat4::IDENTITY; joints.len()];
+            }
+        }
+        if let Some(skel) = skin.get("skeleton").filter(|v| !v.is_null()) {
+            match skel.as_u64().filter(|&n| (n as usize) < gltf_nodes.len()) {
+                Some(n) => {
+                    let root = n as usize;
+                    if !joints.iter().all(|&j| ancestor_or_self(j, root)) {
+                        notes.add(format!("skin {si}: skeleton node {root} is not above every joint, ignored"));
+                    }
+                }
+                None => notes.add(format!("skin {si}: skeleton node {skel} is not a node, ignored")),
+            }
+        }
+        parsed_skins.push(Some(GltfSkin { joints, ibm_scene }));
     }
+
     let animations = list(&doc["animations"]).len();
     if animations > 0 {
         notes.add(format!("animation is not read: {} left out", plural(animations, "animation", "animations")));
@@ -504,18 +840,6 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
         notes.add(format!("vertex attributes not read: {}", unsupported_attributes.into_iter().collect::<Vec<_>>().join(", ")));
     }
 
-    // The file's axes to the scene's: a quarter turn about X one way or the other, or nothing when they agree or the
-    // file is to come in as it is.
-    let basis = match (file_up, crate::world::up_z()) {
-        (FileUp::Y, true) => DMat4::from_rotation_x(std::f64::consts::FRAC_PI_2),
-        (FileUp::Z, false) => DMat4::from_rotation_x(-std::f64::consts::FRAC_PI_2),
-        _ => DMat4::IDENTITY,
-    };
-    let to_scene = |m: DMat4| {
-        let mut out = basis * m * basis.inverse();
-        out.w_axis = (out.w_axis.truncate() * SCALE).extend(1.0);
-        out
-    };
     let materials: Vec<ImpMaterial> = list(&doc["materials"])
         .iter()
         .enumerate()
@@ -532,7 +856,7 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
             }
         })
         .collect();
-    let mesh_of = |index: usize, notes: &mut Notes| -> Option<ImpMesh> {
+    let mesh_of = |index: usize, skin_joint_count: Option<usize>, notes: &mut Notes| -> Option<ImpMesh> {
         let primitives = list(&doc["meshes"][index]["primitives"]);
         let mut out = ImpMesh::default();
         let mut all_uv_indices = BTreeSet::new();
@@ -572,6 +896,9 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
             let count = positions.len();
             let base = out.points.len() as u32;
             out.points.extend(positions.iter().map(|r| basis.transform_point3(DVec3::new(r[0], r[1], r[2])) * SCALE));
+            if let Some(joint_count) = skin_joint_count {
+                out.weights.extend(read_skin_weights(&file, p, count, joint_count, notes, index, pi));
+            }
             let normal_rows = accessor_rows(&file, p, "NORMAL", count, 3, notes, index, pi);
             let tangent_rows = accessor_rows(&file, p, "TANGENT", count, 4, notes, index, pi);
             let color_rows = accessor_rows(&file, p, "COLOR_0", count, 3, notes, index, pi);
@@ -667,51 +994,86 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
         }
         (!out.sizes.is_empty()).then_some(out)
     };
-    let mut parent: Vec<Option<usize>> = vec![None; gltf_nodes.len()];
-    for (k, n) in gltf_nodes.iter().enumerate() {
-        for c in list(&n["children"]) {
-            if let Some(slot) = c.as_u64().and_then(|c| parent.get_mut(c as usize)) {
-                *slot = Some(k);
-            }
-        }
-    }
     let mut joints = vec![false; gltf_nodes.len()];
-    for skin in list(&doc["skins"]) {
-        for j in list(&skin["joints"]) {
-            if let Some(slot) = j.as_u64().and_then(|j| joints.get_mut(j as usize)) {
-                *slot = true;
-            }
+    for skin in parsed_skins.iter().flatten() {
+        for &j in &skin.joints {
+            joints[j] = true;
         }
     }
     let mut nodes = Vec::new();
+    let mut extras = Extras::default();
     for (k, n) in gltf_nodes.iter().enumerate() {
-        let nums = |v: &Value| -> Vec<f64> { list(v).iter().filter_map(Value::as_f64).collect() };
-        let m = nums(&n["matrix"]);
-        let matrix = if m.len() == 16 {
-            DMat4::from_cols_array(&m.try_into().unwrap())
-        } else {
-            let (t, r, sc) = (nums(&n["translation"]), nums(&n["rotation"]), nums(&n["scale"]));
-            DMat4::from_scale_rotation_translation(
-                if sc.len() == 3 { DVec3::new(sc[0], sc[1], sc[2]) } else { DVec3::ONE },
-                if r.len() == 4 { DQuat::from_xyzw(r[0], r[1], r[2], r[3]).normalize() } else { DQuat::IDENTITY },
-                if t.len() == 3 { DVec3::new(t[0], t[1], t[2]) } else { DVec3::ZERO },
-            )
-        };
-        nodes.push(ImpNode {
-            name: n["name"].as_str().map_or_else(|| format!("node{}", k + 1), str::to_string),
-            parent: parent[k],
-            joint: joints[k],
-            matrix: to_scene(matrix),
-            mesh: n["mesh"].as_u64().and_then(|m| mesh_of(m as usize, &mut notes)),
-            parts: None,
-            existing: None,
-        });
+        let name = n["name"].as_str().map_or_else(|| format!("node{}", k + 1), str::to_string);
+        let mut skin_joint_count = None;
+        let mut node_skin = None;
+        if let Some(skin_value) = n.get("skin").filter(|v| !v.is_null()) {
+            match skin_value.as_u64().map(|i| i as usize) {
+                Some(si) if si < parsed_skins.len() => {
+                    if let Some(sk) = &parsed_skins[si] {
+                        if n["mesh"].as_u64().is_none() {
+                            notes.add(format!("node {k} ({name}): skin without a mesh, ignored"));
+                        } else {
+                            skin_joint_count = Some(sk.joints.len());
+                            node_skin = Some(si);
+                        }
+                    }
+                }
+                Some(si) => notes.add(format!("node {k} ({name}): skin {si} does not exist, left unbound")),
+                None => notes.add(format!("node {k} ({name}): skin index {skin_value} is invalid, left unbound")),
+            }
+        }
+        let mesh = n["mesh"].as_u64().and_then(|m| mesh_of(m as usize, skin_joint_count, &mut notes));
+        nodes.push(ImpNode { name, parent: parent[k], joint: joints[k], matrix: local_mats[k], mesh, parts: None, existing: None });
+        if let Some(si) = node_skin {
+            let sk = parsed_skins[si].as_ref().unwrap();
+            let geom = node_world[k];
+            let geom_inv = if geom.determinant().abs() > 1e-15 {
+                let inv = geom.inverse();
+                if inv.is_finite() { inv } else { DMat4::IDENTITY }
+            } else {
+                DMat4::IDENTITY
+            };
+            for (slot, &joint_node) in sk.joints.iter().enumerate() {
+                if extras.bind_pose.iter().any(|x| x.0 == joint_node) {
+                    continue;
+                }
+                let ibm = sk.ibm_scene[slot];
+                // glTF ignores the skinned mesh node and its ancestors, so an inverse bind matrix maps skin/world
+                // space to joint bind space and its inverse is the joint's bind world matrix by itself.
+                let bind_world = if ibm.determinant().abs() > 1e-15 {
+                    let inv = ibm.inverse();
+                    if inv.is_finite() { inv } else { node_world[joint_node] }
+                } else {
+                    node_world[joint_node]
+                };
+                extras.bind_pose.push((joint_node, bind_world));
+            }
+            if let Some(mesh) = &nodes[k].mesh {
+                let weights = mesh.weights.clone();
+                if weights.len() == mesh.points.len() && weights.iter().any(|w| !w.is_empty()) {
+                    // The skin deforms glTF skin/world-space positions as `joint * inverseBind * position` without
+                    // the mesh node or ancestor transforms. Aztek's skinCluster works in mesh-local space and its
+                    // output then passes through the mesh node's world matrix, so store the node's world matrix as
+                    // `geom` and fold its inverse into `bind_pre`; the effective skin matrix and exported inverse
+                    // bind matrices stay exactly the glTF ones.
+                    let bind_pre: Vec<DMat4> = sk.ibm_scene.iter().map(|ibm| *ibm * geom_inv).collect();
+                    extras.skins.push(ImpSkin {
+                        mesh: k,
+                        influences: sk.joints.clone(),
+                        bind_pre,
+                        geom,
+                        weights,
+                        normalize: true,
+                    });
+                }
+            }
+        }
     }
     if nodes.is_empty() {
         fail!("importGltf: the file has no nodes");
     }
     s.graph.open_chunk("Import glTF");
-    let made = build(s, nodes, materials);
+    let made = build_all(s, nodes, materials, extras);
     s.graph.close_chunk();
     let made = made?;
     for n in notes.list {
@@ -728,11 +1090,11 @@ pub fn register(c: &mut Commands<Session>) {
         CommandDef::<Session>::new(
             "importGltf",
             "Import a glTF 2.0 file (.gltf or .glb): its node hierarchy, triangle, triangle strip and triangle fan \
-             meshes with POSITION, NORMAL, TANGENT, COLOR_0 and every TEXCOORD set, and materials as standard surfaces. \
-             Core accessors with byteStride, normalized integer components and sparse overrides are read; point and \
-             line primitives are reported and left out. Lengths come in as centimetres and the file's Y up becomes the \
-             scene's up axis (-upAxis says otherwise). Skin weights, animation, textures, cameras and lights are not \
-             read. Returns the top nodes made.",
+             meshes with POSITION, NORMAL, TANGENT, COLOR_0 and every TEXCOORD set, skins with every JOINTS/WEIGHTS \
+             set, bind matrices and bind pose, and materials as standard surfaces. Core accessors with byteStride, \
+             normalized integer components and sparse overrides are read; point and line primitives are reported and \
+             left out. Lengths come in as centimetres and the file's Y up becomes the scene's up axis (-upAxis says \
+             otherwise). Animation, textures, cameras and lights are not read. Returns the top nodes made.",
             |s, a| {
                 let Some(path) = a.pos_str(0).map(str::to_string) else { fail!("importGltf: path required") };
                 let up = match a.get("upAxis").and_then(serde_json::Value::as_str).unwrap_or("y").to_ascii_lowercase().as_str() {

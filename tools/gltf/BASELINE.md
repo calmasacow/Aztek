@@ -38,6 +38,14 @@ Read:
 
 - `.gltf` JSON with buffers as data URIs or files beside the `.gltf`, and `.glb` with a JSON chunk and BIN chunk.
 - Node hierarchy with `matrix` or `translation`/`rotation`/`scale`; names; nodes a skin names become joints.
+- Skins: every `JOINTS_n`/`WEIGHTS_n` set (including multiple sets past four influences), with joint indices checked
+  against the skin's joints, invalid entries dropped and deterministically reported, duplicate influences merged and
+  each point's weights normalized to one. `inverseBindMatrices` are read column-major (identity when absent), and
+  invalid or short accessors fall back to identity with a warning. Multiple skins create separate skinClusters with
+  their bind pre-matrices, weights, bind pose and skeleton roots; joint hierarchy and transforms are preserved. A
+  skinned mesh is evaluated in glTF skin space: its mesh node and ancestor transforms are ignored for skinning (rest
+  and posed bounds, bind pose and inverse bind matrices are unaffected by a parent transform), while non-skinned
+  meshes keep normal transform handling.
 - Triangle primitives (`mode` 4), triangle strips (`mode` 5) and triangle fans (`mode` 6), with `POSITION`, optional
   `indices` (or vertex order), `NORMAL`, `TANGENT`, `COLOR_0` (VEC3 or VEC4) and every `TEXCOORD_n` set. Corner and
   index mapping is kept, so normals, tangents, colour sets, multiple UV sets, hard-edge split vertices and UV seams
@@ -58,16 +66,21 @@ Reported and left out (one deterministic warning per feature, deduplicated acros
 - Images, textures and samplers; material texture channels (`baseColorTexture`, `metallicRoughnessTexture`,
   `normalTexture`, `occlusionTexture`, `emissiveTexture`); `alphaMode MASK` (imported opaque); `emissiveFactor`.
 - Cameras and `KHR_lights_punctual` lights (their nodes still import as empty transforms).
-- Skin weights, animation, morph targets.
+- Animation, morph targets.
+- Skin definitions and weights that cannot be bound: missing or empty joint lists, joints naming missing nodes,
+  missing/short/unreadable/invalid `inverseBindMatrices` accessors (identity used instead), invalid skeleton roots,
+  `JOINTS_n`/`WEIGHTS_n` pairs that are incomplete or have unsupported accessor formats, out-of-range joint indices,
+  negative or non-finite weights, and vertices with no weights. Diagnostics are deterministic, count-based and
+  deduplicated across shared meshes.
 - Point and line primitive modes (`POINTS`, `LINES`, `LINE_LOOP`, `LINE_STRIP`) and unknown modes, skipped with the
   primitive's mode named.
 - Primitives without `POSITION`, unreadable primitive/attribute accessors, and vertex attributes other than
-  `POSITION`, `NORMAL`, `TANGENT`, `COLOR_0` and numeric `TEXCOORD_n` (`JOINTS_n`/`WEIGHTS_n`, `COLOR_1` and up,
+  `POSITION`, `NORMAL`, `TANGENT`, `COLOR_0`, numeric `TEXCOORD_n` and `JOINTS_n`/`WEIGHTS_n` (`COLOR_1` and up,
   custom attributes).
 
-Known import gaps beyond the diagnostics list: no skin binding, no animation import, no texture/material extension
-support, no cameras/lights, no morph target import, no `KHR_mesh_quantization` quantized attribute scaling, and no
-curve or line geometry. `.gltf` files that require any extension are refused rather than partially read.
+Known import gaps beyond the diagnostics list: no animation import, no texture/material extension support, no
+cameras/lights, no morph target import, no `KHR_mesh_quantization` quantized attribute scaling, and no curve or line
+geometry. `.gltf` files that require any extension are refused rather than partially read.
 
 ## Current export support
 
@@ -86,7 +99,10 @@ Written:
 - Materials as metallic-roughness with base colour, opacity (`alphaMode BLEND`), emission factor, metalness and
   roughness; colour texture for PNG/JPEG images; `KHR_materials_unlit` for `surfaceShader`; `KHR_texture_transform` for
   repeat/offset.
-- Skins: joints as nodes, bind-pose mesh with `JOINTS_n`/`WEIGHTS_n`, inverse bind matrices.
+- Skins: joints as nodes in their hierarchy, bind-pose mesh with normalized `JOINTS_n`/`WEIGHTS_n` in sets of four
+  (all influences kept, duplicates merged, invalid entries dropped, unweighted points bound to the first joint and
+  noted), column-major inverse bind matrices, and each skin's `skeleton` root. Meshes modified after their skin by
+  another deformer are written as they stand without weights and noted.
 - Blend shapes as morph targets with `extras.targetNames` and weights; in-betweens skipped and noted.
 - Sampled animation of node translation/rotation/scale and morph weights over the requested frame range.
 
@@ -98,6 +114,9 @@ Reported in `notes` (and shown as warnings by File > Export), deduplicated and d
   that are baked or unresolved.
 - Images that are not PNG/JPEG, unreadable images, skin/bind limitations, left-out in-between blend shapes, missing
   skeleton joints, and the Z-up note.
+- Points with more than four influences, noting that extra influences go in `JOINTS_1`/`WEIGHTS_1` and later sets
+  because many consumers only read `JOINTS_0`/`WEIGHTS_0`; points with no usable weights bound to the first joint;
+  meshes changed after their skin by later modifiers written without weights.
 
 Known export gaps: cameras and lights are not written; empty nodes are omitted; only metallic-roughness material
 properties are written (no occlusion/emissive/normal/roughness/metallic textures, no coat/transmission/sheen/specular
@@ -112,19 +131,28 @@ unimplemented features.
 
 Fixture corpus (`tools/gltf/validate.sh --manifest crates/aztek_host/tests/fixtures/gltf/manifest.json`):
 
-- 19 files, 19 passed expectations: 17 expected valid (0 validator errors), 2 expected invalid (`malformed_json.gltf`:
-  `INVALID_JSON`; `truncated_glb.glb`: `GLB_UNEXPECTED_END_OF_CHUNK_DATA`).
+- 28 files, 28 passed expectations: 22 expected valid (0 validator errors), 6 expected invalid: `malformed_json.gltf`
+  (`INVALID_JSON`), `truncated_glb.glb` (`GLB_UNEXPECTED_END_OF_CHUNK_DATA`), `skin_invalid_weights.gltf`
+  (`ACCESSOR_JOINTS_INDEX_OOB`, `ACCESSOR_WEIGHTS_NEGATIVE`, `ACCESSOR_WEIGHTS_NON_NORMALIZED`),
+  `skin_invalid_ibm.gltf` (`INVALID_IBM_ACCESSOR_COUNT`), `skin_missing_weights.gltf`
+  (`MESH_PRIMITIVE_JOINTS_WEIGHTS_MISMATCH`, `NODE_SKIN_WITH_NON_SKINNED_MESH`) and `skin_invalid_joints.gltf`
+  (`UNRESOLVED_REFERENCE`).
 - No expected-valid fixture has validator errors. `missing_position.gltf` has 1 warning
-  (`MESH_PRIMITIVE_NO_POSITION`) beside its valid primitive. Info messages appear only where attributes are unused:
-  `unsupported_required_extension.gltf` has 1 (`UNSUPPORTED_EXTENSION`);
+  (`MESH_PRIMITIVE_NO_POSITION`) beside its valid primitive and `skin_parent_transform.gltf` has 1 warning
+  (`NODE_SKINNED_MESH_NON_ROOT`) for its skinned mesh under a transformed parent. Info messages appear only where
+  attributes are unused: `unsupported_required_extension.gltf` has 1 (`UNSUPPORTED_EXTENSION`);
   `ignored_extra_attributes.gltf` and `geometry_attributes.gltf` have 3 each (`UNUSED_MESH_TANGENT` and unused
   `TEXCOORD_0`/`TEXCOORD_1`); `normalized_strided_attributes.gltf` has 2 (unused `TEXCOORD_0`/`TEXCOORD_1`);
-  `triangle_strip_fan.gltf` and `missing_position.gltf` have 1 each (unused `TEXCOORD_0`). The other fixtures have
-  0 issues.
-- Import expectations for all 19 fixtures pass in `crates/aztek_host/tests/gltf_fixtures.rs`, including exact warning
-  text and counts, plus an export round-trip after each successful import.
+  `triangle_strip_fan.gltf` and `missing_position.gltf` have 1 each (unused `TEXCOORD_0`). The valid skin fixtures
+  (`skin_multi_set.gltf`, `skin_ibm_bind_pose.gltf`, `skin_missing_ibm.gltf`, `skin_multiple.gltf`,
+  `skin_parent_transform.gltf`) and the remaining fixtures have no errors.
+- Import expectations for all 28 fixtures pass in `crates/aztek_host/tests/gltf_fixtures.rs`, including exact warning
+  text and counts, plus an export round-trip after each successful import. The transformed-parent fixture checks rest
+  and posed world bounds, bind pose, inverse bind matrices, weights and joint hierarchy.
 - Round-trip exports of the geometry fixture set in both `.glb` and `.gltf` validate with 0 errors and only the same
-  unused-tangent/UV info messages.
+  unused-tangent/UV info messages. Round-trip exports of `skin_ibm_bind_pose.gltf`, `skin_multi_set.gltf` and
+  `skin_multiple.gltf` validate with 0 errors and preserve bind pose, inverse bind matrices, skeleton roots, weights
+  and multiple influence sets.
 
 Exported scene baseline (produced through `crates/aztek_host/examples/run_mel.rs` with a box plus sphere, a
 `standardSurface`, a Z-up export and a skinned/animated arm; validated with `tools/gltf/validate.sh`):
@@ -138,6 +166,14 @@ Exported scene baseline (produced through `crates/aztek_host/examples/run_mel.rs
 
 All four exports pass the Khronos validator with zero errors. The skin warning is the validator's note that local
 transforms on a skinned mesh node are ignored by readers; Aztek's exporter keeps the node's scene transform.
+
+The skin fixture round-trip exports (`skin_multi_set.glb`/`.gltf`, `skin_ibm_bind_pose.glb`, `skin_missing_ibm.glb`,
+`skin_multiple.glb` and the normalized fallback export of `skin_invalid_weights.glb`) validate with 0 errors, 0
+warnings and 0 infos. The transformed-parent fixture export (`skin_parent_transform.glb`/`.gltf`) validates with 0
+errors and its `NODE_SKINNED_MESH_NON_ROOT` warning. A skinned arm scene with 3 joints writes `skeleton` and inverse
+bind matrices and validates with 0 errors, the same `NODE_SKINNED_MESH_LOCAL_TRANSFORMS` warning and unused
+tangent/UV infos. A mesh with a `polyExtrudeFacet` after its skinCluster writes without weights and validates with 0
+errors.
 
 ## Companion work
 

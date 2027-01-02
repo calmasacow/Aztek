@@ -4,8 +4,10 @@
 //! split along hard edges, UV seams and tangent differences), normals, tangents (stored imported tangents when valid,
 //! otherwise MikkTSpace tangents computed from the first exported UV set), every UV set, vertex colours, and each
 //! shading group's material with its base colour, transparency, emission and colour texture, and skins: the joints as
-//! nodes, each bound mesh in its bind pose with every weight of every point (in sets of four, as painted) and the
-//! joints' inverse bind matrices. Lengths go from centimetres to metres.
+//! nodes, each bound mesh in its bind pose with every weight of every point (normalized, in sets of four, as painted),
+//! the joints' inverse bind matrices and the skin's skeleton root. A point with more than four influences is kept in
+//! `JOINTS_1`/`WEIGHTS_1` and later sets and noted, since many readers only read the first set. Lengths go from
+//! centimetres to metres.
 //!
 //! The format is Y up. A Z-up scene is written Y up by changing the basis of everything in it (each node's matrix,
 //! the points, the normals, the bind matrices), so no node carries a turn the scene did not have: a point at Z 2 goes
@@ -441,35 +443,79 @@ fn mesh(doc: &mut Doc, s: &mut Session, shape: NodeId, out_dir: &Path, embed: bo
     }
     let mut skinned = None;
     if let Some((sk, _, bind)) = &skin {
-        // Influences are numbered by their place in the skin's joint list. Every influence goes out, as the scene holds it:
+        // Influences are numbered by their place in the skin's joint list. Every influence goes out, normalized:
         // four a set (JOINTS_0 and WEIGHTS_0, then JOINTS_1 and WEIGHTS_1 and so on) for as many sets as the point with
-        // the most influences needs. Nothing is dropped or renormalised.
+        // the most influences needs. Nothing is dropped except invalid entries, and points with no usable weights fall
+        // back to the first joint so the file stays valid.
         let order: HashMap<u32, u16> = crate::skin::influences(&s.graph, *sk).iter().enumerate().map(|(k, (element, _))| (*element as u32, k as u16)).collect();
-        let per_point: Vec<Vec<(u16, f64)>> = r
-            .vertex_point
-            .iter()
-            .map(|&point| {
-                let mut w: Vec<(u16, f64)> = bind.weights.get(point as usize).map(|w| w.iter().filter_map(|(e, x)| order.get(e).map(|k| (*k, *x))).filter(|x| x.1 != 0.0).collect()).unwrap_or_default();
-                w.sort_by(|a, b| b.1.total_cmp(&a.1));
-                w
-            })
-            .collect();
-        let sets = per_point.iter().map(|w| w.len().div_ceil(4)).max().unwrap_or(1).max(1);
-        for set in 0..sets {
-            let (mut joints, mut weights) = (Vec::with_capacity(per_point.len()), Vec::with_capacity(per_point.len() * 4));
-            for w in &per_point {
-                let (mut j, mut x) = ([0u16; 4], [0f32; 4]);
-                for (k, (joint, weight)) in w.iter().skip(set * 4).take(4).enumerate() {
-                    j[k] = *joint;
-                    x[k] = *weight as f32;
+        if order.is_empty() {
+            doc.note(format!("{}: its skin has no joints, so it was written without weights", s.graph.path(shape)));
+        } else {
+            let mut unweighted = 0usize;
+            let mut per_point: Vec<Vec<(u16, f32)>> = Vec::with_capacity(r.vertex_point.len());
+            for &point in &r.vertex_point {
+                let mut merged: std::collections::BTreeMap<u16, f64> = std::collections::BTreeMap::new();
+                if let Some(weights) = bind.weights.get(point as usize) {
+                    for &(element, weight) in weights {
+                        if !weight.is_finite() || weight <= 0.0 {
+                            continue;
+                        }
+                        if let Some(&joint) = order.get(&(element as u32)) {
+                            *merged.entry(joint).or_default() += weight;
+                        }
+                    }
                 }
-                joints.push(j);
-                weights.extend_from_slice(&x);
+                let sum: f64 = merged.values().sum();
+                let mut w: Vec<(u16, f32)> = if sum.is_finite() && sum > 0.0 {
+                    let mut entries: Vec<(u16, f64)> = merged.iter().map(|(&joint, &weight)| (joint, weight / sum)).collect();
+                    entries.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+                    entries.into_iter().map(|(joint, weight)| (joint, weight as f32)).collect()
+                } else {
+                    unweighted += 1;
+                    vec![(0, 1.0)]
+                };
+                // Put the f32 rounding error on the largest weight so the stored sum is 1 within the format's tolerance.
+                let residual = 1.0 - w.iter().map(|x| x.1 as f64).sum::<f64>();
+                if residual != 0.0 {
+                    if let Some((_, largest)) = w.iter_mut().max_by(|a, b| a.1.total_cmp(&b.1)) {
+                        *largest = (*largest as f64 + residual).max(0.0) as f32;
+                    }
+                }
+                per_point.push(w);
             }
-            attributes.insert(format!("JOINTS_{set}"), json!(doc.joints(&joints)));
-            attributes.insert(format!("WEIGHTS_{set}"), json!(doc.floats(&weights, 4, "VEC4", false)));
+            let many = per_point.iter().filter(|w| w.len() > 4).count();
+            if many > 0 {
+                doc.note(format!(
+                    "{}: {many} {} more than four influences; extra influences are written in JOINTS_1/WEIGHTS_1 and later sets, which many readers ignore",
+                    s.graph.path(shape),
+                    if many == 1 { "point has" } else { "points have" }
+                ));
+            }
+            if unweighted > 0 {
+                doc.note(format!(
+                    "{}: {unweighted} {} had no usable weights and {} bound to the first joint",
+                    s.graph.path(shape),
+                    if unweighted == 1 { "point" } else { "points" },
+                    if unweighted == 1 { "was" } else { "were" }
+                ));
+            }
+            let sets = per_point.iter().map(|w| w.len().div_ceil(4)).max().unwrap_or(1).max(1);
+            for set in 0..sets {
+                let (mut joints, mut weights) = (Vec::with_capacity(per_point.len()), Vec::with_capacity(per_point.len() * 4));
+                for w in &per_point {
+                    let (mut j, mut x) = ([0u16; 4], [0f32; 4]);
+                    for (k, (joint, weight)) in w.iter().skip(set * 4).take(4).enumerate() {
+                        j[k] = *joint;
+                        x[k] = *weight;
+                    }
+                    joints.push(j);
+                    weights.extend_from_slice(&x);
+                }
+                attributes.insert(format!("JOINTS_{set}"), json!(doc.joints(&joints)));
+                attributes.insert(format!("WEIGHTS_{set}"), json!(doc.floats(&weights, 4, "VEC4", false)));
+            }
+            skinned = Some(*sk);
         }
-        skinned = Some(*sk);
     }
     let mut slot = 0;
     for layer in layers {
@@ -833,7 +879,32 @@ pub(crate) fn skeletons(g: &Graph, tops: &[NodeId]) -> HashSet<NodeId> {
     needed
 }
 
-/// The skin objects, once every joint has its node: the joints in the skin's own order and their inverse bind matrices.
+/// The common skeleton root of a skin's joints, as its glTF node index when every joint is in what was exported.
+fn common_skeleton_root(g: &Graph, joints: &[NodeId], node_of: &HashMap<NodeId, usize>) -> Option<usize> {
+    let first = *joints.first()?;
+    let mut chain = Vec::new();
+    let mut at = first;
+    while at != NO_NODE {
+        chain.push(at);
+        at = g.parent(at);
+    }
+    let others: Vec<Vec<NodeId>> = joints[1..]
+        .iter()
+        .map(|&joint| {
+            let mut chain = Vec::new();
+            let mut at = joint;
+            while at != NO_NODE {
+                chain.push(at);
+                at = g.parent(at);
+            }
+            chain
+        })
+        .collect();
+    chain.into_iter().find(|candidate| others.iter().all(|c| c.contains(candidate))).and_then(|root| node_of.get(&root).copied())
+}
+
+/// The skin objects, once every joint has its node: the joints in the skin's own order, their inverse bind matrices
+/// and the skeleton root.
 fn write_skins(doc: &mut Doc, g: &Graph) {
     let mut written: HashMap<NodeId, Option<usize>> = HashMap::new();
     for (node_index, sk) in doc.bound.clone() {
@@ -843,8 +914,10 @@ fn write_skins(doc: &mut Doc, g: &Graph) {
                 let made = (|| {
                     let bind = crate::skin::bind_of(g, sk)?;
                     let mut joints = Vec::new();
+                    let mut joint_ids = Vec::new();
                     let mut inverse = Vec::new();
                     for (element, joint) in crate::skin::influences(g, sk) {
+                        joint_ids.push(joint);
                         joints.push(*doc.node_of.get(&joint)?);
                         // A point of the mesh at the bind, seen from the joint as it stood then.
                         let pre = bind.bind_pre.get(element as usize).copied().unwrap_or(DMat4::IDENTITY);
@@ -854,7 +927,11 @@ fn write_skins(doc: &mut Doc, g: &Graph) {
                         return None;
                     }
                     let accessor = doc.matrices(&inverse);
-                    doc.skins.push(json!({"name": g.path(sk), "joints": joints, "inverseBindMatrices": accessor}));
+                    let mut skin = json!({"name": g.path(sk), "joints": joints, "inverseBindMatrices": accessor});
+                    if let Some(skeleton) = common_skeleton_root(g, &joint_ids, &doc.node_of) {
+                        skin["skeleton"] = json!(skeleton);
+                    }
+                    doc.skins.push(skin);
                     Some(doc.skins.len() - 1)
                 })();
                 if made.is_none() {

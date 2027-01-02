@@ -1526,6 +1526,27 @@ glTF 2.0 (issue 26): `exportGltf path [objects]`, `-all`, and File > Export All 
   triangulation winding, sparse decoding, normalized values, tangent signs, hard-edge splits and `.glb`/`.gltf`
   round-trips. Updated baseline validator results and gaps are in `tools/gltf/BASELINE.md`.
 
+### glTF skins and joints round-trip (02/01/2027, #2251)
+
+- `importGltf` reads every `JOINTS_n`/`WEIGHTS_n` set, merges duplicate influences and normalizes weights per point,
+  reporting invalid joint indices, negative/non-finite weights, incomplete or unreadable weight accessors and
+  zero-weight vertices deterministically. `inverseBindMatrices` are decoded column-major, absent matrices use identity
+  per glTF, and short or invalid accessors fall back to identity with a warning. Multiple skins become separate
+  skinClusters with bind pre-matrices, weights, bind pose, skeleton roots and preserved joint hierarchy and transforms.
+- `exportGltf` keeps every influence losslessly in `JOINTS_n`/`WEIGHTS_n`, normalizes and deduplicates weights,
+  binds unweighted points to the first joint with a note, writes each skin's skeleton root and inverse bind matrices,
+  and warns when points have more than four influences because many consumers only read `JOINTS_0`/`WEIGHTS_0`.
+  Meshes changed after their skin are written without weights and noted. Geometry, tangent and material behavior from
+  #2250 is unchanged; no new UI toggles were added.
+- The fixture corpus now has 28 synthetic assets, adding valid multi-set/>4-influence, column-major IBM/bind-pose,
+  missing-IBM identity, multiple-skin and transformed-parent fixtures, plus invalid weights/joints/IBM and
+  missing-weight diagnostics. A skinned mesh's node and ancestor transforms are ignored for skinning, so rest and
+  posed bounds, bind pose, inverse bind matrices and weights match glTF skin space even under a rotated/translated
+  parent; `exactWorldBoundingBox` uses exact transformed mesh points for those bounds. `gltf_fixtures.rs` and
+  `gltf_export.rs` check non-vacuous bound weights, deformation, bind pose restore, IBM values, skeleton roots,
+  export normalization, multi-set round-trips and after-skin modifier diagnostics. Updated baseline validator
+  results and gaps are in `tools/gltf/BASELINE.md`.
+
 ### File browsers that leave Aztek usable (17/11/2026, #109)
 
 The Import, Export All and Export Selection browsers (with their options panels), their Options windows, and now

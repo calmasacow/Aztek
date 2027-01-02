@@ -3,6 +3,7 @@
 mod support;
 
 use aztek_host::Core;
+use glam::{DMat4, DVec3};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
@@ -59,7 +60,7 @@ fn manifest_fixtures_have_the_expected_import_and_export_outcomes() {
                 let made = result.unwrap_or_else(|e| panic!("{file}: import failed: {e}"));
                 let nodes = strings(&made);
                 assert_eq!(nodes, strings(&expected["nodes"]), "{file}: top nodes");
-                let meshes = c.mel_checked("ls -type mesh;").expect("list meshes").as_array().expect("mesh array").len();
+                let meshes = visible_mesh_shapes(&c).len();
                 assert_eq!(meshes as u64, expected["meshes"].as_u64().expect("expected meshes"), "{file}: mesh count");
                 assert_eq!(warnings, strings(&expected["warnings"]), "{file}: import warnings");
                 assert_eq!(warnings.len() as u64, expected["warning_count"].as_u64().expect("warning_count"), "{file}: warning count");
@@ -82,7 +83,7 @@ fn manifest_fixtures_have_the_expected_import_and_export_outcomes() {
             other => panic!("{file}: unknown import outcome {other}"),
         }
     }
-    assert_eq!(seen.len(), 19, "the corpus has all nineteen fixtures");
+    assert_eq!(seen.len(), 28, "the corpus has all twenty-eight fixtures");
 }
 
 #[test]
@@ -182,8 +183,19 @@ fn import_fixture(c: &mut Core, file: &str) -> Vec<String> {
     strings(&made)
 }
 
+fn visible_mesh_shapes(c: &Core) -> Vec<String> {
+    let g = &c.s.graph;
+    let mut ids: Vec<_> = g
+        .nodes()
+        .into_iter()
+        .filter(|&id| g.node(id).is_some_and(|n| n.ty().is_a("mesh") && !n.bool(aztek_scene::transform::DagNode::INTERMEDIATE_OBJECT)))
+        .collect();
+    ids.sort_unstable();
+    ids.into_iter().map(|id| g.path(id)).collect()
+}
+
 fn imported_mesh(c: &mut Core) -> std::sync::Arc<aztek_geo::Mesh> {
-    let shapes = strings(&c.mel("ls -type mesh;"));
+    let shapes = visible_mesh_shapes(c);
     assert_eq!(shapes.len(), 1, "one imported mesh: {shapes:?}");
     let id = c.s.graph.find(&shapes[0]).unwrap().unwrap_or_else(|| panic!("no node {}", shapes[0]));
     aztek_scene::modifiers::export_mesh(&mut c.s.graph, id).unwrap()
@@ -191,6 +203,49 @@ fn imported_mesh(c: &mut Core) -> std::sync::Arc<aztek_geo::Mesh> {
 
 fn close_f32(a: f32, b: f32) -> bool {
     (a - b).abs() < 1e-4
+}
+
+fn nums(v: &Value) -> Vec<f64> {
+    fn walk(v: &Value, out: &mut Vec<f64>) {
+        match v {
+            Value::Array(a) => a.iter().for_each(|x| walk(x, out)),
+            other => out.extend(other.as_f64()),
+        }
+    }
+    let mut out = Vec::new();
+    walk(v, &mut out);
+    out
+}
+
+fn close_nums(a: &[f64], b: &[f64], eps: f64) -> bool {
+    a.len() == b.len() && a.iter().zip(b).all(|(x, y)| (x - y).abs() < eps)
+}
+
+fn close_mat(a: DMat4, b: DMat4, eps: f64) -> bool {
+    (0..4).all(|c| (a.col(c) - b.col(c)).length() < eps)
+}
+
+fn imported_mesh_named(c: &mut Core, transform: &str) -> std::sync::Arc<aztek_geo::Mesh> {
+    let shapes = visible_mesh_shapes(c);
+    let shape = shapes
+        .iter()
+        .find(|s| s.as_str() == transform || s.starts_with(&format!("{transform}Shape")) || s.starts_with(transform))
+        .unwrap_or_else(|| panic!("no mesh for {transform} in {shapes:?}"));
+    let id = c.s.graph.find(shape).unwrap().unwrap();
+    aztek_scene::modifiers::export_mesh(&mut c.s.graph, id).unwrap()
+}
+
+fn skin_name(c: &mut Core, mesh: &str) -> String {
+    let sk = c.mel(&format!("skinCluster -q -inf {};", mesh));
+    let influences = sk.as_array().expect("influences array");
+    assert!(!influences.is_empty(), "{mesh}: no influences");
+    let clusters = strings(&c.mel("ls -type skinCluster;"));
+    for name in clusters {
+        if c.mel(&format!("skinCluster -q -inf {};", name)) == sk {
+            return name;
+        }
+    }
+    panic!("{mesh}: no skinCluster with the queried influences {sk}");
 }
 
 #[test]
@@ -341,6 +396,332 @@ fn point_line_and_missing_position_primitives_are_skipped() {
     assert_eq!(import_fixture(&mut c, "missing_position.gltf"), ["missing_position"]);
     let m = imported_mesh(&mut c);
     assert_eq!((m.num_points(), m.num_faces()), (3, 1), "the valid primitive imports beside the one without POSITION");
+}
+
+#[test]
+fn multiple_weight_sets_import_normalized_with_bind_pose_and_deformation() {
+    let _guard = warning_lock();
+    let mut c = Core::new();
+    c.log.clear();
+    assert_eq!(import_fixture(&mut c, "skin_multi_set.gltf"), ["skin_multi", "j0"]);
+    assert!(import_warnings(&c).is_empty(), "{:?}", import_warnings(&c));
+    let clusters = strings(&c.mel("ls -type skinCluster;"));
+    assert_eq!(clusters.len(), 1, "{clusters:?}");
+    let sk = clusters[0].clone();
+    assert_eq!(c.mel(&format!("skinCluster -q -inf {};", sk)), json!(["j0", "j1", "j2", "j3", "j4", "j5"]));
+    assert_eq!(c.mel(&format!("skinCluster -q -mi {};", sk)), json!(6));
+    let want = [
+        [0.125, 0.125, 0.25, 0.25, 0.125, 0.125],
+        [0.0, 0.0, 0.25, 0.25, 0.25, 0.25],
+        [0.5, 0.5, 0.0, 0.0, 0.0, 0.0],
+        [1.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+    ];
+    for (v, w) in want.iter().enumerate() {
+        let got = nums(&c.mel(&format!("skinPercent -q -v {} skin_multi.vtx[{}];", sk, v)));
+        assert!(close_nums(&got, w, 1e-5), "vertex {v}: {got:?} against {w:?}");
+    }
+    assert_eq!(strings(&c.mel("ls -type dagPose;")), ["bindPose1"]);
+    assert!(strings(&c.mel("dagPose -q -ap bindPose1;")).is_empty(), "imported joints start in the bind pose");
+    assert_eq!(strings(&c.mel("dagPose -q -m bindPose1;")).len(), 6);
+
+    let rest = imported_mesh(&mut c);
+    let before: Vec<[f64; 3]> = rest.positions().iter().map(|p| [p.x, p.y, p.z]).collect();
+    assert!(close_nums(&before.concat(), &[0.0, 0.0, 0.0, 100.0, 0.0, 0.0, 0.0, 100.0, 0.0, 100.0, 100.0, 0.0], 1e-4));
+    c.mel_checked("setAttr j5.ty 600;").unwrap();
+    let posed = imported_mesh(&mut c);
+    let moved: Vec<[f64; 3]> = posed.positions().iter().map(|p| [p.x, p.y, p.z]).collect();
+    // j5 moved up 100 cm; its weights across the two sets are 0.125, 0.25, 0 and 0.
+    let want_posed = [[0.0, 12.5, 0.0], [100.0, 25.0, 0.0], [0.0, 100.0, 0.0], [100.0, 100.0, 0.0]];
+    for (p, w) in moved.iter().zip(want_posed) {
+        assert!(close_nums(p, &w, 1e-4), "point {p:?} against {w:?}");
+    }
+}
+
+#[test]
+fn inverse_bind_matrices_bind_pose_and_missing_identity_are_applied() {
+    let _guard = warning_lock();
+    let mut c = Core::new();
+    c.log.clear();
+    assert_eq!(import_fixture(&mut c, "skin_ibm_bind_pose.gltf"), ["skin_ibm", "root_bone"]);
+    assert!(import_warnings(&c).is_empty(), "{:?}", import_warnings(&c));
+    assert_eq!(nums(&c.mel("getAttr tip_bone.translate;")), vec![0.0, 150.0, 0.0], "the current pose is preserved");
+    let sk = skin_name(&mut c, "skin_ibm");
+    assert_eq!(c.mel(&format!("skinCluster -q -inf {};", sk)), json!(["root_bone", "tip_bone"]));
+    assert!(close_nums(&nums(&c.mel(&format!("skinPercent -q -v {} skin_ibm.vtx[0];", sk))), &[1.0, 0.0], 1e-5));
+    assert!(close_nums(&nums(&c.mel(&format!("skinPercent -q -v {} skin_ibm.vtx[1];", sk))), &[0.0, 1.0], 1e-5));
+    assert!(close_nums(&nums(&c.mel(&format!("skinPercent -q -v {} skin_ibm.vtx[2];", sk))), &[0.5, 0.5], 1e-5));
+    assert_eq!(strings(&c.mel("dagPose -q -ap bindPose1;")), ["tip_bone"], "the bind pose comes from the inverse bind matrices");
+    // Current tip is at 1.5 m, bound at 1 m: the tip-weighted point moves 0.5 m up the file's Y.
+    let m = imported_mesh(&mut c);
+    let posed: Vec<[f64; 3]> = m.positions().iter().map(|p| [p.x, p.y, p.z]).collect();
+    for (p, w) in posed.iter().zip([[0.0, 0.0, 0.0], [100.0, 50.0, 0.0], [0.0, 125.0, 0.0]]) {
+        assert!(close_nums(p, &w, 1e-4), "posed point {p:?} against {w:?}");
+    }
+    c.mel_checked("dagPose -r bindPose1;").unwrap();
+    assert!(close_nums(&nums(&c.mel("getAttr tip_bone.translate;")), &[0.0, 100.0, 0.0], 1e-5));
+    let m = imported_mesh(&mut c);
+    let bound: Vec<[f64; 3]> = m.positions().iter().map(|p| [p.x, p.y, p.z]).collect();
+    for (p, w) in bound.iter().zip([[0.0, 0.0, 0.0], [100.0, 0.0, 0.0], [0.0, 100.0, 0.0]]) {
+        assert!(close_nums(p, &w, 1e-4), "bound point {p:?} against {w:?}");
+    }
+
+    // Missing inverse bind matrices use identity: the joint at 1 m moves every point 1 m up.
+    c.mel("file -f -new;");
+    c.log.clear();
+    assert_eq!(import_fixture(&mut c, "skin_missing_ibm.gltf"), ["skin_missing_ibm", "root_bone"]);
+    assert!(import_warnings(&c).is_empty(), "{:?}", import_warnings(&c));
+    let sk = skin_name(&mut c, "skin_missing_ibm");
+    assert_eq!(c.mel(&format!("skinCluster -q -inf {};", sk)), json!(["root_bone"]));
+    for v in 0..3 {
+        assert!(close_nums(&nums(&c.mel(&format!("skinPercent -q -v {} skin_missing_ibm.vtx[{}];", sk, v))), &[1.0], 1e-5));
+    }
+    assert!(close_nums(&nums(&c.mel("getAttr root_bone.translate;")), &[0.0, 100.0, 0.0], 1e-5));
+    let m = imported_mesh(&mut c);
+    let posed: Vec<[f64; 3]> = m.positions().iter().map(|p| [p.x, p.y, p.z]).collect();
+    for (p, w) in posed.iter().zip([[0.0, 100.0, 0.0], [100.0, 100.0, 0.0], [0.0, 200.0, 0.0]]) {
+        assert!(close_nums(p, &w, 1e-4), "identity-IBM point {p:?} against {w:?}");
+    }
+    assert_eq!(strings(&c.mel("dagPose -q -ap bindPose1;")), ["root_bone"]);
+    c.mel_checked("dagPose -r bindPose1;").unwrap();
+    assert!(close_nums(&nums(&c.mel("getAttr root_bone.translate;")), &[0.0, 0.0, 0.0], 1e-5));
+}
+
+#[test]
+fn multiple_skins_bind_their_own_meshes_and_joints() {
+    let _guard = warning_lock();
+    let mut c = Core::new();
+    c.log.clear();
+    assert_eq!(import_fixture(&mut c, "skin_multiple.gltf"), ["mesh_a", "mesh_b", "root_a", "root_b"]);
+    assert!(import_warnings(&c).is_empty(), "{:?}", import_warnings(&c));
+    assert_eq!(strings(&c.mel("ls -type skinCluster;")).len(), 2);
+    let skin_a = skin_name(&mut c, "mesh_a");
+    let skin_b = skin_name(&mut c, "mesh_b");
+    assert_ne!(skin_a, skin_b);
+    assert_eq!(c.mel(&format!("skinCluster -q -inf {};", skin_a)), json!(["root_a", "tip_a"]));
+    assert_eq!(c.mel(&format!("skinCluster -q -inf {};", skin_b)), json!(["root_b", "tip_b"]));
+    assert!(close_nums(&nums(&c.mel(&format!("skinPercent -q -v {} mesh_a.vtx[2];", skin_a))), &[0.5, 0.5], 1e-5));
+    assert!(close_nums(&nums(&c.mel(&format!("skinPercent -q -v {} mesh_b.vtx[2];", skin_b))), &[0.5, 0.5], 1e-5));
+    assert_eq!(strings(&c.mel("ls -type dagPose;")), ["bindPose1"]);
+    assert_eq!(strings(&c.mel("dagPose -q -m bindPose1;")).len(), 4);
+
+    c.mel_checked("setAttr tip_a.ty 200;").unwrap();
+    let a: Vec<[f64; 3]> = imported_mesh_named(&mut c, "mesh_a").positions().iter().map(|p| [p.x, p.y, p.z]).collect();
+    for (p, w) in a.iter().zip([[0.0, 0.0, 0.0], [100.0, 100.0, 0.0], [0.0, 150.0, 0.0]]) {
+        assert!(close_nums(p, &w, 1e-4), "mesh_a point {p:?} against {w:?}");
+    }
+    let b: Vec<[f64; 3]> = imported_mesh_named(&mut c, "mesh_b").positions().iter().map(|p| [p.x, p.y, p.z]).collect();
+    for (p, w) in b.iter().zip([[200.0, 0.0, 0.0], [300.0, 0.0, 0.0], [200.0, 100.0, 0.0]]) {
+        assert!(close_nums(p, &w, 1e-4), "mesh_b is unaffected by the other skin: {p:?} against {w:?}");
+    }
+}
+
+#[test]
+fn invalid_skin_joints_weights_and_inverse_bind_matrices_are_diagnosed() {
+    let _guard = warning_lock();
+    let mut c = Core::new();
+    // Invalid joint index and negative weight are dropped, the rest renormalized, and the zero-weight vertex kept.
+    c.log.clear();
+    assert_eq!(import_fixture(&mut c, "skin_invalid_weights.gltf"), ["skin_invalid_weights", "root_bone"]);
+    assert_eq!(
+        import_warnings(&c),
+        [
+            "mesh 0 primitive 0: 1 joint index is invalid, that influence was left out",
+            "mesh 0 primitive 0: 1 weight is invalid, that influence was left out",
+            "mesh 0 primitive 0: 1 vertex has no weights, left unweighted",
+        ]
+    );
+    let sk = skin_name(&mut c, "skin_invalid_weights");
+    assert!(close_nums(&nums(&c.mel(&format!("skinPercent -q -v {} skin_invalid_weights.vtx[0];", sk))), &[1.0, 0.0], 1e-5));
+    assert!(close_nums(&nums(&c.mel(&format!("skinPercent -q -v {} skin_invalid_weights.vtx[1];", sk))), &[0.0, 0.0], 1e-5));
+    assert!(close_nums(&nums(&c.mel(&format!("skinPercent -q -v {} skin_invalid_weights.vtx[2];", sk))), &[0.0, 1.0], 1e-5));
+    assert!(close_nums(&nums(&c.mel(&format!("skinPercent -q -v {} skin_invalid_weights.vtx[3];", sk))), &[1.0, 0.0], 1e-5));
+
+    // A short inverse bind accessor falls back to identity and still binds with the joints' current pose.
+    c.mel("file -f -new;");
+    c.log.clear();
+    assert_eq!(import_fixture(&mut c, "skin_invalid_ibm.gltf"), ["skin_invalid_ibm", "root_bone"]);
+    assert_eq!(import_warnings(&c), ["skin 0: inverseBindMatrices accessor has 1 matrix, not 2; identity matrices used"]);
+    let sk = skin_name(&mut c, "skin_invalid_ibm");
+    assert_eq!(c.mel(&format!("skinCluster -q -inf {};", sk)), json!(["root_bone", "tip_bone"]));
+    let m = imported_mesh(&mut c);
+    let posed: Vec<[f64; 3]> = m.positions().iter().map(|p| [p.x, p.y, p.z]).collect();
+    for (p, w) in posed.iter().zip([[0.0, 0.0, 0.0], [100.0, 100.0, 0.0], [0.0, 150.0, 0.0]]) {
+        assert!(close_nums(p, &w, 1e-4), "identity fallback point {p:?} against {w:?}");
+    }
+
+    // Missing WEIGHTS_0 leaves the mesh unbound but reports the mismatch.
+    c.mel("file -f -new;");
+    c.log.clear();
+    assert_eq!(import_fixture(&mut c, "skin_missing_weights.gltf"), ["skin_missing_weights", "root_bone"]);
+    assert_eq!(import_warnings(&c), ["mesh 0 primitive 0: JOINTS_0 has no WEIGHTS_0, left out"]);
+    assert_eq!(c.mel("ls -type skinCluster;"), json!([]));
+    assert_eq!(c.mel("nodeType root_bone;"), json!("joint"));
+    assert_eq!(c.mel("nodeType tip_bone;"), json!("joint"));
+
+    // A skin naming a node that does not exist is left out with one warning.
+    c.mel("file -f -new;");
+    c.log.clear();
+    assert_eq!(import_fixture(&mut c, "skin_invalid_joints.gltf"), ["skin_invalid_joints", "root_bone"]);
+    assert_eq!(import_warnings(&c), ["skin 0: joint index 9 is not a node, left out"]);
+    assert_eq!(c.mel("ls -type skinCluster;"), json!([]));
+}
+
+#[test]
+fn unnormalized_weights_are_normalized_to_one() {
+    let _guard = warning_lock();
+    let dir = std::env::temp_dir().join(format!("aztek_gltf_weights_norm_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut bin = Vec::new();
+    for p in [[0.0f32, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]] {
+        for x in p {
+            bin.extend_from_slice(&x.to_le_bytes());
+        }
+    }
+    for _ in 0..3 {
+        for j in [0u16, 1, 0, 0] {
+            bin.extend_from_slice(&j.to_le_bytes());
+        }
+    }
+    for _ in 0..3 {
+        for w in [2.0f32, 2.0, 0.0, 0.0] {
+            bin.extend_from_slice(&w.to_le_bytes());
+        }
+    }
+    for i in [0u16, 1, 2] {
+        bin.extend_from_slice(&i.to_le_bytes());
+    }
+    std::fs::write(dir.join("weights.bin"), &bin).unwrap();
+    let doc = json!({
+        "asset": {"version": "2.0", "generator": "Aztek glTF fixture generator"},
+        "scene": 0,
+        "scenes": [{"nodes": [0, 1]}],
+        "nodes": [
+            {"name": "unnormalized", "mesh": 0, "skin": 0},
+            {"name": "root_joint", "children": [2]},
+            {"name": "tip_joint"}
+        ],
+        "meshes": [{"name": "unnormalized", "primitives": [{
+            "attributes": {"POSITION": 0, "JOINTS_0": 1, "WEIGHTS_0": 2},
+            "indices": 3
+        }]}],
+        "skins": [{"name": "skin0", "joints": [1, 2], "skeleton": 1}],
+        "buffers": [{"byteLength": bin.len(), "uri": "weights.bin"}],
+        "bufferViews": [
+            {"buffer": 0, "byteOffset": 0, "byteLength": 36, "target": 34962},
+            {"buffer": 0, "byteOffset": 36, "byteLength": 24, "target": 34962},
+            {"buffer": 0, "byteOffset": 60, "byteLength": 48, "target": 34962},
+            {"buffer": 0, "byteOffset": 108, "byteLength": 6, "target": 34963}
+        ],
+        "accessors": [
+            {"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3", "min": [0.0, 0.0, 0.0], "max": [1.0, 1.0, 0.0]},
+            {"bufferView": 1, "componentType": 5123, "count": 3, "type": "VEC4"},
+            {"bufferView": 2, "componentType": 5126, "count": 3, "type": "VEC4"},
+            {"bufferView": 3, "componentType": 5123, "count": 3, "type": "SCALAR"}
+        ]
+    });
+    let path = dir.join("unnormalized.gltf");
+    std::fs::write(&path, serde_json::to_vec_pretty(&doc).unwrap()).unwrap();
+    let mut c = Core::new();
+    c.log.clear();
+    let made = c.mel_checked(&format!("importGltf {};", support::mel_path(&path))).unwrap();
+    assert_eq!(strings(&made), ["unnormalized", "root_joint"]);
+    assert!(import_warnings(&c).is_empty(), "{:?}", import_warnings(&c));
+    let sk = skin_name(&mut c, "unnormalized");
+    for v in 0..3 {
+        let got = nums(&c.mel(&format!("skinPercent -q -v {} unnormalized.vtx[{}];", sk, v)));
+        assert!(close_nums(&got, &[0.5, 0.5], 1e-5), "vertex {v}: {got:?}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+
+#[test]
+fn skinned_mesh_under_transformed_parent_uses_gltf_skin_space() {
+    let _guard = warning_lock();
+    let mut c = Core::new();
+    c.log.clear();
+    assert_eq!(import_fixture(&mut c, "skin_parent_transform.gltf"), ["Rig"]);
+    assert!(import_warnings(&c).is_empty(), "{:?}", import_warnings(&c));
+    let rig = DMat4::from_cols_array(&[
+        0.0, 1.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 100.0, 50.0, -50.0, 1.0,
+    ]);
+    let bind_tip = rig * DMat4::from_translation(DVec3::new(0.0, 100.0, 0.0));
+    let posed_tip = rig * DMat4::from_translation(DVec3::new(0.0, 150.0, 0.0));
+    let body_xf = c.s.graph.find("skin_parent_body").unwrap().unwrap();
+    let root_id = c.s.graph.find("root").unwrap().unwrap();
+    let tip_id = c.s.graph.find("tip").unwrap().unwrap();
+    c.s.graph.evaluate();
+    assert!(close_mat(aztek_scene::rig::world(&mut c.s.graph, body_xf), rig, 1e-5), "the mesh node keeps its parent transform");
+    assert!(close_mat(aztek_scene::rig::world(&mut c.s.graph, root_id), rig, 1e-5));
+    assert!(close_mat(aztek_scene::rig::world(&mut c.s.graph, tip_id), posed_tip, 1e-5));
+
+    let shape_id = c
+        .s
+        .graph
+        .children(body_xf)
+        .iter()
+        .copied()
+        .find(|&id| c.s.graph.node(id).is_some_and(|n| n.ty().is_a("mesh") && !n.bool(aztek_scene::transform::DagNode::INTERMEDIATE_OBJECT)))
+        .expect("visible skin shape");
+    let sk = aztek_scene::skin::skin_of(&c.s.graph, shape_id).expect("skinCluster");
+    let bind = aztek_scene::skin::bind_of(&c.s.graph, sk).expect("bind data");
+    assert!(close_mat(bind.geom, rig, 1e-5));
+    let ibm_root = rig.inverse();
+    let ibm_tip = bind_tip.inverse();
+    assert_eq!(bind.bind_pre.len(), 2);
+    assert!(close_mat(bind.bind_pre[0] * bind.geom, ibm_root, 1e-5), "inverse bind matrix for root");
+    assert!(close_mat(bind.bind_pre[1] * bind.geom, ibm_tip, 1e-5), "inverse bind matrix for tip");
+
+    let sk_name = skin_name(&mut c, "skin_parent_body");
+    assert_eq!(c.mel(&format!("skinCluster -q -inf {};", sk_name)), json!(["root", "tip"]));
+    for (v, want) in [
+        (0, [1.0, 0.0]),
+        (1, [0.0, 1.0]),
+        (2, [0.5, 0.5]),
+    ] {
+        let got = nums(&c.mel(&format!("skinPercent -q -v {} skin_parent_body.vtx[{}];", sk_name, v)));
+        assert!(close_nums(&got, &want, 1e-5), "vertex {v}: {got:?}");
+    }
+
+    // Posed bounds and points are in glTF skin space, unaffected by the parent transform.
+    let posed_box = nums(&c.mel("exactWorldBoundingBox skin_parent_body;"));
+    assert!(close_nums(&posed_box, &[-25.0, 0.0, 0.0, 50.0, 100.0, 0.0], 1e-4), "posed bounds {posed_box:?}");
+    let world = aztek_scene::rig::world(&mut c.s.graph, body_xf);
+    let posed = aztek_scene::modifiers::export_mesh(&mut c.s.graph, shape_id).unwrap();
+    let posed: Vec<[f64; 3]> = posed
+        .positions()
+        .iter()
+        .map(|p| {
+            let p = world.transform_point3(DVec3::new(p.x, p.y, p.z));
+            [p.x, p.y, p.z]
+        })
+        .collect();
+    for (p, w) in posed.iter().zip([[0.0, 0.0, 0.0], [50.0, 0.0, 0.0], [-25.0, 100.0, 0.0]]) {
+        assert!(close_nums(p, &w, 1e-4), "posed point {p:?} against {w:?}");
+    }
+
+    // The bind pose is the inverse of the inverse bind matrices, not scaled by the parent transform.
+    assert_eq!(strings(&c.mel("dagPose -q -ap bindPose1;")), ["tip"]);
+    c.mel_checked("dagPose -r bindPose1;").unwrap();
+    c.s.graph.evaluate();
+    assert!(close_mat(aztek_scene::rig::world(&mut c.s.graph, root_id), rig, 1e-5));
+    assert!(close_mat(aztek_scene::rig::world(&mut c.s.graph, tip_id), bind_tip, 1e-5), "bind world of tip");
+    assert!(close_nums(&nums(&c.mel("getAttr tip.translate;")), &[0.0, 100.0, 0.0], 1e-5));
+    let rest_box = nums(&c.mel("exactWorldBoundingBox skin_parent_body;"));
+    assert!(close_nums(&rest_box, &[0.0, 0.0, 0.0, 100.0, 100.0, 0.0], 1e-4), "rest bounds {rest_box:?}");
+    let world = aztek_scene::rig::world(&mut c.s.graph, body_xf);
+    let rest = aztek_scene::modifiers::export_mesh(&mut c.s.graph, shape_id).unwrap();
+    let rest: Vec<[f64; 3]> = rest
+        .positions()
+        .iter()
+        .map(|p| {
+            let p = world.transform_point3(DVec3::new(p.x, p.y, p.z));
+            [p.x, p.y, p.z]
+        })
+        .collect();
+    for (p, w) in rest.iter().zip([[0.0, 0.0, 0.0], [100.0, 0.0, 0.0], [0.0, 100.0, 0.0]]) {
+        assert!(close_nums(p, &w, 1e-4), "rest point {p:?} against {w:?}");
+    }
 }
 
 #[test]

@@ -8,7 +8,9 @@
       "description": "Valid minimal .gltf: one node, one triangle mesh, no materials or extensions.",
       "import": {
         "outcome": "ok",
-        "nodes": ["triangle"],
+        "nodes": [
+          "triangle"
+        ],
         "meshes": 1,
         "warnings": [],
         "warning_count": 0
@@ -23,7 +25,9 @@
       "description": "Valid minimal .glb: one node, one triangle mesh, JSON and BIN chunks aligned.",
       "import": {
         "outcome": "ok",
-        "nodes": ["glb_triangle"],
+        "nodes": [
+          "glb_triangle"
+        ],
         "meshes": 1,
         "warnings": [],
         "warning_count": 0
@@ -38,12 +42,16 @@
       "description": "Malformed .gltf whose JSON ends in the middle of the nodes array; import reports a JSON read error.",
       "import": {
         "outcome": "error",
-        "error_contains": ["its JSON does not read"],
+        "error_contains": [
+          "its JSON does not read"
+        ],
         "warning_count": 0
       },
       "validator": {
         "outcome": "fail",
-        "codes": ["INVALID_JSON"]
+        "codes": [
+          "INVALID_JSON"
+        ]
       }
     },
     {
@@ -52,12 +60,16 @@
       "description": "Truncated .glb cut off inside its JSON chunk; import reports the file is cut short.",
       "import": {
         "outcome": "error",
-        "error_contains": ["the file is cut short"],
+        "error_contains": [
+          "the file is cut short"
+        ],
         "warning_count": 0
       },
       "validator": {
         "outcome": "fail",
-        "codes": ["GLB_UNEXPECTED_END_OF_CHUNK_DATA"]
+        "codes": [
+          "GLB_UNEXPECTED_END_OF_CHUNK_DATA"
+        ]
       }
     },
     {
@@ -66,12 +78,16 @@
       "description": "Valid geometry that requires VENDOR_aztek_unsupported; import fails with the required extension named.",
       "import": {
         "outcome": "error",
-        "error_contains": ["unsupported required extension: VENDOR_aztek_unsupported"],
+        "error_contains": [
+          "unsupported required extension: VENDOR_aztek_unsupported"
+        ],
         "warning_count": 0
       },
       "validator": {
         "outcome": "pass",
-        "codes": ["UNSUPPORTED_EXTENSION"]
+        "codes": [
+          "UNSUPPORTED_EXTENSION"
+        ]
       }
     },
     {
@@ -80,9 +96,13 @@
       "description": "Non-triangle primitive mode: the triangle imports and the LINES primitive is reported and left out.",
       "import": {
         "outcome": "ok",
-        "nodes": ["mixed_primitives"],
+        "nodes": [
+          "mixed_primitives"
+        ],
         "meshes": 1,
-        "warnings": ["mesh 0 primitive 1: mode 1 (LINES) is not triangles, left out"],
+        "warnings": [
+          "mesh 0 primitive 1: mode 1 (LINES) is not triangles, left out"
+        ],
         "warning_count": 1
       },
       "validator": {
@@ -95,7 +115,9 @@
       "description": "Textures, material texture channels, MASK alpha, emissiveFactor and a texture transform extension are diagnosed on import; its NORMAL and TANGENT attributes are read without warnings.",
       "import": {
         "outcome": "ok",
-        "nodes": ["textured_triangle"],
+        "nodes": [
+          "textured_triangle"
+        ],
         "meshes": 1,
         "warnings": [
           "extensions not read: KHR_texture_transform",
@@ -113,17 +135,18 @@
     {
       "file": "ignored_skin_animation.gltf",
       "provenance": "synthetic: two-joint skin, JOINTS_0/WEIGHTS_0 and a translation animation on one joint",
-      "description": "Skins and animation are diagnosed; the joints still import as joints and the unbound mesh comes in.",
+      "description": "The skin, its joint attributes and inverse bind matrices import bound; the animation is diagnosed.",
       "import": {
         "outcome": "ok",
-        "nodes": ["skinned_triangle", "root_joint"],
+        "nodes": [
+          "skinned_triangle",
+          "root_joint"
+        ],
         "meshes": 1,
         "warnings": [
-          "skin weights are not read: 1 skin left out; the joints came in and the meshes are unbound",
-          "animation is not read: 1 animation left out",
-          "vertex attributes not read: JOINTS_0, WEIGHTS_0"
+          "animation is not read: 1 animation left out"
         ],
-        "warning_count": 3
+        "warning_count": 1
       },
       "validator": {
         "outcome": "pass"
@@ -135,9 +158,13 @@
       "description": "Morph targets are diagnosed and left out of the imported mesh.",
       "import": {
         "outcome": "ok",
-        "nodes": ["morph_triangle"],
+        "nodes": [
+          "morph_triangle"
+        ],
         "meshes": 1,
-        "warnings": ["mesh 0: morph targets are not read: 1 target left out"],
+        "warnings": [
+          "mesh 0: morph targets are not read: 1 target left out"
+        ],
         "warning_count": 1
       },
       "validator": {
@@ -150,7 +177,11 @@
       "description": "Cameras and KHR_lights_punctual lights are diagnosed; their nodes import as empty transforms.",
       "import": {
         "outcome": "ok",
-        "nodes": ["triangle", "shot_cam", "key_light"],
+        "nodes": [
+          "triangle",
+          "shot_cam",
+          "key_light"
+        ],
         "meshes": 1,
         "warnings": [
           "lights (KHR_lights_punctual) are not read: 1 light left out",
@@ -168,7 +199,9 @@
       "description": "Supported vertex attributes import without warnings.",
       "import": {
         "outcome": "ok",
-        "nodes": ["attributes_triangle"],
+        "nodes": [
+          "attributes_triangle"
+        ],
         "meshes": 1,
         "warnings": [],
         "warning_count": 0
@@ -183,7 +216,9 @@
       "description": "A sparse accessor override is applied to the base positions without warnings.",
       "import": {
         "outcome": "ok",
-        "nodes": ["sparse_triangle"],
+        "nodes": [
+          "sparse_triangle"
+        ],
         "meshes": 1,
         "warnings": [],
         "warning_count": 0
@@ -198,7 +233,9 @@
       "description": "Corner-mapped normals, tangents, colours and multiple UV sets import and export round-trip.",
       "import": {
         "outcome": "ok",
-        "nodes": ["geometry_attributes"],
+        "nodes": [
+          "geometry_attributes"
+        ],
         "meshes": 1,
         "warnings": [],
         "warning_count": 0
@@ -213,7 +250,9 @@
       "description": "Split vertices and their face normals preserve hard-edge shading on import and export.",
       "import": {
         "outcome": "ok",
-        "nodes": ["hard_edge_normals"],
+        "nodes": [
+          "hard_edge_normals"
+        ],
         "meshes": 1,
         "warnings": [],
         "warning_count": 0
@@ -228,7 +267,9 @@
       "description": "byteStride and normalized unsigned byte/short core accessors decode to the declared values.",
       "import": {
         "outcome": "ok",
-        "nodes": ["normalized_strided"],
+        "nodes": [
+          "normalized_strided"
+        ],
         "meshes": 1,
         "warnings": [],
         "warning_count": 0
@@ -243,7 +284,9 @@
       "description": "Triangle strip and fan primitives triangulate into two and three triangles.",
       "import": {
         "outcome": "ok",
-        "nodes": ["strip_fan"],
+        "nodes": [
+          "strip_fan"
+        ],
         "meshes": 1,
         "warnings": [],
         "warning_count": 0
@@ -258,7 +301,9 @@
       "description": "A sparse accessor with no base bufferView starts at zero and applies all sparse values.",
       "import": {
         "outcome": "ok",
-        "nodes": ["sparse_no_base"],
+        "nodes": [
+          "sparse_no_base"
+        ],
         "meshes": 1,
         "warnings": [],
         "warning_count": 0
@@ -273,7 +318,9 @@
       "description": "Point and line primitive modes are diagnosed deterministically and skipped; the triangle imports.",
       "import": {
         "outcome": "ok",
-        "nodes": ["points_and_lines"],
+        "nodes": [
+          "points_and_lines"
+        ],
         "meshes": 1,
         "warnings": [
           "mesh 0 primitive 1: mode 0 (POINTS) is not triangles, left out",
@@ -293,13 +340,208 @@
       "description": "A primitive missing POSITION is diagnosed and left out while the valid primitive imports.",
       "import": {
         "outcome": "ok",
-        "nodes": ["missing_position"],
+        "nodes": [
+          "missing_position"
+        ],
         "meshes": 1,
-        "warnings": ["mesh 0 primitive 0: no POSITION attribute, left out"],
+        "warnings": [
+          "mesh 0 primitive 0: no POSITION attribute, left out"
+        ],
         "warning_count": 1
       },
       "validator": {
         "outcome": "pass"
+      }
+    },
+    {
+      "file": "skin_multi_set.gltf",
+      "provenance": "synthetic: six-joint chain with JOINTS_0/WEIGHTS_0 and JOINTS_1/WEIGHTS_1 and one point carrying six influences",
+      "description": "Every weight set and more than four influences per point import normalized and export in multiple sets.",
+      "import": {
+        "outcome": "ok",
+        "nodes": [
+          "skin_multi",
+          "j0"
+        ],
+        "meshes": 1,
+        "warnings": [],
+        "warning_count": 0
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "skin_ibm_bind_pose.gltf",
+      "provenance": "synthetic: two-joint skin with column-major inverse bind matrices whose bind pose differs from the current joint pose",
+      "description": "Column-major inverse bind matrices bind the mesh and store the bind pose separately from the current pose.",
+      "import": {
+        "outcome": "ok",
+        "nodes": [
+          "skin_ibm",
+          "root_bone"
+        ],
+        "meshes": 1,
+        "warnings": [],
+        "warning_count": 0
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "skin_missing_ibm.gltf",
+      "provenance": "synthetic: single-joint skin without inverseBindMatrices",
+      "description": "Missing inverse bind matrices use identity per glTF and still bind the mesh.",
+      "import": {
+        "outcome": "ok",
+        "nodes": [
+          "skin_missing_ibm",
+          "root_bone"
+        ],
+        "meshes": 1,
+        "warnings": [],
+        "warning_count": 0
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "skin_multiple.gltf",
+      "provenance": "synthetic: two meshes bound to two independent skins with separate skeleton roots",
+      "description": "Multiple skins import as separate skinClusters with their own joints, weights and bind poses.",
+      "import": {
+        "outcome": "ok",
+        "nodes": [
+          "mesh_a",
+          "mesh_b",
+          "root_a",
+          "root_b"
+        ],
+        "meshes": 2,
+        "warnings": [],
+        "warning_count": 0
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "skin_invalid_weights.gltf",
+      "provenance": "synthetic: skin with an out-of-range joint index, a negative weight and an all-zero vertex",
+      "description": "Invalid joint indices and weights are diagnosed and dropped, and unweighted vertices are reported.",
+      "import": {
+        "outcome": "ok",
+        "nodes": [
+          "skin_invalid_weights",
+          "root_bone"
+        ],
+        "meshes": 1,
+        "warnings": [
+          "mesh 0 primitive 0: 1 joint index is invalid, that influence was left out",
+          "mesh 0 primitive 0: 1 weight is invalid, that influence was left out",
+          "mesh 0 primitive 0: 1 vertex has no weights, left unweighted"
+        ],
+        "warning_count": 3
+      },
+      "validator": {
+        "outcome": "fail",
+        "codes": [
+          "ACCESSOR_JOINTS_INDEX_OOB",
+          "ACCESSOR_WEIGHTS_NEGATIVE",
+          "ACCESSOR_WEIGHTS_NON_NORMALIZED"
+        ]
+      }
+    },
+    {
+      "file": "skin_invalid_ibm.gltf",
+      "provenance": "synthetic: two-joint skin whose inverseBindMatrices accessor has only one matrix",
+      "description": "A short inverseBindMatrices accessor is diagnosed and identity matrices are used.",
+      "import": {
+        "outcome": "ok",
+        "nodes": [
+          "skin_invalid_ibm",
+          "root_bone"
+        ],
+        "meshes": 1,
+        "warnings": [
+          "skin 0: inverseBindMatrices accessor has 1 matrix, not 2; identity matrices used"
+        ],
+        "warning_count": 1
+      },
+      "validator": {
+        "outcome": "fail",
+        "codes": [
+          "INVALID_IBM_ACCESSOR_COUNT"
+        ]
+      }
+    },
+    {
+      "file": "skin_missing_weights.gltf",
+      "provenance": "synthetic: skinned primitive with JOINTS_0 but no WEIGHTS_0",
+      "description": "A skinned primitive missing its matching weight set is diagnosed and the mesh comes in unbound.",
+      "import": {
+        "outcome": "ok",
+        "nodes": [
+          "skin_missing_weights",
+          "root_bone"
+        ],
+        "meshes": 1,
+        "warnings": [
+          "mesh 0 primitive 0: JOINTS_0 has no WEIGHTS_0, left out"
+        ],
+        "warning_count": 1
+      },
+      "validator": {
+        "outcome": "fail",
+        "codes": [
+          "MESH_PRIMITIVE_JOINTS_WEIGHTS_MISMATCH",
+          "NODE_SKIN_WITH_NON_SKINNED_MESH"
+        ]
+      }
+    },
+    {
+      "file": "skin_invalid_joints.gltf",
+      "provenance": "synthetic: skin joints list naming a node index that does not exist",
+      "description": "A skin naming a missing joint node is diagnosed and left out, leaving its mesh unbound.",
+      "import": {
+        "outcome": "ok",
+        "nodes": [
+          "skin_invalid_joints",
+          "root_bone"
+        ],
+        "meshes": 1,
+        "warnings": [
+          "skin 0: joint index 9 is not a node, left out"
+        ],
+        "warning_count": 1
+      },
+      "validator": {
+        "outcome": "fail",
+        "codes": [
+          "UNRESOLVED_REFERENCE"
+        ]
+      }
+    },
+    {
+      "file": "skin_parent_transform.gltf",
+      "provenance": "synthetic: two-joint skin with a skinned mesh under a rotated and translated parent transform",
+      "description": "A skinned mesh under a non-identity parent transform ignores the node and ancestor transforms; rest and posed bounds, bind pose and inverse bind matrices follow the glTF skinning space.",
+      "import": {
+        "outcome": "ok",
+        "nodes": [
+          "Rig"
+        ],
+        "meshes": 1,
+        "warnings": [],
+        "warning_count": 0
+      },
+      "validator": {
+        "outcome": "pass",
+        "codes": [
+          "NODE_SKINNED_MESH_NON_ROOT"
+        ]
       }
     }
   ]

@@ -90,6 +90,8 @@ pub struct ImpMesh {
     pub tangents: Option<Vec<[f32; 4]>>,
     pub keep_normals: bool,
     pub hardness: Option<Hardness>,
+    /// Per point: (joint slot in the skin's joint list, normalised weight), no zero weights.
+    pub weights: Vec<Vec<(u32, f64)>>,
 }
 
 /// A node's channels, as the reference keeps them; angles in radians.
