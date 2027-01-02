@@ -15,9 +15,10 @@
 //! mesh's `extras.targetNames`, with the weights as they stand; the mesh goes out with every target at nothing.
 //! In-betweens are left out. `-animation` samples every exported node's translate, rotate and scale and every morph
 //! weight once a frame over `-startTime` to `-endTime`, writing the channels that change. `-materials`, `-skins` and
-//! `-blendShapes` off leave those out. Not written: cameras and lights.
+//! `-blendShapes` off leave those out. Not written: cameras, lights and non-mesh shapes, with empty transforms left out;
+//! omitted features and skipped material channels are reported once each in the result's `notes`.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use aztek_geo::render_mesh::{build_render_mesh, RenderMeshOptions};
@@ -172,6 +173,14 @@ impl Doc {
             self.extensions.push(extension);
         }
     }
+
+    /// Adds a note once, in the order first raised.
+    fn note(&mut self, text: impl Into<String>) {
+        let text = text.into();
+        if !self.notes.contains(&text) {
+            self.notes.push(text);
+        }
+    }
 }
 
 fn base64(bytes: &[u8]) -> String {
@@ -216,7 +225,7 @@ fn texture(doc: &mut Doc, t: &crate::shading::TextureRef, out_dir: &Path, embed:
             };
             let made = match mime {
                 None => {
-                    doc.notes.push(format!("{}: not PNG or JPEG, so left off its material", path.display()));
+                    doc.note(format!("{}: not PNG or JPEG, so left off its material", path.display()));
                     None
                 }
                 Some(mime) if embed => match std::fs::read(&path) {
@@ -226,7 +235,7 @@ fn texture(doc: &mut Doc, t: &crate::shading::TextureRef, out_dir: &Path, embed:
                         Some(doc.images.len() - 1)
                     }
                     Err(_) => {
-                        doc.notes.push(format!("{}: could not be read", path.display()));
+                        doc.note(format!("{}: could not be read", path.display()));
                         None
                     }
                 },
@@ -250,6 +259,41 @@ fn texture(doc: &mut Doc, t: &crate::shading::TextureRef, out_dir: &Path, embed:
     Some(doc.textures.len() - 1)
 }
 
+/// The material attributes the glTF material reads as colour and transparency, as `draw_material` names them.
+fn material_texture_attrs(ty: &str) -> (&'static str, &'static str) {
+    match ty {
+        "surfaceShader" => ("outColor", "outTransparency"),
+        "standardSurface" => ("baseColor", "opacity"),
+        "aiStandardSurface" => ("base_color", "opacity"),
+        "openPBRSurface" => ("baseColor", ""),
+        "shadingMap" => ("shadingMapColor", ""),
+        _ => ("color", "transparency"),
+    }
+}
+
+/// Material inputs driven by a texture or a normal/bump utility that glTF export does not write.
+fn texture_channels(g: &Graph, material: NodeId, color_attr: &str, trans_attr: &str) -> Vec<String> {
+    let mut out = BTreeSet::new();
+    for (dst, src) in g.connections() {
+        if dst.node != material {
+            continue;
+        }
+        let Some(node) = g.node(material) else { continue };
+        let Some(attr) = node.ty().attrs.get(dst.attr as usize) else { continue };
+        if attr.name == color_attr || (!trans_attr.is_empty() && attr.name == trans_attr) {
+            continue;
+        }
+        let driver = g.node(src.node).is_some_and(|n| {
+            crate::shading::is_texture_type(n.ty())
+                || matches!(n.ty().name.as_str(), "bump2d" | "aiBump2d" | "aiNormalMap" | "displacementShader")
+        });
+        if driver {
+            out.insert(attr.name.clone());
+        }
+    }
+    out.into_iter().collect()
+}
+
 fn material(doc: &mut Doc, s: &mut Session, sg: NodeId, out_dir: &Path, embed: bool) -> Option<usize> {
     if let Some(i) = doc.material_of.get(&sg) {
         return Some(*i);
@@ -258,6 +302,8 @@ fn material(doc: &mut Doc, s: &mut Session, sg: NodeId, out_dir: &Path, embed: b
     let g = &mut s.graph;
     let d = crate::shading::draw_material(g, sg, scene.as_deref(), project.as_deref())?;
     let ty = g.node(d.material)?.ty().name.clone();
+    let name = g.path(d.material);
+    let (color_attr, trans_attr) = material_texture_attrs(&ty);
     let num = |g: &mut Graph, attr: &str| crate::shading::value_f(g, d.material, attr);
     // What the material types say of metal and roughness; the older ones say nothing, and a lambert is all rough.
     let (metallic, roughness) = match ty.as_str() {
@@ -269,23 +315,43 @@ fn material(doc: &mut Doc, s: &mut Session, sg: NodeId, out_dir: &Path, embed: b
     let alpha = (1.0 - d.transparency).clamp(0.0, 1.0);
     let mut pbr = Map::new();
     let mut base = [d.color[0], d.color[1], d.color[2], alpha];
-    if let Some(t) = d.color_map.as_ref().filter(|t| t.baked.is_none()) {
-        if let Some(index) = texture(doc, t, out_dir, embed) {
-            // The texture is the colour; the factor multiplies it.
-            base = [1.0, 1.0, 1.0, alpha];
-            let mut info = json!({"index": index});
-            if t.repeat != [1.0, 1.0] || t.offset != [0.0, 0.0] {
-                // UVs here run up from the bottom and glTF's down from the top: the same repeat, with the offset turned over.
-                info["extensions"] = json!({"KHR_texture_transform": {"scale": t.repeat, "offset": [t.offset[0], 1.0 - t.repeat[1] - t.offset[1]]}});
-                doc.uses("KHR_texture_transform");
+    match d.color_map.as_ref() {
+        Some(t) if t.baked.is_some() => doc.note(format!("{name}: its colour comes from a texture network, so no colour texture was written")),
+        Some(t) if t.resolved.is_none() => doc.note(format!("{name}: its colour texture could not be resolved, so it was left off")),
+        Some(t) => {
+            if let Some(index) = texture(doc, t, out_dir, embed) {
+                // The texture is the colour; the factor multiplies it.
+                base = [1.0, 1.0, 1.0, alpha];
+                let mut info = json!({"index": index});
+                if t.repeat != [1.0, 1.0] || t.offset != [0.0, 0.0] {
+                    // UVs here run up from the bottom and glTF's down from the top: the same repeat, with the offset turned over.
+                    info["extensions"] = json!({"KHR_texture_transform": {"scale": t.repeat, "offset": [t.offset[0], 1.0 - t.repeat[1] - t.offset[1]]}});
+                    doc.uses("KHR_texture_transform");
+                }
+                pbr.insert("baseColorTexture".into(), info);
             }
-            pbr.insert("baseColorTexture".into(), info);
         }
+        None => {}
+    }
+    if d.alpha_map.is_some() {
+        doc.note(format!("{name}: its transparency texture is not written"));
+    }
+    if d.pbr.emission_map {
+        doc.note(format!("{name}: its emission texture is not written"));
+    }
+    if d.pbr.coat_weight > 0.0 {
+        doc.note(format!("{name}: its coat layer is not written"));
+    }
+    if d.pbr.transmission_weight > 0.0 {
+        doc.note(format!("{name}: its transmission is not written"));
+    }
+    let channels = texture_channels(g, d.material, color_attr, trans_attr);
+    if !channels.is_empty() {
+        doc.note(format!("{name}: texture channels not written: {}", channels.join(", ")));
     }
     pbr.insert("baseColorFactor".into(), json!(base));
     pbr.insert("metallicFactor".into(), json!(metallic.clamp(0.0, 1.0)));
     pbr.insert("roughnessFactor".into(), json!(roughness.clamp(0.0, 1.0)));
-    let name = g.path(d.material);
     let mut m = json!({"name": name, "pbrMetallicRoughness": pbr, "doubleSided": true});
     if d.incandescence != [0.0, 0.0, 0.0] {
         m["emissiveFactor"] = json!(d.incandescence.map(|c| c.clamp(0.0, 1.0)));
@@ -323,7 +389,7 @@ fn mesh(doc: &mut Doc, s: &mut Session, shape: NodeId, out_dir: &Path, embed: bo
     let opts = doc.opts();
     let skin = if opts.skins { bound(s, shape, m.num_points() as usize) } else { None };
     if opts.skins && crate::skin::skin_of(&s.graph, shape).is_some() && skin.is_none() {
-        doc.notes.push(format!("{}: something after its skin changes its points, so it is written as it stands, without weights", s.graph.path(shape)));
+        doc.note(format!("{}: something after its skin changes its points, so it is written as it stands, without weights", s.graph.path(shape)));
     }
     if let Some((_, cage, _)) = &skin {
         // The bind pose is what the joints move.
@@ -464,7 +530,7 @@ fn morph_targets(doc: &mut Doc, g: &Graph, shape: NodeId, m: &aztek_geo::mesh::M
         for t in &data.targets {
             let Some(hero) = t.items.iter().max_by_key(|i| i.iti) else { continue };
             if t.items.len() > 1 {
-                doc.notes.push(format!("{}: in-between shapes of {} are left out", g.path(bs), t.name));
+                doc.note(format!("{}: in-between shapes of {} are left out", g.path(bs), t.name));
             }
             let mut deltas = vec![DVec3::ZERO; n];
             for &(p, d) in &hero.deltas {
@@ -498,6 +564,46 @@ pub(crate) fn has_mesh_below(g: &Graph, id: NodeId) -> bool {
     g.children(id).iter().copied().any(|c| visible_shape(g, c) || (is_transform(g, c) && has_mesh_below(g, c)))
 }
 
+/// Notes why a transform the selection asked for, or an empty branch under an exported one, is not in the file.
+fn note_omitted_transform(doc: &mut Doc, g: &Graph, id: NodeId) {
+    let path = g.path(id);
+    let mut camera = false;
+    let mut light = false;
+    let mut other = BTreeSet::new();
+    let mut stack = vec![id];
+    while let Some(x) = stack.pop() {
+        if let Some(n) = g.node(x) {
+            if x != id {
+                if n.ty().is_a("camera") {
+                    camera = true;
+                } else if n.ty().is_a("light") {
+                    light = true;
+                } else if !(n.ty().is_a("mesh") || n.ty().is_a("locator") || n.ty().is_a("transform")) {
+                    other.insert(n.ty().name.clone());
+                }
+            }
+            for &c in g.children(x) {
+                if is_transform(g, c) || crate::dag::is_shape(g, c) {
+                    stack.push(c);
+                }
+            }
+        }
+    }
+    let empty = !camera && !light && other.is_empty();
+    if camera {
+        doc.note(format!("{path}: a camera is not written"));
+    }
+    if light {
+        doc.note(format!("{path}: a light is not written"));
+    }
+    for ty in other {
+        doc.note(format!("{path}: a {ty} shape is not written"));
+    }
+    if empty {
+        doc.note(format!("{path}: has no meshes under it, so it was left out"));
+    }
+}
+
 /// A transform and what is under it. `matrix` is the node's own, or its world one for the top of what is exported.
 fn node(doc: &mut Doc, s: &mut Session, id: NodeId, top: bool, out_dir: &Path, embed: bool, counts: &mut (usize, usize)) -> usize {
     let n = s.graph.node(id).unwrap();
@@ -525,13 +631,33 @@ fn node(doc: &mut Doc, s: &mut Session, id: NodeId, top: bool, out_dir: &Path, e
         out["matrix"] = json!(m.to_cols_array());
     }
     let children: Vec<NodeId> = s.graph.children(id).to_vec();
+    for &c in &children {
+        if !crate::dag::is_shape(&s.graph, c) || visible_shape(&s.graph, c) {
+            continue;
+        }
+        let Some(n) = s.graph.node(c) else { continue };
+        if n.bool(crate::transform::DagNode::INTERMEDIATE_OBJECT) {
+            continue;
+        }
+        let path = s.graph.path(id);
+        if n.ty().is_a("camera") {
+            doc.note(format!("{path}: a camera is not written"));
+        } else if n.ty().is_a("light") {
+            doc.note(format!("{path}: a light is not written"));
+        } else if !n.ty().is_a("locator") {
+            doc.note(format!("{path}: a {} shape is not written", n.ty().name));
+        }
+    }
     let shapes: Vec<NodeId> = children.iter().copied().filter(|&c| visible_shape(&s.graph, c)).collect();
     let mut below = Vec::new();
     let mut own_skin = None;
     let mut own_morph = Vec::new();
     for (k, shape) in shapes.iter().enumerate() {
         doc.pending_morph.clear();
-        let Some((mesh_index, skin)) = mesh(doc, s, *shape, out_dir, embed) else { continue };
+        let Some((mesh_index, skin)) = mesh(doc, s, *shape, out_dir, embed) else {
+            doc.note(format!("{}: no mesh was written, so it was left out", s.graph.path(*shape)));
+            continue;
+        };
         let morph = std::mem::take(&mut doc.pending_morph);
         counts.1 += 1;
         if k == 0 {
@@ -553,9 +679,13 @@ fn node(doc: &mut Doc, s: &mut Session, id: NodeId, top: bool, out_dir: &Path, e
         }
     }
     for c in children {
-        // What leads to a mesh, and the joints skins use. Cameras and lights have nothing to write yet.
-        if is_transform(&s.graph, c) && (has_mesh_below(&s.graph, c) || doc.needed.contains(&c)) {
-            below.push(node(doc, s, c, false, out_dir, embed, counts));
+        // What leads to a mesh, and the joints skins use.
+        if is_transform(&s.graph, c) {
+            if has_mesh_below(&s.graph, c) || doc.needed.contains(&c) {
+                below.push(node(doc, s, c, false, out_dir, embed, counts));
+            } else {
+                note_omitted_transform(doc, &s.graph, c);
+            }
         }
     }
     if !below.is_empty() {
@@ -716,7 +846,7 @@ fn write_skins(doc: &mut Doc, g: &Graph) {
                     Some(doc.skins.len() - 1)
                 })();
                 if made.is_none() {
-                    doc.notes.push(format!("{}: a joint of it is not in what was exported, so its mesh went out without a skin", g.path(sk)));
+                    doc.note(format!("{}: a joint of it is not in what was exported, so its mesh went out without a skin", g.path(sk)));
                 }
                 written.insert(sk, made);
                 made
@@ -745,6 +875,7 @@ pub fn export(s: &mut Session, path: &str, objects: &[NodeId], opts: &Options) -
         }
         tops.push(t);
     }
+    let requested = tops.clone();
     tops.retain(|&t| has_mesh_below(&s.graph, t));
     let all = tops.clone();
     tops.retain(|&t| {
@@ -766,6 +897,11 @@ pub fn export(s: &mut Session, path: &str, objects: &[NodeId], opts: &Options) -
     // Skeletons go out with the meshes bound to them: a joint's top-most parent is exported if nothing asked for holds it.
     let needed = if opts.skins { skeletons(&s.graph, &tops) } else { HashSet::new() };
     let mut doc = Doc { basis, needed, opts: Some(opts.clone()), ..Default::default() };
+    for &t in &requested {
+        if !has_mesh_below(&s.graph, t) && !doc.needed.contains(&t) {
+            note_omitted_transform(&mut doc, &s.graph, t);
+        }
+    }
     let mut skeleton_tops: Vec<NodeId> = doc.needed.iter().copied().filter(|&j| s.graph.parent(j) == NO_NODE).collect();
     skeleton_tops.sort_unstable();
     for t in skeleton_tops {
@@ -790,7 +926,7 @@ pub fn export(s: &mut Session, path: &str, objects: &[NodeId], opts: &Options) -
         write_animation(&mut doc, &mut s.graph, a, b);
     }
     if up_z {
-        doc.notes.push("written Z up: the format is Y up, and a reader that follows it will turn the scene".to_string());
+        doc.note("written Z up: the format is Y up, and a reader that follows it will turn the scene");
     }
     while doc.bin.len() % 4 != 0 {
         doc.bin.push(0);

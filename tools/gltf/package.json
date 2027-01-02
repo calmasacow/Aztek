@@ -1,0 +1,14 @@
+{
+  "name": "aztek-gltf-validator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local runner for the Khronos glTF Validator over Aztek glTF exports and fixtures.",
+  "license": "MIT-0",
+  "type": "module",
+  "dependencies": {
+    "gltf-validator": "2.0.0-dev.3.10"
+  },
+  "scripts": {
+    "validate:fixtures": "node validate.mjs --manifest ../../crates/aztek_host/tests/fixtures/gltf/manifest.json"
+  }
+}

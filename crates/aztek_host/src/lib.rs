@@ -93,6 +93,7 @@ use raw_window_handle::{RawDisplayHandle, RawWindowHandle};
 use serde_json::{json, Value};
 
 pub use crate::core::Core;
+pub use crate::core::install_logger;
 pub use crate::query::outliner;
 
 /// The requests waiting for the shell, for tests.

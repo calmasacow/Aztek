@@ -1,0 +1,197 @@
+{
+  "schema": 1,
+  "description": "Synthetic glTF 2.0 fixtures for import diagnostics and the Khronos glTF Validator runner. Every asset is generated for Aztek tests from glTF JSON and raw little-endian buffers; there are no third-party assets.",
+  "fixtures": [
+    {
+      "file": "valid_minimal.gltf",
+      "provenance": "synthetic: one non-degenerate triangle with an embedded data-URI buffer",
+      "description": "Valid minimal .gltf: one node, one triangle mesh, no materials or extensions.",
+      "import": {
+        "outcome": "ok",
+        "nodes": ["triangle"],
+        "meshes": 1,
+        "warnings": [],
+        "warning_count": 0
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "valid_minimal.glb",
+      "provenance": "synthetic: the same minimal triangle packed as a binary glTF with uint32 indices",
+      "description": "Valid minimal .glb: one node, one triangle mesh, JSON and BIN chunks aligned.",
+      "import": {
+        "outcome": "ok",
+        "nodes": ["glb_triangle"],
+        "meshes": 1,
+        "warnings": [],
+        "warning_count": 0
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "malformed_json.gltf",
+      "provenance": "synthetic: a truncated JSON document",
+      "description": "Malformed .gltf whose JSON ends in the middle of the nodes array; import reports a JSON read error.",
+      "import": {
+        "outcome": "error",
+        "error_contains": ["its JSON does not read"],
+        "warning_count": 0
+      },
+      "validator": {
+        "outcome": "fail",
+        "codes": ["INVALID_JSON"]
+      }
+    },
+    {
+      "file": "truncated_glb.glb",
+      "provenance": "synthetic: a GLB header and chunk header claiming more JSON than the file holds",
+      "description": "Truncated .glb cut off inside its JSON chunk; import reports the file is cut short.",
+      "import": {
+        "outcome": "error",
+        "error_contains": ["the file is cut short"],
+        "warning_count": 0
+      },
+      "validator": {
+        "outcome": "fail",
+        "codes": ["GLB_UNEXPECTED_END_OF_CHUNK_DATA"]
+      }
+    },
+    {
+      "file": "unsupported_required_extension.gltf",
+      "provenance": "synthetic: valid triangle with a vendor extension in extensionsUsed and extensionsRequired",
+      "description": "Valid geometry that requires VENDOR_aztek_unsupported; import fails with the required extension named.",
+      "import": {
+        "outcome": "error",
+        "error_contains": ["unsupported required extension: VENDOR_aztek_unsupported"],
+        "warning_count": 0
+      },
+      "validator": {
+        "outcome": "pass",
+        "codes": ["UNSUPPORTED_EXTENSION"]
+      }
+    },
+    {
+      "file": "non_triangle_primitive.gltf",
+      "provenance": "synthetic: one triangle primitive and one LINES primitive on a shared position accessor",
+      "description": "Non-triangle primitive mode: the triangle imports and the LINES primitive is reported and left out.",
+      "import": {
+        "outcome": "ok",
+        "nodes": ["mixed_primitives"],
+        "meshes": 1,
+        "warnings": ["mesh 0 primitive 1: mode 1 (LINES) is not triangles, left out"],
+        "warning_count": 1
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "ignored_textures.gltf",
+      "provenance": "synthetic: inline 1x1 PNG, sampler, texture, material channels and KHR_texture_transform",
+      "description": "Textures, material texture channels, MASK alpha, emissiveFactor, a texture transform extension and normal/tangent attributes are diagnosed on import.",
+      "import": {
+        "outcome": "ok",
+        "nodes": ["textured_triangle"],
+        "meshes": 1,
+        "warnings": [
+          "extensions not read: KHR_texture_transform",
+          "textures and images are not read: 1 image, 1 texture, 1 sampler left out",
+          "material 0 (textured): texture channels not read: baseColorTexture, metallicRoughnessTexture, normalTexture, occlusionTexture, emissiveTexture",
+          "material 0 (textured): alphaMode MASK is not read; imported as opaque",
+          "material 0 (textured): emissiveFactor is not read",
+          "vertex attributes not read: NORMAL, TANGENT"
+        ],
+        "warning_count": 6
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "ignored_skin_animation.gltf",
+      "provenance": "synthetic: two-joint skin, JOINTS_0/WEIGHTS_0 and a translation animation on one joint",
+      "description": "Skins and animation are diagnosed; the joints still import as joints and the unbound mesh comes in.",
+      "import": {
+        "outcome": "ok",
+        "nodes": ["skinned_triangle", "root_joint"],
+        "meshes": 1,
+        "warnings": [
+          "skin weights are not read: 1 skin left out; the joints came in and the meshes are unbound",
+          "animation is not read: 1 animation left out",
+          "vertex attributes not read: JOINTS_0, WEIGHTS_0"
+        ],
+        "warning_count": 3
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "ignored_morph_targets.gltf",
+      "provenance": "synthetic: one triangle with a single POSITION morph target and weight 0.5",
+      "description": "Morph targets are diagnosed and left out of the imported mesh.",
+      "import": {
+        "outcome": "ok",
+        "nodes": ["morph_triangle"],
+        "meshes": 1,
+        "warnings": ["mesh 0: morph targets are not read: 1 target left out"],
+        "warning_count": 1
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "ignored_cameras_lights.gltf",
+      "provenance": "synthetic: one perspective camera and one KHR_lights_punctual point light beside a triangle",
+      "description": "Cameras and KHR_lights_punctual lights are diagnosed; their nodes import as empty transforms.",
+      "import": {
+        "outcome": "ok",
+        "nodes": ["triangle", "shot_cam", "key_light"],
+        "meshes": 1,
+        "warnings": [
+          "lights (KHR_lights_punctual) are not read: 1 light left out",
+          "cameras are not read: 1 camera left out"
+        ],
+        "warning_count": 2
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "ignored_extra_attributes.gltf",
+      "provenance": "synthetic: triangle with NORMAL, TANGENT, COLOR_0, TEXCOORD_0 and TEXCOORD_1",
+      "description": "Attributes other than POSITION and TEXCOORD_0 are diagnosed once, alphabetically.",
+      "import": {
+        "outcome": "ok",
+        "nodes": ["attributes_triangle"],
+        "meshes": 1,
+        "warnings": ["vertex attributes not read: COLOR_0, NORMAL, TANGENT, TEXCOORD_1"],
+        "warning_count": 1
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    },
+    {
+      "file": "ignored_sparse_accessor.gltf",
+      "provenance": "synthetic: triangle positions with one sparse accessor override",
+      "description": "Sparse accessor overrides are diagnosed; the base positions still import.",
+      "import": {
+        "outcome": "ok",
+        "nodes": ["sparse_triangle"],
+        "meshes": 1,
+        "warnings": ["sparse accessors are not read: 1 accessor with overrides ignored"],
+        "warning_count": 1
+      },
+      "validator": {
+        "outcome": "pass"
+      }
+    }
+  ]
+}

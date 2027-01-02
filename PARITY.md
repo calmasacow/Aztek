@@ -1487,6 +1487,25 @@ glTF 2.0 (issue 26): `exportGltf path [objects]`, `-all`, and File > Export All 
   came after the browser, and are also in Export All Options and Export Selection Options. A name given without an
   extension takes the chosen type's; glTF's is `.glb` or `.gltf` as Format says.
 
+### glTF validation, fixtures and import/export diagnostics (02/01/2027, #2249)
+
+- `importGltf` keeps its top-node array result and now logs deterministic, deduplicated warnings for what it leaves
+  out: required extensions (which fail the import), other extensions, textures/images/samplers and material texture
+  channels, `alphaMode MASK` and `emissiveFactor`, cameras, `KHR_lights_punctual` lights, skins, animation, morph
+  targets, sparse accessors, non-triangle primitive modes, missing positions and extra vertex attributes. Shared
+  meshes and repeated features warn once in a fixed order.
+- `exportGltf` keeps its `notes` result and adds deterministic notes for omitted cameras, lights, non-mesh shapes,
+  empty transforms, skipped material texture channels (normal/bump, roughness and other texture-driven inputs),
+  transparency/emission textures, coat and transmission layers, and baked or unresolved colour textures. The existing
+  `-upAxis`, `-materials`, `-skins`, `-blendShapes` and animation options are unchanged; no feature toggles were added.
+- A synthetic fixture corpus with manifest and provenance notes is in
+  `crates/aztek_host/tests/fixtures/gltf/`; `crates/aztek_host/tests/gltf_fixtures.rs` reads the manifest and checks
+  import/export outcomes and diagnostics. The Khronos glTF Validator runner under `tools/gltf/` uses the pinned
+  `gltf-validator` npm package with a Node-free app build, accepts files, directories, globs and `--manifest`, and
+  emits text or `--json` pass/fail output with a clear setup error when Node or the package is missing.
+- Baseline support, known gaps, commands and validator results for companion issues are in `tools/gltf/BASELINE.md`.
+  Exported scenes and all manifest fixtures pass the pinned validator with zero errors.
+
 ### File browsers that leave Aztek usable (17/11/2026, #109)
 
 The Import, Export All and Export Selection browsers (with their options panels), their Options windows, and now

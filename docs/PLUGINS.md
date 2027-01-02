@@ -19,6 +19,20 @@ it: `loadPlugin mtoa` loads `harold`, `pluginInfo -q -loaded mayaHIK` asks about
 "AbcImport"` finds `aztekAbcImport`. Saved files require the reference's names for the nodes they hold. The table is
 in docs/NAMING.md and `crates/aztek_scene/src/plugin_names.rs`.
 
+### glTF diagnostics and validation
+
+The built-in `gltf` plug-in's importer and exporter report unsupported features instead of dropping them silently.
+`importGltf` keeps its top-node array result; features it leaves out (required extensions, textures, material channels,
+skins, animation, morph targets, cameras, lights, sparse accessors, non-triangle primitives and extra attributes) are
+logged as deterministic, deduplicated warnings, and a required extension the importer does not apply fails the import.
+`exportGltf` keeps its `notes` result and reports omitted cameras, lights, non-mesh shapes, empty transforms and skipped
+material channels (also shown as warnings by File > Export).
+
+The synthetic fixture corpus is in `crates/aztek_host/tests/fixtures/gltf` with a manifest and provenance README. The
+optional Khronos glTF Validator runner under `tools/gltf` validates exports and fixtures with the pinned official
+`gltf-validator` npm package; Aztek's normal build stays Node-free. Setup, commands and the baseline compatibility
+report are in `tools/gltf/README.md` and `tools/gltf/BASELINE.md`.
+
 ### mGear
 
 mGear's plug-ins don't ship with Aztek. Help > Install > mGear installs mGear built for Aztek: the release of
