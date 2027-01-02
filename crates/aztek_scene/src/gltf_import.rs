@@ -1996,6 +1996,34 @@ pub fn import_with(s: &mut Session, path: &str, file_up: FileUp) -> CmdResult {
         .map(|(k, m)| parse_material(k, m, &mut parsed_textures, &mut notes))
         .collect();
 
+    // File nodes are created eagerly. Drop only placements used exclusively by omitted nodes,
+    // preserving shared textures and standalone resources with no material assignment.
+    if included.contains(&false) {
+        let texture_keys = |selected: bool| {
+            let meshes: HashSet<_> = gltf_nodes.iter().zip(&included)
+                .filter(|(_, keep)| **keep == selected)
+                .filter_map(|(node, _)| node["mesh"].as_u64())
+                .collect();
+            let mut keys = HashSet::new();
+            for mesh in meshes {
+                for primitive in doc["meshes"][mesh as usize]["primitives"].as_array().into_iter().flatten() {
+                    if let Some(mat) = primitive["material"].as_u64().and_then(|i| materials.get(i as usize)) {
+                        keys.extend(mat.textures.iter().map(|t| t.key));
+                    }
+                }
+            }
+            for &(base, _, _, _, _, variant) in &parsed_textures.variants {
+                if keys.contains(&variant) {
+                    keys.insert(base);
+                }
+            }
+            keys
+        };
+        let omitted = texture_keys(false);
+        let kept = texture_keys(true);
+        parsed_textures.nodes.retain(|t| !omitted.contains(&t.key) || kept.contains(&t.key));
+    }
+
     // Skins: their joints, inverse bind matrices and skeleton roots.
     let mut parsed_skins: Vec<Option<GltfSkin>> = Vec::new();
     let ancestor_or_self = |node: usize, ancestor: usize| -> bool {

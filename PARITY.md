@@ -1490,6 +1490,7 @@ glTF 2.0 (issue 26): `exportGltf path [objects]`, `-all`, and File > Export All 
 ### glTF default scene import (02/01/2027, #2256)
 
 - When a file specifies a default scene, `importGltf` imports only its roots and their descendants.
+  File nodes used only by meshes outside that scene are skipped. Shared textures and unassigned resources remain available.
   An empty scene returns an empty array. Files without a default scene still import all nodes.
 
 ### glTF validation, fixtures and import/export diagnostics (02/01/2027, #2249)

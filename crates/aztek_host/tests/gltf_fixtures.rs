@@ -490,6 +490,42 @@ fn inverse_bind_matrices_bind_pose_and_missing_identity_are_applied() {
 }
 
 #[test]
+fn default_scene_skips_file_nodes_exclusive_to_other_scenes() {
+    let _guard = warning_lock();
+    let mut doc: Value = serde_json::from_slice(&std::fs::read(fixtures_dir().join("data_uri_image.gltf")).unwrap()).unwrap();
+    doc["nodes"].as_array_mut().unwrap().push(json!({"name": "emptyRoot"}));
+    doc["scenes"] = json!([{"nodes": [0]}, {"nodes": [1]}]);
+    doc["scene"] = json!(1);
+    let path = std::env::temp_dir().join(format!("aztek_scene_texture_{}.gltf", std::process::id()));
+    std::fs::write(&path, doc.to_string()).unwrap();
+    let mut c = Core::new();
+    let import = format!("importGltf {};", support::mel_path(&path));
+    assert_eq!(c.mel_checked(&import).unwrap(), json!(["emptyRoot"]));
+    assert_eq!(image_file_nodes(&mut c), Vec::<String>::new());
+
+    c.mel("file -f -new;");
+    doc["nodes"][1] = json!({"name": "shared", "mesh": 0});
+    std::fs::write(&path, doc.to_string()).unwrap();
+    assert_eq!(c.mel_checked(&import).unwrap(), json!(["shared"]));
+    assert_eq!(image_file_nodes(&mut c), ["PackedTexture"]);
+
+    // The omitted mesh uses a different placement of the same image.
+    c.mel("file -f -new;");
+    let mut other = doc["meshes"][0].clone();
+    other["primitives"][0]["material"] = json!(1);
+    doc["meshes"].as_array_mut().unwrap().push(other);
+    doc["nodes"][0]["mesh"] = json!(1);
+    doc["extensionsUsed"] = json!(["KHR_texture_transform"]);
+    doc["materials"].as_array_mut().unwrap().push(json!({
+        "pbrMetallicRoughness": {"baseColorTexture": {"index": 0, "extensions": {"KHR_texture_transform": {"scale": [2, 2]}}}}
+    }));
+    std::fs::write(&path, doc.to_string()).unwrap();
+    assert_eq!(c.mel_checked(&import).unwrap(), json!(["shared"]));
+    assert_eq!(image_file_nodes(&mut c), ["PackedTexture"]);
+    std::fs::remove_file(path).unwrap();
+}
+
+#[test]
 fn default_scene_empty_and_invalid_roots_do_not_import_unrelated_nodes() {
     let _guard = warning_lock();
     let path = std::env::temp_dir().join(format!("aztek_scene_roots_{}.gltf", std::process::id()));
